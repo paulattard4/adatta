@@ -4,6 +4,9 @@
 #           on the 28-day Mondays, every n-th refit from the part's i-th, scored with B_clim
 #           at T-60m and T-24h; then the dev gate. D69 (b): a CMP refit takes about 40 min
 #           on CI, so a bundle-season is split in parts (default 3, about 2.5 h a job)
+#   redo    D73: the refits of a finished dev run (input base) that failed (c), each refitted
+#           once at target_accept 0.99 and 4,000 draws, one job per part holding one; then
+#           the dev gate re-read once over the base run with the redone refits
 #   window  window (i), 2026/27 kickoff before 2026-11-27: one job per bundle, then the
 #           judgement, read once and only after a dev pass (input dev = that run's id)
 # The cards table is built beforehand, locally (python -m adatta.features.cards), and named
@@ -17,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       stage:
-        description: "dev | window"
+        description: "dev | redo | window"
         required: true
       table:
         description: "cards table digest (features/cards/v1; latest = newest)"
@@ -30,6 +33,9 @@ on:
         default: "[2019,2020,2021,2022,2023]"
       dev:
         description: "window: the passing dev run's id"
+        default: ""
+      base:
+        description: "redo: the finished dev run whose failing refits are redone"
         default: ""
       parts:
         description: "dev: JSON list of parts i/n (n the same in all)"
@@ -86,6 +92,70 @@ jobs:
         run: >-
           uv run --frozen --group model python -m adatta.model.cards assemble
           --fetch ${{ github.run_id }} --table ${{ inputs.table }}
+          --parts "$(python3 -c 'import json,os; print(json.loads(os.environ["PARTS"])[0].split("/")[1])')"
+          | tee -a "$GITHUB_STEP_SUMMARY"
+  plan:
+    if: ${{ inputs.stage == 'redo' && inputs.base != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      refits: ${{ steps.failing.outputs.refits }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: failing refits of the base run
+        id: failing
+        env:
+          PARTS: ${{ inputs.parts }}
+        run: |
+          n=$(python3 -c 'import json,os; print(json.loads(os.environ["PARTS"])[0].split("/")[1])')
+          r=$(uv run --frozen --group model python -m adatta.model.cards failing \
+            --fetch ${{ inputs.base }} --table ${{ inputs.table }} --parts "$n" | tail -1)
+          echo "$r" | python3 -c 'import json,sys; x=json.load(sys.stdin); print(len(x), "parts,", sum(len(e["only"].split(";")) for e in x), "fits")' | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "refits=$r" >> "$GITHUB_OUTPUT"
+  redo:
+    needs: plan
+    if: ${{ inputs.stage == 'redo' && needs.plan.outputs.refits != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.refits) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: redo once (D73)
+        env:
+          ONLY: ${{ matrix.only }}
+        run: >-
+          uv run --frozen --group model python -m adatta.model.cards run
+          --bundle ${{ matrix.bundle }} --season ${{ matrix.season }} --part ${{ matrix.part }}
+          --only "$ONLY" --upload ${{ github.run_id }} --table ${{ inputs.table }}
+  assemble_redo:
+    needs: redo
+    if: ${{ !cancelled() && inputs.stage == 'redo' && needs.redo.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: dev gate with the redone refits, once
+        env:
+          PARTS: ${{ inputs.parts }}
+        run: >-
+          uv run --frozen --group model python -m adatta.model.cards assemble
+          --fetch ${{ inputs.base }} --override ${{ github.run_id }} --table ${{ inputs.table }}
           --parts "$(python3 -c 'import json,os; print(json.loads(os.environ["PARTS"])[0].split("/")[1])')"
           | tee -a "$GITHUB_STEP_SUMMARY"
   window:

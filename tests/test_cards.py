@@ -3,6 +3,7 @@ model: tests/test_cards_model.py)."""
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -246,3 +247,38 @@ def test_parts_split_a_bundle_season_and_name_their_keys() -> None:
     assert sorted(split) == times and len(times) >= 3
     with pytest.raises(SystemExit):
         mc._part("3/3")
+
+
+def test_a_redo_replaces_only_the_failing_refits(tmp_path: Any) -> None:
+    """D73: `failing` lists each part's refits that failed (c); the redo's rows and
+    diagnostics replace exactly those (variant, refit) pairs in the base part."""
+    from adatta.adapters.storage import LocalStore
+
+    store = LocalStore(tmp_path)
+    t1, t2 = datetime(2019, 8, 5, tzinfo=UTC), datetime(2019, 9, 2, tzinfo=UTC)
+    diags = [{"variant": v, "as_of": t.isoformat(), "ok": not (v == "C2" and t == t2)}
+             for t in (t1, t2) for v in mc.VARIANTS]  # fmt: skip
+    models = ("B_clim", *mc.VARIANTS)
+    rows = pl.DataFrame([{"match_id": i, "model": v, "as_of": t, "rps_total": 1.0}
+                         for i, t in enumerate((t1, t2)) for v in models])  # fmt: skip
+    for b in ("england",):
+        for s in mc.DEV:
+            for i in range(2):
+                key = f"{mc.PREFIX}/parts/base/{mc.part_key(b, s, (i, 2))}"
+                ok_all = not (s == 2019 and i == 1)
+                d = diags if not ok_all else [{**g, "ok": True} for g in diags]
+                store.put(f"{key}.json", json.dumps({"diags": d}).encode())
+    got = mc.failing(store, "base", ["england"], list(mc.DEV), 2)
+    assert got == [{"bundle": "england", "season": 2019, "part": "1/2",
+                    "only": f"C2@{t2.isoformat()}"}]  # fmt: skip
+    assert mc.parse_only(got[0]["only"]) == {t2.isoformat(): {"C2"}}
+    redo_rows = pl.DataFrame([{"match_id": 1, "model": "C2", "as_of": t2, "rps_total": 0.5}])
+    redo_diags = [{"variant": "C2", "as_of": t2.isoformat(), "ok": True, "redone": True}]
+    merged, md = mc.merge_redo(rows, diags, redo_rows, redo_diags)
+    assert merged.height == rows.height
+    assert merged.filter((pl.col("model") == "C2") & (pl.col("as_of") == t2))[
+        "rps_total"
+    ].to_list() == [0.5]
+    assert sum(g["ok"] for g in md) == len(diags) and sum(bool(g.get("redone")) for g in md) == 1
+    with pytest.raises(ValueError):  # a redone refit must exist in the base part
+        mc.merge_redo(rows, diags, redo_rows, [{**redo_diags[0], "variant": "C3"}])

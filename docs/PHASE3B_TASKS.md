@@ -972,3 +972,53 @@ Tick each item only when its acceptance check passes.
 
       **Closed 2026-11-28** (owner: "Close it"). M stays as served. A taker term returns only
       as a new, pre-registered item, not as a retune of this one.
+
+      **Dev rerun under D69 (b), 2026-11-28: fails (c) again, on convergence only.** Run
+      46128927347 (75 part jobs, all succeeded), 17,721 dev matches.
+
+      | check | result | pass |
+      |---|---|---|
+      | 1 coherence | largest tail beyond the caps 7.3e-06 | yes |
+      | 2 C1 vs C0, C2 vs C1 (total-cards RPS) | −0.80%, −0.56% (intervals below 0) | C2 chosen |
+      | 2 refits passing (c) | C0 88.9%, C1 90.0%, C2 82.0% (97% needed) | **no** |
+      | 3 C2 vs B_clim | RPS −2.01% [−0.0296, −0.0204]; O/U 4.5 log loss −1.96% | yes |
+      | 4 ECE O/U 3.5 / 4.5 / 5.5 (floor) | 0.0115 (0.0106) / 0.0133 (0.0110) / 0.0120 (0.0100) | yes |
+      | 5 by league vs B_clim / vs C1 | worst −0.92% / −0.19% | yes |
+
+      - **The PPC passes on all 783 refits** (0 failures; 54 + 14 before). The teams' count
+        correlation is now observed minus replicated +0.005 (+0.124 before), and the team
+        PPC's median quantile is 0.345 (0.000 before). D69 (b) fixed the misfit.
+      - **Every failing refit fails convergence only:** C2 47 (R-hat > 1.01 in 39, worst
+        1.021, most 1.010-1.015; bulk ESS < 400 in 24, lowest 139), C1 26, C0 29. No
+        divergences anywhere, and C2's prior sensitivity passes everywhere (worst 0.22 sd).
+        This is the price of a latent term per match at the 1,000 draws D67 set.
+      - **Reported:** medians σ_match 0.217, ν 1.345; T-24h C2 vs B_clim RPS −1.89%; team
+        O/U ECE 1.5 0.0078 (0.0071), 2.5 0.0127 (0.0074).
+
+      **Raised: D73, drafted 2026-11-28. Approved 2026-11-28 (owner: "Approve D73 (a)").** Cards have no redo rule; every
+      other model here redoes a failing refit once (A3, P3-j, C1 v2 under D62).
+      - **(a) One redo of each refit failing (c), at target_accept 0.99 and 4,000 draws
+        (recommended),** as those models do. It runs as a redo stage over this run's failing
+        refits (102 fits; about 3 h on CI), and the gate is re-read once with the redone
+        refits. A refit still failing falls back as (c) says. Thresholds and the 97%
+        are unchanged.
+      - **(b) Rerun everything at 2,000 draws:** about twice this run, so 20+ h.
+      - **(c) Stop P3b-3.**
+
+      The dev scores have been seen, but (a) changes no threshold and no score rule. It
+      only applies the project's standard second attempt at the same model.
+
+      **D73 built, 2026-11-28:**
+      - `cards.yml` stage `redo` with input `base`: `plan` lists each part's refits that
+        failed (c) (`python -m adatta.model.cards failing`).
+      - `redo` refits each once at target_accept 0.99 and 4,000 draws (`run --only`); C2's
+        prior-sensitivity fits keep the usual settings.
+      - `assemble_redo` re-reads the dev gate once over the base run, with the redone
+        (variant, refit) pairs replacing the base's (`merge_redo`). The report is stored
+        under the redo run.
+      - The redone refits are marked `redone` in the diagnostics. A refit still failing
+        falls back as (c) says.
+      - Test: `tests/test_cards.py` (12) covers the failing list, the parse, and a merge
+        that replaces exactly the failing pairs.
+      - **Run:** after the D68 dev run (CI 46172543265),
+        `gh workflow run cards.yml -f stage=redo -f base=46128927347 -f table=bf5eba3cbfc7fa50`.

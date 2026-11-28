@@ -59,6 +59,7 @@ WINDOW_DAYS = 730
 GRID_DAYS = 28  # D14's dev iteration grid
 LAG = timedelta(hours=3)
 DRAWS, CHAINS, TARGET_ACCEPT, PRED_DRAWS = 1000, 4, 0.95, 400  # D67: 1,000 draws
+REDO_TARGET_ACCEPT, REDO_DRAWS = 0.99, 4000  # D73: one redo of a refit failing (c), as A3
 SEED = 20261127
 MAX_TEAM = 20  # team counts 0-20; the match total 0-40
 TOTAL_LINES = (3.5, 4.5, 5.5)
@@ -204,7 +205,7 @@ def c_ls(post: dict[str, Arr], d: Design) -> Arr:
 
 
 def fit(d: Design, variant: str, prior_scale: float = 1.0, seed: int = SEED,
-        draws: int = DRAWS, chains: int = CHAINS,
+        draws: int = DRAWS, chains: int = CHAINS, target_accept: float = TARGET_ACCEPT,
         ) -> tuple[dict[str, Arr], dict[str, Any]]:  # fmt: skip
     import pymc as pm
 
@@ -213,7 +214,7 @@ def fit(d: Design, variant: str, prior_scale: float = 1.0, seed: int = SEED,
     t0 = time.time()
     with build(d, variant, prior_scale):
         idata = pm.sample(draws=draws, tune=draws, chains=chains, nuts_sampler="numpyro",
-                          random_seed=seed, target_accept=TARGET_ACCEPT,
+                          random_seed=seed, target_accept=target_accept,
                           progressbar=False)  # fmt: skip
     conv = {c.name: c.value for c in dg.convergence(idata)}
     post = post_draws(idata, variant)
@@ -520,20 +521,32 @@ def score_refit(posts: dict[str, dict[str, Arr]], ix: Index, tgt: pl.DataFrame,
 
 def run_part(table: pl.DataFrame, bundle: str, season: int, end: datetime | None = None,
              on_refit: Any = None, part: tuple[int, int] = (0, 1),
+             only: dict[str, set[str]] | None = None,
              ) -> tuple[pl.DataFrame, list[dict[str, Any]]]:  # fmt: skip
     """B_clim, C0, C1, C2 (with C2's prior sensitivity) on one bundle-season; `part` (i, n)
     takes every n-th refit from the i-th (D69 (b): a CMP refit takes about 40 min on CI, so
-    a bundle-season is split to stay inside a job's 6 hours)."""
+    a bundle-season is split to stay inside a job's 6 hours). `only` (D73) maps an as-of
+    (isoformat) to the variants that failed (c) there: just those are refitted, once, at
+    REDO_TARGET_ACCEPT and REDO_DRAWS (C2's prior-sensitivity fits at the usual settings),
+    and only their rows are returned (no B_clim)."""
     if season in HOLDOUT or (season not in DEV and not (season == WINDOW_SEASON
                                                          and end is not None)):  # fmt: skip
         raise ValueError(f"season {season} is not a dev season (window (i) only via `window`)")
     rows: list[dict[str, Any]] = []
     diags: list[dict[str, Any]] = []
     for as_of, tgt, train in plan(table, bundle, season, end)[part[0] :: part[1]]:
+        want = VARIANTS if only is None else only.get(as_of.isoformat(), set())
+        todo = tuple(v for v in VARIANTS if v in want)
+        if not todo:
+            continue
         d = design(train)
         posts: dict[str, dict[str, Arr]] = {}
-        for v in VARIANTS:
-            post, diag = fit(d, v)
+        for v in todo:
+            redo = (
+                {} if only is None else {"draws": REDO_DRAWS, "target_accept": REDO_TARGET_ACCEPT}
+            )
+            post, diag = fit(d, v, **redo)  # type: ignore[arg-type]
+            diag["redone"] = only is not None
             pp = ppc(post, d)
             diag |= {"ppc": pp, "ppc_ok": pp["pass"]}
             if v == "C2":
@@ -553,11 +566,13 @@ def run_part(table: pl.DataFrame, bundle: str, season: int, end: datetime | None
             diag["ok"] = bool(diag["gates_ok"] and diag["ppc_ok"] and diag.get("sens_ok", True))
             posts[v] = post
             diags.append(diag)
-        rows += score_refit(posts, d.index, tgt, climatology(train), as_of)
+        scored = score_refit(posts, d.index, tgt, climatology(train), as_of)
+        rows += scored if only is None else [r for r in scored if r["model"] != "B_clim"]
         print(f"  {as_of:%Y-%m-%d}: {len(d.y)} train rows, {tgt.height // 2} matches; "
               + "; ".join(f"{g['variant']} rhat {g['rhat']:.3f} div {g['divergences']:.0f} "
                           f"ppc {'ok' if g['ppc_ok'] else 'FAIL'}"
-                          for g in diags[-len(VARIANTS):]), flush=True)  # fmt: skip
+                          f"{' (redone)' if g['redone'] else ''}"
+                          for g in diags[-len(todo):]), flush=True)  # fmt: skip
         if on_refit is not None:
             on_refit(pl.DataFrame(rows), diags)
     return pl.DataFrame(rows), diags
@@ -588,7 +603,50 @@ def _part(text: str) -> tuple[int, int]:
     return i, n
 
 
-def _collect(store: Any, run: str, keys: Sequence[str]) -> tuple[pl.DataFrame, list[Any]]:
+def failing(store: Any, run: str, bundles: Sequence[str], seasons: Sequence[int],
+            n: int) -> list[dict[str, Any]]:  # fmt: skip
+    """D73: one entry per part holding refits that failed (c): the redo's matrix."""
+    out = []
+    for b in bundles:
+        for s in seasons:
+            for i in range(n):
+                key = part_key(b, s, (i, n))
+                diags = json.loads(store.get(f"{PREFIX}/parts/{run}/{key}.json"))["diags"]
+                bad = sorted(f"{g['variant']}@{g['as_of']}" for g in diags if not g["ok"])
+                if bad:
+                    out.append({"bundle": b, "season": s, "part": f"{i}/{n}",
+                                "only": ";".join(bad)})  # fmt: skip
+    return out
+
+
+def parse_only(text: str) -> dict[str, set[str]]:
+    out: dict[str, set[str]] = {}
+    for item in filter(None, text.split(";")):
+        v, t = item.split("@", 1)
+        out.setdefault(t, set()).add(v)
+    return out
+
+
+Diags = list[dict[str, Any]]
+
+
+def merge_redo(rows: pl.DataFrame, diags: Diags, o_rows: pl.DataFrame,
+               o_diags: Diags) -> tuple[pl.DataFrame, Diags]:  # fmt: skip
+    """The redo's rows and diagnostics replace the base part's for the redone
+    (variant, refit) pairs; everything else is kept."""
+    redone = {(g["variant"], g["as_of"]) for g in o_diags}
+    if not redone <= {(g["variant"], g["as_of"]) for g in diags}:
+        raise ValueError("a redone refit is not in the base part")
+    gone = pl.DataFrame([(v, datetime.fromisoformat(t)) for v, t in redone], orient="row",
+                        schema={"model": pl.Utf8, "as_of": rows.schema["as_of"]})  # fmt: skip
+    kept = rows.join(gone, on=["model", "as_of"], how="anti")
+    new = o_rows.select(rows.columns) if o_rows.height else o_rows
+    keep_d = [g for g in diags if (g["variant"], g["as_of"]) not in redone]
+    return pl.concat([kept, new], how="diagonal"), keep_d + list(o_diags)
+
+
+def _collect(store: Any, run: str, keys: Sequence[str],
+             override: str = "") -> tuple[pl.DataFrame, list[Any]]:  # fmt: skip
     from adatta.adapters.storage import try_get
 
     preds, diags, missing = [], [], []
@@ -597,8 +655,16 @@ def _collect(store: Any, run: str, keys: Sequence[str]) -> tuple[pl.DataFrame, l
         if data is None:
             missing.append(key)
             continue
-        preds.append(pl.read_parquet(io.BytesIO(data)))
-        diags += json.loads(store.get(f"{PREFIX}/parts/{run}/{key}.json"))["diags"]
+        rows = pl.read_parquet(io.BytesIO(data))
+        dg = json.loads(store.get(f"{PREFIX}/parts/{run}/{key}.json"))["diags"]
+        o_raw = try_get(store, f"{PREFIX}/parts/{override}/{key}.json") if override else None
+        if o_raw is not None:
+            o_rows = pl.read_parquet(
+                io.BytesIO(store.get(f"{PREFIX}/parts/{override}/{key}.parquet"))
+            )
+            rows, dg = merge_redo(rows, dg, o_rows, json.loads(o_raw)["diags"])
+        preds.append(rows)
+        diags += dg
     if missing:
         raise SystemExit(f"missing parts: {len(missing)} (first {missing[0]})")
     return pl.concat(preds, how="diagonal"), diags
@@ -612,7 +678,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     from adatta.features import cards as fc
 
     p = argparse.ArgumentParser(prog="python -m adatta.model.cards")
-    p.add_argument("cmd", choices=("run", "window", "assemble", "judge"))
+    p.add_argument("cmd", choices=("run", "window", "assemble", "judge", "failing"))
     p.add_argument("--bundle", default="")
     p.add_argument("--season", type=int, default=0)
     p.add_argument("--upload", default="")
@@ -621,6 +687,8 @@ def main(argv: Sequence[str] | None = None) -> None:
     p.add_argument("--table", default="latest")
     p.add_argument("--part", default="0/1", help="run, window: i/n, every n-th refit from i")
     p.add_argument("--parts", type=int, default=1, help="assemble, judge: parts per job key")
+    p.add_argument("--only", default="", help="run (D73 redo): variant@as_of;... to refit once")
+    p.add_argument("--override", default="", help="assemble: a redo run replacing those refits")
     args = p.parse_args(argv)
     store = make_store(get_settings())
     table, _, digest = fc.load_table(store, args.table)
@@ -636,19 +704,27 @@ def main(argv: Sequence[str] | None = None) -> None:
             store.put(f"{key}.json", json.dumps({"table": digest, "diags": diags},
                                                 default=str).encode())  # fmt: skip
 
-        rows, diags = run_part(table, args.bundle, season, end, save, part)
+        only = parse_only(args.only) if args.only else None
+        rows, diags = run_part(table, args.bundle, season, end, save, part, only)
         save(rows, diags)
         print(f"{args.bundle} {season} part {args.part}: {len(diags) // len(VARIANTS)} refits; "
               "passing (c): "
               + ", ".join(f"{v} {sum(g['ok'] for g in diags if g['variant'] == v)}"
                           for v in VARIANTS))  # fmt: skip
+    elif args.cmd == "failing":
+        print(json.dumps(failing(store, args.fetch, bundles, list(DEV), args.parts)))
     elif args.cmd == "assemble":
-        pred, diags = _collect(store, args.fetch, part_keys(bundles, DEV, args.parts))
+        pred, diags = _collect(store, args.fetch, part_keys(bundles, DEV, args.parts),
+                               args.override)  # fmt: skip
         v = ec.gate(pred, diags)
-        store.put(f"{PREFIX}/reports/{args.fetch}/pred.parquet", _parquet(pred))
-        store.put(f"{PREFIX}/reports/{args.fetch}/gate.json",
-                  json.dumps(v, default=str).encode())  # fmt: skip
-        print(ec.markdown(v, digest))
+        report = args.override or args.fetch  # a redo's gate is stored under the redo run
+        store.put(f"{PREFIX}/reports/{report}/pred.parquet", _parquet(pred))
+        store.put(f"{PREFIX}/reports/{report}/gate.json", json.dumps(v, default=str).encode())
+        redone = sum(bool(g.get("redone")) for g in diags)
+        print(ec.markdown(v, digest)
+              + (f"\nRefits redone once by run {args.override} (D73: target_accept "
+                 f"{REDO_TARGET_ACCEPT}, {REDO_DRAWS} draws): {redone}.\n"
+                 if args.override else ""))  # fmt: skip
     else:
         marker = f"{PREFIX}/window/judged.json"
         if try_get(store, marker) is not None:

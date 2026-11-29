@@ -1,0 +1,26 @@
+# P3b-6 / D74 revised (docs/PHASE3B_TASKS.md): the pre-registered live window for the card
+# markets after window (i) failed. Written 2026-11-29, before any shadow row exists; never
+# edited after it.
+#
+# Model: P3b-3's C2 (dev's choice, D69 (b) likelihood, D73's one redo), refitted per bundle
+# every 28 days in production and projected in shadow (stored, not shown) at every
+# milestone. Headline: the T-60m milestone, the referee as known then (else the pool, as
+# on dev and window (i)). A failing refit falls back to C1, then C0, as on dev.
+# Window: 2026/27 regular-season league matches of the ten bundle leagues kicking off from
+# the first shadow row, final, read once after opens_after, if at least min_matches.
+#
+# Gate (window (i)'s checks, unchanged; D70: one family, 95%):
+#   1. coherence: the largest tail beyond the caps under 1e-4 (and the write-time checks);
+#   3. better than B_clim: total-cards RPS and O/U 4.5 log loss, paired 95% upper bound < 0;
+#   4. calibrated: ECE of O/U 3.5, 4.5, 5.5 each within its noise floor + ece_margin.
+# Power: at ~1,800 matches the intervals are about 0.84x window (i)'s (1,269).
+# A pass serves the card markets (P3b-6 (d), (e)); a fail closes P3b-3.
+cards_live_gate:
+  season: 2026
+  opens_after: "2027-06-15"
+  min_matches: 1500
+  milestone: "T-60m"
+  variant: C2
+  checks: [1, 3, 4]
+  ece_margin: 0.005
+  max_tail: 0.0001

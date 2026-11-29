@@ -669,6 +669,30 @@ class LineupJShadow(Base):
     __table_args__ = (UniqueConstraint("match_id", "horizon", "model"),)
 
 
+class CardsShadow(Base):
+    """P3b-6 / D74 revised: the cards model's shadow forecast of one bundle league fixture at
+    one milestone (docs/PHASE3B_TASKS.md), from the latest passing live cards refit, with
+    B_clim's beside it for the season-end live window (config/cards_live_gate.yml).
+    Append-only, once per match x milestone; never shown (the API does not read it); no
+    odds."""
+
+    __tablename__ = "cards_shadow"
+    cards_shadow_id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    match_id: Mapped[int] = mapped_column(ForeignKey("match.match_id"))
+    milestone: Mapped[str] = mapped_column(String(16))
+    model_run_id: Mapped[int] = mapped_column(Integer)
+    refit_as_of: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    variant: Mapped[str] = mapped_column(String(4))
+    referee: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    referee_known: Mapped[bool] = mapped_column(Boolean)
+    total: Mapped[list[float]] = mapped_column(JsonType)  # mean P(total = k), k = 0..40
+    p_over: Mapped[dict[str, Any]] = mapped_column(JsonType)  # line -> [mean, 5th, 95th]
+    expected: Mapped[float] = mapped_column(Float)
+    clim_total: Mapped[list[float]] = mapped_column(JsonType)  # B_clim's, the same refit
+    __table_args__ = (UniqueConstraint("match_id", "milestone"),)
+
+
 class MatchCoach(Temporal, Base):
     """The coach named in a team's lineup for one match (Phase 1b, D12), parsed from the
     stored detail payload. Known from the lineup release, about an hour before kickoff; the

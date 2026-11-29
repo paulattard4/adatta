@@ -81,6 +81,54 @@ jobs:
         run: >-
           uv run --frozen --group model python -m adatta.model.lineup_j_live refit
           --bundle ${{ matrix.bundle }}
+  warm_twin:
+    # D75, the two-week shadow from 2026-11-30: a warm twin of every passing live P refit of
+    # the bundle (D68's warm chain from the previous twin), fitted right after it on the
+    # same runner and never served; its agreement, 1X2 differences and timings go to R2 for
+    # `warm_serving assess`. Nothing is due outside the shadow. Metrics only.
+    needs: refit
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        bundle: ["england", "spain", "italy", "germany", "france"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: warm twins due (D75 shadow)
+        run: >-
+          uv run --frozen --group model python -m adatta.model.warm_serving twin
+          --bundle ${{ matrix.bundle }}
+  cards:
+    # P3b-6 / D74 revised, shadow: the cards model refitted per bundle when its newest live
+    # refit is 28 days old (the dev grid), as of this Monday 00:00 UTC, after the bundle
+    # refits. C2 with its prior-sensitivity fits, one redo (D73), else C1, else C0; about
+    # 25 min per bundle on CI, every 28 days. Not on a trigger as_of. Metrics only.
+    needs: refit
+    if: ${{ always() && (inputs.as_of == '' || inputs.as_of == null || !contains(inputs.as_of, 'T')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        bundle: ["england", "spain", "italy", "germany", "france"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: cards refit when due (shadow)
+        run: >-
+          uv run --frozen --group model python -m adatta.model.cards_live refit
+          --bundle ${{ matrix.bundle }}
   share:
     # P3b-2 (D51): this week's production S0 share refit as of Monday 00:00 UTC, after the
     # bundle refits (also when one of them failed); a trigger as_of has no share refit.

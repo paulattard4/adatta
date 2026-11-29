@@ -1164,6 +1164,70 @@ weeks.
   - P, the holdout and the live gates keep the spec they were registered with.
   - Serving refits using the warm state remain a separate later step, as stated.
 
+### 8b. Warm starts for the live serving refits (D75, drafted 2026-11-29, approved 2026-11-29: "Approve both")
+
+D68 passed on dev (section 8). Its plan left serving for later: the Monday and
+results-triggered refits of P (`adatta.model.live`) and now J's shadow refits
+(`adatta.model.lineup_j_live`) still start cold. About 1.1× P's time is added each week
+for J.
+
+- **What changes:**
+  - A live refit starts from the bundle's latest passing live refit of the same model when
+    it is at most 14 days older: its last draws, mass matrix and step size, with tune 250,
+    as D68. Otherwise it starts cold: the first refit of a season (after more than 4 weeks
+    without one), after a failed refit, and any redo.
+  - The warm state (about 100 KB) is stored next to each serving refit's draws in R2. The
+    refit's manifest records `warm_from` (the source refit, or none).
+  - The model, priors, gates and served probabilities are unchanged, and P's and J's fit
+    hashes stay as they are. A warm refit failing the gates is refitted cold at once, in
+    the same job, before anything is recorded.
+- **Acceptance (stated before building):**
+  1. **Shadow for two weeks.** Each due refit runs both ways: cold, as served, and warm,
+     stored and not used.
+     - Over the pairs: every refit's largest z_mc at most 5 and the mean z_mc² at most
+       1.5 (D68's 1a, amended form).
+     - Every 1X2 probability served from the cold refit, re-projected from the warm one,
+       within 0.005.
+     - The warm refits pass the gates at least as often.
+  2. **Faster:** the median warm refit is at least 25% quicker than its cold twin on the
+     same runner.
+  3. **On a pass,** serving switches to warm and the cold twin stops. On a fail, nothing
+     changes.
+  4. Holdout and live-gate verdicts stay on the specs they were registered with. This is
+     a sampler change; the served model is the same.
+- **Cost:** two weeks of doubled serving fits, about 1 h extra per Monday on CI. After the
+  switch, about a third less serving time each week. 0 API requests.
+- **Owner choices:**
+  1. **Before switching:**
+     - (a) the two-week shadow (recommended);
+     - (b) switch at once on D68's dev result.
+  2. **J's shadow refits:**
+     - (a) warm too, by the same rule (recommended): its comparison with P stays fair,
+       since both are then warm;
+     - (b) J stays cold.
+
+**8b built, 2026-11-29: the shadow** (owner: "Approve both"). Fixed here, before any twin:
+- **Twins** (`adatta/model/warm_serving.py`; `serve.yml` job `warm_twin`, after the
+  refits, one bundle at a time):
+  - every passing live P refit with as-of from 2026-11-30 to 2026-12-13 gets a warm twin
+    (D68's `warm.Chain`) on the same runner;
+  - a twin starts from the previous twin when that refit is at most 14 days older, else
+    cold; the twin is never served;
+  - stored under `serving/warm_shadow/`: the state, z_mc against the served draws, the
+    largest 1X2 difference over the bundle's fixtures of the next 7 days, both fit times
+    and the twin's gates.
+- **Acceptance** (`python -m adatta.model.warm_serving assess`, after 2026-12-13):
+  - every largest z_mc at most 5, and the mean z_mc² at most 1.5;
+  - every 1X2 difference at most 0.005;
+  - the twins pass the gates at least as often as every served refit of the window;
+  - the median warm twin at least 25% quicker than its served cold refit. The warm twins
+    are counted; the cold-started ones are reported.
+- **Raised while building:** D68's warm chain is P's model (`team_strength`). J's model is
+  `lineup_strength`, so warm J needs its own adapter. It is built with the switch after the
+  shadow passes, as D75's choice 2 says. The shadow judges P, the served model.
+- **Tests:** `tests/test_warm_serving.py` (2): the twins inside the window only, warm from
+  the previous twin, and the acceptance.
+
 ## Out of scope for 1b (spec places them later)
 Global cross-league layer / Q_league (§10.1; needs continental bridging data), neutral and host
 flags (needed with play-offs and cups), attendance modifier (`has_attendance_data` is absent),

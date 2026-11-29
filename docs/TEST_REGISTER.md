@@ -18,15 +18,15 @@ different markets, use 95%.
 As of 2026-11-28, from the rows below (the backfill covers the result lines recorded in
 the task docs; a test found later is added as a new row).
 
-- Tests read: 45 (49 rows: some tests were read again under an approved amendment).
-- Passed: 22; failed or rejected: 23 (the cards dev gate counted once, read three times: it passed on the third, under D73).
+- Tests read: 47 (51 rows: some tests were read again under an approved amendment).
+- Passed: 23; failed or rejected: 24 (the cards dev gate counted once, read three times: it passed on the third, under D73).
 - **Expected lucky passes if every challenger had been no better:** about 1.1 (2.5%
-  one-sided × 45). That is a rough guide, since not every gate is a single interval test.
+  one-sided × 47). That is a rough guide, since not every gate is a single interval test.
   So about one of the 20 passes could be luck; the live windows and the floor check are
   the backstop.
 - Open, pre-registered, not yet read: 7. Of these, the 2026/27 live families are:
-  - **1X2, lineups known:** P3-j alone, so 95%. P3-k (drafted, D71) would join it at
-    97.5% each if approved before P3-j is read.
+  - **1X2, lineups known:** P3-j alone, so 95% (P3-k passed dev but is not judged
+    live, D76).
   - **Cup P(advance):** Stage B live alone.
   - **UEFA matches:** C1 v2 alone.
   - **The C2 leagues:** judged league by league (GATE_POLICY "Per-league decisions"),
@@ -41,7 +41,7 @@ the task docs; a test found later is added as a new row).
 | O3 | C2 step 5, eight leagues | D61 | 2026/27-2027/28 | `config/c2_league_gate.yml`, two looks at 97.5% | June 2027, June 2028 |
 | O4 | C1 v2 UEFA draw term | D62 | 2026/27 | `config/uefa_live_gate.yml` | June 2027 |
 | O5 | Stage B live, P(advance) | D63 | 2026/27 cup ties | `config/cups_live_gate.yml` | after 2027-06-15 |
-| O6 | P3b-3 cards (D69 b), dev gate | D66, D69 | dev 2019-2023 | P3b-3 (e) | after the dev rerun |
+| O6 | P3b-3 cards C2, live window (shadow) | D74 revised | 2026/27 from the first shadow row, at least 1,500 matches | `config/cards_live_gate.yml` (window (i)'s checks 1, 3, 4) | after 2027-06-15, once |
 | O7 | P3-f status-informed availability | D39 | live, about seven weeks of captures | P3-f (d) | 2027-01-04 |
 
 ## Closed (backfilled from the task docs, 2026-11-28)
@@ -97,6 +97,8 @@ the task docs; a test found later is added as a new row).
 | 47 | 2026-11-28 | P3b-3 cards, dev rerun under D69 (b) | dev, 17,721 | PPC passes everywhere; (c) C2 82.0% vs 97% (convergence only) | fail | PHASE3B "Dev rerun under D69 (b)" |
 | 48 | 2026-11-28 | D68 warm refits vs cold P (equivalence) | dev, 928 refits | max z_mc 4.29, log loss −0.002% [−0.021%, +0.017%], −37% time | pass | PHASE1B 8 "Dev result" |
 | 49 | 2026-11-29 | P3b-3 cards, dev gate with D73's redo | dev, 17,721 | every refit passes (c); C2 RPS −2.52% vs B_clim | pass | PHASE3B "Dev gate with D73's redo" |
+| 50 | 2026-11-29 | P3b-3 cards, window (i), C2 | 2026/27 to 2026-11-27, 1,269 | RPS −2.57% (pass); O/U 4.5 interval to +0.0015, O/U 5.5 ECE 0.0397 vs 0.0388 | fail | PHASE3B "Window (i) result, 2026-11-29" |
+| 51 | 2026-11-29 | P3-k Q (penalty-free xG) vs P, dev | dev 2022-2023, 7,530 | log loss −0.02% [−0.08%, +0.03%], RPS −0.04% | pass (not judged live, D76) | PHASE3 P3-k "Dev result" |
 
 Rows 27 and 28, and 35 and 36, are a first verdict and the later verdict under the
 amendment the owner approved; the count treats each pair as one test read twice (44 tests,

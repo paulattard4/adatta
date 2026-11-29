@@ -1041,3 +1041,160 @@ Tick each item only when its acceptance check passes.
       - **Window (i)** (2026/27 kickoffs before 2026-11-27) is read once with C2 (run
         46220951651), by checks 1, 3 and 4 as (f) states. A window refit failing (c) falls
         back to the simpler variant, as on dev.
+
+- [ ] **P3b-6 Serve the card markets.** **Drafted 2026-11-29, not approved (D74). Window (i) failed the same day, so the draft below is not used as written; D74 revised follows.**
+      Conditional on P3b-3's window (i) passing (read once, run 46220951651); if it fails,
+      this draft is not used. Stated before building or showing anything, as P3b-2 was.
+
+      **What is served:** only what gated on dev and window (i), C2 (referee strictness):
+      - total cards over/under 3.5, 4.5 and 5.5;
+      - the expected total.
+
+      Team-card markets stay unserved (D67: their dispersion check is reported, not
+      gating). Same-game combinations are not claimed.
+
+      **Scope:** regular-season league matches of the ten bundle leagues, as on dev. Cup
+      ties, national teams and the C2 leagues get no card markets until their own
+      acceptance (rule 8: no rows, never an imputed count).
+
+      **(a) The cards refit in production.**
+      - C2 refitted per bundle every 28 days, as of Monday 00:00 UTC (the dev grid, D14),
+        on matches with a named referee final by then within 730 days.
+      - It runs as a `cards` job in `serve.yml` on the Monday dispatch when due, one
+        bundle at a time. A C2 fit plus its two sensitivity fits take about 25 minutes per
+        bundle on CI, so about 2 h every 28 days.
+      - The gates are (c) as passed: convergence, the total-dispersion PPC and prior
+        sensitivity, with D73's one redo at 0.99 / 4,000 draws.
+      - If the redone C2 still fails, C1 is fitted and used, then C0, as on dev. A refit
+        older than 35 days is not used.
+      - Draws go to R2 under `serving/cards/`, with a `model_run` row (component cards,
+        window live).
+
+      **(b) Projection, in the capture tick** (numpy only, from the stored draws), at every
+      milestone of the 90' markets:
+      - The referee is the one named in the latest fixture snapshot observed before the
+        milestone, else a draw from the league pool, as on dev. At T-24h in La Liga and
+        Segunda, that is usually the pool.
+      - Each row records whether the referee was known (`referee_known`). The headline is
+        T-60m, as judged.
+      - Rows go into `market_projection` as market `CARDS`, lines 3.5, 4.5 and 5.5
+        over/under, with the 5-95% interval per draw as every market has. The 90' rows are
+        untouched.
+
+      **(c) Coherence at write time:** the over probabilities fall across lines, and each
+      line is read from the same total distribution (the joint's anti-diagonals, check 1).
+      A fixture that fails is reported and gets no card rows.
+
+      **(d) Dashboard:**
+      - fixtures, played and in play get a "Cards 4.5" cell beside goals and BTTS;
+      - the hover gives 3.5 and 5.5, the expected total and the referee (or "pool");
+      - the match page shows the total-cards distribution.
+
+      **(e) The market comparison:** "Cards Over/Under" is in the stored odds payloads
+      (seen 2026-11-29 in recent captures), so it's parsed from what is already stored and
+      from new captures, with 0 extra requests.
+      - It is shown as quoted (never de-margined) and marks the selection above the market,
+        as the other markets do. It is display only and never a model input (principle 1).
+      - The bets page gains the cards market.
+      - **Definition check first:** bookmakers count a second yellow followed by a red
+        differently. The comparison is shown only for bookmakers whose settled lines agree
+        with our yellow + red count on at least 95% of a stored sample. Others are left out
+        and counted.
+
+      **(f) Acceptance before anything is shown:**
+      1. the 90' rows are identical with cards on and off (a test on a stored refit);
+      2. the served probabilities equal a recomputation from the stored draws to 1e-9;
+      3. leakage: a referee read only from a snapshot observed before the milestone, and a
+         refit with as-of ≤ the projection time (tests);
+      4. the first week's rows exist for at least 95% of in-scope fixtures;
+      5. calibration on the served matches is reported each month, not gating, since the
+         dev and window gates have been read.
+
+      **Cost:** 0 API requests; about 2 h of CI every 28 days.
+
+      **Owner choices:**
+      1. **Milestones:**
+         - (a) every milestone, referee or pool, flagged (recommended);
+         - (b) T-60m only.
+      2. **Card odds:**
+         - (a) parsed now from the stored payloads, after the definition check
+           (recommended);
+         - (b) later.
+      3. **Dashboard:**
+         - (a) a "Cards 4.5" cell with the others on hover (recommended);
+         - (b) the match page only.
+
+      **Window (i) result, 2026-11-29 (run 46220951651, read once): FAILS; nothing is
+      served.** C2, 1,269 matches of 2026/27 before 2026-11-27.
+
+      | check | result | pass |
+      |---|---|---|
+      | 1 coherence | largest tail 8.3e-07 | yes |
+      | 3 vs B_clim, total-cards RPS | −2.57% [−0.0449, −0.0144] | yes |
+      | 3 vs B_clim, O/U 4.5 log loss | −1.30% [−0.0187, +0.0015] | **no** |
+      | 4 ECE O/U 3.5 / 4.5 (floor + 0.005) | 0.0229 (0.0438) / 0.0357 (0.0435) | yes |
+      | 4 ECE O/U 5.5 | 0.0397 (limit 0.0388) | **no** |
+
+      - The main score agrees with dev (RPS −2.57% here, −2.52% on dev). The O/U 4.5
+        interval crosses zero by 0.0015, and the O/U 5.5 ECE is over its limit by 0.0009,
+        on a window an eighth of dev's size.
+      - The window is opened and is never judged again (GATE_POLICY: no re-judging).
+      - By (g), nothing is served. D74 as drafted (serve on a window pass) is withdrawn; see
+        D74 revised under P3b-6.
+
+      **D74 revised, drafted 2026-11-29. Approved 2026-11-29 (owner: "Approve both"): shadow,
+      then a pre-registered live window.** Window (i) can't be re-judged. The route D59 leaves is a new window, fixed
+      in advance and read once.
+      - **Shadow:** build (a)-(c) above as drafted. The cards refit and the projection rows
+        are stored at every milestone, not shown, and not in the API (as P3-j's shadow).
+        The card odds are parsed and stored for the comparison, after the definition
+        check, and not shown.
+      - **Live window (pre-registered now, before any shadow row exists):** 2026/27 bundle
+        league matches from the first shadow row to the end of the season, at least 1,500
+        matches, read once after 2027-06-15.
+        - It applies the same checks 1, 3 and 4 as window (i), with C2 (dev's choice) and
+          the same fallbacks.
+        - Under D70 the family is one test (total cards), so the interval is 95%.
+        - **Power:** at about 1,800 matches, dev's per-match RPS spread gives an interval
+          about 0.8 times window (i)'s width at 1,269. O/U 4.5's −1.3% would then likely
+          clear zero, though it isn't guaranteed.
+      - **On a pass:** (d) and (e) are built and shown. **On a fail:** P3b-3 closes.
+      - **Cost:** as above, about 2 h of CI every 28 days, and 0 API requests.
+      - **Owner choice:**
+        - (a) shadow plus the season-end live window (recommended);
+        - (b) close P3b-3 now.
+
+
+      **D74 revised built, 2026-11-29, not deployed** (owner: "Approve both").
+      - **Raised while building:** D74's card-odds "definition check" can't be done from
+        stored data. Odds payloads carry prices, not settlements, so a bookmaker's count
+        can't be compared with ours.
+        - Card odds are left for after a pass: D74's choice (b), "later". The raw payloads
+          are kept for at least a year (principle 4), so nothing is lost.
+        - The comparison isn't needed before a pass, since nothing is shown.
+      - **Refit** (`adatta/model/cards_live.py`; `serve.yml` job `cards`, Monday dispatch,
+        one bundle at a time):
+        - when the bundle's newest live refit is 28 days old, as of this Monday 00:00 UTC;
+        - the cards table is rebuilt at refit time (not stored as dev's `latest`);
+        - C2 with its sensitivity fits and D73's one redo, else C1, else C0;
+        - draws, index and B_clim are stored under `serving/cards/`, with a `model_run`
+          (component cards, window live).
+      - **Shadow** (`adatta/sim/cards_shadow.py`, in the capture tick, numpy only):
+        - every milestone of the 90' markets, once each, from the latest passing refit at
+          most 35 days old;
+        - the referee is the identity named in the newest snapshot observed by then, else
+          the pool (`referee_known`);
+        - stored: the mean total distribution 0-40, O/U 3.5 / 4.5 / 5.5 with intervals,
+          the expected total, and B_clim's total beside it;
+        - check 1 is applied at write time.
+      - **Table:** `cards_shadow` (migration 0021, append-only). A test checks the API never
+        reads it.
+      - **Gate:** `config/cards_live_gate.yml`, written before any row. The judge is
+        `python -m adatta.eval.cards_live judge`: once, after 2027-06-15, with at least 1,500
+        matches, T-60m.
+      - **Tests:** `tests/test_cards_live.py` (6) covers the due rule, the store
+        round-trip, C2 giving way to C1 after its redo, each milestone written once with
+        the referee or the pool, no recent refit writing nothing, the judge reading once,
+        and the API guard. The tick still loads without the model group.
+      - **To go live:** apply migration 0021, push, then run `serve` once (the first cards
+        refits, about 2 h for the five bundles).

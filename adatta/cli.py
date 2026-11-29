@@ -253,6 +253,21 @@ def _lineup_j_shadow(session: Session, settings: Any) -> Any:
     return run
 
 
+def _cards_shadow(session: Session, settings: Any) -> Any:
+    """P3b-6 / D74 revised: the cards model's shadow forecasts at each milestone, from the
+    latest passing live cards refit. Stored, not shown; numpy only."""
+    from adatta.eval import harness
+    from adatta.sim import cards_shadow as cs
+
+    cfg = harness.load_config()
+    store = make_store(settings)
+
+    def run(now: datetime) -> cs.Report:
+        return cs.run(session, store, cfg.bundles, now)
+
+    return run
+
+
 def _refits_due(session: Session) -> Any:
     """Live refits due now (D33), as "bundle stamp" labels for the capture log."""
     from adatta.eval import harness
@@ -320,6 +335,7 @@ def capture() -> None:
             projector=_projector(session, settings), refits_due=_refits_due(session),
             dispatch=_serve_dispatcher(), national=_national_projector(session, settings),
             c2=_c2_projector(session, settings), lineup_j=_lineup_j_shadow(session, settings),
+            cards=_cards_shadow(session, settings),
         )  # fmt: skip
     summary = ", ".join(f"{k}={v}" for k, v in sorted(report.actions.items())) or "nothing due"
     typer.echo(

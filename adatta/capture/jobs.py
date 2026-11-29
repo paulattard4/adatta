@@ -687,6 +687,7 @@ def run_capture(
     national: Callable[[datetime], Any] | None = None,
     c2: Callable[[datetime], Any] | None = None,
     lineup_j: Callable[[datetime], Any] | None = None,
+    cards: Callable[[datetime], Any] | None = None,
 ) -> CaptureReport:  # fmt: skip
     now = now or datetime.now(UTC)
     started = clock()
@@ -749,6 +750,12 @@ def run_capture(
                 report.actions.update({f"lineup_j_{k}": v for k, v in lj.written.items()})
                 report.actions["lineup_j_no_pair"] += lj.no_pair
                 report.errors += _alert_once(session, "lineup_j_alert", lj.problems, now)
+        if cards is not None:  # P3b-6 / D74 revised (adatta.sim.cards_shadow): shadow, no API
+            cs = step("cards_shadow", "all", lambda: cards(now))
+            if cs is not None:
+                report.actions.update({f"cards_{k}": v for k, v in cs.written.items()})
+                report.actions["cards_no_refit"] += cs.no_refit
+                report.errors += _alert_once(session, "cards_alert", cs.problems, now)
         if weather is not None:
             w = step("weather", "all", lambda: capture_weather(session, weather, now))
             report.actions.update({f"weather_{k}": v for k, v in (w or {}).items()})

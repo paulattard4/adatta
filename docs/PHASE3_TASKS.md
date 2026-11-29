@@ -2385,7 +2385,7 @@ Consequences:
         `projected_lineups` once (the basis) and `serve` once (the first J refits, about
         40 min for the five bundles).
 
-- [ ] **P3-k Team strength from penalty-free xG (§5.2; improvement 5, 2026-11-27).**
+- [x] **P3-k Team strength from penalty-free xG (§5.2; improvement 5, 2026-11-27). Closed (D76): dev pass, not judged live.**
       **Drafted 2026-11-28. Approved 2026-11-28 (owner: "approve d71"; 0.76, season end).** Stated before building and before any
       score.
 
@@ -2462,3 +2462,33 @@ Consequences:
       - **Tests:** `tests/test_penalty_xg.py` (2): the adjustment and rule 8; Q beside P's
         cache, the one redo, the holdout refused, the rule with Q.
       - **Queue:** after the cards dev run (CI 46128927347), one at a time, not on a Monday.
+
+      **Dev result, 2026-11-29 (run 46231546602, 40 jobs plus assemble, all succeeded):
+      passes the rule, so by D71 Q goes to a live judgement.** 7,530 dev matches, 2022-2023;
+      negative means Q is better.
+
+      | check | value | 95% interval | pass |
+      |---|---|---|---|
+      | 1X2 log loss | −0.02% | [−0.08%, +0.03%] | yes (point below 0) |
+      | RPS | −0.04% | [−0.13%, +0.05%] | yes |
+      | worst league × market segment | +0.11% (league 39 total CRPS) | | yes |
+      | inference gates, every Q refit | 0 failing (384) | | yes |
+      | Q median refit ÷ P's | 1.10 | | yes |
+
+      - **By season:** 2022 +0.00%, 2023 −0.05%. **By league:** −0.13% (140) to +0.07%
+        (39).
+      - **Power for the live window:** per-match sd 0.0254, so at 1,800 matches the
+        detectable gain is 0.16%. Dev's −0.02% is far below that. Route 2 at 95% has an
+        upper bound of about −0.02% + 0.12% = +0.10%, at the margin. Under D70 Q would
+        join P3-j's family (both challenge the 1X2 forecast on 2026/27), which puts both at
+        97.5%, and Q's bound at about +0.11%. A live pass is unlikely.
+      - **Raised: D76, drafted 2026-11-29. Resolved 2026-11-29 (owner: "Skip live test"):
+        (a). P3-k closes as a dev pass with no live test; nothing is served or shadowed.** What to do with a dev pass the
+        live window can't confirm:
+        - (a) **Don't judge Q live (recommended).** It's recorded as a dev pass with no
+          live test, as GATE_POLICY's power rule asks ("rather than a route 1 test it
+          cannot pass"). P3-j stays alone in its family at 95%, and Q's penalty-free xG
+          can return as part of a later combined challenger.
+        - (b) **Build Q's live shadow** (as P3-j's: about 1.1× P's refit time each week,
+          0 API requests), judged at season end. P3-j's gate then reads at 97.5% under
+          D70, recorded as D70's rule applied, not as an edit of its config.

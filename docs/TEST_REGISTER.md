@@ -18,10 +18,10 @@ different markets, use 95%.
 As of 2026-11-28, from the rows below (the backfill covers the result lines recorded in
 the task docs; a test found later is added as a new row).
 
-- Tests read: 44 (47 rows: three tests were read again under an approved amendment).
-- Passed: 20; failed or rejected: 24 (the cards dev gate counted once, read twice).
+- Tests read: 45 (49 rows: some tests were read again under an approved amendment).
+- Passed: 22; failed or rejected: 23 (the cards dev gate counted once, read three times: it passed on the third, under D73).
 - **Expected lucky passes if every challenger had been no better:** about 1.1 (2.5%
-  one-sided × 44). That is a rough guide, since not every gate is a single interval test.
+  one-sided × 45). That is a rough guide, since not every gate is a single interval test.
   So about one of the 20 passes could be luck; the live windows and the floor check are
   the backstop.
 - Open, pre-registered, not yet read: 7. Of these, the 2026/27 live families are:
@@ -95,6 +95,8 @@ the task docs; a test found later is added as a new row).
 | 45 | 2026-11-28 | P3b-3 cards, dev | dev, 17,721 | refits passing (c) 73.9% vs 97% | fail | PHASE3B "Dev run, 2026-11-28" |
 | 46 | 2026-11-28 | P3b-5 penalty takers (M') vs M, goals | dev, lineups known | all rows +0.16% [+0.13%, +0.19%]; penalty matches −0.45% | fail | PHASE3B "Dev result, 2026-11-28" |
 | 47 | 2026-11-28 | P3b-3 cards, dev rerun under D69 (b) | dev, 17,721 | PPC passes everywhere; (c) C2 82.0% vs 97% (convergence only) | fail | PHASE3B "Dev rerun under D69 (b)" |
+| 48 | 2026-11-28 | D68 warm refits vs cold P (equivalence) | dev, 928 refits | max z_mc 4.29, log loss −0.002% [−0.021%, +0.017%], −37% time | pass | PHASE1B 8 "Dev result" |
+| 49 | 2026-11-29 | P3b-3 cards, dev gate with D73's redo | dev, 17,721 | every refit passes (c); C2 RPS −2.52% vs B_clim | pass | PHASE3B "Dev gate with D73's redo" |
 
 Rows 27 and 28, and 35 and 36, are a first verdict and the later verdict under the
 amendment the owner approved; the count treats each pair as one test read twice (44 tests,

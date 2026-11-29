@@ -1022,3 +1022,22 @@ Tick each item only when its acceptance check passes.
         that replaces exactly the failing pairs.
       - **Run:** after the D68 dev run (CI 46172543265),
         `gh workflow run cards.yml -f stage=redo -f base=46128927347 -f table=bf5eba3cbfc7fa50`.
+
+      **Dev gate with D73's redo, 2026-11-29: PASSES; C2 chosen.** Redo run 46199119074
+      (102 fits redone once at 0.99 / 4,000 draws; 55 jobs) over base run 46128927347;
+      17,721 dev matches.
+
+      | check | result | pass |
+      |---|---|---|
+      | 1 coherence | largest tail beyond the caps 7.3e-06 | yes |
+      | 2 C1 vs C0, C2 vs C1 | −1.02%, −0.80% (intervals below 0) | C2 chosen |
+      | 2 refits passing (c) | C0, C1, C2 100.0% | yes |
+      | 3 C2 vs B_clim | RPS −2.52% [−0.0364, −0.0263]; O/U 4.5 log loss −2.51% | yes |
+      | 4 ECE O/U 3.5 / 4.5 / 5.5 (floor) | 0.0120 (0.0107) / 0.0109 (0.0112) / 0.0127 (0.0098) | yes |
+      | 5 by league vs B_clim / vs C1 | worst −0.93% / −0.20% | yes |
+
+      - **Reported:** T-24h C2 vs B_clim RPS −2.23%. Team O/U ECE 1.5 0.0072 (0.0073), 2.5
+        0.0115 (0.0075). σ_match 0.217, ν 1.345.
+      - **Window (i)** (2026/27 kickoffs before 2026-11-27) is read once with C2 (run
+        46220951651), by checks 1, 3 and 4 as (f) states. A window refit failing (c) falls
+        back to the simpler variant, as on dev.

@@ -1143,6 +1143,27 @@ replaced form beside it):
 - 1b (log loss and RPS within +/-0.10%), 2 and 3 unchanged.
 Re-fitting the cold refits in full instead would cost a second 928-refit cold run.
 
+
+**Dev result, 2026-11-28: pass** (pilot 46161283530, then run 46172543265; 50 jobs, 928
+refits, 867 warm and 61 cold starts). Measured against P's cached cold refits of the same
+weeks.
+
+| check | result | pass |
+|---|---|---|
+| 1a max z_mc (limit 5) / mean z_mc² (limit 1.5) | 4.29 / 0.885 (median z_mc 2.73) | yes |
+| 1b 1X2 log loss, W − P (within ±0.10%) | −0.002% [−0.021%, +0.017%] | yes |
+| 1b RPS, W − P | −0.004% [−0.034%, +0.026%] | yes |
+| 2 refits passing the gates | W 99.2%, P 99.2% | yes |
+| 3 median refit time (25% lower) | W 277 s (warm 274 s, cold 419 s) vs P 438 s: −37% | yes |
+
+- **Reported only:** the form 1a replaced, in cold sds: max 0.309, median 0.195, 6.1% of
+  refits at or under 0.10. It would have failed. Read as z_mc, that spread is Monte Carlo
+  noise, which is why 1a was amended before the run.
+- **What changes:** new dev backtests may use the warm spec (`RunSpec.warm`), so a P-sized
+  run takes about a third less runner time.
+  - P, the holdout and the live gates keep the spec they were registered with.
+  - Serving refits using the warm state remain a separate later step, as stated.
+
 ## Out of scope for 1b (spec places them later)
 Global cross-league layer / Q_league (§10.1; needs continental bridging data), neutral and host
 flags (needed with play-offs and cups), attendance modifier (`has_attendance_data` is absent),

@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ProfitLine, type PLPoint } from "@/components/Charts";
+import { MultiSelect } from "@/components/MultiSelect";
 import { useJson } from "@/lib/fetch";
 import { dateLocal, kickoffLocal, pct, tierLabel } from "@/lib/format";
 import type { Bet, BetList } from "@/lib/types";
@@ -119,13 +120,13 @@ const band = (v: number, bands: [number, number, string][]) => bands.find(([a, z
 const num = (s: string) => (s.trim() === "" ? null : Number(s));
 
 export default function BetsPage() {
-  const { data, error, loading } = useJson<BetList>("/api/bets");
+  const { data, error, loading, reload, updated } = useJson<BetList>("/api/bets");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [market, setMarket] = useState("");
-  const [selection, setSelection] = useState("");
-  const [country, setCountry] = useState("");
-  const [league, setLeague] = useState("");
+  const [markets, setMarkets] = useState<string[]>([]);
+  const [selections, setSelections] = useState<string[]>([]);
+  const [countries_, setCountries] = useState<string[]>([]);
+  const [leaguesSel, setLeagues] = useState<string[]>([]);
   const [level, setLevel] = useState("");
   const [model, setModel] = useState("");
   const [gapMin, setGapMin] = useState("");
@@ -135,13 +136,44 @@ export default function BetsPage() {
   const [odds, setOdds] = useState<Odds>("mean");
   const [shown, setShown] = useState(PAGE);
 
+  // The filters live in the page address too, so a reload, a bookmark or a shared link
+  // keeps them. Read once after the first render (the server render has no address).
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const list = (k: string) => (q.get(k) ?? "").split(",").filter(Boolean);
+    setFrom(q.get("from") ?? ""); setTo(q.get("to") ?? "");
+    setMarkets(list("market")); setSelections(list("selection"));
+    setCountries(list("country")); setLeagues(list("competition"));
+    setLevel(q.get("level") ?? ""); setModel(q.get("model") ?? "");
+    setGapMin(q.get("gap_min") ?? ""); setGapMax(q.get("gap_max") ?? "");
+    setOddsMin(q.get("odds_min") ?? ""); setOddsMax(q.get("odds_max") ?? "");
+    setOdds(q.get("settle") === "best" ? "best" : "mean");
+    setReady(true);
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    const q = new URLSearchParams();
+    const put = (k: string, v: string | string[]) => {
+      const s = Array.isArray(v) ? v.join(",") : v;
+      if (s) q.set(k, s);
+    };
+    put("from", from); put("to", to); put("market", markets); put("selection", selections);
+    put("country", countries_); put("competition", leaguesSel); put("level", level); put("model", model);
+    put("gap_min", gapMin); put("gap_max", gapMax); put("odds_min", oddsMin); put("odds_max", oddsMax);
+    if (odds === "best") q.set("settle", "best");
+    const qs = q.toString();
+    window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
+  }, [ready, from, to, markets, selections, countries_, leaguesSel, level, model, gapMin, gapMax,
+      oddsMin, oddsMax, odds]);
+
   const all = useMemo(() => data?.bets ?? [], [data]);
   const countries = useMemo(() => [...new Set(all.map((b) => b.country))].sort(), [all]);
   const leagues = useMemo(() => {
     const m = new Map<number, Bet>();
-    for (const b of all) if (!country || b.country === country) m.set(b.competition_id, b);
+    for (const b of all) if (!countries_.length || countries_.includes(b.country)) m.set(b.competition_id, b);
     return [...m.values()].sort(byCountryTier);
-  }, [all, country]);
+  }, [all, countries_]);
   const levels = useMemo(() => [...new Set(all.map((b) => b.team_level))].sort(), [all]);
 
   const bets = useMemo(() => {
@@ -150,14 +182,16 @@ export default function BetsPage() {
       const day = b.kickoff.slice(0, 10);
       const o = price(b, odds);
       return (!from || day >= from) && (!to || day <= to)
-        && (!market || b.market === market) && (!selection || b.selection === selection)
-        && (!country || b.country === country) && (!league || String(b.competition_id) === league)
+        && (!markets.length || markets.includes(b.market))
+        && (!selections.length || selections.includes(b.selection))
+        && (!countries_.length || countries_.includes(b.country))
+        && (!leaguesSel.length || leaguesSel.includes(String(b.competition_id)))
         && (!level || b.team_level === level)
         && (!model || (model === "point") === b.point)
         && (gl === null || 100 * b.gap >= gl) && (gh === null || 100 * b.gap <= gh)
         && (ol === null || o >= ol) && (oh === null || o <= oh);
     });
-  }, [all, from, to, market, selection, country, league, level, model, gapMin, gapMax, oddsMin, oddsMax, odds]);
+  }, [all, from, to, markets, selections, countries_, leaguesSel, level, model, gapMin, gapMax, oddsMin, oddsMax, odds]);
 
   const t = useMemo(() => totals(bets, odds), [bets, odds]);
   const curve = useMemo(() => {
@@ -172,7 +206,7 @@ export default function BetsPage() {
   }, [bets, odds]);
   const latest = useMemo(() => bets.slice().reverse(), [bets]);
   const reset = () => {
-    setFrom(""); setTo(""); setMarket(""); setSelection(""); setCountry(""); setLeague(""); setLevel(""); setModel("");
+    setFrom(""); setTo(""); setMarkets([]); setSelections([]); setCountries([]); setLeagues([]); setLevel(""); setModel("");
     setGapMin(""); setGapMax(""); setOddsMin(""); setOddsMax(""); setShown(PAGE);
   };
 
@@ -181,31 +215,25 @@ export default function BetsPage() {
       <div className="filters panel">
         <label>From <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
         <label>To <input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
-        <label>Market
-          <select value={market} onChange={(e) => { setMarket(e.target.value); setSelection(""); }}>
-            <option value="">All</option>
-            {Object.entries(MARKETS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-        </label>
-        <label>Selection
-          <select value={selection} onChange={(e) => setSelection(e.target.value)}>
-            <option value="">All</option>
-            {Object.entries(SELECTIONS).filter(([, [m]]) => !market || m === market)
-              .map(([k, [, v]]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-        </label>
-        <label>Country
-          <select value={country} onChange={(e) => { setCountry(e.target.value); setLeague(""); }}>
-            <option value="">All</option>
-            {countries.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-        </label>
-        <label>Competition
-          <select value={league} onChange={(e) => setLeague(e.target.value)}>
-            <option value="">All</option>
-            {leagues.map((b) => <option key={b.competition_id} value={b.competition_id}>{b.competition}{country ? "" : ` (${b.country})`}</option>)}
-          </select>
-        </label>
+        <MultiSelect label="Market" value={markets}
+          options={Object.entries(MARKETS).map(([k, v]) => ({ value: k, label: v }))}
+          onChange={(v) => {
+            setMarkets(v);
+            // keep only selections that belong to a chosen market
+            setSelections((sel) => sel.filter((x) => !v.length || v.includes(SELECTIONS[x as Bet["selection"]][0])));
+          }} />
+        <MultiSelect label="Selection" value={selections} onChange={setSelections}
+          options={Object.entries(SELECTIONS).filter(([, [m]]) => !markets.length || markets.includes(m))
+            .map(([k, [m, v]]) => ({ value: k, label: v, group: MARKETS[m] }))} />
+        <MultiSelect label="Country" value={countries_}
+          options={countries.map((c) => ({ value: c, label: c }))}
+          onChange={(v) => {
+            setCountries(v);
+            // keep only competitions in a chosen country
+            setLeagues((ls) => ls.filter((id) => !v.length || all.some((b) => String(b.competition_id) === id && v.includes(b.country))));
+          }} />
+        <MultiSelect label="Competition" value={leaguesSel} onChange={setLeagues}
+          options={leagues.map((b) => ({ value: String(b.competition_id), label: `${b.competition} (${tierLabel(b.tier)})`, group: b.country }))} />
         <label>Team level
           <select value={level} onChange={(e) => setLevel(e.target.value)}>
             <option value="">All</option>
@@ -238,6 +266,17 @@ export default function BetsPage() {
           </span>
         </label>
         <button type="button" className="reset" onClick={reset}>Reset</button>
+        <span className="refresh">
+          <button type="button" className="reset" onClick={reload} disabled={loading}
+                  title="Fetch the bets again, keeping every filter">
+            <span aria-hidden>↻</span> {loading && data ? "Refreshing…" : "Refresh"}
+          </button>
+          {updated && (
+            <span className="refresh-time" title={`Data fetched ${updated.toLocaleString()}`}>
+              Updated {updated.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
+            </span>
+          )}
+        </span>
       </div>
 
       {error && <div className="panel error">Could not load bets: {error}. Is the API running on 127.0.0.1:8000?</div>}

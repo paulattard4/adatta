@@ -1198,3 +1198,138 @@ Tick each item only when its acceptance check passes.
         and the API guard. The tick still loads without the model group.
       - **To go live:** apply migration 0021, push, then run `serve` once (the first cards
         refits, about 2 h for the five bundles).
+
+- [ ] **P3b-4 Corners: team corners from territory, with game state (§8.4; improvement
+      6).** **Drafted 2026-11-29. Approved 2026-11-29 (owner: "Approve D77"; game state as a
+      variant, the live window, all three markets).** Stated before building and before
+      any score.
+
+      **What the data shows** (dev 2019/20-2023/24, the ten bundle leagues, counts only):
+      - **Coverage:** both teams' corners are stored on 99.9-100% of matches in every
+        league (19,248 matches).
+      - **Per match:** the home side takes 5.26 corners (dispersion 1.52) and the away side
+        4.40 (1.50). The total is 9.67, at a dispersion of only 1.16. League totals run
+        from 8.9 (league 62) to 10.4 (league 39).
+      - **The two sides are negatively linked: correlation −0.23.** One side's corners come
+        at the other's expense (territory), the opposite of cards (+0.21). So each side's
+        count is over-dispersed while the total is near Poisson.
+      - **The final score matters little on its own.** By home margin (won by 2+, 1, draw,
+        lost by 1, 2+), home corners were 5.19, 5.05, 5.40, 5.46 and 5.19, and the total
+        9.46-9.82. The side that is behind takes a few more (about ±4%), but team strength
+        is mixed into that. The game-state effect is therefore a variant to test, not an
+        assumption.
+      - **Odds:** "Corners Over Under", team corners, corners 1X2 and handicaps are in 44 of
+        60 recent stored payloads. Corners are counted the same way everywhere, so there's
+        no definition problem as with cards.
+
+      **(a) The model:** a total and a split, which gives the negative link and the
+      team-level spread without a latent term per match. That keeps it fast, close to the
+      first cards fits.
+      - **The total:** T ~ NegBinomial(μ_T, φ), with log μ_T = c[l, s] + p[home] + p[away].
+        Here p is a team's pace: how many corners its matches produce.
+      - **The split:** home corners | T ~ BetaBinomial(T, π, ω), with logit π = h_l + t[home]
+        − t[away]. Here t is territory: the share of a match's corners a team takes.
+      - **Variants, nested:**
+        - K0: league level, home share, φ and ω;
+        - K1: adds pace and territory per team (non-centred, as the cards terms);
+        - K2: adds game state, logit π += γ·g(final margin) in training, g clipped to
+          ±2. At prediction it is mixed over P's score matrix for the match, so corners
+          stay coherent with the served goals. It uses no information beyond P's own
+          forecast.
+      - **Priors:** as the cards model (σ ~ HalfNormal(0.3); the total's league level
+        Normal(log 9.7, 0.5); the home share's logit Normal(0.18, 0.3), the dev mean
+        5.26 / 9.66; γ ~ Normal(0, 0.2)), the league-season sd fixed at 0.1 (D67), and the
+        730-day window on the 28-day dev grid.
+
+      **(b) Inference gates, every refit:**
+      - R-hat ≤ 1.01, ESS ≥ 400, no divergences, with one redo at 0.99 and 4,000 draws
+        (D73's rule from the start);
+      - PPC on the total's dispersion and on the teams' correlation (both gating, since the
+        model is built for them);
+      - prior sensitivity (σ priors halved and doubled, team terms move under 1 sd);
+      - a failing refit falls back to the simpler variant, and the chosen one must pass at
+        least 97% of refits.
+
+      **(c) Dev gate (2019-2023, T-60m; all must pass):**
+      1. **Coherence:** each side's distribution and the total's come from one joint, and
+         O/U probabilities fall across lines (tests).
+      2. **Variant by total-corners RPS:** K1 replaces K0, and K2 replaces K1, only if the
+         paired 95% interval is below 0. K2 is also judged on corner 1X2 log loss, the
+         market game state should move.
+      3. **Better than B_clim** (each league's empirical totals and splits over the same
+         window): total-corners RPS and O/U 9.5 log loss, paired 95% upper bound below 0.
+      4. **Calibrated:** O/U 8.5, 9.5 and 10.5 ECE within the noise floor + 0.005.
+      5. **Segments:** no league worse than B_clim by more than 1.0%, nor worse than the
+         next simpler variant.
+      6. **Leakage:** a refit reads only matches final by its as-of. K2's prediction reads
+         P's forecast as of the milestone, never the result. No odds.
+
+      **(d) After a dev pass, the judging window:**
+      - (i) **2026/27 to date** (about 1,300 matches, read once now): quick, but the cards
+        window failed on width at this size;
+      - (ii) **a pre-registered live window** in shadow, to the season end (at least 1,500
+        matches, read once after 2027-06-15), as cards now are.
+
+      **(e) On a pass:** the corner markets get their own serving item (total O/U, team
+      corners and corners 1X2), with the market comparison from the stored payloads.
+      **On a fail:** nothing is served.
+
+      **Cost:**
+      - 0 API requests.
+      - A cards-sized dev run without the per-match latent term: about 25 jobs of
+        1.5-2.5 h, one at a time, not on a Monday.
+      - The quick check (improvement 3) doesn't apply here: it is built for goal
+        covariates.
+
+      **Owner choices:**
+      1. **Game state (K2):**
+         - (a) tested as a variant, mixed over P's score matrix (recommended);
+         - (b) left out: pre-match terms only.
+      2. **Judging window:**
+         - (a) (ii), the live window in shadow to the season end (recommended, after the
+           cards lesson);
+         - (b) (i), 2026/27 to date, read now.
+      3. **Markets on a pass:**
+         - (a) total O/U, team corners and corners 1X2 (recommended);
+         - (b) total O/U only.
+
+      **Built 2026-11-29, not run.** Details fixed here, before any score:
+      - **Table** (`adatta/features/corners.py`, `features/corners/v1/d88260e43dbd2e7e`):
+        38,274 matches of league-seasons with `has_corners_data`, both teams' corners and
+        the 90' score.
+      - **Model** (`adatta/model/corners.py`):
+        - the total is NegBinomial and the home share BetaBinomial, as (a);
+        - the joint is computed exactly per draw over totals 0-40 (200 thinned draws);
+        - K2 is mixed over the home margin from P's cached weekly dev refit of the same
+          Monday (fitted if missing), clipped to ±2, so it reads P's forecast and never the
+          result;
+        - B_clim is each league's empirical total over the window, split Binomial at its
+          home share.
+      - **Gates (b):**
+        - the PPCs on the total's dispersion and the teams' correlation (both gating);
+        - prior sensitivity on K1 and K2 (team pace and territory, less than 1 sd);
+        - D73's one redo, as a `redo` stage.
+      - **Gate (c)** (`adatta/eval/corners.py`): checks 1-6. K2's step also reports corner
+        1X2 log loss.
+      - **Run:** `corners.yml` stage `dev`, 25 bundle-seasons × 3 parts; then `redo` if
+        needed. One backtest at a time, not on a Monday.
+      - **Tests:**
+        - `tests/test_corners.py` (5): the joint's NB total and negative link, game state
+          moving the split but not the total, the training window and holdout refusal,
+          climatology, the variant steps and the fallback;
+        - `tests/test_corners_model.py` (2, model container): each variant's terms, and
+          territory recovered with both PPCs passing.
+      - **Probe** (one real dev refit, England 2022-07-25, local container, diagnostics
+        only):
+
+        | variant | R-hat | ESS bulk / tail | div | PPC q (total, correlation) | sensitivity | fit (local) |
+        |---|---|---|---|---|---|---|
+        | K0 | 1.003 | 1,671 / 1,897 | 0 | 0.16, 0.20 | | 242 s |
+        | K1 | 1.005 | 1,027 / 1,705 | 0 | 0.22, 0.20 | 0.16 / 0.23 sd | 456 s |
+        | K2 | 1.006 | 1,058 / 1,434 | 0 | 0.19, 0.18 | 0.21 / 0.19 sd | 459 s |
+
+        - φ is about 63 (totals near Poisson) and ω about 19.
+        - K2's γ is −0.036 per goal of lead: small, in the expected direction.
+        - The whole refit took about 50 min locally, about 21 min on CI at the usual
+          2.4× ratio. That makes about 1.2 h per part job and about 6 h for the 75-job
+          run.

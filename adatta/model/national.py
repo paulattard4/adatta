@@ -42,7 +42,7 @@ from numpy.typing import NDArray
 
 from adatta.adapters.storage import RawStore, make_store, try_get
 from adatta.config import get_settings
-from adatta.eval.harness import HoldoutKey, HoldoutLocked
+from adatta.eval.harness import HoldoutKey, HoldoutLocked, stamp
 from adatta.model import continental as ct
 
 Arr = NDArray[np.float64]
@@ -664,8 +664,10 @@ def training(tg: pl.DataFrame, t: datetime) -> pl.DataFrame:
 
 
 def _cache_key(t: datetime, friendly_weight: float, prior_scale: float) -> str:
+    """A Monday's key is its date (unchanged since v0); a results trigger's (D78) adds the
+    time, so it never collides with its day's Monday refit."""
     return (f"{PREFIX}/refits/{VERSION}{CACHE_TAG}/w{friendly_weight:g}_s{prior_scale:g}/"
-            f"{t:%Y%m%d}.npz")  # fmt: skip
+            f"{stamp(t)}.npz")  # fmt: skip
 
 
 def sampler_failed(diag: dict[str, Any]) -> bool:

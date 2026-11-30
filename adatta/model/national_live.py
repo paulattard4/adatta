@@ -3,15 +3,19 @@
 
 The promoted model is v1 with friendlies at 1.0, exactly as run on the international holdout.
 One live refit per Monday 00:00 UTC, only in weeks with a servable national match within the
-projection horizon; the same model, priors, sampler, seed and rerun rule as the backtest. The
-draws go to R2 under serving/national/, and a model_run row (component national, window live)
-records the refit and its gates. A refit failing a sampler gate (after the rerun) is recorded
-and never served; the PPC and dispersion checks are reported only, as on the holdout.
+projection horizon, and (D78, once RESULTS_REFITS_NATIONAL is on) a results-triggered refit
+after a match day whose sides play again before the next Monday (D33's rule,
+`harness.refit_triggers`, on the servable sides' fixtures); the same model, priors, sampler,
+seed and rerun rule as the backtest. The draws go to R2 under serving/national/, and a
+model_run row (component national, window live) records the refit and its gates. A refit
+failing a sampler gate (after the rerun) is recorded and never served; the PPC and
+dispersion checks are reported only, as on the holdout.
 `adatta.sim.national_serve` projects from the stored draws with numpy alone.
 
     python -m adatta.model.national_live promote --holdout 45166498451
     python -m adatta.model.national_live refit                  # this week's, if due
     python -m adatta.model.national_live refit --as-of 2026-11-16
+    python -m adatta.model.national_live refit --as-of 2027-03-26T23:45   # a trigger (D78)
     python -m adatta.model.national_live shadow --as-of 2026-11-16   # no DB writes
 """
 
@@ -20,6 +24,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -33,7 +38,7 @@ from adatta.adapters.storage import RawStore
 from adatta.capture import snapshots
 from adatta.db import models
 from adatta.eval import holdout as ho
-from adatta.eval.harness import week_start
+from adatta.eval.harness import refit_triggers, week_start
 from adatta.model import continental as ct
 from adatta.model import national as nt
 
@@ -42,6 +47,7 @@ WINDOW = "live"
 HORIZON = snapshots.INITIAL_HORIZON  # the projection horizon (as for clubs)
 RESULT_LOOKBACK = timedelta(days=14)  # unfinished matches this far back hold a refit
 NO_MATCH = {"PST", "CANC", "ABD", "AWD", "WO", "TBD"}
+FIXTURE_WINDOW = timedelta(days=8)  # as the clubs' `live`: the trigger rule restarts each Monday
 
 
 class NotReady(RuntimeError):
@@ -151,6 +157,66 @@ def due(session: Session, store: RawStore, now: datetime) -> datetime | None:
     if recorded(session, monday) is not None:
         return None
     return monday if upcoming(session, store, now).height else None
+
+
+def triggers_enabled() -> bool:
+    """National trigger refits are live once D78 item 3 passes for internationals:
+    RESULTS_REFITS_NATIONAL=on (capture.yml and national_serve.yml)."""
+    return os.environ.get("RESULTS_REFITS_NATIONAL", "").strip().lower() == "on"
+
+
+def fixtures(session: Session, lo: datetime, hi: datetime) -> pl.DataFrame:
+    """The trigger rule's input: national matches between two servable sides kicking off in
+    [lo, hi], played or scheduled, without the called-off ones (kickoff times only)."""
+    M, S, C = models.Match, models.Season, models.Competition
+    rows = session.execute(
+        select(M.kickoff_time, M.home_team_id, M.away_team_id, M.status)
+        .join(S, S.season_id == M.season_id).join(C, C.competition_id == S.competition_id)
+        .where(C.is_national, M.kickoff_time >= lo, M.kickoff_time <= hi)
+    ).all()  # fmt: skip
+    side = nt.sides(session) if rows else {}
+    keep = [(_utc(k), h, a) for k, h, a, st in rows
+            if st not in NO_MATCH and h in side and a in side]  # fmt: skip
+    return pl.DataFrame(keep, schema={"kickoff": pl.Datetime("us", "UTC"), "home": pl.Int64,
+                                      "away": pl.Int64}, orient="row")  # fmt: skip
+
+
+def refit_times(session: Session, now: datetime, triggers: bool = True) -> list[datetime]:
+    """This week's refit times up to `now`: Monday 00:00 and every results trigger since
+    (the same rule and lag as the backtest, `national_refits`)."""
+    monday = week_start(now)
+    if not triggers:
+        return [monday]
+    fx = fixtures(session, monday - FIXTURE_WINDOW, monday + 2 * FIXTURE_WINDOW)
+    trig = refit_triggers(fx, nt.LAG.total_seconds() / 3600)
+    return [monday, *(t for t in trig if monday < t <= now)]
+
+
+def due_triggers(session: Session, store: RawStore, now: datetime) -> list[datetime]:
+    """This week's results triggers up to now with no model_run row yet, while a servable
+    match is still to kick off this week (the capture tick's check, D78)."""
+    trig = [t for t in refit_times(session, now)[1:] if recorded(session, t) is None]
+    end = week_start(now) + timedelta(days=7)
+    return trig if trig and upcoming(session, store, now, end - now).height else []
+
+
+def due_times(session: Session, store: RawStore, now: datetime,
+              triggers: bool = True) -> list[datetime]:  # fmt: skip
+    """This week's refits with no model_run row yet, oldest first: the Monday's (as `due`)
+    and, switched on, the results triggers (`due_triggers`). A failed refit is recorded and
+    not retried (serving keeps the last passing one)."""
+    monday = due(session, store, now)
+    return ([] if monday is None else [monday]) + (
+        due_triggers(session, store, now) if triggers else []
+    )
+
+
+def on_grid(session: Session, as_of: datetime) -> bool:
+    """A Monday 00:00, or one of the results triggers of its week."""
+    monday = week_start(as_of)
+    if as_of == monday:
+        return True
+    return as_of in refit_times(session, monday + timedelta(days=7) - timedelta(seconds=1))
 
 
 def pending(session: Session, as_of: datetime) -> int:
@@ -283,7 +349,9 @@ def main() -> None:
     p = sub.add_parser("promote")
     p.add_argument("--holdout", required=True, help="the international holdout run id")
     r = sub.add_parser("refit")
-    r.add_argument("--as-of", default="", help="a Monday (YYYY-MM-DD); default: this week's if due")
+    r.add_argument("--as-of", default="",
+                   help="a Monday (YYYY-MM-DD) or a results trigger (YYYY-MM-DDTHH:MM, UTC); "
+                        "default: everything due this week")  # fmt: skip
     sh = sub.add_parser("shadow")
     sh.add_argument("--as-of", required=True)
     args = ap.parse_args()
@@ -304,24 +372,34 @@ def main() -> None:
                 raise SystemExit("shadow run: FAIL")
             print("shadow run: pass")
             return
-        as_of = week_start(_parse(args.as_of)) if args.as_of else due(s, store, now)
-        if as_of is None:
+        if args.as_of:
+            as_of = _parse(args.as_of)
+            if (as_of.hour, as_of.minute, as_of.second) == (0, 0, 0):
+                as_of = week_start(as_of)
+            elif not on_grid(s, as_of):
+                raise SystemExit(f"{as_of:%Y-%m-%dT%H:%M} is not a results trigger of its week")
+            todo = [as_of]
+        else:
+            todo = due_times(s, store, now, triggers_enabled())
+        s.rollback()
+        if not todo:
             print(f"no national refit due ({now:%Y-%m-%d %H:%M}): no servable match within "
-                  f"{HORIZON.days} days, or this week's refit is recorded")  # fmt: skip
+                  f"{HORIZON.days} days, or this week's refits are recorded")  # fmt: skip
             return
-        try:
-            row = refit(s, store, as_of, _git_sha(), _file_hash("uv.lock"))
-        except NotReady as exc:
-            print(f"not ready: {exc}")
-            return
-        s.commit()
-        m = row.manifest
-        print(f"refit {as_of:%Y-%m-%d}: model_run {row.model_run_id} {row.status}; "
-              f"{m['n_train']} train, {m['n_teams']} teams; {m['seconds']:.0f} s; rhat "
-              f"{m['rhat']:.3f}, divergences {m['divergences']:.0f}; gate failures "
-              f"{', '.join(m['gate_failures']) or 'none'}; reported "
-              f"{', '.join(m['reported']) or 'none'}; warnings "
-              f"{', '.join(m['warnings']) or 'none'}")  # fmt: skip
+        for as_of in todo:
+            try:
+                row = refit(s, store, as_of, _git_sha(), _file_hash("uv.lock"))
+            except NotReady as exc:
+                print(f"not ready: {exc}")  # later refits wait for this one
+                return
+            s.commit()
+            m = row.manifest
+            print(f"refit {as_of:%Y-%m-%d %H:%M}: model_run {row.model_run_id} {row.status}; "
+                  f"{m['n_train']} train, {m['n_teams']} teams; {m['seconds']:.0f} s; rhat "
+                  f"{m['rhat']:.3f}, divergences {m['divergences']:.0f}; gate failures "
+                  f"{', '.join(m['gate_failures']) or 'none'}; reported "
+                  f"{', '.join(m['reported']) or 'none'}; warnings "
+                  f"{', '.join(m['warnings']) or 'none'}")  # fmt: skip
 
 
 if __name__ == "__main__":

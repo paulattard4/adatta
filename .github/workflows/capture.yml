@@ -36,6 +36,7 @@ jobs:
       GITHUB_TOKEN: ${{ github.token }}
       RESULTS_REFITS: ${{ vars.RESULTS_REFITS }}  # "on" once the D33 dev backtest passes
       RESULTS_REFITS_C2: ${{ vars.RESULTS_REFITS_C2 }}  # "on" once D78's C2 dev comparison passes
+      RESULTS_REFITS_NATIONAL: ${{ vars.RESULTS_REFITS_NATIONAL }}  # "on" once D78's national dev comparison passes
       STORAGE_BACKEND: r2
     steps:
       - uses: actions/checkout@v4

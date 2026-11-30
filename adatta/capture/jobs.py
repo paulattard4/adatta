@@ -478,21 +478,20 @@ def capture_results(
 
 def dispatch_refits(
     session: Session, now: datetime, refits_due: Callable[[datetime], list[str]],
-    dispatch: Callable[[], None],
+    dispatch: Callable[[], None], job: str = "refit_dispatched",
 ) -> str:  # fmt: skip
     """Start serve.yml when a live refit is due (D33), at most once per DISPATCH_EVERY: the
-    serve run refits everything due, so one dispatch covers every bundle."""
+    serve run refits everything due, so one dispatch covers every bundle. National trigger
+    refits (D78) dispatch national_serve.yml the same way, logged under their own `job`."""
     todo = refits_due(now)
     if not todo:
         return "nothing due"
     L = models.CaptureLog
-    last = session.scalar(
-        select(func.max(L.run_at)).where(L.job == "refit_dispatched", L.outcome == "ok")
-    )
+    last = session.scalar(select(func.max(L.run_at)).where(L.job == job, L.outcome == "ok"))
     if last is not None and _utc(last) > now - DISPATCH_EVERY:
         return f"due, dispatched at {_utc(last):%H:%M}: {', '.join(todo)}"
     dispatch()
-    _log(session, "refit_dispatched", "all", now, "ok", 0, ", ".join(todo))
+    _log(session, job, "all", now, "ok", 0, ", ".join(todo))
     return f"dispatched: {', '.join(todo)}"
 
 
@@ -688,6 +687,8 @@ def run_capture(
     c2: Callable[[datetime], Any] | None = None,
     lineup_j: Callable[[datetime], Any] | None = None,
     cards: Callable[[datetime], Any] | None = None,
+    national_refits_due: Callable[[datetime], list[str]] | None = None,
+    national_dispatch: Callable[[], None] | None = None,
 ) -> CaptureReport:  # fmt: skip
     now = now or datetime.now(UTC)
     started = clock()
@@ -726,6 +727,10 @@ def run_capture(
         report.actions["results_final"] += final or 0
         if refits_due is not None and dispatch is not None:
             step("refits", "all", lambda: dispatch_refits(session, now, refits_due, dispatch))
+        if national_refits_due is not None and national_dispatch is not None:  # D78
+            step("national_refits", "all", lambda: dispatch_refits(
+                session, now, national_refits_due, national_dispatch,
+                job="national_refit_dispatched"))  # fmt: skip
         if projector is not None:  # milestone projections (adatta.sim.serve): no API requests
             proj = step("project", "all", lambda: projector(now))
             if proj is not None:

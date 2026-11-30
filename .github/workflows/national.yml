@@ -5,6 +5,9 @@
 #           uncached fits under each sampler setting, with per-variable diagnostics
 #   refits  the walk-forward refits split over 18 jobs, each scoring its weeks' targets
 #   gate    the Elo, the gate, prior sensitivity, leakage
+#   grid_refits / grid_verdict   D78 item 3 (adatta.model.national_refits): v1 on the results
+#           grid (D33's triggers) against the weekly grid, 18 jobs reusing the cached Monday
+#           fits, then the verdict (grid_verdict takes the grid_refits run id as fetch)
 # The repo is public: logs carry metrics only. Match-level rows and draws go to R2
 # (national/...), never to workflow artifacts. The international holdout (2024-01-01 on) is
 # never loaded here.
@@ -15,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       stage:
-        description: "time | refits | gate"
+        description: "time | refits | gate | grid_refits | grid_verdict"
         required: true
       at:
         description: "time: the refit date (YYYY-MM-DD)"
@@ -100,3 +103,36 @@ jobs:
           uv run --frozen --group model python -m adatta.model.national gate
           --fetch ${{ inputs.fetch }} --parts ${{ inputs.parts }}
           --friendly-weight ${{ inputs.friendly_weight }} | tee -a "$GITHUB_STEP_SUMMARY"
+  grid_refits:
+    if: ${{ inputs.stage == 'grid_refits' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: results grid against weekly, D78 item 3 (metrics only)
+        run: >-
+          uv run --frozen --group model python -m adatta.model.national_refits parts
+          --part ${{ matrix.part }}/18 --upload ${{ github.run_id }}
+  grid_verdict:
+    if: ${{ inputs.stage == 'grid_verdict' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: D78 item 3 verdict, internationals (metrics only)
+        run: >-
+          uv run --frozen --group model python -m adatta.model.national_refits verdict
+          --fetch ${{ inputs.fetch }} --parts ${{ inputs.parts }} | tee -a "$GITHUB_STEP_SUMMARY"

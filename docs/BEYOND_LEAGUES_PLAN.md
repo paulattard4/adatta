@@ -3926,9 +3926,62 @@ fits, no CI), dev 2019-2023, the eight top flights, warm matches, metrics in
   inside its bounds).
 - As with D33, no interval excludes 0, which this rule does not require. Register row 52.
 
-**Next:** the owner sets `RESULTS_REFITS_C2=on` (repository variable). Item 4 is then read
-at the first C2 midweek round: the trigger refit recorded within 60 min of t and used by
-the next T-24h projections.
+**C2 switched on 2026-11-30** (`RESULTS_REFITS_C2=on`, owner: "Commit and switch on"; code
+in cfa2e6f, live once pushed). Item 4 is read at the first C2 midweek round after that: the
+trigger refit recorded within 60 min of t and used by the next T-24h projections.
+
+**Built 2026-11-30, the internationals half (not switched on):**
+- **`adatta/model/national_live.py`:**
+  - `fixtures`: the servable sides' matches in a window, played or scheduled, without
+    called-off ones;
+  - `refit_times`, `due_triggers`, `due_times`, `on_grid`, `triggers_enabled`
+    (`RESULTS_REFITS_NATIONAL`).
+  - A trigger is due only while a servable match is still to kick off that week. A failed
+    trigger refit is recorded and not retried; serving keeps the last passing one.
+  - `refit` without `--as-of` runs everything due this week, oldest first, and stops at
+    the first refit whose results are not in. `--as-of` takes a Monday, or a time that
+    must be one of its week's triggers. A refit as of a time after now is refused.
+- **Item 2:** `config_hash` is unchanged, so Monday rows and keys are reused.
+  - The backtest cache key of a Monday is unchanged (`<date>.npz`).
+  - A trigger's key adds the time (`harness.stamp`), so it never collides with its day's
+    Monday fit.
+- **Serving:** unchanged. `national_serve.latest` already takes the latest passing refit
+  with as_of ≤ now, and a trigger refit is current for its own week and the next.
+- **Dispatch:** when `RESULTS_REFITS_NATIONAL` is on, the capture tick starts
+  `national_serve.yml` (stage refit, everything due) for a due trigger. It does so at most
+  once an hour, logged as `national_refit_dispatched`, apart from serve.yml's dispatches.
+  Mondays stay on the workflow's schedule.
+- **Dev comparison (item 3):** `adatta/model/national_refits.py`, in `national.yml` as stages
+  `grid_refits` (18 jobs) and `grid_verdict`.
+  - The plan applies D33's rule to every finished match between servable sides.
+  - A match after a trigger in its week is predicted from the trigger refit.
+  - The Monday fits are the dev run's cached ones (all 151 cached, median 20 min each), so
+    only the triggers are fitted.
+  - Each match is predicted on its own stream from the seed, as served. A match not
+    predicted from a trigger therefore has the same forecast on both grids.
+- **The plan on the real dev data (counts only):** 4,137 dev matches over 151 weeks.
+  - 129 trigger refits with targets, against 100-115 estimated above.
+  - 2,344 affected matches, against about 1,150 estimated, because a trigger refit serves
+    the rest of its week.
+  - The detectable gain, scaled from D33 as above, narrows to about ±0.09%.
+  - The jobs are balanced by trigger fits, 7-8 each: about 2.5 h at the median fit time,
+    4.5 h at the p90, within the 6 h job limit. A job that times out is rerun; its
+    finished fits are cached.
+- **Tests:** `tests/test_national_refits.py` (9):
+  - the window triggers once after its first round, without leakage;
+  - with no midweek round the results grid is the weekly grid;
+  - Monday keys unchanged, a trigger has its own;
+  - the parts score both grids and leave other matches untouched;
+  - the verdict's rule (each check, the sampler-share check included);
+  - live uses the backtest's function and knows what is due (switched off, missed, failed);
+  - called-off and unservable matches are not match days;
+  - a trigger refit from the future is refused;
+  - the dispatch is separate and off until switched on.
+
+**Next (internationals):** `national.yml` stage `grid_refits`, then `grid_verdict` with that
+run's id. One backtest-type run at a time: after Tuesday's corners run and its redo, if
+any, and not on a Monday. On a pass, the owner sets `RESULTS_REFITS_NATIONAL=on` before
+the March 2027 window, where item 4 is read.
 
 ## Cross-cutting
 
@@ -3942,8 +3995,8 @@ the next T-24h projections.
   rebuild.
 - **Serving and refits:** results-triggered refits (D33) already work from the fixture
   list, so cup and continental midweek results are used as soon as these matches are in
-  the model. Internationals and the C2 top flights still refit on Mondays only; their
-  trigger refits are drafted below (D78).
+  the model. The C2 top flights and internationals get the same trigger refits under D78
+  (below): C2 switched on 2026-11-30, internationals pending their dev comparison.
 - **Minors:** youth internationals stay out of scope without review (CLAUDE.md rule 10).
 - **Quota:** each stage's data load goes through the quota planner; the upgrade trigger
   (about 70% sustained use) is checked before Stage 0 and again before C2.

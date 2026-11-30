@@ -1,10 +1,13 @@
 # Stage D v1 serving (docs/BEYOND_LEAGUES_PLAN.md, "D v1 serving acceptance"): the live
 # national refit, one per Monday 00:00 UTC, only in weeks with a servable national match within
-# the projection horizon (other weeks exit at once). Draws to R2 (serving/national/), a
+# the projection horizon (other weeks exit at once), and (D78, once RESULTS_REFITS_NATIONAL is
+# on) a results-triggered refit after a match day whose sides play again before the next
+# Monday: the capture tick dispatches this workflow, at most once an hour, and `refit` runs
+# everything due this week in order. Draws to R2 (serving/national/), a
 # model_run row (component national, window live) with the gates; the capture tick projects
 # from it. The later schedules retry a refit whose results were not in yet; a recorded refit is
 # never refitted.
-#   refit    this week's refit if due (or --as-of a Monday, by dispatch)
+#   refit    this week's refits if due (or --as-of a Monday or a trigger time, by dispatch)
 #   promote  records the promoted model from the international holdout run (once)
 #   shadow   acceptance test 6: a refit and its week's projections, metrics only, no DB writes
 # max-parallel 1, one job: a backtest running alongside still leaves the capture poller its
@@ -17,7 +20,7 @@ on:
         description: "refit | promote | shadow"
         default: "refit"
       as_of:
-        description: "refit / shadow: a Monday (YYYY-MM-DD); empty = this week's refit if due"
+        description: "refit: a Monday (YYYY-MM-DD) or a trigger (YYYY-MM-DDTHH:MM); shadow: a Monday; empty = everything due this week"
         default: ""
       holdout:
         description: "promote: the international holdout run id"
@@ -38,6 +41,7 @@ env:
   R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
   R2_BUCKET: ${{ secrets.R2_BUCKET }}
   STORAGE_BACKEND: r2
+  RESULTS_REFITS_NATIONAL: ${{ vars.RESULTS_REFITS_NATIONAL }}
 jobs:
   run:
     runs-on: ubuntu-latest

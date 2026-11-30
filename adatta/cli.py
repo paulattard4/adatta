@@ -290,19 +290,45 @@ def _refits_due(session: Session) -> Any:
     return run
 
 
+def _national_refits_due(session: Session, settings: Any) -> Any:
+    """D78: the national results-triggered refits due now, as labels for the capture log
+    (the Monday refit runs on national_serve.yml's schedule)."""
+    from adatta.eval import harness
+    from adatta.model import national_live as nl
+
+    store = make_store(settings)
+
+    def run(now: datetime) -> list[str]:
+        return [f"national {harness.stamp(t)}" for t in nl.due_triggers(session, store, now)]
+
+    return run
+
+
 def _serve_dispatcher() -> Any:
     """Starts serve.yml on main with the run's GITHUB_TOKEN (capture.yml grants actions:
     write); None outside GitHub Actions, where the refit is run by hand, and while results
     refits are off (RESULTS_REFITS, until the D33 dev backtest passes)."""
     from adatta.model import live
 
+    return _dispatcher("serve.yml", live.triggers_enabled())
+
+
+def _national_dispatcher() -> Any:
+    """Starts national_serve.yml (stage refit: everything due) once national trigger refits
+    are on (RESULTS_REFITS_NATIONAL, D78)."""
+    from adatta.model import national_live as nl
+
+    return _dispatcher("national_serve.yml", nl.triggers_enabled())
+
+
+def _dispatcher(workflow: str, enabled: bool) -> Any:
     token, repo = os.environ.get("GITHUB_TOKEN"), os.environ.get("GITHUB_REPOSITORY")
-    if not token or not repo or not live.triggers_enabled():
+    if not token or not repo or not enabled:
         return None
 
     def run() -> None:
         r = httpx.post(
-            f"https://api.github.com/repos/{repo}/actions/workflows/serve.yml/dispatches",
+            f"https://api.github.com/repos/{repo}/actions/workflows/{workflow}/dispatches",
             headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
                      "X-GitHub-Api-Version": "2022-11-28"},
             json={"ref": "main"}, timeout=30,
@@ -342,6 +368,8 @@ def capture() -> None:
             dispatch=_serve_dispatcher(), national=_national_projector(session, settings),
             c2=_c2_projector(session, settings), lineup_j=_lineup_j_shadow(session, settings),
             cards=_cards_shadow(session, settings),
+            national_refits_due=_national_refits_due(session, settings),
+            national_dispatch=_national_dispatcher(),
         )  # fmt: skip
     summary = ", ".join(f"{k}={v}" for k, v in sorted(report.actions.items())) or "nothing due"
     typer.echo(

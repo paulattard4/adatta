@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ProfitLine, type PLPoint } from "@/components/Charts";
 import { MultiSelect } from "@/components/MultiSelect";
 import { useJson } from "@/lib/fetch";
-import { BET_MARKETS, BET_SELECTIONS, dateLocal, kickoffLocal, pct, tierLabel } from "@/lib/format";
+import { BET_MARKETS, BET_SELECTIONS, DECISION_HELP, DECISIONS, dateLocal, decisionText, kickoffLocal, pct, tierLabel } from "@/lib/format";
 import type { Bet, BetList } from "@/lib/types";
 
 /** Every selection we rated above the market before kickoff (the dashboard's ▲), 1 unit
@@ -117,7 +117,10 @@ const band = (v: number, bands: [number, number, string][]) => bands.find(([a, z
 const num = (s: string) => (s.trim() === "" ? null : Number(s));
 
 export default function BetsPage() {
-  const { data, error, loading, reload, updated } = useJson<BetList>("/api/bets");
+  const [decision, setDecision] = useState("");
+  const [ready, setReady] = useState(false);
+  const { data, error, loading, reload, updated } = useJson<BetList>(
+    ready ? `/api/bets${decision ? `?milestone=${decision}` : ""}` : null);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [markets, setMarkets] = useState<string[]>([]);
@@ -135,7 +138,6 @@ export default function BetsPage() {
 
   // The filters live in the page address too, so a reload, a bookmark or a shared link
   // keeps them. Read once after the first render (the server render has no address).
-  const [ready, setReady] = useState(false);
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const list = (k: string) => (q.get(k) ?? "").split(",").filter(Boolean);
@@ -146,6 +148,7 @@ export default function BetsPage() {
     setGapMin(q.get("gap_min") ?? ""); setGapMax(q.get("gap_max") ?? "");
     setOddsMin(q.get("odds_min") ?? ""); setOddsMax(q.get("odds_max") ?? "");
     setOdds(q.get("settle") === "best" ? "best" : "mean");
+    setDecision(DECISIONS.some(([k]) => k && k === q.get("decision")) ? q.get("decision")! : "");
     setReady(true);
   }, []);
   useEffect(() => {
@@ -155,14 +158,14 @@ export default function BetsPage() {
       const s = Array.isArray(v) ? v.join(",") : v;
       if (s) q.set(k, s);
     };
-    put("from", from); put("to", to); put("market", markets); put("selection", selections);
+    put("decision", decision); put("from", from); put("to", to); put("market", markets); put("selection", selections);
     put("country", countries_); put("competition", leaguesSel); put("level", level); put("model", model);
     put("gap_min", gapMin); put("gap_max", gapMax); put("odds_min", oddsMin); put("odds_max", oddsMax);
     if (odds === "best") q.set("settle", "best");
     const qs = q.toString();
     window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
   }, [ready, from, to, markets, selections, countries_, leaguesSel, level, model, gapMin, gapMax,
-      oddsMin, oddsMax, odds]);
+      oddsMin, oddsMax, odds, decision]);
 
   const all = useMemo(() => data?.bets ?? [], [data]);
   const countries = useMemo(() => [...new Set(all.map((b) => b.country))].sort(), [all]);
@@ -204,12 +207,17 @@ export default function BetsPage() {
   const latest = useMemo(() => bets.slice().reverse(), [bets]);
   const reset = () => {
     setFrom(""); setTo(""); setMarkets([]); setSelections([]); setCountries([]); setLeagues([]); setLevel(""); setModel("");
-    setGapMin(""); setGapMax(""); setOddsMin(""); setOddsMax(""); setShown(PAGE);
+    setGapMin(""); setGapMax(""); setOddsMin(""); setOddsMax(""); setShown(PAGE); setDecision("");
   };
 
   return (
     <div>
       <div className="filters panel">
+        <label title={DECISION_HELP}>Decision at
+          <select value={decision} onChange={(e) => setDecision(e.target.value)}>
+            {DECISIONS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
         <label>From <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
         <label>To <input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
         <MultiSelect label="Market" value={markets}
@@ -283,10 +291,10 @@ export default function BetsPage() {
         <section className="panel">
           <h2>Selections above the market</h2>
           <p className="note">
-            Every selection we rated above the market before kickoff (ours minus the market with its margin removed: the ▲ on the
-            other pages), 1 unit each at the bookmakers&apos; odds as quoted (never de-margined), the last before kickoff, settled
-            on the 90-minute score. Our probability is the last forecast published before kickoff. 1X2, over/under 2.5 and both
-            teams score; odds were first captured in November 2026, so samples are small: read the intervals.
+            Every selection we rated above the market (ours minus the market with its margin removed: the ▲ on the other pages)
+            at {decisionText(decision)}: 1 unit each at the bookmakers&apos; odds as quoted (never de-margined), settled on the
+            90-minute score. 1X2, over/under 2.5 and both teams score; odds were first captured in November 2026, so samples
+            are small: read the intervals.
           </p>
           {t.n === 0 ? <p className="dim">No bets match these filters.</p> : (
             <>

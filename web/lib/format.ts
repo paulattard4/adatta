@@ -161,3 +161,18 @@ export const BET_SELECTIONS: Record<string, [BetMarket, string]> = {
   home: ["1X2", "Home"], draw: ["1X2", "Draw"], away: ["1X2", "Away"],
   over: ["OU2.5", "Over 2.5"], under: ["OU2.5", "Under 2.5"], yes: ["BTTS", "BTTS Yes"], no: ["BTTS", "BTTS No"],
 };
+
+/** Decision at (D80): the forecast milestone a played match is read at, with the market when
+ * that forecast was published; "" is the last forecast before kickoff and the last prices. */
+export const DECISIONS: [string, string][] = [
+  ["", "Last before kickoff"], ["initial", "Initial"], ["T-7d", "T-7d"], ["T-24h", "T-24h"], ["T-60m", "T-60m"],
+  ["close", "Close (T-20m)"],
+];
+export const DECISION_HELP =
+  "Which forecast to read each match at, against the market when it was published (each bookmaker's last price from 6 h "
+  + "before it to 30 min after); matches without that forecast are left out. Last before kickoff: the last forecast and the "
+  + "last prices before kickoff.";
+/** "the T-24h forecast and the odds when it was published", or the default's wording. */
+export const decisionText = (d: string) =>
+  d ? `the ${DECISIONS.find(([k]) => k === d)?.[1] ?? d} forecast, against the odds quoted when it was published`
+    : "the last forecast before kickoff, against the last odds before kickoff";

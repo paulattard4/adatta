@@ -27,6 +27,9 @@ def readonly_engine(url: str) -> Engine:
     return create_engine(url, pool_pre_ping=True, execution_options=opts)
 
 
+MILESTONE = "^(initial|T-7d|T-24h|T-60m|close)$"  # Decision at (D80)
+
+
 def create_app(sessions: Callable[[], Session], ctx: views.Context,
                clock: Callable[[], datetime] = lambda: datetime.now(UTC),
                live_feed: LiveFeed | None = None) -> FastAPI:  # fmt: skip
@@ -72,6 +75,7 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
         odds_min: float | None = None,
         odds_max: float | None = None,
         settle: Annotated[str, Query(pattern="^(mean|best)$")] = "mean",
+        milestone: Annotated[str | None, Query(pattern=MILESTONE)] = None,
     ) -> sc.PlayedList:
         """Played matches; the filters are the bets page's (views.PlayedFilter), and every
         list filter repeats its parameter."""
@@ -81,16 +85,19 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
             selections=tuple(selection or ()), gap_min=gap_min, gap_max=gap_max,
             odds_min=odds_min, odds_max=odds_max, settle=settle,
         )  # fmt: skip
-        return views.played(db, ctx, clock(), start, end, None, f)
+        return views.played(db, ctx, clock(), start, end, None, f, milestone)
 
     @app.get("/api/bets", response_model=sc.BetList)
-    def bets(db: Db) -> sc.BetList:
-        return views.bets(db, ctx, clock())
+    def bets(
+        db: Db, milestone: Annotated[str | None, Query(pattern=MILESTONE)] = None
+    ) -> sc.BetList:
+        """Bets at the last forecast before kickoff, or at `milestone` (Decision at)."""
+        return views.bets(db, ctx, clock(), milestone)
 
     @app.get("/api/edge", response_model=sc.EdgeView)
     def edge(
         db: Db,
-        milestone: Annotated[str, Query(pattern="^(initial|T-7d|T-24h|T-60m|lineup)$")] = "T-24h",
+        milestone: Annotated[str, Query(pattern=MILESTONE)] = "T-24h",
         source: Annotated[str, Query(pattern="^(consensus|sharp|best)$")] = "consensus",
         market: Annotated[list[str] | None, Query(max_length=3)] = None,
         selection: Annotated[list[str] | None, Query(max_length=7)] = None,

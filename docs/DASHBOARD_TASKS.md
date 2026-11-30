@@ -1020,7 +1020,7 @@ CLV.
 
 ### Definitions (§15.1, §15.2)
 
-- **Decision time:** a forecast milestone (initial, T-7d, T-24h, T-60m, lineup), with the
+- **Decision time:** a forecast milestone (initial, T-7d, T-24h, T-60m, close; "lineup" is an odds capture, not a forecast), with the
   forecast published at it.
 - **Decision prices:** each bookmaker's prices observed from 6 h before that forecast to
   30 min after it, the last in that span. The capture tick writes odds and forecasts in
@@ -1243,3 +1243,27 @@ Owner: "for the played, can you put the same filters as the bets page".
 - **Tests:** `tests/test_bets_view.py::test_the_played_page_takes_the_bets_filters`. Checked
   live and in the browser at 1366 and 375 px (no sideways scroll). The endpoint takes 7-10 s
   per request on live data, as before the filters.
+
+## Decision at on the bets and played pages (owner, 2026-11-30)
+
+Owner: "can we also do decision at for bets and played?". As on the edge page:
+- **Decision at:** the last forecast before kickoff (the default, as before), or a forecast
+  milestone: initial, T-7d, T-24h, T-60m or close (T-20m).
+- **At a milestone:** each match is read at that milestone's forecast, against the market
+  when it was published: each bookmaker's last price from 6 h before it to 30 min after
+  (`adatta.edge.clv`'s window). Bets settle at those odds; the played page's scores, market
+  comparison and gaps move with it. A match without that milestone is left out.
+- `views._played_matches(milestone=)`, `market.market_view(not_before=)`;
+  `GET /api/bets?milestone=` and `GET /api/played?milestone=`; the choice is in the
+  address as `decision`.
+- **"Lineup" is not a forecast milestone:** it is an odds-capture time; forecasts are
+  published at initial, T-7d, T-24h, T-60m and close. The edge page offered it and showed
+  nothing; it now offers close instead.
+- **Played, the odds filter:** "Odds at" is now "Odds range reads", disabled until an odds
+  range is entered (it only picks which price the range reads; the scores and the market
+  comparison read the margin-free market).
+- **First read across milestones (bets, all played matches):** last before kickoff 985 bets,
+  P/L −88.0 units; T-24h 963, −73.8; T-60m 979, −87.6; initial 189 on 51 matches (odds
+  were often not yet captured when the first forecast was published), +30.5. Samples are
+  small; the edge page reads these with intervals.
+- **Tests:** `tests/test_bets_view.py::test_decision_at_reads_the_forecast_milestone_and_its_odds`.

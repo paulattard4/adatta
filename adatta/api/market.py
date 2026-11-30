@@ -98,14 +98,19 @@ def _average(picked: dict[Key, Price]) -> dict[int, dict[str, Any]]:
 
 
 def market_view(session: Session, cutoffs: dict[int, datetime],
-                rows: list[PriceRow] | None = None) -> dict[int, dict[str, Any]]:  # fmt: skip
+                rows: list[PriceRow] | None = None,
+                not_before: dict[int, datetime] | None = None,
+                ) -> dict[int, dict[str, Any]]:  # fmt: skip
     """Per match: the market as of its cutoff (kickoff for a played match, now for an
-    upcoming one), from each bookmaker's last price at or before it. `rows`: these matches'
+    upcoming one), from each bookmaker's last price at or before it; with `not_before`, only
+    prices observed from then on (a decision time's window, D80). `rows`: these matches'
     prices when already read (`price_rows`)."""
     if not cutoffs:
         return {}
     rows = price_rows(session, list(cutoffs)) if rows is None else rows
-    return _average(_pick([r for r in rows if r[0] in cutoffs], cutoffs))
+    rows = [r for r in rows if r[0] in cutoffs
+            and (not_before is None or r[4][0] >= _utc(not_before[r[0]]))]  # fmt: skip
+    return _average(_pick(rows, cutoffs))
 
 
 def played_market(view: dict[str, Any] | None, hg: int, ag: int) -> sc.PlayedMarket | None:

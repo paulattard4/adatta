@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { MultiSelect } from "@/components/MultiSelect";
 import { ProbCell } from "@/components/Prob";
 import { useJson } from "@/lib/fetch";
-import { BET_MARKETS, BET_SELECTIONS, dateLocal, fairOdds, kickoffLocal, mktOf, pct, positiveGaps, tierLabel, twoWaySide, type TwoWayKind } from "@/lib/format";
+import { BET_MARKETS, BET_SELECTIONS, DECISION_HELP, DECISIONS, dateLocal, decisionText, fairOdds, kickoffLocal, mktOf, pct, positiveGaps, tierLabel, twoWaySide, type TwoWayKind } from "@/lib/format";
 import { GapTrend, Reliability } from "@/components/Charts";
 import type { ClvSummary, MeanScore, PlayedList, PlayedMatch, ScoreSummary } from "@/lib/types";
 
@@ -93,7 +93,7 @@ function Closed({ c }: { c: ClvSummary | null }) {
 }
 
 /** Our scores against the bookmakers' on the same matches, paired by match. */
-function MarketScores({ summary }: { summary: ScoreSummary[] }) {
+function MarketScores({ summary, decision }: { summary: ScoreSummary[]; decision: string }) {
   const rows = summary.filter((s) => s.vs_market.length > 0);
   if (!rows.length) return null;
   const keys = ["log_loss_1x2", "rps_1x2", "log_loss_ou25", "log_loss_btts"];
@@ -111,8 +111,8 @@ function MarketScores({ summary }: { summary: ScoreSummary[] }) {
     <section className="panel">
       <h2>Against the market</h2>
       <p className="note">
-        The bookmakers&apos; last price before kickoff, margin removed, averaged over the bookmakers quoting the whole market, scored
-        on the same matches. Ours minus the market&apos;s, paired by match, with its 95% interval: below zero means our forecast
+        Each match at {decisionText(decision)}: the bookmakers&apos; prices, margin removed, averaged over the bookmakers quoting
+        the whole market, scored on the same matches. Ours minus the market&apos;s, paired by match, with its 95% interval: below zero means our forecast
         scored better. The last two columns ask whether the market moved our way between our first forecast and kickoff. That is
         not closing-line value (the odds we could have taken against the close), which the Edge page measures. For evaluation
         only: odds are never a model input.
@@ -226,6 +226,7 @@ export default function Played() {
   const [oddsMin, setOddsMin] = useState("");
   const [oddsMax, setOddsMax] = useState("");
   const [settle, setSettle] = useState<Settle>("mean");
+  const [decision, setDecision] = useState("");
 
   // Filters live in the page address too (as the bets page), read once after the first render.
   const [ready, setReady] = useState(false);
@@ -240,6 +241,7 @@ export default function Played() {
     setGapMin(q.get("gap_min") ?? ""); setGapMax(q.get("gap_max") ?? "");
     setOddsMin(q.get("odds_min") ?? ""); setOddsMax(q.get("odds_max") ?? "");
     setSettle(q.get("settle") === "best" ? "best" : "mean");
+    setDecision(DECISIONS.some(([k]) => k && k === q.get("decision")) ? q.get("decision")! : "");
     setReady(true);
   }, []);
   useEffect(() => {
@@ -249,13 +251,14 @@ export default function Played() {
       const x = Array.isArray(v) ? v.join(",") : v;
       if (x) q.set(k, x);
     };
+    if (decision) q.set("decision", decision);
     q.set("from", from); q.set("to", to); // kept even when cleared, so a cleared date stays cleared
     put("market", markets); put("selection", selections); put("country", countries_); put("competition", leaguesSel);
     put("level", level); put("model", model); put("gap_min", gapMin); put("gap_max", gapMax);
     put("odds_min", oddsMin); put("odds_max", oddsMax);
     if (settle === "best") q.set("settle", "best");
     window.history.replaceState(null, "", `?${q.toString()}`);
-  }, [ready, from, to, markets, selections, countries_, leaguesSel, level, model, gapMin, gapMax, oddsMin, oddsMax, settle]);
+  }, [ready, from, to, markets, selections, countries_, leaguesSel, level, model, gapMin, gapMax, oddsMin, oddsMax, settle, decision]);
 
   const all = useJson<PlayedList>("/api/played");
   const url = useMemo(() => {
@@ -269,11 +272,12 @@ export default function Played() {
     if (model) q.set("model", model);
     const num = (k: string, v: string) => { if (v.trim() !== "" && !Number.isNaN(Number(v))) q.set(k, v.trim()); };
     num("gap_min", gapMin); num("gap_max", gapMax); num("odds_min", oddsMin); num("odds_max", oddsMax);
-    if (settle === "best") q.set("settle", "best");
+    if (decision) q.set("milestone", decision);
+    if (settle === "best" && (oddsMin.trim() || oddsMax.trim())) q.set("settle", "best");
     if (from) q.set("start", new Date(`${from}T00:00:00`).toISOString());
     if (to) q.set("end", new Date(`${to}T23:59:59`).toISOString());
     return `/api/played?${q}`;
-  }, [ready, leaguesSel, countries_, markets, selections, level, model, gapMin, gapMax, oddsMin, oddsMax, settle, from, to]);
+  }, [ready, leaguesSel, countries_, markets, selections, level, model, gapMin, gapMax, oddsMin, oddsMax, settle, from, to, decision]);
   const { data, error, loading, reload, updated } = useJson<PlayedList>(url);
   const overall = data?.summary.find((s) => s.segment === "all");
 
@@ -286,16 +290,22 @@ export default function Played() {
       || tierRank(a.competition_tier) - tierRank(b.competition_tier) || a.competition.localeCompare(b.competition));
   }, [every, countries_]);
   const levels = useMemo(() => [...new Set(every.map((m) => m.team_level))].sort(), [every]);
+  const oddsRange = [oddsMin, oddsMax].some((v) => v.trim() !== "");
   const bySelection = markets.length > 0 || selections.length > 0 || [gapMin, gapMax, oddsMin, oddsMax].some((v) => v.trim() !== "");
   const reset = () => {
     setFrom(isoDay(new Date(today.getTime() - 86400e3))); setTo(isoDay(today));
     setMarkets([]); setSelections([]); setCountries([]); setLeagues([]); setLevel(""); setModel("");
-    setGapMin(""); setGapMax(""); setOddsMin(""); setOddsMax(""); setSettle("mean");
+    setGapMin(""); setGapMax(""); setOddsMin(""); setOddsMax(""); setSettle("mean"); setDecision("");
   };
 
   return (
     <div className="browser">
       <div className="filters panel">
+        <label title={DECISION_HELP}>Decision at
+          <select value={decision} onChange={(e) => setDecision(e.target.value)}>
+            {DECISIONS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
         <label>From <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
         <label>To <input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
         <MultiSelect label="Market" value={markets}
@@ -340,12 +350,12 @@ export default function Played() {
             <input type="number" inputMode="decimal" min={1} step={0.1} placeholder="max" value={oddsMax} onChange={(e) => setOddsMax(e.target.value)} />
           </span>
         </label>
-        <label>Odds at
-          <span className="seg seg-inline" role="group" aria-label="Odds the odds filter reads">
-            <button type="button" aria-pressed={settle === "mean"} onClick={() => setSettle("mean")}
-                    title="The bookmakers' average odds as quoted, the last before kickoff">Average</button>
-            <button type="button" aria-pressed={settle === "best"} onClick={() => setSettle("best")}
-                    title="The best quoted odds, the last before kickoff">Best</button>
+        <label title={oddsRange
+          ? "Which price the odds range reads: the bookmakers' average or the best quoted, the last before kickoff. Only the odds range uses it; the scores and the market comparison read the margin-free market."
+          : "Enter an odds range first: this only picks which price the odds range reads."}>Odds range reads
+          <span className="seg seg-inline" role="group" aria-label="Price the odds range reads">
+            <button type="button" aria-pressed={settle === "mean"} disabled={!oddsRange} onClick={() => setSettle("mean")}>Average</button>
+            <button type="button" aria-pressed={settle === "best"} disabled={!oddsRange} onClick={() => setSettle("best")}>Best</button>
           </span>
         </label>
         <button type="button" className="reset" onClick={reset}>Reset</button>
@@ -406,7 +416,7 @@ export default function Played() {
           </div>
         </section>
       )}
-      {data && overall && <MarketScores summary={data.summary} />}
+      {data && overall && <MarketScores summary={data.summary} decision={decision} />}
       {data && overall && (data.reliability.length > 0 || data.trend.length > 0) && (
         <section className="panel">
           <h2>Calibration and trend</h2>

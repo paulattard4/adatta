@@ -34,7 +34,9 @@ MARKETS: dict[str, tuple[str, float | None, tuple[str, ...]]] = {
     "BTTS": ("BTTS", None, ("yes", "no")),
 }
 FEED = {feed: name for name, (feed, _, _) in MARKETS.items()}
-MILESTONES = ("initial", "T-7d", "T-24h", "T-60m", "lineup")
+# the forecast milestones (adatta.sim.serve.due_milestones): "close" is published from 20 min
+# before kickoff; "lineup" is an odds-capture time, not a forecast
+MILESTONES = ("initial", "T-7d", "T-24h", "T-60m", "close")
 SOURCES = ("consensus", "sharp", "best")
 SHARP = "Pinnacle"
 DECISION_BEFORE = timedelta(hours=6)

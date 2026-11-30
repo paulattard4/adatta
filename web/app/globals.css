@@ -436,3 +436,4 @@ details.edge-strip > summary h3 { display: inline; }
 .edge-table th:nth-child(6) { width: 12%; }
 .edge-table td:first-child { overflow: hidden; text-overflow: ellipsis; }
 .chart-hist { max-width: 560px; }
+.seg button:disabled { opacity: 0.45; cursor: not-allowed; }

@@ -1124,6 +1124,7 @@ def _played_matches(
     with_clv: bool = True,
     keep: dict[str, Any] | None = None,
     with_market: bool = True,
+    milestone: str | None = None,
 ) -> tuple[list[sc.PlayedMatch], list[MatchRow], datetime | None, datetime | None, datetime]:
     """The played view's matches (each against the forecast published before kickoff and
     the market as it stood then), their rows, the first forecast time, the window start and
@@ -1131,7 +1132,11 @@ def _played_matches(
     forecasts and the odds are read once; without `with_clv` (the bets view) closing-line
     value is not computed. `keep` receives every milestone's forecasts ("slots") and the
     prices ("prices") as read, for the edge view, which needs no market benchmark
-    (`with_market` False)."""
+    (`with_market` False). With `milestone` (Decision at: initial, T-7d, T-24h, T-60m,
+    close), each match is read at that milestone's forecast, against the market when it was
+    published (each bookmaker's last price from 6 h before it to 30 min after, as the edge
+    test, D80); a match without that milestone is left out. Otherwise the last forecast before
+    kickoff, against the last prices before kickoff."""
     from adatta.adapters.normalize import FINISHED
     from adatta.api.market import clv_inputs, market_view, played_market, price_rows
     from adatta.eval import metrics
@@ -1160,14 +1165,26 @@ def _played_matches(
         point_ids = set()
     results = _results(session, [r.match_id for r in rows])
     slots = _forecast_slots(session, {r.match_id: r.kickoff for r in rows if r.match_id in results})
-    forecasts = _pick_slot(slots)
+    if milestone:
+        forecasts = {mid: (milestone, *slot[milestone]) for mid, slot in slots.items()
+                     if milestone in slot}  # fmt: skip
+    else:
+        forecasts = _pick_slot(slots)
     priced = {
         r.match_id: r.kickoff for r in rows if r.match_id in forecasts and r.match_id in results
     }
     prices = price_rows(session, list(priced))
     if keep is not None:
         keep.update(slots=slots, prices=prices)
-    market = market_view(session, priced, prices) if with_market else {}
+    cutoffs, not_before = priced, None
+    if milestone:  # the market when the forecast was published (adatta.edge.clv)
+        from adatta.edge.clv import DECISION_AFTER, DECISION_BEFORE
+
+        published = {mid: _utc(forecasts[mid][1]) for mid in priced}
+        cutoffs = {mid: min(published[mid] + DECISION_AFTER, _utc(k))
+                   for mid, k in priced.items()}  # fmt: skip
+        not_before = {mid: published[mid] - DECISION_BEFORE for mid in priced}
+    market = market_view(session, cutoffs, prices, not_before) if with_market else {}
     clv_in: dict[int, tuple[datetime, datetime, Any]] = {}
     if with_clv:
         for mid, (_, gen0, prs0) in _pick_slot({m: slots[m] for m in priced}, first=True).items():
@@ -1259,11 +1276,13 @@ def played(
     end: datetime | None = None,
     competition_id: int | None = None,
     filters: PlayedFilter | None = None,
+    milestone: str | None = None,
 ) -> sc.PlayedList:
     """Finished matches of every served competition (the five's leagues and cups, the C2
     top flights, senior internationals) against the forecast published before their kickoff
     (docs/DASHBOARD_TASKS.md, played view). Every summary is over the filtered matches."""
-    out, rows, since, lo, end = _played_matches(session, ctx, now, start, end, competition_id)
+    out, rows, since, lo, end = _played_matches(session, ctx, now, start, end, competition_id,
+                                                milestone=milestone)  # fmt: skip
     if filters is not None:
         out = [m for m in out if filters.keep(m)]
     _lineup_scores(session, ctx.store, out, {r.match_id: r for r in rows})
@@ -1419,10 +1438,13 @@ def bet_rows(m: sc.PlayedMatch, country: str) -> list[sc.Bet]:
     return out
 
 
-def bets(session: Session, ctx: Context, now: datetime) -> sc.BetList:
+def bets(session: Session, ctx: Context, now: datetime,
+         milestone: str | None = None) -> sc.BetList:  # fmt: skip
     """Every played match's selections we rated above the market (the played view's matches,
-    forecasts and market), for the bets page; it filters and totals them itself."""
-    out, rows, since, _, _ = _played_matches(session, ctx, now, with_clv=False)
+    forecasts and market), for the bets page; it filters and totals them itself. With
+    `milestone`, at that forecast and the odds when it was published (Decision at)."""
+    out, rows, since, _, _ = _played_matches(session, ctx, now, with_clv=False,
+                                             milestone=milestone)  # fmt: skip
     country = {r.match_id: r.country for r in rows}
     found = [b for m in out for b in bet_rows(m, country.get(m.match_id) or "")]
     found.sort(key=lambda b: (b.kickoff, b.match_id, b.market, b.selection))

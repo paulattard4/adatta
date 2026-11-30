@@ -102,3 +102,28 @@ def test_the_played_page_takes_the_bets_filters() -> None:
     assert F(selections=("home",), odds_min=2.45, settle="best").keep(m)
     assert not F(selections=("home",), odds_min=2.45).keep(m)  # the average is 2.40
     assert not F(markets=("1X2",)).keep(_match(2, 1, None))  # no market: no bet
+
+
+def test_decision_at_reads_the_forecast_milestone_and_its_odds(tmp_path: Path) -> None:
+    """Decision at (owner, 2026-11-30): a milestone's forecast against the odds when it was
+    published (from 6 h before it to 30 min after, D80), not the last before kickoff; a
+    milestone the match never had leaves it out."""
+    from test_played_view import AFTER, NOW
+
+    w, mid = played_world(tmp_path, result=(2, 1))
+    tick = NOW - K + timedelta(minutes=5)  # the initial forecast's own capture tick
+    _odds(w, mid, "b1", "1X2", {"home": 6.0, "draw": 4.0, "away": 1.6}, tick)
+    _odds(w, mid, "b2", "1X2", {"home": 7.0, "draw": 4.2, "away": 1.5}, tick)
+    _odds(w, mid, "b1", "1X2", {"home": 5.0, "draw": 4.0, "away": 1.7}, timedelta(minutes=-10))
+    _odds(w, mid, "b2", "1X2", {"home": 5.5, "draw": 4.1, "away": 1.6}, timedelta(minutes=-10))
+    last = next(b for b in views.bets(w.s, ctx(w), AFTER).bets if b.selection == "home")
+    at = next(b for b in views.bets(w.s, ctx(w), AFTER, "initial").bets if b.selection == "home")
+    assert last.odds_mean == pytest.approx(5.25) and at.odds_mean == pytest.approx(6.5)
+    assert at.milestone == "initial"
+    assert views.bets(w.s, ctx(w), AFTER, "T-24h").bets == []  # never forecast at T-24h
+    v = views.played(w.s, ctx(w), AFTER, milestone="initial")
+    assert [m.match_id for m in v.matches] == [mid]
+    assert v.matches[0].market is not None and v.matches[0].market.prices[
+        "home"
+    ].mean == pytest.approx(6.5)
+    assert views.played(w.s, ctx(w), AFTER, milestone="T-24h").matches == []

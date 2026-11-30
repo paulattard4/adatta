@@ -459,7 +459,10 @@ def refit_plan(
     lookback = cfg.lookback_days * int(DAY)
     t_first = datetime.fromtimestamp(int(kick[targets_mask].min()), UTC)
     t_last = datetime.fromtimestamp(int(kick[targets_mask].max()), UTC)
-    times = grid_times(df, t_first, t_last, every_days, grid, cfg.result_available_after_hours)
+    # C2: the trigger rule reads the top flight's fixtures, as live (D78); a second-tier
+    # result is not observable until its summer load, so it never triggers a refit
+    fx = df.filter(pl.col("target")) if "target" in df.columns else df
+    times = grid_times(fx, t_first, t_last, every_days, grid, cfg.result_available_after_hours)
     starts = [round(t.timestamp()) for t in times]
     ends = starts[1:] + [starts[-1] + every_days * int(DAY)]
     if grid == "weekly":
@@ -482,10 +485,11 @@ def walk_forward(
     open_sd: float | None = None,
     shift_sd: float | None = None,
     holdout: HoldoutKey | None = None,
+    grid: str = "weekly",
 ) -> pl.DataFrame:  # fmt: skip
     """Predict and score every match of `seasons` in `df` (one bundle). Returns one row per
-    match x model."""
-    plan = refit_plan(df, cfg, seasons, cfg.refit_every_days, holdout)
+    match x model. `grid` "results" adds the results triggers (D33, D78) to the weekly plan."""
+    plan = refit_plan(df, cfg, seasons, cfg.refit_every_days, holdout, grid)
     league_idx = {lid: i for i, lid in enumerate(leagues)}
     kick = np.array([t.timestamp() for t in df["kickoff"].to_list()]) / DAY
     home_all, away_all = df["home"].to_numpy(), df["away"].to_numpy()

@@ -3769,6 +3769,167 @@ change to the match model or the simulator.
     owner's review after the first two;
   - **CONCACAF Nations League rules**, which need the regulations themselves.
 
+## Results-triggered refits for internationals and C2 (improvement 4; D78, drafted 2026-11-30; owner: "Approve both", the recommended choice in each)
+
+Stated before building and before any score.
+
+**What changed from the 2026-11-27 idea.** Improvement 4 was "use new results between
+refits", on the premise that strength is refitted every 28 days. That is the dev
+iteration grid (D14) only. The five bundles' served P already refits on Mondays plus a
+results trigger after any midweek match day (D33, PHASE1B 7b; dev: affected matches 1X2
+log loss −0.02% [−0.06%, +0.01%], switched on 2026-11-14), and J is refitted at every
+passing P refit. A lighter between-refit update would add nothing there. **The gap is
+elsewhere:**
+- **Stage D v1** (internationals) refits on Mondays only, in weeks with a servable match;
+- **the C2 top flights** (Phase 1a, D54) refit on Mondays only: `serve.yml`'s `c2` job
+  skips a trigger as-of.
+
+**What the data shows** (read-only, finished matches since 2019-07, counts only). At the
+T-24h forecast, a match "misses a result" when one of its teams played after that week's
+Monday refit, 3 h or more before T-24h:
+
+| set | matches | miss a result | rest days in those cases (median) | triggers D33's rule would add |
+|---|---|---|---|---|
+| senior internationals | 6,746 | 27.7% (23-34% by year) | 3.0 | about 30 a year (209 since 2019-07) |
+| C2 top flights | 16,136 | 18.4% (13-26% by year) | 4.0 | 7-36 a year per bundle (64 Austria to 229 Turkey since 2019-07) |
+
+An international window is Thursday-Friday, then Sunday-Tuesday. The first round's results
+reach the second round's forecasts only after the following Monday. That is D33's own case
+("midweek-to-weekend turnarounds are the norm in ... international football"), and one
+result moves a national side more than a club, since national sides play about ten times
+a year.
+
+**Design:**
+- **The same rule:** `harness.refit_triggers`, unchanged (lag 3 h, `TRIGGER_LEAD` 26 h),
+  applied to the national fixture set (every senior match of the 218 sides) and to each C2
+  bundle's fixtures. Production and the backtest call the same function.
+- **Internationals:** a trigger refit is a full v1 refit as of t: the same model, priors,
+  sampler, seed and rerun rule, stored as `serving/national/<YYYYmmddTHHMM>.npz` with a
+  `model_run` row. It is only due when a servable match kicks off before the next Monday.
+  The capture tick dispatches `national_serve.yml` with the trigger as-of, at most once an
+  hour, as it does `serve.yml`. Serving already takes the latest passing refit with as_of
+  ≤ now. A trigger refit counts as its week's refit for the staleness rule.
+- **C2:** `c2_live refit --as-of <trigger>` (an L-BFGS point fit, seconds per bundle);
+  `serve.yml`'s `c2` job runs on a trigger as-of too.
+- **Budget:** the slowest national refit was 74 min. With TRIGGER_LEAD at 26 h that
+  leaves the T-24h milestone about 50 min of slack. A refit that misses it serves from
+  the next milestone on, and the previous refit serves until then.
+- **Switches:** `RESULTS_REFITS_NATIONAL` and `RESULTS_REFITS_C2` (repository variables),
+  off until item 3 passes for that set.
+- **Untouched:** D61's C2 gate scores both of its models by a backtest on the weekly
+  plan, so it does not change. The national live record scores the served forecasts
+  against B_elo; from the switch-on date they include trigger refits, and that date is
+  recorded with it (it is a record, not a pre-registered test). The two holdouts are
+  already opened and are not re-judged.
+
+**Acceptance test (as D33's item 3: this adds information, not a model term):**
+1. **No leakage, same rule (unit tests):** every trigger refit's training rows have
+   kickoff + 3 h ≤ as_of; the trigger list reads kickoff times only; production and the
+   backtest call one function; with no midweek matches the results grid equals the
+   weekly grid. For internationals: a trigger refit with as_of after now is refused.
+2. **Monday refits unchanged:** the same config hash and storage keys, so cached and live
+   Monday refits are reused.
+3. **Dev backtests**, the results grid against the weekly grid, paired by match, each set
+   on its own dev window (internationals: v1's dev matches, competitive and friendlies,
+   friendlies at weight 1.0; C2: step 2's dev matches, Phase 1a):
+   - matches predicted from a trigger refit: mean 1X2 log loss and RPS differences ≤ 0;
+   - all matches: the same;
+   - ECE of each 1X2 outcome no worse by more than 0.005;
+   - internationals: trigger refits failing the sampler gates (after the rerun rule) no
+     more than the Monday refits' share + 2 points;
+   - **detectable gain** (D59): D33's interval half-width was 0.04% on 11,074 affected
+     matches. Scaled by sample size alone to about 1,150 affected international dev
+     matches, it is about ±0.12%, and to about 2,000 affected C2 dev matches about ±0.09%
+     (at least that wide: national matches vary more). A gain whose
+     interval excludes 0 is not required, as in D33.
+4. **Live:** internationals: in the March 2027 window, the trigger refit after the first
+   round passes, is recorded within 90 min of t, and the second round's T-24h projections
+   use it (component versions in `projection_run`). C2: the same after the first midweek
+   round once switched on, within 60 min.
+
+**Cost:**
+- 0 API requests (results already arrive every tick, D33).
+- **Internationals:** about 100-115 trigger refits on dev (2019-2023), cached Monday refits
+  reused: about 4 h of CI over 18 jobs, as v1's dev run. Live, about one extra refit per
+  window.
+- **C2:** about 800 dev trigger point fits (2019-2023), seconds each, one CI job.
+- One backtest at a time: after Tuesday's corners run, not on a Monday.
+
+**Owner choices (D78):**
+1. **Scope:**
+   - (a) internationals and C2 (recommended);
+   - (b) internationals only;
+   - (c) C2 only.
+2. **Rule:**
+   - (a) D33's "no worse" acceptance as above (recommended: as D33, more information
+     in the same model);
+   - (b) D59 route 1, proven better (about ±0.1% detectable, so likely not passable).
+3. **Order:**
+   - (a) C2 first (cheap, and its live check comes at the first midweek round), then
+     internationals before the March window (recommended);
+   - (b) internationals first.
+
+**Built 2026-11-30, the C2 half (not switched on):**
+- **`adatta/model/c2_refits.py`:** `top_fixtures` (a top flight's matches in a window, played
+  or scheduled, round classed regular or phase, no cancelled or postponed ones),
+  `refit_times`, `due`, `on_grid`, and the CLI. `refit` runs everything due this week, or
+  one `--as-of` (a Monday or a trigger; a time that is not one of a bundle's is skipped for
+  it). Each refit is `c2_live.refit` unchanged. `dev` runs item 3.
+- **Item 2:** `c2_live.py`, `dixon_coles.py`, `c2.py` and `config/c2_bundles.yml` are
+  untouched, so the C2 config hash and the Monday storage keys are the same. The trigger
+  code sits outside the hashed files on purpose.
+- **Backtest:** `harness.walk_forward(grid=)`. On a C2 frame `refit_plan` reads the trigger
+  rule's input from the top-flight targets only. A second-tier result is not observable
+  until its summer load, so it never triggers a refit, live or in the backtest. One
+  difference remains: the backtest's targets leave out phase matches between sides outside
+  a league-season's regular season (play-off ties), which live cannot tell before the
+  season ends. Live sees those fixtures; they are play-off weeks only.
+- **Dispatch:** the capture tick adds C2's due triggers to the serve dispatch when
+  `RESULTS_REFITS_C2` is on (C2's Mondays stay on serve.yml's schedule). `serve.yml`'s `c2`
+  job now runs on a trigger as-of too and calls `c2_refits refit`.
+- **Tests:** `tests/test_c2_refits.py` (8):
+  - second-tier midweek results trigger nothing;
+  - top-flight midweek blocks trigger, with every target predicted once and no training
+    row unobservable at its as-of;
+  - `walk_forward` takes the results grid;
+  - the verdict's rule;
+  - live times and what is due (postponed, excluded-round and second-tier matches are not
+    match days; a failed refit is not retried; off means Mondays only);
+  - Monday keys and hash unchanged;
+  - the switch.
+- **A difference from D33's dev comparison:** Phase 1a's `walk_forward` starts each refit
+  from the previous refit's optimum (L-BFGS). A trigger refit therefore moves the next
+  Monday's fit within the optimiser's tolerance (up to about 5e-4 in p_home on the test
+  data, `test_c2_live`). Matches predicted from a Monday refit are not bit-identical
+  between the two grids as they were for P's cached NUTS draws. The report gives the
+  largest such difference.
+
+**C2 dev result (2026-11-30): item 3 PASSES.** `c2_refits dev`, run locally (L-BFGS point
+fits, no CI), dev 2019-2023, the eight top flights, warm matches, metrics in
+`reports/c2/results_grid/`:
+- **Trigger refits with targets:** 585 (Portugal 115, Netherlands 26, Belgium 58, Austria
+  17, Scotland 57, Turkey 136, Czechia 47, Denmark 129). 3,928 of 10,780 warm matches are
+  predicted from a trigger refit, more than the 2,000 estimated above: a trigger refit
+  serves every match until the next refit, not only those of the sides that played.
+- **Affected matches:** 1X2 log loss −0.03% (diff −0.00032 [−0.00080, +0.00016]), RPS
+  −0.04% (−0.00007 [−0.00023, +0.00008]). Both ≤ 0, as required.
+- **All matches:** log loss −0.01% (−0.00012 [−0.00029, +0.00006]), RPS −0.01%. Both ≤ 0.
+- **ECE on affected, results minus weekly:** home −0.0013, draw +0.0006, away +0.0016
+  (limit +0.005).
+- **Matches not predicted from a trigger:** largest p_home difference 4.5e-4, the
+  optimiser's warm-start tolerance (above).
+- **Per bundle (reported, not gating), affected log loss:** Netherlands −0.18%, Belgium
+  −0.13%, Turkey −0.07%, Scotland −0.03%, Czechia +0.01%, Denmark +0.02%, Portugal +0.03%,
+  Austria +0.15% (102 matches).
+- **Gates:** Phase 1a point fits have no sampler gates, so the gate-failure share does
+  not apply. Live trigger refits get the Monday refit's checks (finite parameters, rho
+  inside its bounds).
+- As with D33, no interval excludes 0, which this rule does not require. Register row 52.
+
+**Next:** the owner sets `RESULTS_REFITS_C2=on` (repository variable). Item 4 is then read
+at the first C2 midweek round: the trigger refit recorded within 60 min of t and used by
+the next T-24h projections.
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16):** Phase 3 comes next. Stage A finishes the A1 run and A2,
@@ -3781,7 +3942,8 @@ change to the match model or the simulator.
   rebuild.
 - **Serving and refits:** results-triggered refits (D33) already work from the fixture
   list, so cup and continental midweek results are used as soon as these matches are in
-  the model.
+  the model. Internationals and the C2 top flights still refit on Mondays only; their
+  trigger refits are drafted below (D78).
 - **Minors:** youth internationals stay out of scope without review (CLAUDE.md rule 10).
 - **Quota:** each stage's data load goes through the quota planner; the upgrade trigger
   (about 70% sustained use) is checked before Stage 0 and again before C2.

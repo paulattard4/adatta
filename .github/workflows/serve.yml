@@ -37,6 +37,8 @@ env:
   # results-triggered refits (D33): repository variable, "on" once the dev backtest passes;
   # until then only the Monday refit is due
   RESULTS_REFITS: ${{ vars.RESULTS_REFITS }}
+  # C2's results-triggered refits (D78): "on" once its dev comparison passes
+  RESULTS_REFITS_C2: ${{ vars.RESULTS_REFITS_C2 }}
 jobs:
   refit:
     runs-on: ubuntu-latest
@@ -150,12 +152,14 @@ jobs:
           uv run --frozen --group model python -m adatta.model.half_split live
           ${AS_OF:+--as-of "$AS_OF"}
   c2:
-    # C2 step 3 (D54): this week's Phase 1a refit of the eight C2 bundles as of Monday
-    # 00:00 UTC, after the bundle refits (also when one of them failed); a trigger as_of has
-    # no C2 refit (Mondays only). L-BFGS point fits, about a minute; a stored fit is reused.
-    # Forecasts are written by the capture tick, for the top flights recorded as champion.
+    # C2 step 3 (D54): the Phase 1a refits of the eight C2 bundles, after the bundle refits
+    # (also when one of them failed): this Monday 00:00 UTC, and with RESULTS_REFITS_C2 on,
+    # every results trigger since (D78, the rule of D33 on each top flight). L-BFGS point
+    # fits, seconds each; a stored fit is reused. A trigger as_of that is not one of a C2
+    # bundle's is skipped for it. Forecasts are written by the capture tick, for the top
+    # flights recorded as champion.
     needs: refit
-    if: ${{ always() && (inputs.as_of == '' || inputs.as_of == null || !contains(inputs.as_of, 'T')) }}
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -164,9 +168,9 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --frozen --group model
-      - name: C2 Phase 1a refit
+      - name: C2 Phase 1a refits
         env:
           AS_OF: ${{ inputs.as_of }}
         run: >-
-          uv run --frozen --group model python -m adatta.model.c2_live refit
+          uv run --frozen --group model python -m adatta.model.c2_refits refit
           ${AS_OF:+--as-of "$AS_OF"}

@@ -35,6 +35,7 @@ jobs:
       ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
       GITHUB_TOKEN: ${{ github.token }}
       RESULTS_REFITS: ${{ vars.RESULTS_REFITS }}  # "on" once the D33 dev backtest passes
+      RESULTS_REFITS_C2: ${{ vars.RESULTS_REFITS_C2 }}  # "on" once D78's C2 dev comparison passes
       STORAGE_BACKEND: r2
     steps:
       - uses: actions/checkout@v4

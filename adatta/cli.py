@@ -270,8 +270,8 @@ def _cards_shadow(session: Session, settings: Any) -> Any:
 
 def _refits_due(session: Session) -> Any:
     """Live refits due now (D33), as "bundle stamp" labels for the capture log."""
-    from adatta.eval import harness
-    from adatta.model import live
+    from adatta.eval import c2, harness
+    from adatta.model import c2_live, c2_refits, live
     from adatta.model.backtest import production_spec
 
     cfg = harness.load_config()
@@ -279,7 +279,13 @@ def _refits_due(session: Session) -> Any:
 
     def run(now: datetime) -> list[str]:
         due = live.due(session, cfg, name, now, live.triggers_enabled())
-        return [f"{b} {harness.stamp(t)}" for b, t in due]
+        out = [f"{b} {harness.stamp(t)}" for b, t in due]
+        if c2_refits.triggers_enabled():  # D78: C2's triggers (its Mondays run on schedule)
+            ccfg, conf = c2_live.scoring_config(), c2.load_config()
+            out += [f"c2 {b} {harness.stamp(t)}"
+                    for b, t in c2_refits.due(session, ccfg, conf, now)
+                    if t != harness.week_start(t)]  # fmt: skip
+        return out
 
     return run
 

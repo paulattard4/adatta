@@ -1333,3 +1333,104 @@ Tick each item only when its acceptance check passes.
         - The whole refit took about 50 min locally, about 21 min on CI at the usual
           2.4× ratio. That makes about 1.2 h per part job and about 6 h for the 75-job
           run.
+
+- [ ] **P3b-7 Cards and the score: validating goals-cards dependence (§11.3, §20.1;
+      improvement 7).** **Drafted 2026-11-30. Approved 2026-11-30 (owner: "Approve both", D79; own margin, proven better, record only).** Stated before building
+      and before any score.
+
+      **Why now, and what it is not.** Same-game combinations are deferred by design until
+      dependence between sub-models is validated (§20.1, §11.3). This item is that
+      validation for goals and cards. It serves nothing: no combination market, and it
+      does not touch the cards shadow or its pre-registered live window (O6, D74 revised).
+
+      **What the data shows** (dev 2019/20-2023/24, the ten bundle leagues, 17,721 matches
+      of the cards dev table joined with the corners table's 90' score; within
+      league-season, counts only):
+      - **Total goals and total cards are almost independent:** correlation −0.028. Over 2.5
+        goals and over 4.5 cards happen together at 0.215 against 0.219 if independent
+        (ratio 0.98, se of the observed rate 0.003); with over 3.5 cards the ratio is 0.98.
+      - **Cards depend on the margin:** correlation with the final |margin| −0.143. Total
+        cards against the league-season mean: level +0.17, one goal +0.25, two −0.16,
+        three or more −0.77.
+      - **The side far ahead is the one that calms down.** A team's own cards against the
+        mean, by its own final margin: −2 or worse −0.01, −1 +0.14, 0 +0.09, +1 +0.11,
+        +2 or better −0.40.
+      - **So the product of the marginals is wrong for result-and-cards combinations.**
+        Home win and over 4.5 cards: 0.178 observed against 0.191 if independent (−7%);
+        draw and over 4.5 cards 0.131 against 0.122 (+7%); away win and over 4.5 cards
+        0.139 against 0.135.
+      - These are raw, not conditional on each match's forecasts, so team strength is
+        mixed in. That is what the test below separates.
+
+      **(a) The model, C3 = C2 + game state:**
+      - **Training:** C2's CMP team counts with the latent match term (log λ = ν(η + e)),
+        with η += δ[b] for a team whose own 90' margin falls in bucket b ∈ {≤ −2, −1, 0, +1,
+        ≥ +2}, level as the base (4 parameters, Normal(0, 0.2) each). The score is read
+        only for training rows final by the refit's as-of.
+      - **Prediction:** mixed over P's score matrix for the match, as corners K2: for each
+        of the five home-margin classes, the two teams' card pmfs given their buckets,
+        with e integrated by the same 9-node Gauss-Hermite quadrature. The joint (score,
+        total cards) is P(score) × pmf(cards | class(home − away goals)). Summed over
+        cards, it returns P's score matrix exactly; summed over scores, it gives C3's cards
+        marginal. P's matrix comes from its cached weekly refit as of the milestone (as
+        K2 reads it), never the result.
+      - Everything else is C2's: priors, the 730-day window, the 28-day dev grid, the
+        referee term, and D73's one redo.
+
+      **(b) Inference gates, every refit:** as cards C2: R-hat ≤ 1.01, ESS ≥ 400, no
+      divergences after D73's one redo; the total-dispersion PPC gating, the team PPC
+      reported (D67); prior sensitivity with the δ priors halved and doubled (each δ moves
+      under 1 sd). A failing refit falls back to C2 for that refit, and C3 must pass at
+      least 97% of refits.
+
+      **(c) Dev gate (2019-2023, T-60m; all must pass):**
+      1. **Coherence (tests):** the joint sums to 1; summed over cards it equals P's
+         matrix to 1e-12; with δ = 0 C3's cards marginal equals C2's to 1e-9.
+      2. **The cards marginal is no worse:** total-cards RPS against C2, paired, point
+         ≤ 0 and 95% upper bound under +0.10% (D59 route 2's margin); O/U 3.5, 4.5 and
+         5.5 ECE within the noise floor + 0.005.
+      3. **Dependence is real (the §11.3 test):** the six-cell outcome 1X2 × total cards
+         O/U 4.5, C3's joint against the independence product of P's 1X2 and C2's O/U
+         4.5, paired log loss, 95% interval below 0. Reported, not gating: O/U 3.5 and
+         5.5, and goals O/U 2.5 × cards O/U 4.5 (expected near 0).
+      4. **The joint is calibrated:** ECE of each of the six cells within the noise
+         floor + 0.005.
+      5. **Segments:** no league's six-cell log loss worse than the independence product
+         by more than 1.0%.
+      6. **Leakage:** a refit reads only matches final by its as-of; the prediction reads
+         P's forecast as of the milestone, never the result; no odds.
+
+      **Detectable gain (D59):** about ±0.15% on the six-cell log loss over 17,721
+      matches, judged from the cards dev intervals; the run reports the actual width. The
+      raw bias above (about 7% on two of the six cells) is far larger, so check 3 is
+      expected to be decided, either way.
+
+      **(d) On a pass:** dependence between the 1X2 and total cards is recorded as
+      validated (§20.1's precondition), with C3's joint as the way to price it.
+      Combination markets remain a separate serving item, with its own live window. It
+      comes only after the cards live window (O6) passes, since the cards marginal itself
+      is not served yet. If C3 is later put forward to replace C2 as the cards model, its
+      live test would share O6's 2026/27 window, so both would use 97.5% (D70).
+      **On a fail:** combinations of the result and cards stay deferred, and the
+      independence product is never used to price them.
+
+      **Cost:**
+      - 0 API requests.
+      - A cards-sized dev run (C2's 783 refits plus C3's four parameters): about 25 jobs of
+        2-3 h, one backtest at a time, not on a Monday.
+      - It reuses corners K2's mixing over P's cached score matrices, so it is built after
+        Tuesday's corners dev result.
+
+      **Owner choices (D79):**
+      1. **Game-state term:**
+         - (a) per team, its own final margin in five buckets (recommended: the data show
+           the side 2+ ahead calming down while the side behind does not);
+         - (b) match closeness, |margin| in four buckets, the same for both sides.
+      2. **Dependence test (check 3):**
+         - (a) proven better, the 95% interval below 0 (recommended: claiming
+           dependence needs evidence);
+         - (b) non-inferior.
+      3. **What a pass unlocks:**
+         - (a) a validated record only; combination serving is a later item after O6
+           (recommended);
+         - (b) start building combination serving straight after.

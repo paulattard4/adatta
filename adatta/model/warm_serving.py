@@ -95,24 +95,29 @@ def twin(session: Session, store: RawStore, cfg: harness.EvalConfig, bundle: str
     from adatta.model import team_strength as ts
 
     spec = bt.production_spec(cfg)
+    # everything read from the rows before the commit: reading an expired attribute after it
+    # would reopen a transaction that then sits idle through the fit, and Neon ends it (the
+    # 2026-11-30 failures: idle-in-transaction timeout at the next query)
     as_of = _utc(row.as_of)  # type: ignore[arg-type]
+    prev_as_of = _utc(prev.as_of) if prev is not None and prev.as_of is not None else None
+    trace_path, run_id = row.trace_path, row.model_run_id
     fd = ts.prepare(df, cfg.bundles[bundle], as_of, cfg.lookback_days,
                     cfg.result_available_after_hours)  # fmt: skip
     session.commit()
     ch = chain or warm.Chain(spec)
     src = None
-    if prev is not None and as_of - _utc(prev.as_of) <= timedelta(days=MAX_GAP_DAYS):  # type: ignore[arg-type]
-        src = try_get(store, key(bundle, _utc(prev.as_of), warm.SUFFIX))  # type: ignore[arg-type]
+    if prev_as_of is not None and as_of - prev_as_of <= timedelta(days=MAX_GAP_DAYS):
+        src = try_get(store, key(bundle, prev_as_of, warm.SUFFIX))
     ch.load(src)
     hot, diag = ch.fit(fd, spec.seed)
     store.put(key(bundle, as_of, warm.SUFFIX), ch.state_bytes())
-    cold, fd_s, meta = serve.decode_refit(store.get(row.trace_path))  # type: ignore[arg-type]
+    cold, fd_s, meta = serve.decode_refit(store.get(trace_path))  # type: ignore[arg-type]
     agree = warm.agreement(hot, cold)
     league_bundle = {lid: bundle for lid in cfg.bundles[bundle]}
     fx = [f for f in serve.upcoming(session, league_bundle, as_of)
           if f.kickoff <= as_of + timedelta(days=7)]  # fmt: skip
     walk = hz.Walk(spec.seed, spec.structure) if spec.widen else None
-    out = {"bundle": bundle, "as_of": as_of.isoformat(), "model_run_id": row.model_run_id,
+    out = {"bundle": bundle, "as_of": as_of.isoformat(), "model_run_id": run_id,
            "warm": diag.get("warm_weeks", -1.0) >= 0, "warm_diag": diag,
            "warm_gates_ok": warm.gates_ok(diag),
            "cold_fit_s": float(meta.get("diag", {}).get("fit_s", np.nan)),

@@ -316,6 +316,36 @@ class OddsSnapshot(Base):
     __table_args__ = (Index("ix_odds_match_kind", "match_id", "snapshot_kind"),)
 
 
+class OddsSummary(Base):
+    """Evaluation-only (spec §15; D81). Never a model feature. Per capture and selection of
+    a served market beyond odds_snapshot's three: the bookmakers quoting the whole market,
+    their mean margin-free probability, their mean and best quoted odds, and Pinnacle's
+    (the sharp book) where it quotes. Every bookmaker's price stays in the raw payload."""
+
+    __tablename__ = "odds_summary"
+    summary_id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    match_id: Mapped[int] = mapped_column(ForeignKey("match.match_id"))
+    source_id: Mapped[str] = mapped_column(ForeignKey("source.source_id"))
+    capture_id: Mapped[int] = mapped_column(ForeignKey("odds_capture.capture_id"))
+    snapshot_kind: Mapped[str] = mapped_column(String(16))
+    observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    ingested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+    market: Mapped[str] = mapped_column(String(16))
+    line: Mapped[float | None] = mapped_column(Float, nullable=True)
+    selection: Mapped[str] = mapped_column(String(16))
+    books: Mapped[int] = mapped_column(Integer)
+    fair_p: Mapped[float] = mapped_column(Float)
+    odds_mean: Mapped[float] = mapped_column(Float)
+    odds_best: Mapped[float] = mapped_column(Float)
+    sharp_odds: Mapped[float | None] = mapped_column(Float, nullable=True)
+    sharp_p: Mapped[float | None] = mapped_column(Float, nullable=True)
+    __table_args__ = (
+        UniqueConstraint("capture_id", "market", "line", "selection"),
+        Index("ix_odds_summary_match", "match_id"),
+    )
+
+
 class FixtureSnapshot(Base):
     """Fixture-calendar snapshots: appended only when kickoff/status/referee/venue changes."""
 

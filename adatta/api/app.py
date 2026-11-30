@@ -28,6 +28,7 @@ def readonly_engine(url: str) -> Engine:
 
 
 MILESTONE = "^(initial|T-7d|T-24h|T-60m|close)$"  # Decision at (D80)
+GROUP = "^(goals|half|score|result|team)$"  # the market switcher's groups (D81)
 
 
 def create_app(sessions: Callable[[], Session], ctx: views.Context,
@@ -49,8 +50,9 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
     def fixtures(db: Db, start: datetime | None = None, end: datetime | None = None,
                  competition_id: int | None = None,
                  team_level: Annotated[str | None, Query(max_length=32)] = None,
+                 markets: Annotated[str | None, Query(pattern=GROUP)] = None,
                  ) -> sc.FixtureList:  # fmt: skip
-        return views.fixture_list(db, ctx, clock(), start, end, competition_id, team_level)
+        return views.fixture_list(db, ctx, clock(), start, end, competition_id, team_level, markets)
 
     @app.get("/api/matches/{match_id}", response_model=sc.MatchView)
     def match(db: Db, match_id: int) -> sc.MatchView:
@@ -76,6 +78,7 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
         odds_max: float | None = None,
         settle: Annotated[str, Query(pattern="^(mean|best)$")] = "mean",
         milestone: Annotated[str | None, Query(pattern=MILESTONE)] = None,
+        markets: Annotated[str | None, Query(pattern=GROUP)] = None,
     ) -> sc.PlayedList:
         """Played matches; the filters are the bets page's (views.PlayedFilter), and every
         list filter repeats its parameter."""
@@ -85,7 +88,7 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
             selections=tuple(selection or ()), gap_min=gap_min, gap_max=gap_max,
             odds_min=odds_min, odds_max=odds_max, settle=settle,
         )  # fmt: skip
-        return views.played(db, ctx, clock(), start, end, None, f, milestone)
+        return views.played(db, ctx, clock(), start, end, None, f, milestone, markets)
 
     @app.get("/api/bets", response_model=sc.BetList)
     def bets(
@@ -130,8 +133,8 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
         return sc.TournamentView(**body)
 
     @app.get("/api/live", response_model=sc.LiveList)
-    def live(db: Db) -> sc.LiveList:
-        return views.live(db, ctx, clock(), live_feed)
+    def live(db: Db, markets: Annotated[str | None, Query(pattern=GROUP)] = None) -> sc.LiveList:
+        return views.live(db, ctx, clock(), live_feed, markets)
 
     return app
 

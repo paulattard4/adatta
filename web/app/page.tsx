@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CapabilityBadge, FreshnessBadge } from "@/components/Badges";
 import { ConfidenceBadge } from "@/components/Confidence";
 import { InPlay, LIVE_REFRESH_MS } from "@/components/Live";
+import { GROUP_KEYS, GROUPS, GroupCells, MarketSwitch } from "@/components/MarketGroup";
 import { ProbCell, TwoWayCell } from "@/components/Prob";
 import { useJson } from "@/lib/fetch";
 import { kickoffLocal, mktOf, pct, positiveGaps, tierLabel } from "@/lib/format";
@@ -19,6 +20,19 @@ export default function Browser() {
   const [to, setTo] = useState(isoDay(new Date(today.getTime() + 3 * 86400e3)));
   const [comp, setComp] = useState("");
   const [level, setLevel] = useState("");
+  // D81 Part 2: the market switcher, kept in the page address
+  const [group, setGroup] = useState("main");
+  useEffect(() => {
+    const g = new URLSearchParams(window.location.search).get("markets");
+    if (g && GROUP_KEYS.includes(g)) setGroup(g);
+  }, []);
+  const pickGroup = (g: string) => {
+    setGroup(g);
+    const q = new URLSearchParams(window.location.search);
+    if (g === "main") q.delete("markets"); else q.set("markets", g);
+    const qs = q.toString();
+    window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
+  };
   const all = useJson<FixtureList>("/api/fixtures");
   const q = new URLSearchParams();
   const start = new Date(`${from}T00:00:00`);
@@ -26,8 +40,9 @@ export default function Browser() {
   q.set("end", new Date(`${to}T23:59:59`).toISOString());
   if (comp) q.set("competition_id", comp);
   if (level) q.set("team_level", level);
+  if (group !== "main") q.set("markets", group);
   const { data, error, loading } = useJson<FixtureList>(`/api/fixtures?${q}`);
-  const live = useJson<LiveList>("/api/live", LIVE_REFRESH_MS);
+  const live = useJson<LiveList>(group === "main" ? "/api/live" : `/api/live?markets=${group}`, LIVE_REFRESH_MS);
   const tours = useJson<TournamentList>("/api/tournaments");
   const comps = all.data?.competitions ?? [];
   const levels = [...new Set(comps.flatMap((c) => c.fixtures.map((f) => f.team_level)))];
@@ -49,11 +64,12 @@ export default function Browser() {
             {levels.map((l) => <option key={l} value={l}>{l}</option>)}
           </select>
         </label>
+        <label>Markets <MarketSwitch value={group} onChange={pickGroup} /></label>
         <span className="filter-note" title="§13.2: a headline confidence label needs a backtested combining formula; edge analytics is wave 2.">
           Confidence-tier and “has edge” filters: not yet available
         </span>
       </div>
-      {live.data && <InPlay live={live.data} />}
+      {live.data && <InPlay live={live.data} group={group} />}
       {tours.data && tours.data.tournaments.length > 0 && (
         <div className="panel">
           Tournaments: {tours.data.tournaments.map((x, i) => (
@@ -75,8 +91,11 @@ export default function Browser() {
             <CapabilityBadge caps={g.capabilities} />
           </div>
           <div className="fx-head fx-wide">
-            <span>Kickoff</span><span>Match</span><span className="c">Home</span><span className="c">Draw</span>
-            <span className="c">Away</span><span className="c">Goals 2.5</span><span className="c">BTTS</span><span>Confidence</span>
+            <span>Kickoff</span><span>Match</span>
+            {group === "main" ? <><span className="c">Home</span><span className="c">Draw</span>
+              <span className="c">Away</span><span className="c">Goals 2.5</span><span className="c">BTTS</span></>
+              : <span className="group-head">{GROUPS.find(([k]) => k === group)?.[1]}</span>}
+            <span>Confidence</span>
           </div>
           {g.fixtures.map((f) => (
             <Link key={f.match_id} href={`/match/${f.match_id}`} className="fx-row fx-wide">
@@ -87,7 +106,9 @@ export default function Browser() {
                   {f.market.over25 !== null && <> · <span className="nw">over 2.5 <span className="num">{pct(f.market.over25)}%</span></span></>}
                   {f.market.btts !== null && <> · <span className="nw">BTTS <span className="num">{pct(f.market.btts)}%</span></span></>}</span>}
               </span>
-              {f.headline ? (() => {
+              {f.headline && group !== "main" ? (
+                <GroupCells group={group} sels={f.headline.extra ?? []} />
+              ) : f.headline ? (() => {
                 const h = f.headline;
                 const g = positiveGaps({ home: h.home.p, draw: h.draw.p, away: h.away.p }, f.market);
                 return (

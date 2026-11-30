@@ -437,3 +437,13 @@ details.edge-strip > summary h3 { display: inline; }
 .edge-table td:first-child { overflow: hidden; text-overflow: ellipsis; }
 .chart-hist { max-width: 560px; }
 .seg button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* D81 Part 2: the market switcher and a row's group of markets, in the main markets' cells */
+.market-switch { flex-wrap: wrap; }
+.group-head { grid-column: span 5; }
+.group-cells { grid-column: span 5; display: grid; grid-template-columns: repeat(5, minmax(84px, 1fr)); gap: var(--row-gap); align-items: stretch; min-width: 0; }
+.group-cells.group-none { display: block; }
+.group-cells .prob-compact .prob-label { display: block; font-size: 10px; }
+@media (max-width: 960px) {
+  .group-cells, .group-head { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

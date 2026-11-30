@@ -150,6 +150,92 @@ def parse_odds(odds: dict[str, Any]) -> list[Price]:
     return out
 
 
+# D81: the served markets beyond the three above, summarised per capture into odds_summary
+# (adatta.capture.odds_summary), in our names: (market_type, line, selection) as
+# adatta.sim.derived and the half split write them. Only the lines we serve.
+_SIDE = {"Home": "home", "Away": "away", "Draw": "draw"}
+_HT = {"Home": "1", "Draw": "X", "Away": "2"}
+EXTRA_LINES: dict[str, frozenset[float]] = {
+    "OU": frozenset({0.5, 1.5, 3.5, 4.5}), "AH": frozenset({-2.5, -1.5, -0.5, 0.5, 1.5, 2.5}),
+    "EH": frozenset({1.0}), "HTOU": frozenset({1.5}), "TTH": frozenset({0.5, 1.5, 2.5}),
+    "TTA": frozenset({0.5, 1.5, 2.5}),
+}  # fmt: skip
+
+
+def _extra(bet: str, value: str) -> tuple[str, float | None, str] | None:
+    """One provider value in our (market, line, selection), or None if not served."""
+    head, line = _line(value)
+    over = {"Over": "over", "Under": "under"}
+    out: tuple[str, float | None, str] | None = None
+    if bet == "Goals Over/Under" and head in over:
+        out = ("OU", line, over[head])
+    elif bet == "Double Chance":
+        out = {"Home/Draw": ("DC", None, "1X"), "Home/Away": ("DC", None, "12"),
+               "Draw/Away": ("DC", None, "X2")}.get(value)  # fmt: skip
+    elif bet == "Home/Away" and value in ("Home", "Away"):  # draw no bet
+        out = ("DNB", None, _SIDE[value])
+    elif bet == "Asian Handicap" and head in ("Home", "Away") and line is not None:
+        # "Home L": the home side at L; "Away M": the home side's line is -M
+        out = ("AH", line if head == "Home" else -line, _SIDE[head])
+    elif bet == "Handicap Result" and head in _SIDE and line is not None:
+        out = ("EH", line, _SIDE[head])  # the home side's handicap, three-way
+    elif bet == "Exact Score" and ":" in value:
+        h, _, a = value.partition(":")
+        out = ("SCORE", None, f"{int(h)}-{int(a)}") if h.isdigit() and a.isdigit() else None
+    elif bet == "First Half Winner" and value in _HT:
+        out = ("HT1X2", None, _HT[value])
+    elif bet == "HT/FT Double" and "/" in value:
+        a, _, b = value.partition("/")
+        out = ("HTFT", None, f"{_HT[a]}/{_HT[b]}") if a in _HT and b in _HT else None
+    elif bet == "Goals Over/Under First Half" and head in over:
+        out = ("HTOU", line, over[head])
+    elif bet in ("Total - Home", "Total - Away") and head in over:
+        out = ("TTH" if bet.endswith("Home") else "TTA", line, over[head])
+    elif bet in ("Clean Sheet - Home", "Clean Sheet - Away") and value in ("Yes", "No"):
+        out = ("CLEANH" if bet.endswith("Home") else "CLEANA", None, value.lower())
+    if out is None:
+        return None
+    lines = EXTRA_LINES.get(out[0])
+    return out if lines is None or out[1] in lines else None
+
+
+def parse_extra_odds(odds: dict[str, Any]) -> list[Price]:
+    """Per-bookmaker prices of the D81 markets (EXTRA_LINES) from one /odds?fixture item, in
+    our market names; the caller summarises them (odds_summary)."""
+    out: list[Price] = []
+    for book in odds.get("bookmakers") or []:
+        for bet in book.get("bets") or []:
+            name = bet.get("name", "")
+            for v in bet.get("values") or []:
+                try:
+                    price = float(v["odd"])
+                except (KeyError, TypeError, ValueError):
+                    continue
+                key = _extra(name, str(v.get("value")))
+                if key is not None and price > 1.0:
+                    out.append(Price(str(book["name"]), key[0], key[1], key[2], price))
+    return out
+
+
+def odds_items(payload: Any) -> list[dict[str, Any]]:
+    """The /odds response items (each with "bookmakers") in a stored raw payload."""
+    out: list[dict[str, Any]] = []
+
+    def walk(o: Any) -> None:
+        if isinstance(o, dict):
+            if "bookmakers" in o:
+                out.append(o)
+                return
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+
+    walk(payload)
+    return out
+
+
 def n_bookmakers(odds: dict[str, Any] | None) -> int:
     return len((odds or {}).get("bookmakers") or [])
 

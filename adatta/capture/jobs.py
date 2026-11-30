@@ -47,7 +47,7 @@ from adatta.adapters import backfill, normalize
 from adatta.adapters.api_football import IDS_BATCH_MAX, SOURCE_ID, ApiFootballClient
 from adatta.adapters.open_meteo import OpenMeteoClient
 from adatta.adapters.quota import QuotaExceeded
-from adatta.capture import snapshots
+from adatta.capture import odds_summary, snapshots
 from adatta.capture.weather import capture_weather
 from adatta.config import Competition
 from adatta.db import models
@@ -575,6 +575,8 @@ def _record_capture(
             )
             for p in prices
         )  # fmt: skip
+        if odds:  # D81: every other served market, summarised per selection
+            session.add_all(odds_summary.rows_for(odds, cap, match_id, kind, now))
 
 
 def capture_odds(

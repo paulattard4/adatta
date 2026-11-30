@@ -339,6 +339,74 @@ def _p(r: models.MarketProjection) -> sc.Prob:
     return sc.Prob(p=r.probability, lo=lo, hi=hi)
 
 
+# D81 Part 2: the market switcher's groups (beside "main": 1X2, O/U 2.5, BTTS), each the
+# served selections of these market types; correct score and HT/FT keep their likeliest few
+MARKET_GROUPS: dict[str, tuple[str, ...]] = {
+    "goals": ("OU",), "half": ("HT1X2", "HTFT", "HTOU"), "score": ("SCORE",),
+    "result": ("DC", "DNB", "AH", "EH"), "team": ("TTH", "TTA", "CLEANH", "CLEANA"),
+}  # fmt: skip
+GROUP_TOP = {"SCORE": 3, "HTFT": 3}
+
+
+def _any_p(r: models.MarketProjection) -> sc.Prob:
+    """A stored probability with its interval, or as the point forecast it is (C2, D54)."""
+    if r.interval_lo is None or r.interval_hi is None:
+        return sc.Prob(p=r.probability, point=True)
+    return sc.Prob(p=r.probability, lo=r.interval_lo, hi=r.interval_hi)
+
+
+def group_selections(rows: list[models.MarketProjection], group: str) -> list[sc.Selection]:
+    """One milestone's selections of a switcher group, in the group's market order (lines
+    ascending); correct score and HT/FT their likeliest GROUP_TOP, "other" left out."""
+    types = MARKET_GROUPS[group]
+    keep = [r for r in rows if r.market_type in types
+            and not (r.market_type == "SCORE" and r.selection == "other")]  # fmt: skip
+    out: list[models.MarketProjection] = []
+    for mk in types:
+        mine = [r for r in keep if r.market_type == mk]
+        if mk in GROUP_TOP:
+            mine = sorted(mine, key=lambda r: -r.probability)[: GROUP_TOP[mk]]
+        else:
+            mine = sorted(mine, key=lambda r: r.line if r.line is not None else 0.0)
+        out += mine
+    return [sc.Selection(market=r.market_type, line=r.line, selection=r.selection, prob=_any_p(r))
+            for r in out]  # fmt: skip
+
+
+def add_market(sels: list[sc.Selection], quotes: dict[tuple[str, float | None, str], Any],
+                line: sc.MarketLine | sc.PlayedMarket | None) -> list[sc.Selection]:  # fmt: skip
+    """The bookmakers beside each selection: odds_summary's quote, or for over/under 2.5 the
+    main market line's (odds_snapshot). Never a model input."""
+    out = []
+    for s in sels:
+        q = quotes.get((s.market, s.line, s.selection))
+        if q is None and (s.market, s.line) == ("OU", 2.5) and line is not None \
+                and line.over25 is not None and s.selection in line.prices:  # fmt: skip
+            pr = line.prices[s.selection]
+            q = sc.SelectionMarket(p=line.over25 if s.selection == "over" else 1 - line.over25,
+                                   mean=pr.mean, best=pr.best, books=pr.bookmakers)  # fmt: skip
+        out.append(s.model_copy(update={"mkt": q}) if q is not None else s)
+    return out
+
+
+def group_rows(session: Session, wanted: dict[int, str], group: str
+               ) -> dict[int, list[sc.Selection]]:  # fmt: skip
+    """{match: milestone} -> that milestone's selections of the group (one query, only the
+    group's market types)."""
+    MP = models.MarketProjection
+    rows: dict[int, list[models.MarketProjection]] = {}
+    ids = list(wanted)
+    for i in range(0, len(ids), 500):
+        for r in session.scalars(
+            select(MP).where(
+                MP.match_id.in_(ids[i : i + 500]), MP.market_type.in_(MARKET_GROUPS[group])
+            )
+        ):
+            if r.milestone == wanted[r.match_id]:
+                rows.setdefault(r.match_id, []).append(r)
+    return {mid: group_selections(rs, group) for mid, rs in rows.items()}
+
+
 def _headline(ms: str, rows: list[models.MarketProjection],
               p: Callable[[models.MarketProjection], sc.Prob] = _p) -> sc.Headline:  # fmt: skip
     """The 1X2 of a milestone, with over/under 2.5 and both teams score where published."""
@@ -525,7 +593,8 @@ def _serving(session: Session, ctx: Context, now: datetime) -> dict[str, models.
 
 def fixture_list(session: Session, ctx: Context, now: datetime, start: datetime | None = None,
                  end: datetime | None = None, competition_id: int | None = None,
-                 team_level: str | None = None) -> sc.FixtureList:  # fmt: skip
+                 team_level: str | None = None,
+                 group: str | None = None) -> sc.FixtureList:  # fmt: skip
     start = start or now
     end = end or now + serve.HORIZON
     M, C = models.Match, models.Competition
@@ -588,6 +657,18 @@ def fixture_list(session: Session, ctx: Context, now: datetime, start: datetime 
     for g in order:
         for f in g.fixtures:
             f.market = lines.get(f.match_id)
+    if group:  # D81: the switcher's market group, from each row's own milestone
+        wanted = {f.match_id: f.headline.milestone for g in order for f in g.fixtures
+                  if f.headline is not None}  # fmt: skip
+        from adatta.api.market import summary_quotes
+
+        extra = group_rows(session, wanted, group)
+        quotes = summary_quotes(session, {mid: now for mid in wanted})
+        for g in order:
+            for f in g.fixtures:
+                if f.headline is not None:
+                    sels, q = extra.get(f.match_id, []), quotes.get(f.match_id, {})
+                    f.headline.extra = add_market(sels, q, f.market)
     return sc.FixtureList(generated_at=now, start=start, end=end, competitions=order)
 
 
@@ -1128,6 +1209,7 @@ def _played_matches(
     keep: dict[str, Any] | None = None,
     with_market: bool = True,
     milestone: str | None = None,
+    group: str | None = None,
 ) -> tuple[list[sc.PlayedMatch], list[MatchRow], datetime | None, datetime | None, datetime]:
     """The played view's matches (each against the forecast published before kickoff and
     the market as it stood then), their rows, the first forecast time, the window start and
@@ -1188,6 +1270,11 @@ def _played_matches(
                    for mid, k in priced.items()}  # fmt: skip
         not_before = {mid: published[mid] - DECISION_BEFORE for mid in priced}
     market = market_view(session, cutoffs, prices, not_before) if with_market else {}
+    quotes: dict[int, Any] = {}
+    if group:  # the switcher's group: the bookmakers at the same moment as the main market
+        from adatta.api.market import summary_quotes
+
+        quotes = summary_quotes(session, cutoffs, not_before)
     clv_in: dict[int, tuple[datetime, datetime, Any]] = {}
     if with_clv:
         for mid, (_, gen0, prs0) in _pick_slot({m: slots[m] for m in priced}, first=True).items():
@@ -1224,6 +1311,8 @@ def _played_matches(
             over25=None if over is None else pp(over), btts=None if btts is None else pp(btts),
             scores=scores, market=played_market(market.get(r.match_id), hg, ag),
             clv=clv.get(r.match_id),
+            extra=add_market(group_selections(prs, group), quotes.get(r.match_id, {}),
+                              played_market(market.get(r.match_id), hg, ag)) if group else [],
         ))  # fmt: skip
     return out, rows, since, lo, end
 
@@ -1280,12 +1369,13 @@ def played(
     competition_id: int | None = None,
     filters: PlayedFilter | None = None,
     milestone: str | None = None,
+    group: str | None = None,
 ) -> sc.PlayedList:
     """Finished matches of every served competition (the five's leagues and cups, the C2
     top flights, senior internationals) against the forecast published before their kickoff
     (docs/DASHBOARD_TASKS.md, played view). Every summary is over the filtered matches."""
     out, rows, since, lo, end = _played_matches(session, ctx, now, start, end, competition_id,
-                                                milestone=milestone)  # fmt: skip
+                                                milestone=milestone, group=group)  # fmt: skip
     if filters is not None:
         out = [m for m in out if filters.keep(m)]
     _lineup_scores(session, ctx.store, out, {r.match_id: r for r in rows})
@@ -1352,7 +1442,8 @@ def _trend(ms: list[sc.PlayedMatch]) -> list[sc.TrendPoint]:
     return out
 
 
-def live(session: Session, ctx: Context, now: datetime, feed: Any | None) -> sc.LiveList:
+def live(session: Session, ctx: Context, now: datetime, feed: Any | None,
+         group: str | None = None) -> sc.LiveList:  # fmt: skip
     """Matches in play in every served competition (the played view's scope: the bundles
     and their cups, the C2 top flights, the national competitions at every team level): the
     provider's live score beside the latest projection published before kickoff
@@ -1381,6 +1472,11 @@ def live(session: Session, ctx: Context, now: datetime, feed: Any | None) -> sc.
     kicks = {r.match_id: r.kickoff for r, _ in playing}
     forecasts = _pre_kickoff_forecasts(session, kicks)
     markets = _kickoff_market_lines(session, kicks)
+    live_quotes: dict[int, Any] = {}
+    if group:  # the switcher's group: the bookmakers at kickoff, as the main market
+        from adatta.api.market import summary_quotes
+
+        live_quotes = summary_quotes(session, kicks)
     out = []
     for r, s in playing:
         forecast = None
@@ -1392,6 +1488,10 @@ def live(session: Session, ctx: Context, now: datetime, feed: Any | None) -> sc.
                 forecast = sc.LiveForecast(milestone=ms, generated_at=gen, home=h.home,
                                            draw=h.draw, away=h.away, over25=h.over25,
                                            btts=h.btts)  # fmt: skip
+                if group:
+                    forecast.extra = add_market(group_selections(prs, group),
+                                                 live_quotes.get(r.match_id, {}),
+                                                 markets.get(r.match_id))  # fmt: skip
         out.append((r, sc.LiveMatch(
             match_id=r.match_id, kickoff=r.kickoff, competition_id=r.competition_id,
             competition=r.competition, competition_tier=r.tier, team_level=r.team_level,

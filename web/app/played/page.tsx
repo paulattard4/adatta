@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { GROUP_KEYS, GROUPS, GroupCells, MarketSwitch } from "@/components/MarketGroup";
 import { MultiSelect } from "@/components/MultiSelect";
 import { ProbCell } from "@/components/Prob";
 import { useJson } from "@/lib/fetch";
-import { BET_MARKETS, BET_SELECTIONS, DECISION_HELP, DECISIONS, dateLocal, decisionText, fairOdds, kickoffLocal, mktOf, pct, positiveGaps, tierLabel, twoWaySide, type TwoWayKind } from "@/lib/format";
+import { BET_MARKETS, BET_SELECTIONS, cameIn, DECISION_HELP, DECISIONS, dateLocal, decisionText, lineLabel, MARKET_LABEL, fairOdds, kickoffLocal, mktOf, pct, positiveGaps, tierLabel, twoWaySide, type TwoWayKind } from "@/lib/format";
 import { GapTrend, Reliability } from "@/components/Charts";
 import type { ClvSummary, MeanScore, PlayedList, PlayedMatch, ScoreSummary } from "@/lib/types";
 
@@ -201,6 +202,65 @@ function LineupScores({ summary }: { summary: ScoreSummary[] }) {
   );
 }
 
+/** D81 Part 2: the chosen group's markets scored on these matches, ours alone (no market
+ * comparison until their odds are parsed): mean log loss per match with its 95% interval.
+ * Left out: half-time markets (no half-time score here), correct score and HT/FT (only their
+ * likeliest few are sent), draw no bet on a draw (void). Double chance: its three binary
+ * log losses averaged (its selections overlap). */
+function GroupScores({ matches, group }: { matches: PlayedMatch[]; group: string }) {
+  const by = new Map<string, number[]>();
+  for (const m of matches) {
+    const markets = new Map<string, NonNullable<PlayedMatch["extra"]>>();
+    for (const x of m.extra ?? []) {
+      const k = `${x.market}|${x.line ?? ""}`;
+      markets.set(k, [...(markets.get(k) ?? []), x]);
+    }
+    for (const [k, xs] of markets) {
+      const mk = xs[0].market;
+      if (["HT1X2", "HTFT", "HTOU", "SCORE"].includes(mk)) continue;
+      if (mk === "DNB" && m.home_goals === m.away_goals) continue;
+      const p = (q: number) => Math.min(Math.max(q, 1e-12), 1);
+      let ll: number;
+      if (mk === "DC") {
+        ll = xs.reduce((a, x) => a - Math.log(cameIn(x, m.home_goals, m.away_goals) ? p(x.prob.p) : p(1 - x.prob.p)), 0) / xs.length;
+      } else {
+        const hit = xs.find((x) => cameIn(x, m.home_goals, m.away_goals));
+        if (!hit) continue;
+        ll = -Math.log(p(hit.prob.p));
+      }
+      by.set(k, [...(by.get(k) ?? []), ll]);
+    }
+  }
+  if (by.size === 0) return null;
+  const rows = [...by.entries()].map(([k, xs]) => {
+    const [mk, line] = k.split("|");
+    const n = xs.length, mean = xs.reduce((a, b) => a + b, 0) / n;
+    const sd = n > 1 ? Math.sqrt(xs.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1)) : null;
+    const half = sd === null ? null : (1.96 * sd) / Math.sqrt(n);
+    return { k, label: `${MARKET_LABEL[mk] ?? mk}${lineLabel(mk, line === "" ? null : Number(line))}`, n, mean, half };
+  });
+  return (
+    <section className="panel">
+      <h2>{GROUPS.find(([g]) => g === group)?.[1]}: scores so far</h2>
+      <p className="note">
+        Mean log loss per match, ours, with its 95% interval (lower is better). No comparison with the market yet: these
+        markets&apos; odds aren&apos;t parsed. Half-time markets, correct score and HT/FT aren&apos;t scored here.
+      </p>
+      <div className="table-wrap">
+        <table className="scores">
+          <thead><tr><th>Market</th><th className="num">n</th><th>Log loss [95%]</th></tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.k}><td>{r.label}</td><td className="num">{r.n}</td>
+                <td><span className="num">{r.mean.toFixed(3)}</span>{r.half !== null && <span className="num dim"> [{(r.mean - r.half).toFixed(3)}, {(r.mean + r.half).toFixed(3)}]</span>}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 /** Tier order within a country (as the bets page): numbered tiers, then cups, then the rest. */
 const tierRank = (tier: string) =>
   /^\d+$/.test(tier) ? Number(tier) : tier === "cup" ? 50 : tier === "national" ? 90 : 99;
@@ -227,6 +287,7 @@ export default function Played() {
   const [oddsMax, setOddsMax] = useState("");
   const [settle, setSettle] = useState<Settle>("mean");
   const [decision, setDecision] = useState("");
+  const [mgroup, setMgroup] = useState("main"); // D81 Part 2: the market switcher
 
   // Filters live in the page address too (as the bets page), read once after the first render.
   const [ready, setReady] = useState(false);
@@ -242,6 +303,8 @@ export default function Played() {
     setOddsMin(q.get("odds_min") ?? ""); setOddsMax(q.get("odds_max") ?? "");
     setSettle(q.get("settle") === "best" ? "best" : "mean");
     setDecision(DECISIONS.some(([k]) => k && k === q.get("decision")) ? q.get("decision")! : "");
+    const g = q.get("markets");
+    setMgroup(g && GROUP_KEYS.includes(g) ? g : "main");
     setReady(true);
   }, []);
   useEffect(() => {
@@ -252,13 +315,14 @@ export default function Played() {
       if (x) q.set(k, x);
     };
     if (decision) q.set("decision", decision);
+    if (mgroup !== "main") q.set("markets", mgroup);
     q.set("from", from); q.set("to", to); // kept even when cleared, so a cleared date stays cleared
     put("market", markets); put("selection", selections); put("country", countries_); put("competition", leaguesSel);
     put("level", level); put("model", model); put("gap_min", gapMin); put("gap_max", gapMax);
     put("odds_min", oddsMin); put("odds_max", oddsMax);
     if (settle === "best") q.set("settle", "best");
     window.history.replaceState(null, "", `?${q.toString()}`);
-  }, [ready, from, to, markets, selections, countries_, leaguesSel, level, model, gapMin, gapMax, oddsMin, oddsMax, settle, decision]);
+  }, [ready, from, to, markets, selections, countries_, leaguesSel, level, model, gapMin, gapMax, oddsMin, oddsMax, settle, decision, mgroup]);
 
   const all = useJson<PlayedList>("/api/played");
   const url = useMemo(() => {
@@ -273,11 +337,12 @@ export default function Played() {
     const num = (k: string, v: string) => { if (v.trim() !== "" && !Number.isNaN(Number(v))) q.set(k, v.trim()); };
     num("gap_min", gapMin); num("gap_max", gapMax); num("odds_min", oddsMin); num("odds_max", oddsMax);
     if (decision) q.set("milestone", decision);
+    if (mgroup !== "main") q.set("markets", mgroup);
     if (settle === "best" && (oddsMin.trim() || oddsMax.trim())) q.set("settle", "best");
     if (from) q.set("start", new Date(`${from}T00:00:00`).toISOString());
     if (to) q.set("end", new Date(`${to}T23:59:59`).toISOString());
     return `/api/played?${q}`;
-  }, [ready, leaguesSel, countries_, markets, selections, level, model, gapMin, gapMax, oddsMin, oddsMax, settle, from, to, decision]);
+  }, [ready, leaguesSel, countries_, markets, selections, level, model, gapMin, gapMax, oddsMin, oddsMax, settle, from, to, decision, mgroup]);
   const { data, error, loading, reload, updated } = useJson<PlayedList>(url);
   const overall = data?.summary.find((s) => s.segment === "all");
 
@@ -295,12 +360,13 @@ export default function Played() {
   const reset = () => {
     setFrom(isoDay(new Date(today.getTime() - 86400e3))); setTo(isoDay(today));
     setMarkets([]); setSelections([]); setCountries([]); setLeagues([]); setLevel(""); setModel("");
-    setGapMin(""); setGapMax(""); setOddsMin(""); setOddsMax(""); setSettle("mean"); setDecision("");
+    setGapMin(""); setGapMax(""); setOddsMin(""); setOddsMax(""); setSettle("mean"); setDecision(""); setMgroup("main");
   };
 
   return (
     <div className="browser">
       <div className="filters panel">
+        <label>Markets <MarketSwitch value={mgroup} onChange={setMgroup} /></label>
         <label title={DECISION_HELP}>Decision at
           <select value={decision} onChange={(e) => setDecision(e.target.value)}>
             {DECISIONS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -417,6 +483,7 @@ export default function Played() {
         </section>
       )}
       {data && overall && <MarketScores summary={data.summary} decision={decision} />}
+      {data && overall && mgroup !== "main" && <GroupScores matches={data.matches} group={mgroup} />}
       {data && overall && (data.reliability.length > 0 || data.trend.length > 0) && (
         <section className="panel">
           <h2>Calibration and trend</h2>
@@ -442,9 +509,11 @@ export default function Played() {
             decimal odds before kickoff, margin included; hover for the best price. A comparison, not a betting signal.
           </p>
           <div className="played-head">
-            <span>Kickoff</span><span>Match</span><span className="c">Result</span><span className="pc">Home</span>
-            <span className="pc">Draw</span><span className="pc">Away</span><span className="pc">Goals 2.5</span>
-            <span className="pc">BTTS</span><span className="c">1X2 log loss</span>
+            <span>Kickoff</span><span>Match</span><span className="c">Result</span>
+            {mgroup === "main" ? <><span className="pc">Home</span>
+              <span className="pc">Draw</span><span className="pc">Away</span><span className="pc">Goals 2.5</span>
+              <span className="pc">BTTS</span></> : <span className="group-head">{GROUPS.find(([k]) => k === mgroup)?.[1]}</span>}
+            <span className="c">1X2 log loss</span>
           </div>
           {data.matches.map((m) => (
             <Link key={m.match_id} href={`/match/${m.match_id}`} className="played-row"
@@ -454,11 +523,13 @@ export default function Played() {
                 <MarketLine m={m} />
                 <LineupLine m={m} /></span>
               <span className="num c result">{m.home_goals}–{m.away_goals}</span>
-              <Outcome m={m} />
-              <Side prob={m.over25} hit={m.home_goals + m.away_goals > 2.5} kind="ou" m={m} name="Over/under 2.5"
-                    ll={m.scores.log_loss_ou25} />
-              <Side prob={m.btts} hit={m.home_goals > 0 && m.away_goals > 0} kind="btts" m={m} name="Both teams score"
-                    ll={m.scores.log_loss_btts} />
+              {mgroup === "main" ? <>
+                <Outcome m={m} />
+                <Side prob={m.over25} hit={m.home_goals + m.away_goals > 2.5} kind="ou" m={m} name="Over/under 2.5"
+                      ll={m.scores.log_loss_ou25} />
+                <Side prob={m.btts} hit={m.home_goals > 0 && m.away_goals > 0} kind="btts" m={m} name="Both teams score"
+                      ll={m.scores.log_loss_btts} />
+              </> : <GroupCells group={mgroup} sels={m.extra ?? []} result={{ home: m.home_goals, away: m.away_goals }} />}
               <span className="num c ll">{m.scores.log_loss_1x2.toFixed(3)}
                 <span className="dim played-pp"> p {pct(hitP(m))}% · @{fairOdds(hitP(m))}</span>
               </span>

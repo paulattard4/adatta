@@ -857,6 +857,63 @@ def venues_coverage() -> None:
         typer.echo(out)
 
 
+@app.command("odds-summary-backfill")
+def odds_summary_backfill(
+    limit: int = typer.Option(0, help="captures this run (0: all)"),
+) -> None:
+    """D81: odds_summary rows for every stored capture that has none, re-read from its raw
+    payload (no API requests; new rows only, nothing changed). Resumable: run again to go on."""
+    import contextlib
+    import gzip
+
+    from sqlalchemy import select
+
+    from adatta.adapters import api_football_capture as afc
+    from adatta.adapters.storage import try_get
+    from adatta.capture import odds_summary
+    from adatta.db import models
+
+    store = make_store(get_settings())
+    OC, OS = models.OddsCapture, models.OddsSummary
+    with get_session() as session:
+        done = set(session.scalars(select(OS.capture_id).distinct()))
+        todo = [
+            (c.capture_id, c.match_id, c.snapshot_kind, c.observed_at, c.storage_key)
+            for c in session.scalars(select(OC).where(OC.status == "captured",
+                                                      OC.storage_key.is_not(None))
+                                     .order_by(OC.capture_id))
+            if c.capture_id not in done
+        ]  # fmt: skip
+        if limit:
+            todo = todo[:limit]
+        payloads: dict[str, Any] = {}
+        written = missing = 0
+        for i, (cid, mid, kind, observed, key) in enumerate(todo, 1):
+            if key is None:
+                continue
+            if key not in payloads:
+                raw = try_get(store, key)
+                if raw is None:
+                    missing += 1
+                    continue
+                with contextlib.suppress(OSError):  # stored gzipped or plain
+                    raw = gzip.decompress(raw)
+                payloads = {key: json.loads(raw)}  # one payload at a time; kinds share it
+            items = afc.odds_items(payloads[key])
+            cap = session.get(OC, cid)
+            assert cap is not None
+            rows = [r for it in items for r in odds_summary.rows_for(it, cap, mid, kind, observed)]
+            session.add_all(rows)
+            written += len(rows)
+            if i % 200 == 0:
+                session.commit()
+                typer.echo(f"{i}/{len(todo)} captures, {written} rows")
+        session.commit()
+    typer.echo(
+        f"odds summary backfill: {len(todo)} captures, {written} rows, {missing} payloads missing"
+    )
+
+
 REPORT_DIR = typer.Option(Path("reports/edge"), help="report folder")
 
 

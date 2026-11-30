@@ -210,3 +210,40 @@ def clv_summary(xs: list[sc.PlayedClv]) -> sc.ClvSummary | None:
         toward_hi=None if half is None or toward is None else min(1.0, toward + half),
         closed=closed, closed_lo=lo, closed_hi=hi,
     )  # fmt: skip
+
+
+# ------------------------------------------------------------------- odds_summary (D81)
+
+QuoteKey = tuple[str, float | None, str]
+_HAS_SUMMARY: list[bool] = []
+
+
+def summary_quotes(session: Session, cutoffs: dict[int, datetime],
+                   not_before: dict[int, datetime] | None = None
+                   ) -> dict[int, dict[QuoteKey, sc.SelectionMarket]]:  # fmt: skip
+    """Per match: each summarised selection's last row at or before its cutoff (with
+    `not_before`, observed from then on): the market beside the switcher's groups. Empty
+    until migration 0022 has made the table."""
+    from sqlalchemy import inspect
+
+    if not cutoffs:
+        return {}
+    if not _HAS_SUMMARY:
+        _HAS_SUMMARY.append(inspect(session.get_bind()).has_table("odds_summary"))
+    if not _HAS_SUMMARY[0]:
+        return {}
+    OS = models.OddsSummary
+    last: dict[int, dict[QuoteKey, tuple[datetime, sc.SelectionMarket]]] = {}
+    ids = list(cutoffs)
+    for i in range(0, len(ids), 500):
+        for r in session.scalars(select(OS).where(OS.match_id.in_(ids[i : i + 500]))):
+            obs = _utc(r.observed_at)
+            if obs > _utc(cutoffs[r.match_id]) or (
+                    not_before is not None and obs < _utc(not_before[r.match_id])):  # fmt: skip
+                continue
+            k = (r.market, r.line, r.selection)
+            have = last.setdefault(r.match_id, {}).get(k)
+            if have is None or obs > have[0]:
+                last[r.match_id][k] = (obs, sc.SelectionMarket(
+                    p=r.fair_p, mean=r.odds_mean, best=r.odds_best, books=r.books))  # fmt: skip
+    return {mid: {k: v[1] for k, v in by.items()} for mid, by in last.items()}

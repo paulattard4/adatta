@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GROUPS, GroupCells } from "@/components/MarketGroup";
 import { ProbCell, TwoWayCell } from "@/components/Prob";
 import { liveClock, mktOf, pct, positiveGaps, timeLocal, tierLabel } from "@/lib/format";
 import type { LiveList, LiveMatch } from "@/lib/types";
@@ -10,7 +11,7 @@ export const score = (m: LiveMatch) =>
 
 /** "In play" at the top of the fixture browser: live score beside the pre-match projection
  * and its fair odds, both labelled pre-match: neither is updated in play. */
-export function InPlay({ live }: { live: LiveList }) {
+export function InPlay({ live, group = "main" }: { live: LiveList; group?: string }) {
   if (live.matches.length === 0 && !live.note) return null;
   return (
     <section className="panel comp in-play">
@@ -24,8 +25,11 @@ export function InPlay({ live }: { live: LiveList }) {
       </div>
       {live.matches.length > 0 && (
         <div className="fx-head fx-wide">
-          <span>Minute</span><span>Match</span><span className="c">Home</span><span className="c">Draw</span>
-          <span className="c">Away</span><span className="c">Goals 2.5</span><span className="c">BTTS</span><span>Projection</span>
+          <span>Minute</span><span>Match</span>
+          {group === "main" ? <><span className="c">Home</span><span className="c">Draw</span>
+            <span className="c">Away</span><span className="c">Goals 2.5</span><span className="c">BTTS</span></>
+            : <span className="group-head">{GROUPS.find(([k]) => k === group)?.[1]}</span>}
+          <span>Projection</span>
         </div>
       )}
       {live.matches.map((m) => (
@@ -36,7 +40,12 @@ export function InPlay({ live }: { live: LiveList }) {
             <span className="dim played-comp">{m.competition} <span className="tier">{tierLabel(m.competition_tier)}</span></span>
             {m.market && <MarketAtKickoff m={m} />}
           </span>
-          {m.forecast ? (
+          {m.forecast && group !== "main" ? (
+            <>
+              <GroupCells group={group} sels={m.forecast.extra ?? []} />
+              <span className="dim small" title={`published ${timeLocal(m.forecast.generated_at)}`}>pre-match · {m.forecast.milestone}</span>
+            </>
+          ) : m.forecast ? (
             <>
               <Outcome m={m} />
               <TwoWayCell prob={m.forecast.over25} market={m.market} kind="ou" />

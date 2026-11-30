@@ -5,7 +5,11 @@ export type Status = "ok" | "limited" | "stale" | "missing" | "not_modelled";
 
 export interface Prob { p: number; lo: number | null; hi: number | null; point?: boolean }
 
-export interface Selection { market: string; line: number | null; selection: string; prob: Prob }
+export interface Selection { market: string; line: number | null; selection: string; prob: Prob
+  mkt?: SelectionMarket | null; // D81: the bookmakers beside a switcher selection
+}
+/** The bookmakers beside one selection (never a model input): margin-free p, quoted odds. */
+export interface SelectionMarket { p: number; mean: number; best: number; books: number }
 
 export interface Component { key: string; label: string; status: Status; value: string; detail: string }
 
@@ -19,6 +23,7 @@ export interface Freshness {
 export interface Headline {
   milestone: string; home: Prob; draw: Prob; away: Prob;
   over25: Prob | null; btts: Prob | null; // null where withheld (internationals)
+  extra?: Selection[]; // D81: the market switcher's group, when one is asked for
 }
 
 /** The bookmakers' latest de-margined prices beside an upcoming forecast: never a model input. */
@@ -166,6 +171,7 @@ export interface PlayedMatch {
   match_id: number; kickoff: string; competition_id: number; competition: string; competition_tier: string; team_level: string;
   home: string; away: string; home_goals: number; away_goals: number;
   outcome: "home" | "draw" | "away"; milestone: string; generated_at: string; country: string;
+  extra?: Selection[]; // D81: the market switcher's group
   home_p: Prob; draw_p: Prob; away_p: Prob; over25: Prob | null; btts: Prob | null;
   scores: PlayedScores; market: PlayedMarket | null; clv: PlayedClv | null;
   home_lineup: LineupScore | null; away_lineup: LineupScore | null;
@@ -194,6 +200,7 @@ export interface PlayedList {
 // In play (docs/DASHBOARD_TASKS.md, option 1): live score beside the pre-match projection.
 export interface LiveForecast {
   milestone: string; generated_at: string; home: Prob; draw: Prob; away: Prob; over25: Prob | null; btts: Prob | null;
+  extra?: Selection[]; // D81: the market switcher's group
 }
 export interface LiveMatch {
   team_level: string;

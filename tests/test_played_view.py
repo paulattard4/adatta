@@ -286,3 +286,27 @@ def test_upcoming_forecasts_show_the_latest_market_before_now(tmp_path: Path) ->
     assert row.market is not None and row.market.home > row.market.away  # the earlier price
     assert views.match_view(w.s, ctx(w), mid, NOW).market == row.market
     assert views.match_view(w.s, ctx(w), mid, AFTER).market is None  # not once it has started
+
+
+def test_the_market_switcher_groups(tmp_path: Path) -> None:
+    """D81 Part 2: each switcher group adds that milestone's served selections of its market
+    types; correct score keeps its three likeliest; the default adds nothing."""
+    w, mid = played_world(tmp_path, (2, 1))
+    assert views.played(w.s, ctx(w), AFTER).matches[0].extra == []
+    goals = views.played(w.s, ctx(w), AFTER, group="goals").matches[0].extra
+    assert {s.market for s in goals} == {"OU"}
+    lines = [s.line or 0.0 for s in goals]
+    assert lines == sorted(lines) and {0.5, 1.5, 2.5, 3.5, 4.5} <= set(lines)  # derived + served
+    score = views.played(w.s, ctx(w), AFTER, group="score").matches[0].extra
+    assert len(score) == 3 and [s.prob.p for s in score] == sorted((s.prob.p for s in score),
+                                                                   reverse=True)  # fmt: skip
+    result = views.played(w.s, ctx(w), AFTER, group="result").matches[0].extra
+    assert {s.market for s in result} == {"DC", "DNB", "AH", "EH"}
+    assert all(s.prob.lo is not None for s in result)  # the bundles' rows carry intervals
+    p = stored(w, mid)
+    dc = next(s for s in result if s.market == "DC" and s.selection == "1X")
+    assert dc.prob.p == pytest.approx(p[("1X2", None, "home")] + p[("1X2", None, "draw")])
+    upcoming = views.fixture_list(w.s, ctx(w), NOW, start=NOW, end=AFTER, group="team")
+    heads = [f.headline for g in upcoming.competitions for f in g.fixtures if f.headline]
+    assert all({s.market for s in h.extra} <= {"TTH", "TTA", "CLEANH", "CLEANA"}
+               for h in heads)  # fmt: skip

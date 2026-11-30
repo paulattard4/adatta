@@ -1455,3 +1455,67 @@ on the match page.
 
 **Next:** Part 2, the market switcher on fixtures, played and in play, then every served
 market's odds for bets and edge.
+
+### Part 2: the market switcher (built 2026-11-30)
+
+- **API:** `?markets=goals|half|score|result|team` on `/api/fixtures`, `/api/played` and
+  `/api/live` adds that group's served selections, from each row's own milestone, as
+  `extra` (`views.MARKET_GROUPS`, `group_selections`, `group_rows`). Correct score and HT/FT
+  send their three likeliest. Without the parameter nothing changes, so the default pages
+  are as light as before.
+- **Pages:** fixtures (with in play) and played get a "Markets" switcher: Main, Goal lines,
+  Half time, Correct score, Double chance & handicaps, Team goals. The choice is in the
+  address.
+  - A group replaces the five market columns with one wrapping strip of chips, one per
+    market, each selection's 90% interval and fair odds in its hover.
+  - A selection that came in is green with ✓ (played).
+  - A row without the group says "Not forecast for this competition", and its hover says
+    why (half time: the five bundles' league matches only; derived markets: where each
+    passed D81).
+- **Played:** a "scores so far" table for the group's markets, ours alone (mean log loss
+  per match, 95% interval); no market comparison until their odds are parsed.
+- **Live check:** goal lines on all 368 upcoming fixtures, half time on 236. The derived
+  groups are empty until the push: no milestone has written them yet. The fixtures
+  endpoint takes about 14 s over its full two-week horizon with or without a group (the
+  page's three-day default asks for far fewer). No sideways scroll at 1366 or 375 px.
+- **Tests:** `tests/test_played_view.py::test_the_market_switcher_groups`.
+
+**Left of D81:** every served market's odds, parsed from the stored payloads, for the bets
+and edge pages (and then each group's comparison with the market).
+
+### Part 2: odds for every served market, and the main markets' format (2026-11-30)
+
+Owner: "keep the format similar to the way we are showing main markets. this will need odds
+so proceed with that", then "Compact summary table" (every bookmaker's price would have
+added about 2.5 M rows, ~400 MB, and ~95 MB a week).
+- **`odds_summary` (migration 0022, run by the owner):** one row per capture and selection of
+  a served market beyond odds_snapshot's three: the bookmakers quoting it whole, their mean
+  margin-free probability, mean and best quoted odds, Pinnacle's odds and probability.
+  About 59 rows per capture (~250,000 for the 4,326 stored captures). Every bookmaker's
+  price stays in the raw payload.
+- **Mapping (adapter only):** `api_football_capture.parse_extra_odds` maps 13 provider bet
+  types to our names (goal lines, double chance, "Home/Away" as draw no bet, Asian handicap
+  with the home side's line, "Handicap Result" as the European handicap, exact score,
+  first-half winner, HT/FT, first-half goals, team totals, clean sheets), served lines only.
+- **Summary (`adatta/capture/odds_summary.py`):** proportional de-margining per bookmaker;
+  double chance scaled to 2 (its selections overlap); correct score scaled over the quoted
+  scores (no bookmaker quotes "any other": an approximation).
+- **Written:** by the capture tick for every new capture, and back-filled from the stored
+  payloads by `adatta odds-summary-backfill` (resumable, new rows only, 0 API requests).
+- **API:** each switcher selection carries `mkt` (p, mean, best, books): the last summary
+  row before now (fixtures), before kickoff (in play, played) or in the Decision-at window
+  (played). Over/under 2.5 comes from the main market line. `market.py` stays the only
+  module that reads odds.
+- **Pages:** each selection is the main markets' cell (label, probability, interval, fair
+  odds, bar) in the same five columns, wrapping onto more lines; ▲ and "mkt @" where the
+  bookmakers quote it; a two-way market shows the side we rate above the market, else the
+  one that came in, else over / yes / home (as Goals 2.5).
+- **Tests:** `tests/test_odds_summary.py` (4).
+
+**Also fixed:** the warm twins (D75's shadow) failed on 2026-11-30 in every bundle. A read
+transaction sat idle through the ~8 min fit and Neon ended it. `warm_serving.twin` now
+reads everything from its rows before committing. The missed twins are fitted on the next
+serve run after the push.
+
+**Still left of D81:** the bets and edge pages over every market (they read odds_snapshot's
+three today).

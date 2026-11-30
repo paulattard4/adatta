@@ -30,11 +30,23 @@ class Prob(BaseModel):
         return self
 
 
+class SelectionMarket(BaseModel):
+    """The bookmakers beside one selection (D81, never a model input): the consensus
+    margin-free probability and the quoted odds (mean, best) over the bookmakers quoting the
+    market whole."""
+
+    p: float
+    mean: float
+    best: float
+    books: int
+
+
 class Selection(BaseModel):
     market: str  # 1X2 / OU / BTTS
     line: float | None
     selection: str
     prob: Prob
+    mkt: SelectionMarket | None = None  # the switcher's groups (D81), where quoted
 
 
 class Component(BaseModel):
@@ -70,6 +82,7 @@ class Headline(BaseModel):
     away: Prob
     over25: Prob | None = None  # P(over 2.5 goals); None where withheld (internationals)
     btts: Prob | None = None  # P(both teams score)
+    extra: list[Selection] = []  # D81: the switcher's market group, when one is asked for
 
 
 class MarketPrice(BaseModel):
@@ -503,6 +516,7 @@ class PlayedMatch(BaseModel):
     away_goals: int
     outcome: Literal["home", "draw", "away"]
     country: str = ""  # the competition's country (the played page's filters)
+    extra: list[Selection] = []  # D81: the switcher's market group, when one is asked for
     milestone: str  # the latest milestone published before kickoff
     generated_at: datetime
     home_p: Prob
@@ -574,6 +588,7 @@ class LiveForecast(BaseModel):
     away: Prob
     over25: Prob | None = None  # None where withheld (internationals)
     btts: Prob | None = None
+    extra: list[Selection] = []  # D81: the switcher's market group, when one is asked for
 
 
 class LiveMatch(BaseModel):

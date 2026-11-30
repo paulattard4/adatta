@@ -1,0 +1,34 @@
+# D81 Part 1 (docs/DASHBOARD_TASKS.md "Part 1 result"): the derived full-time markets that
+# passed on dev and window (i), per scope; generated from reports/derived_markets/*.json on
+# 2026-11-30 (register rows 53-54). Served for regular-season league matches only (D81
+# judged those), every milestone, from the served score matrix. A market not listed is not
+# served for that scope. Never edited by hand: a market joins only by passing a new test.
+derived_markets:
+  bundles:
+    - [OU, 0.5]
+    - [OU, 4.5]
+    - [DC, null]
+    - [DNB, null]
+    - [AH, -0.5]
+    - [AH, 0.5]
+    - [AH, 1.5]
+    - [AH, 2.5]
+    - [EH, 1.0]
+    - [TTH, 1.5]
+    - [TTH, 2.5]
+    - [TTA, 0.5]
+    - [TTA, 1.5]
+    - [TTA, 2.5]
+    - [CLEANH, null]
+    - [SCORE, null]
+  c2:
+    - [AH, -1.5]
+    - [AH, 0.5]
+    - [AH, 1.5]
+    - [EH, 1.0]
+    - [TTH, 0.5]
+    - [TTH, 1.5]
+    - [TTH, 2.5]
+    - [TTA, 0.5]
+    - [CLEANH, null]
+    - [CLEANA, null]

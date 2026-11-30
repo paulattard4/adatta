@@ -16,7 +16,7 @@ from adatta.db import models
 from adatta.eval import c2, harness
 from adatta.model import c2_live
 from adatta.sim import c2_serve as cs
-from adatta.sim import serve
+from adatta.sim import derived, serve
 
 NOT_YET = "Not projected yet: the next capture tick writes it."
 UNAVAILABLE = [
@@ -206,6 +206,7 @@ def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Heade
         mat, tail = fit.matrix(m.home_id, m.away_id, m.league_id, cfg.max_goals)
         served = {(s.market, s.line, s.selection): s.prob.p for s in last.selections}
         again = {k: float(x[0]) for k, x in serve.market_draws(mat[None]).items()}
+        again.update(derived.probs(mat))  # D81's derived markets are served rows too
         diff = max(abs(again[k] - p) for k, p in served.items())
         coh = sc.Coherence(milestone=last.milestone, coherent=diff <= v.COHERENCE_TOL,
                            max_abs_diff=diff)  # fmt: skip

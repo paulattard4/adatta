@@ -23,7 +23,7 @@ from adatta.model import backtest as bt
 from adatta.model import dixon_coles as dc
 from adatta.model import live
 from adatta.model import team_strength as ts
-from adatta.sim import serve
+from adatta.sim import derived, serve
 
 PROD = "phase1b_strength_open_xg"
 AS_OF = datetime(2026, 11, 9, tzinfo=UTC)  # a Monday
@@ -178,13 +178,16 @@ class World:
         self.s.commit()
         return rep
 
-    def milestones(self, match_id: int) -> list[str]:
+    def milestones(self, match_id: int, league: bool = True) -> list[str]:
         MP = models.MarketProjection
         rows = self.s.execute(
             select(MP.milestone, func.count()).where(MP.match_id == match_id)
             .group_by(MP.milestone)
         ).all()  # fmt: skip
+        # D81: a league fixture also gets the derived markets that passed on the bundles
         n_sel = 3 + 2 + 2 * len(serve.OU_LINES)
+        if league:  # never on a cup tie: D81 judged league matches
+            n_sel += len(derived.keys(derived.served("bundles")))
         assert all(c == n_sel for _, c in rows), rows  # each milestone written exactly once
         return sorted(m for m, _ in rows)
 
@@ -347,7 +350,8 @@ def test_cup_ties_between_bundle_teams_are_served_as_the_home_sides_league(tmp_p
                                now=K - timedelta(days=10), cups={45: "england"})  # fmt: skip
     w.s.commit()
     assert rep.written.get("initial", 0) >= 1
-    assert w.milestones(served) == ["initial"] and w.milestones(outside) == []
+    assert w.milestones(served, league=False) == ["initial"]  # no derived markets on a cup tie
+    assert w.milestones(outside, league=False) == []
     # the stored rows equal the projection of the home side's league fixture
     r = serve.load_refit(w.store, w.s.get(models.ModelRun, 2) or w.s.scalars(
         select(models.ModelRun).where(models.ModelRun.window == "live")).one())  # fmt: skip

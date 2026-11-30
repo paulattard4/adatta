@@ -56,18 +56,43 @@ export function countdown(iso: string, now: number): string {
 export const MARKET_LABEL: Record<string, string> = {
   "1X2": "Match result", OU: "Total goals", BTTS: "Both teams score",
   HT1X2: "Half-time result", HTFT: "Half time / full time", HTOU: "Half-time goals",
+  // D81: derived from the same score matrix, served where each passed its check
+  DC: "Double chance", DNB: "Draw no bet", AH: "Asian handicap", EH: "European handicap",
+  TTH: "Home team goals", TTA: "Away team goals", CLEANH: "Home clean sheet",
+  CLEANA: "Away clean sheet", SCORE: "Correct score",
 };
+
+/** The markets every fixture has; the rest are D81's derived markets ("More markets"). */
+export const MAIN_MARKETS = ["1X2", "OU 1.5", "OU 2.5", "OU 3.5", "BTTS"];
 
 /** The half markets (P3b-2): shown in their own panel, not with the 90-minute markets. */
 export const HALF_MARKETS = ["HT1X2", "HTFT", "HTOU"];
 
 /** Whether a selection came in at this 90-minute score (1X2, over/under a line, BTTS). */
 export function cameIn(s: { market: string; line: number | null; selection: string }, h: number, a: number): boolean {
-  if (s.market === "1X2") return s.selection === (h > a ? "home" : h < a ? "away" : "draw");
-  if (s.market === "OU" && s.line != null) return (h + a > s.line) === (s.selection === "over");
-  if (s.market === "BTTS") return (h > 0 && a > 0) === (s.selection === "yes");
-  return false;
+  const d = h - a, line = s.line ?? 0;
+  const side = (x: boolean, yes = "home", no = "away") => s.selection === (x ? yes : no);
+  switch (s.market) {
+    case "1X2": return s.selection === (d > 0 ? "home" : d < 0 ? "away" : "draw");
+    case "OU": return (h + a > line) === (s.selection === "over");
+    case "BTTS": return (h > 0 && a > 0) === (s.selection === "yes");
+    // D81's derived markets (adatta.sim.derived.outcome)
+    case "DC": return s.selection === "1X" ? d >= 0 : s.selection === "12" ? d !== 0 : d <= 0;
+    case "DNB": return d !== 0 && side(d > 0); // a draw voids it: nothing comes in
+    case "AH": return side(d + line > 0);
+    case "EH": { const x = d + line; return s.selection === (x > 0 ? "home" : x < 0 ? "away" : "draw"); }
+    case "TTH": return (h > line) === (s.selection === "over");
+    case "TTA": return (a > line) === (s.selection === "over");
+    case "CLEANH": return (a === 0) === (s.selection === "yes");
+    case "CLEANA": return (h === 0) === (s.selection === "yes");
+    case "SCORE": return s.selection === (h > 5 || a > 5 ? "other" : `${h}-${a}`);
+    default: return false;
+  }
 }
+
+/** A derived market's line as people read it: a handicap is the home side's. */
+export const lineLabel = (market: string, line: number | null) =>
+  line == null ? "" : market === "AH" || market === "EH" ? ` (home ${line > 0 ? "+" : ""}${line})` : ` ${line}`;
 
 /** The other side of a two-way market: 1 − p, the interval flipped. */
 export const complement = (x: Prob) =>

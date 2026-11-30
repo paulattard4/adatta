@@ -35,6 +35,7 @@ from adatta.eval import harness
 from adatta.model import half_split as hm
 from adatta.model import horizon as hz
 from adatta.model.team_strength import FitData, rates_from_draws
+from adatta.sim import derived
 from adatta.sim import half_serve as hsv
 
 Arr = NDArray[np.float64]
@@ -49,6 +50,7 @@ MILESTONES: tuple[str, ...] = ("initial", *snapshots.TIMED)
 OU_LINES = (1.5, 2.5, 3.5)
 RESULTS = ("home", "draw", "away")
 HALF_KEY = "half_split"  # component_versions entry of the share refit used (P3b-2)
+DERIVED_KEY = "derived"  # D81: the served derived-market list's hash
 INTERVAL = (0.05, 0.95)  # 90% credible interval of the per-draw probability
 NO_MATCH = {"PST", "CANC", "ABD", "AWD", "WO", "TBD"}  # no kickoff time to project at
 NO_OVERRIDES = hashlib.sha256(b"[]").hexdigest()  # overrides arrive with §8.5 / §16.3
@@ -477,6 +479,9 @@ def run_projection(
         mats = fixture_matrices(refit.draws, refit.fd, fx, max_goals, walk)
         for f, m in zip(fx, mats, strict=True):
             results[f.match_id] = summarise(m)
+            if f.match_id in league_ids:  # D81: judged on league matches, never cup ties
+                results[f.match_id].update(derived.summarise(m, derived.served("bundles"),
+                                                             INTERVAL))  # fmt: skip
             if share is None or f.match_id not in half_ok:
                 continue
             ph, pa = share.sides(f.league_id, f.home, f.away)
@@ -501,7 +506,8 @@ def run_projection(
                             **({HALF_KEY: {"model_run_id": share.model_run_id,
                                            "model": hm.LIVE_MODEL,
                                            "as_of": share.as_of.isoformat()}}
-                               if share is not None and report.half else {})},
+                               if share is not None and report.half else {}),
+                            DERIVED_KEY: {"markets": derived.served_digest()}},
         training_snapshot_hash=hashlib.sha256(
             "".join(f"{b}:{r.training_hash}" for b, r in sorted(refits.items())).encode()
         ).hexdigest(),

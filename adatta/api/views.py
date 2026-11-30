@@ -23,8 +23,8 @@ from adatta.api import lineups as al
 from adatta.api import schemas as sc
 from adatta.db import models
 from adatta.model.team_strength import FitData, rates_from_draws
+from adatta.sim import derived, serve
 from adatta.sim import half_serve as hsv
-from adatta.sim import serve
 
 Arr = NDArray[np.float64]
 TIER = "weekly"  # every bundle refits weekly for now (D11, §12.1)
@@ -194,7 +194,10 @@ def recompute(refit: serve.Refit, fx: serve.Fixture, names: tuple[str, str], max
             terms=[_term(n, x) for n, x in terms], log_rate=_term("log λ", total),
             goals=_prob(rate),
         ))  # fmt: skip
-    return Recomputed(matrix=matrix, decomposition=dec, markets=serve.market_draws(m), draws=m)
+    # every served selection, D81's derived markets included, so the coherence check covers
+    # every stored row
+    markets = {**serve.market_draws(m), **derived.probs(m)}
+    return Recomputed(matrix=matrix, decomposition=dec, markets=markets, draws=m)
 
 
 def _half(session: Session, ctx: Context, m: MatchRow, fx: serve.Fixture, rc: Recomputed,

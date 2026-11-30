@@ -9,29 +9,44 @@ import { ProbCell } from "@/components/Prob";
 import { SquadPanel } from "@/components/Squad";
 import { Waterfall } from "@/components/Waterfall";
 import { useJson, useNow } from "@/lib/fetch";
-import { cameIn, countdown, dateLocal, fairOdds, HALF_MARKETS, interval, kickoffLocal, liveClock, MARKET_LABEL, oddsInterval, pct, tierLabel } from "@/lib/format";
+import { cameIn, countdown, dateLocal, fairOdds, HALF_MARKETS, interval, kickoffLocal, lineLabel, liveClock, MAIN_MARKETS, MARKET_LABEL, oddsInterval, pct, tierLabel } from "@/lib/format";
 import type { EdgeStrip, LiveList, MatchView, Milestone, Qualify, Result, Selection } from "@/lib/types";
 
 const SEL_LABEL: Record<string, string> = { home: "Home", draw: "Draw", away: "Away", over: "Over", under: "Under", yes: "Yes", no: "No" };
 
-function Markets({ m, odds, result }: { m: Milestone; odds: boolean; result: Result | null }) {
+function MarketBox({ k, sels, odds, result }: { k: string; sels: Selection[]; odds: boolean; result: Result | null }) {
+  return (
+    <div key={k} className={sels.length > 2 ? "market wide" : "market"}>
+      <div className="market-name">{MARKET_LABEL[sels[0].market] ?? sels[0].market}
+        {sels[0].line != null && <span className="num">{lineLabel(sels[0].market, sels[0].line)}</span>}</div>
+      <div className="market-sels">
+        {sels.map((s) => <ProbCell key={s.selection} prob={s.prob} label={SEL_LABEL[s.selection] ?? s.selection} odds={odds}
+                                cameIn={result !== null && cameIn(s, result.home_goals, result.away_goals)} />)}
+      </div>
+    </div>
+  );
+}
+
+/** The 90-minute markets: `main` the five every fixture has, otherwise D81's derived markets
+ * (correct score as its six likeliest scores: the heatmap below has them all). */
+function Markets({ m, odds, result, main = true }: { m: Milestone; odds: boolean; result: Result | null; main?: boolean }) {
   const groups = new Map<string, Selection[]>();
   for (const s of m.selections) {
     if (HALF_MARKETS.includes(s.market)) continue; // the Half time panel
     const k = s.line == null ? s.market : `${s.market} ${s.line}`;
+    if (MAIN_MARKETS.includes(k) !== main) continue;
     groups.set(k, [...(groups.get(k) ?? []), s]);
   }
-  const order = ["1X2", "OU 1.5", "OU 2.5", "OU 3.5", "BTTS"];
+  const score = groups.get("SCORE");
+  if (score) groups.set("SCORE", [...score].filter((s) => s.selection !== "other").sort((a, b) => b.prob.p - a.prob.p).slice(0, 6));
+  const order = main ? MAIN_MARKETS : ["DC", "DNB", "AH -0.5", "AH 0.5", "AH -1.5", "AH 1.5", "AH 2.5", "EH 1",
+    "OU 0.5", "OU 4.5", "TTH 0.5", "TTH 1.5", "TTH 2.5", "TTA 0.5", "TTA 1.5", "TTA 2.5", "CLEANH", "CLEANA", "SCORE"];
+  const rank = (k: string) => (order.indexOf(k) < 0 ? 99 : order.indexOf(k));
+  if (groups.size === 0) return null;
   return (
     <div className="markets">
-      {[...groups.entries()].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([k, sels]) => (
-        <div key={k} className={sels.length > 2 ? "market wide" : "market"}>
-          <div className="market-name">{MARKET_LABEL[sels[0].market] ?? sels[0].market}{sels[0].line != null && <span className="num"> {sels[0].line}</span>}</div>
-          <div className="market-sels">
-            {sels.map((s) => <ProbCell key={s.selection} prob={s.prob} label={SEL_LABEL[s.selection] ?? s.selection} odds={odds}
-                                    cameIn={result !== null && cameIn(s, result.home_goals, result.away_goals)} />)}
-          </div>
-        </div>
+      {[...groups.entries()].sort((a, b) => rank(a[0]) - rank(b[0])).map(([k, sels]) => (
+        <MarketBox key={k} k={k} sels={sels} odds={odds} result={result} />
       ))}
     </div>
   );
@@ -266,6 +281,12 @@ export default function MatchPage() {
         <section className="panel">
           <h3>Markets <span className="dim">· {last.milestone} projection, posterior mean and 90% interval, @ fair decimal odds 1/p{inPlay && !h.result && " · pre-match, not updated in play"}{h.result && " · outlined: came in"}</span></h3>
           <Markets m={last} odds result={h.result} />
+          {last.selections.some((x) => !MAIN_MARKETS.includes(x.line == null ? x.market : `${x.market} ${x.line}`) && !HALF_MARKETS.includes(x.market)) && (
+            <>
+              <h4>More markets <span className="dim">· from the same score matrix; each passed its calibration check for this competition (D81)</span></h4>
+              <Markets m={last} odds result={h.result} main={false} />
+            </>
+          )}
           <h4>Milestone history</h4>
           <div className="history-wrap"><History ms={v.milestones} odds /></div>
         </section>

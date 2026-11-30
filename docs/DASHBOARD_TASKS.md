@@ -1267,3 +1267,191 @@ Owner: "can we also do decision at for bets and played?". As on the edge page:
   were often not yet captured when the first forecast was published), +30.5. Samples are
   small; the edge page reads these with intervals.
 - **Tests:** `tests/test_bets_view.py::test_decision_at_reads_the_forecast_milestone_and_its_odds`.
+
+## More markets, and every served market on every page (D81, approved 2026-11-30)
+
+**Approved 2026-11-30** (owner: "Approve D81", the recommended choice in each): every
+derived market listed, gated on dev and window (i); the market switcher; every served
+market's odds for bets and edge; C2 half-time markets designed and tested after Parts 1-2.
+Order: Part 1's checks first (they decide what Part 2 shows).
+
+Owner, 2026-11-30: "yes, add what can be added. can we show all of these in every section of
+the dashboard ... also why are some of them not available for The eight C2 leagues?"
+Stated before building and before any new market is scored.
+
+**What is served today, by competition** (`market_projection`, every milestone):
+
+| | 1X2 | O/U 1.5, 2.5, 3.5 | BTTS | correct score | HT 1X2, HT/FT, HT O/U 1.5 |
+|---|---|---|---|---|---|
+| The five bundles' leagues | yes | yes | yes | match page (from the refit) | yes (P3b-2) |
+| Their cup ties (90') | yes | yes | yes | match page | no |
+| The eight C2 top flights | yes, point | yes, point | yes, point | match page | no |
+| Senior internationals | yes | withheld | withheld | match page | no |
+
+Half-time O/U 0.5, second-half 1X2 and half-time correct score are served nowhere: they
+failed or never gated on dev (P3b-2, D51).
+
+**Why the C2 leagues have less:**
+- **Point forecasts:** they are served by the Phase 1a baseline (Dixon-Coles point fits),
+  because the full model failed the C2 holdout (D54). A point fit has no posterior, so no
+  90% intervals.
+- **No half-time markets:** the half split (P3b-1/2) was built and judged on the ten
+  bundle leagues only, and its live share refit fits those leagues. Rule 8: a competition
+  outside a model's tested scope gets no rows, never an untested split. The 2026 audit
+  found half-time scores stored for all eight leagues, so a C2 half split is possible; it
+  needs its own dev and window check.
+- **Not missing:** 1X2, O/U 1.5/2.5/3.5 and BTTS are all forecast for C2. The pages show
+  only 1X2, O/U 2.5 and BTTS for everyone (below).
+
+**Why the pages show fewer markets than are served:**
+- **Fixtures, played, in play:** a row has room for three markets (1X2, Goals 2.5, BTTS).
+  O/U 1.5 and 3.5 and the half-time markets are on the match page only.
+- **Bets and edge:** only 1X2, O/U 2.5 and BTTS odds are normalised into `odds_snapshot`.
+  The stored raw payloads hold 124 bet types, every market above among them (exact score,
+  first-half winner, HT/FT, every goal line, double chance, handicaps, team totals, clean
+  sheets).
+
+### Part 1: derived full-time markets
+
+Each is a sum over the served full-time score matrix (§8.2, principle 6), so it is
+coherent with 1X2 and totals by construction. No new model:
+- **Goal lines:** O/U 0.5, 4.5, 5.5 (beside 1.5, 2.5, 3.5); exact total goals (0 to 5+).
+- **Result variants:** double chance (1X, 12, X2), draw no bet (home, away; a draw voids).
+- **Handicaps:** Asian handicap ±0.5, ±1.5, ±2.5 for each side (no push lines); European
+  handicap home −1 and +1 (three-way).
+- **Team markets:** each side's O/U 0.5, 1.5, 2.5; clean sheet (each side); win to nil.
+- **Margin and parity:** winning margin (home by 1, 2, 3+; draw; away by 1, 2, 3+);
+  odd/even total.
+- **Correct score:** every score to 5-5 plus "any other", from the stored milestone's
+  matrix (today it is recomputed on the match page only).
+
+**Acceptance, per market (stated now):**
+1. **Coherence:** at every served milestone, each derived market sums to 1, and its 1X2
+   and O/U 2.5 parts reproduce the served rows to 1e-9 (the §11.2 rule).
+2. **Calibration, dev:** on the dev window's walk-forward forecasts, every selection's ECE
+   within its noise floor. The quantile is 1 − 0.05/k for a market with k selections, so
+   a market's selections share 0.95 (as D80's amendment).
+   - The five bundles: P3b-1's stored dev score matrices (`half/matrix/...`), rebuilt from
+     the cached production refits and checked equal to them to 1e-9. No refit, no CI.
+   - The C2 leagues: Phase 1a's dev walk-forward, run locally (L-BFGS, minutes).
+3. **Better than the base rate, dev:** log loss below each league-season's climatology
+   (the base rates of the seasons before), paired 95% upper bound < 0.
+4. **The same on window (i):** 2026/27 to date, from the live refits' matrices (as P3b-1).
+5. **Per market, not pooled:** a market that fails 2-4 is not served and says why on the
+   match page. Segments (bundle, league) are reported.
+
+Detectable gain: dev has about 19,000 bundle matches, so ECE noise floors near 0.01 for
+two-way markets; a correct score cell is thin, so correct score is judged on the 1X2 ×
+exact-total table it implies rather than cell by cell.
+
+### Part 2: every served market on every page
+
+- **Fixtures, played, in play:** a market switcher above the list, in one row:
+  - Main: 1X2, Goals 2.5, BTTS (as now, the default);
+  - Goal lines: O/U 1.5, 2.5, 3.5 (and the derived lines once they pass);
+  - Half time: HT 1X2, HT/FT (the likeliest three), HT O/U 1.5;
+  - Correct score: the three likeliest scores;
+  - Handicaps and double chance (once they pass).
+  Each view keeps the ▲ against the market and the green came-in mark, and shows "not
+  forecast for this competition" (and why) where a competition has no such market, never a
+  blank. The choice is in the address.
+- **Played summaries:** "Scores so far" and "Against the market" gain a row per shown
+  market (log loss, with its interval); the calibration chart takes the switcher's market.
+- **Bets and edge:** every served market with odds. The adapter normalises the matching
+  bet types; a one-off command re-reads the stored raw payloads into `odds_snapshot` (new
+  rows only, nothing changed or deleted, 0 API requests). The bets and edge market filters
+  list every market. The edge test is unchanged: pre-registered on 1X2, O/U 2.5 and BTTS;
+  the other markets are reported, with their own calibration cross-check.
+
+### Part 3 (separate, later): half-time markets for the C2 leagues
+
+The half split on the eight C2 leagues, judged as P3b-1 (dev, then window (i)). It needs
+its share fitted on those leagues and the C2 baseline's matrices; a local or CI run after
+the corners dev run.
+
+**Cost:** 0 API requests; no migration. Part 1's dev checks run locally from stored
+matrices; the odds backfill re-reads stored payloads once.
+
+**Owner choices (D81):**
+1. **Derived markets:** (a) all listed above (recommended); (b) goal lines, double chance
+   and draw no bet only.
+2. **Their gate:** (a) dev and window (i), as P3b-1 (recommended); (b) dev only.
+3. **Pages:** (a) the market switcher (recommended: every market fits at phone width);
+   (b) every market in every row (too wide for a row: on desktop only).
+4. **Odds for bets and edge:** (a) normalise every served market from the stored payloads
+   (recommended); (b) keep 1X2, O/U 2.5 and BTTS.
+5. **C2 half-time markets (Part 3):** (a) design and test them after Parts 1-2
+   (recommended); (b) not now.
+
+### Part 1 built and judged (2026-11-30)
+
+- **Built:**
+  - `adatta/sim/derived.py`: every derived market from a matrix or per-draw matrices, and
+    which selections came in.
+  - `adatta/eval/derived_markets.py`: checks 2-5, per market, dev and window (i).
+  - `harness.walk_forward(keep_matrix=True)` keeps Phase 1a's matrices for C2. The fit
+    fingerprints don't cover `harness.py`, so no refit is touched.
+  - `tests/test_derived_markets.py` (12).
+- **Inputs:**
+  - The bundles: P3b-1's stored matrices (`local-7d419a7` dev: 19,254 matches;
+    `local-81f6449` window (i): 1,247, kickoffs to 2026-11-24).
+  - C2: Phase 1a's walk-forward run locally (dev 10,780 warm top-flight matches, window
+    799).
+  - Reports (metrics only): `reports/derived_markets/{bundles,c2}.md`.
+
+**Part 1 result: the five bundles, 16 of 26 markets pass** (register row 53):
+- **Pass:**
+  - O/U 0.5 and 4.5; double chance; draw no bet;
+  - Asian handicap −0.5, +0.5, +1.5, +2.5; European handicap +1;
+  - home team total 1.5 and 2.5; away team total 0.5, 1.5 and 2.5; home clean sheet;
+  - correct score (judged on its 1X2 × exact-total table).
+- **Fail, each on dev calibration** (every one is better than the base rate, and every
+  window (i) check passes):
+  - O/U 5.5 (0.0063 against 0.0061); exact total goals; Asian handicap −1.5 and −2.5;
+  - European handicap −1; home total 0.5 and away clean sheet (the same event: the home
+    side failing to score, ECE 0.0162 against 0.0115);
+  - win to nil; winning margin; odd/even (also no better than the base rate).
+- **The pattern:** the failures sit in two places. The home side scoring nothing (predicted
+  25.4%, happened 23.9%), and the home side winning by two or more (22.2% against 20.9%),
+  while a one-goal home win is underrated (20.3% against 21.8%). Mean home goals are right
+  (1.455 against 1.450), but the model's home goal count is more spread than the data
+  (variance/mean 1.04 against 0.95; away 1.02 against 0.99). This is D20's finding: real
+  goal counts are under-dispersed, and a Poisson-family likelihood can't go below 1.
+
+**Part 1 result: the C2 leagues, 10 of 26 markets pass** (register row 54):
+- **Pass:** Asian handicap −1.5, +0.5, +1.5; European handicap +1; home team total 0.5,
+  1.5, 2.5; away team total 0.5; both clean sheets.
+- **Fail:** the rest, mostly on dev calibration. The Phase 1a point fits carry no parameter
+  uncertainty, so their probabilities are too sharp in the tails. Every market still beats
+  the base rate on dev except O/U 0.5, O/U 5.5 and odd/even.
+
+Nothing is tuned and no market is re-judged: a failing market is not served, and says why
+on the match page.
+
+**Next (Part 1 serving, then Part 2):**
+- Write the passing markets at every milestone (`serve`, `c2_serve`): with 90% intervals
+  for the bundles, as point forecasts for C2.
+- Then the market switcher and every served market's odds.
+
+### Part 1 served (built 2026-11-30, live once pushed)
+
+- **`config/derived_markets.yml`:** the markets that passed, per scope, generated from the
+  two verdicts (bundles 16, C2 10). Never edited by hand.
+- **Five bundles (`serve.run_projection`):** every new milestone of a league fixture writes
+  the bundles' passing markets from the same per-draw matrices as its 1X2, with 90%
+  intervals. Cup ties get none: D81 judged league matches.
+- **C2 (`c2_serve.markets`):** the C2 list, as point forecasts.
+- **Traceability:** each projection run records the list's hash
+  (`component_versions["derived"]`).
+- **Coherence:** the match page's check recomputes the derived markets too (`views.recompute`,
+  the C2 view), so every stored row is still checked to 1e-9.
+- **Match page:** a "More markets" block under the main markets. Handicaps are labelled as
+  the home side's line, correct score shows its six likeliest scores (the heatmap has the
+  rest), and every selection is marked when it came in.
+- **Forward only:** milestones written before the push keep the markets they had; the
+  derived markets appear from the next milestone of each fixture.
+- **Tests:** the serving tests count the new rows (a league fixture gets them, a cup tie
+  doesn't); the full suite passes (759).
+
+**Next:** Part 2, the market switcher on fixtures, played and in play, then every served
+market's odds for bets and edge.

@@ -486,9 +486,11 @@ def walk_forward(
     shift_sd: float | None = None,
     holdout: HoldoutKey | None = None,
     grid: str = "weekly",
+    keep_matrix: bool = False,
 ) -> pl.DataFrame:  # fmt: skip
     """Predict and score every match of `seasons` in `df` (one bundle). Returns one row per
-    match x model. `grid` "results" adds the results triggers (D33, D78) to the weekly plan."""
+    match x model. `grid` "results" adds the results triggers (D33, D78) to the weekly plan.
+    `keep_matrix` adds Dixon-Coles' score matrix, flattened (D81's derived markets)."""
     plan = refit_plan(df, cfg, seasons, cfg.refit_every_days, holdout, grid)
     league_idx = {lid: i for i, lid in enumerate(leagues)}
     kick = np.array([t.timestamp() for t in df["kickoff"].to_list()]) / DAY
@@ -572,6 +574,8 @@ def walk_forward(
                     base["exp_total"] = float(lam[0] + mu_[0])
                     m, tail = dc.score_matrix(float(lam[0]), float(mu_[0]), p.rho, cfg.max_goals)
                     mk = metrics.markets(m)
+                    if keep_matrix:
+                        base["matrix"] = np.asarray(m).ravel().tolist()
                 elif model == "league_poisson":
                     m, tail = dc.independent_matrix(rate_h[lg], rate_a[lg], cfg.max_goals)
                     mk = metrics.markets(m)

@@ -21,7 +21,7 @@ from adatta.eval import c2
 from adatta.model import c2_live
 from adatta.model import dixon_coles as dc
 from adatta.sim import c2_serve as cs
-from adatta.sim import serve
+from adatta.sim import derived, serve
 
 LEAGUES = [94, 95]
 AS_OF = datetime(2026, 11, 30, tzinfo=UTC)  # a Monday
@@ -120,7 +120,8 @@ def test_point_forecasts_equal_the_fit_and_carry_no_interval(tmp_path: Path) -> 
     m = w.fixture(K, 3, 6)
     w.tick(K - timedelta(days=3))
     rows = w.rows(m)
-    n_sel = 3 + 2 + 2 * len(serve.OU_LINES)
+    # D81: and the derived markets that passed on the C2 leagues
+    n_sel = 3 + 2 + 2 * len(serve.OU_LINES) + len(derived.keys(derived.served("c2")))
     assert len(rows) == n_sel and {r.milestone for r in rows} == {"initial"}
     assert all(r.interval_lo is None and r.interval_hi is None for r in rows)
     want, tail = cs.markets(a_fit(), serve.Fixture(m, K, 94, 3, 6), 20)

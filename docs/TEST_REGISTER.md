@@ -18,13 +18,13 @@ different markets, use 95%.
 As of 2026-11-30, from the rows below (the backfill covers the result lines recorded in
 the task docs; a test found later is added as a new row).
 
-- Tests read: 48 (52 rows: some tests were read again under an approved amendment).
-- Passed: 24; failed or rejected: 24 (the cards dev gate counted once, read three times: it passed on the third, under D73).
+- Tests read: 51 (55 rows: some tests were read again under an approved amendment).
+- Passed: 24; failed or rejected: 25 (the cards dev gate counted once, read three times: it passed on the third, under D73); judged market by market: 2 (rows 53-54, D81's derived markets: 16 of 26 markets pass on the bundles, 10 of 26 on C2).
 - **Expected lucky passes if every challenger had been no better:** about 1.2 (2.5%
   one-sided × 48). That is a rough guide, since not every gate is a single interval test.
   So about one of the 24 passes could be luck; the live windows and the floor check are
   the backstop.
-- Open, pre-registered, not yet read: 8. Of these, the 2026/27 live families are:
+- Open, pre-registered, not yet read: 8 (O9 and O10, D82's live window, closed unread when its dev check failed, row 55). Of these, the 2026/27 live families are:
   - **1X2, lineups known:** P3-j alone, so 95% (P3-k passed dev but is not judged
     live, D76).
   - **Cup P(advance):** Stage B live alone.
@@ -101,6 +101,9 @@ the task docs; a test found later is added as a new row).
 | 50 | 2026-11-29 | P3b-3 cards, window (i), C2 | 2026/27 to 2026-11-27, 1,269 | RPS −2.57% (pass); O/U 4.5 interval to +0.0015, O/U 5.5 ECE 0.0397 vs 0.0388 | fail | PHASE3B "Window (i) result, 2026-11-29" |
 | 51 | 2026-11-29 | P3-k Q (penalty-free xG) vs P, dev | dev 2022-2023, 7,530 | log loss −0.02% [−0.08%, +0.03%], RPS −0.04% | pass (not judged live, D76) | PHASE3 P3-k "Dev result" |
 | 52 | 2026-11-30 | D78 C2 results-triggered refits vs weekly (Phase 1a) | dev, 10,780 warm (3,928 from a trigger) | affected log loss −0.03% [−0.08%, +0.02%], RPS −0.04%; all −0.01%; ECE ≤ +0.0016 | pass (D33's no-worse rule) | BEYOND_LEAGUES D78 "C2 dev result" |
+| 53 | 2026-11-30 | D81 derived markets, the five bundles (dev and window (i)) | dev 19,254; window 1,247 | per market: calibrated (1 − 0.05/k) and below the base rate | 16 of 26 markets pass | DASHBOARD "Part 1 result" |
+| 54 | 2026-11-30 | D81 derived markets, the C2 leagues (Phase 1a, dev and window (i)) | dev 10,780; window 799 | as row 53 | 10 of 26 markets pass | DASHBOARD "Part 1 result" |
+| 55 | 2026-11-30 | D82 dispersion tilt, dev (fit 2019-2021, check 2022-2023) | dev, 7,737 | route 2T, dispersion, tails, segments, δ interval | fail (check 3: home by exactly 1) | PHASE1B 9 "Dev result" |
 
 Rows 27 and 28, and 35 and 36, are a first verdict and the later verdict under the
 amendment the owner approved; the count treats each pair as one test read twice (44 tests,

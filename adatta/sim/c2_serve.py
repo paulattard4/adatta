@@ -26,7 +26,7 @@ from adatta.adapters.storage import RawStore
 from adatta.db import models
 from adatta.eval import c2
 from adatta.model import c2_live
-from adatta.sim import serve
+from adatta.sim import derived, serve
 
 LABEL = ("Baseline model (Phase 1a, results-only Dixon-Coles). The full model was not "
          "proven better in this league (C2 holdout, 2026-11-26), so the simpler one is "
@@ -143,7 +143,9 @@ def markets(fit: c2_live.Fit, f: serve.Fixture, max_goals: int
     """Every 90' selection of one fixture (`serve.market_draws` on the one matrix), and the
     matrix's tail mass beyond max_goals a side."""
     m, tail = fit.matrix(f.home, f.away, f.league_id, max_goals)
-    return {k: float(v[0]) for k, v in serve.market_draws(m[None]).items()}, tail
+    out = {k: float(v[0]) for k, v in serve.market_draws(m[None]).items()}
+    out.update(derived.point(m, derived.served("c2")))  # D81: the markets that passed on C2
+    return out, tail
 
 
 @dataclass

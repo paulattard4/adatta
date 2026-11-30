@@ -1228,6 +1228,139 @@ for J.
 - **Tests:** `tests/test_warm_serving.py` (2): the twins inside the window only, warm from
   the previous twin, and the acceptance.
 
+### 9. A dispersion tilt on the served score matrix (D82, approved 2026-11-30: "Approve D82"; dev check failed 2026-11-30, closed)
+
+**Approved 2026-11-30**, the recommended choice in each: the five bundles with one δ per
+side, route 2T, a separate family from P3-j at 95%, the ten failed derived markets
+re-judged on the same window. The live gate is `config/dispersion_live_gate.yml`
+(register O9 and O10).
+
+Owner, 2026-11-30, after D81's derived markets: "what can we do about this", then "Draft
+D82". Stated before any fit and before any tilted forecast is scored.
+
+**The problem (dev, the five bundles, 19,254 matches; D81 Part 1):**
+- Mean home goals are right (predicted 1.455, observed 1.450).
+- Their spread is too wide: predicted variance/mean 1.04 against 0.95 observed (away 1.02
+  against 0.99). This is D20's finding: real goal counts are under-dispersed, and a
+  Poisson-family likelihood can't go below 1.
+- So the tails are overrated and the middle underrated:
+  - the home side scoring 0: predicted 25.4%, happened 23.9%;
+  - the home side winning by 2+: 22.2% against 20.9%;
+  - a one-goal home win: 20.3% against 21.8%.
+- Ten derived markets fail D81's checks here: nine on these tails, plus odd/even.
+
+**The tilt (no refit, no change to the fitted model):**
+- Each served score matrix m (per posterior draw) becomes
+  m'(i, j) ∝ m(i, j) · w_h(i) · w_a(j), with w(k) = exp(β·k) · (k!)^(−δ).
+- That is the Conway-Maxwell-Poisson shape (the cards model's likelihood, P3b-3): δ > 0
+  tightens a side's goal count, δ = 0 is today's matrix.
+- β_h and β_a are solved per matrix so each side's expected goals is unchanged: the tilt
+  moves spread, not strength.
+- Dixon-Coles' low-score dependence and the draw term (kappa) stay in m, so they are kept.
+- Two parameters, δ_h and δ_a, shared by the five bundles (owner choice 1).
+- Point forecasts are the posterior mean of the per-draw tilted markets and the 90%
+  intervals their quantiles, as today; every served market, 1X2 included, comes from the
+  tilted matrix, so they stay coherent (§11.2).
+
+**Fit and dev check:**
+- **Inputs:** per-draw matrices of the dev targets, rebuilt from the production weekly run's
+  fit cache (run 43421580602) as P3b-1's `matrices` stage did, each target's 1X2 equal to
+  the run's stored one to 1e-9. Locally, no CI.
+- **Fit:** δ_h and δ_a by maximum likelihood of the observed 90' scores on dev 2019-2021,
+  with a profile 95% interval each. Fixed before 2022-2023 is scored.
+- **Dev check, on 2022-2023 (not used by the fit; about 7,700 matches):**
+  1. **Route 2T in dev form:** total-goals CRPS and O/U 2.5 log loss lower than today's on
+     the point estimate, each paired 95% upper bound below +0.10%; 1X2 log loss and RPS no
+     worse on the point estimate; the ECE of each 1X2 outcome and of O/U 2.5 within +0.005.
+  2. **Dispersion:** the tilted home and away goal counts' predictive variance/mean within
+     0.02 of the observed residual variance/mean.
+  3. **The tails:** home 0, home by 2+, home by exactly 1, total 0-1: each event's mean
+     forecast within the 95% interval of its observed rate.
+  4. **Segments:** no bundle worse than 1.0% on total-goals CRPS.
+  5. **The fit:** δ_h's interval excludes 0 (else the tilt is noise, and nothing goes live).
+- **On a dev pass:** the live window below opens. **On a fail:** closed, reported, nothing
+  tuned; an under-dispersed likelihood inside the model (option 2 of 2026-11-30) would
+  then be its own design.
+
+**Live window (pre-registered now, read once):**
+- **Matches:** the five bundles' regular-season league matches kicking off 2026-12-07 to
+  2027-02-28, final, read once after 2027-03-02.
+- **Forecasts:** today's served forecast at T-24h against the tilt of the same refit's
+  draws. No shadow table: the served refits are stored, so the tilted forecast is rebuilt at
+  read time from the refit that served each match (the D41 refit milestones included).
+- **Gate:** route 2T (GATE_POLICY), with D18's segment safeguard (no bundle worse than
+  1.0%) and the safeguards' floor check against Phase 1a.
+- **Family (D70):** route 2T judges 1X2 on the point estimate only, and its intervals are on
+  the totals, a different market from P3-j's 1X2 test, so both stay at 95% (owner choice
+  3).
+- **The derived markets ride on it (owner choice 4):** on the same window, D81's checks on
+  the tilted matrices for the ten markets that failed on the bundles, as new tests. A
+  market is served only if the tilt passes and the market passes.
+- **Detectable gain (D59):** about 2,000 matches. From P3-k's live estimate, a 1X2 log loss
+  half-width near ±0.16%; the totals' is assumed similar (it will be measured on dev).
+  Route 2T needs the upper bound (gain + half-width) under +0.10%, so the observed gain on
+  the totals must be at least about 0.06%.
+
+**On a live pass:** the tilt is applied in serving (`serve`, the match page's recompute,
+the half split's input matrix) from the next refit; the parameters are recorded in each
+projection run's `component_versions`. **On a fail:** closed; nothing changes.
+
+**Cost:** 0 API requests; no migration; no CI. The dev matrices are rebuilt locally from
+the cached fits (about an hour); the fit and checks take minutes. The live read is local
+after 2027-03-02.
+
+**Owner choices (D82):**
+1. **Scope:**
+   - (a) the five bundles, one δ per side shared across them (recommended: two parameters);
+   - (b) one δ per side per league (twenty parameters);
+   - (c) the five bundles and the C2 leagues, C2 with its own pair.
+2. **The live gate:**
+   - (a) route 2T, non-inferior on totals, 1X2 no worse (recommended: the tilt acts on goal
+     counts);
+   - (b) route 1, proven better on 1X2 (about ±0.16% detectable: unlikely to pass).
+3. **The family rule:**
+   - (a) a different market from P3-j's (totals, 1X2 on the point only): 95% each
+     (recommended);
+   - (b) one family with P3-j: 97.5% each, P3-j's gate amended before its window is read.
+4. **The failed derived markets:**
+   - (a) re-judged on the same live window, pre-registered now (recommended: one read);
+   - (b) re-judged on a later window, only if the tilt passes.
+
+**Dev result (2026-11-30): FAILS check 3 alone; D82 closes, nothing tuned, no live
+window.** `python -m adatta.eval.dispersion dev`, local; metrics in `reports/dispersion/`.
+- **Built:**
+  - `adatta/sim/tilt.py`: the tilt, mean-preserving per side and per draw;
+    `tests/test_tilt.py` (3).
+  - `adatta/eval/dispersion.py`: the fit and the check.
+  - The fit tilts the posterior-mean matrix. The check tilts every draw, as it would be
+    served.
+- **Fit (2019-2021, 11,517 matches):** δ_home 0.140 [0.096, 0.185], δ_away 0.065
+  [0.017, 0.114]; likelihood ratio 48 against no tilt.
+- **Check (2022-2023, 7,737 matches; per-draw rates rebuilt from run 43421580602's fit
+  cache, every 1X2 equal to the run's to 1e-9), tilted minus production:**
+  - 1X2 log loss −0.035% (upper −0.004%), RPS −0.054% (upper −0.015%);
+  - O/U 2.5 log loss −0.024% (upper +0.004%), total-goals CRPS −0.003% (upper +0.030%);
+  - ECE: every 1X2 outcome and O/U 2.5 lower (−0.001 to −0.004);
+  - variance/mean, home 0.956 (production 1.036) against 0.969 observed; away 0.989
+    (1.024) against 0.972;
+  - by bundle, total CRPS within ±0.03%.
+- **Checks:** 1 (route 2T) pass; 2 (dispersion) pass; 4 (segments) pass; 5 (δ_home's
+  interval excludes 0) pass. **3 (the tails) fails** on one of its four events:
+  - home scores 0: tilted 24.1%, production 25.6%, observed 23.8%: pass;
+  - home by 2+: 21.7%, 22.0%, 21.1%: pass;
+  - total 0-1: 25.9%, 26.8%, 26.4%: pass;
+  - **home by exactly 1: tilted 20.9%, production 20.3%, observed 22.6%** (95% interval
+    21.6% to 23.5%): fail.
+- **Reading:** the tilt fixes the spread of each side's goal count, as designed, but not
+  the one-goal home win. That shortfall is in the margin, the joint of the two counts,
+  which a per-side tilt can't reach. Narrow home wins are more common than two independent
+  goal counts (with Dixon-Coles' low-score correction) allow: a game-state effect (a side
+  a goal up protecting the lead) is the usual explanation.
+- **What follows:** D82 is closed as pre-registered; O9 and O10 close unread (the window
+  never opened). Since the tilt's 1X2 log loss and RPS intervals exclude 0 on dev, a later
+  challenger built for the margin (a score-dependence or game-state term) could include
+  the tilt. It would be its own design and test.
+
 ## Out of scope for 1b (spec places them later)
 Global cross-league layer / Q_league (§10.1; needs continental bridging data), neutral and host
 flags (needed with play-offs and cups), attendance modifier (`has_attendance_data` is absent),

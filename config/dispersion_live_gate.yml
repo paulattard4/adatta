@@ -1,0 +1,36 @@
+# CLOSED 2026-11-30: the dev check failed (check 3), so this window never opened (register
+# row 55). Kept as stated, unread.
+#
+# D82 (docs/PHASE1B_TASKS.md section 9): the pre-registered live window of the dispersion tilt.
+# Written 2026-11-30, before any fit and before any tilted forecast is scored; never edited
+# after the window opens. The window opens only if the dev check (fit on 2019-2021, checked
+# on 2022-2023) passes; otherwise this test is closed unread.
+#
+# Challenger: the served T-24h forecast's refit draws, each draw's score matrix tilted by
+# w(k) = exp(beta k) (k!)^(-delta) per side, beta solved per matrix so each side's expected
+# goals is unchanged, with delta_home and delta_away as fitted on dev (recorded in the dev
+# verdict and copied here at the dev pass, before the window opens). Production: the served
+# T-24h forecast of the same refit.
+# Matches: the five bundles' regular-season league matches kicking off in
+# [window_from, window_to), final; read once after opens_after.
+# Gate (GATE_POLICY route 2T, D70 its own family at 95%):
+#   - total-goals CRPS and O/U 2.5 log loss lower on the point estimate, each paired 95%
+#     upper bound below +margin (relative);
+#   - 1X2 log loss and RPS no worse on the point estimate;
+#   - ECE of each 1X2 outcome and of O/U 2.5 within +ece_margin of production's;
+#   - no bundle worse than segment_floor on total-goals CRPS; the floor check vs Phase 1a.
+# The ten D81 markets that failed on the bundles (register O10) are judged on the same
+# window with D81's checks, only if this gate passes.
+dispersion_live_gate:
+  milestone: "T-24h"
+  window_from: "2026-12-07"
+  window_to: "2027-03-01"
+  opens_after: "2027-03-02"
+  route: "2T"
+  margin: 0.0010
+  ece_margin: 0.005
+  segment_floor: 0.010
+  level: 0.95
+  delta_home: null   # set once, from the dev verdict, before window_from
+  delta_away: null
+  derived_markets: ["OU 5.5", "TG", "AH -2.5", "AH -1.5", "EH -1", "TTH 0.5", "CLEANA", "WTN", "MARGIN", "ODDEVEN"]

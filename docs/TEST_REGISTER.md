@@ -24,7 +24,7 @@ the task docs; a test found later is added as a new row).
   one-sided × 48). That is a rough guide, since not every gate is a single interval test.
   So about one of the 24 passes could be luck; the live windows and the floor check are
   the backstop.
-- Open, pre-registered, not yet read: 7. Of these, the 2026/27 live families are:
+- Open, pre-registered, not yet read: 8. Of these, the 2026/27 live families are:
   - **1X2, lineups known:** P3-j alone, so 95% (P3-k passed dev but is not judged
     live, D76).
   - **Cup P(advance):** Stage B live alone.
@@ -43,6 +43,7 @@ the task docs; a test found later is added as a new row).
 | O5 | Stage B live, P(advance) | D63 | 2026/27 cup ties | `config/cups_live_gate.yml` | after 2027-06-15 |
 | O6 | P3b-3 cards C2, live window (shadow) | D74 revised | 2026/27 from the first shadow row, at least 1,500 matches | `config/cards_live_gate.yml` (window (i)'s checks 1, 3, 4) | after 2027-06-15, once |
 | O7 | P3-f status-informed availability | D39 | live, about seven weeks of captures | P3-f (d) | 2027-01-04 |
+| O8 | Edge test: CLV of EV > 0 selections at T-24h | D80 | kickoffs 2026-12-07 to 2027-02-28 | `config/edge_live_gate.yml` (CLV interval > 0 and both calibration checks; own family, 95%; the five outcome ECEs at 0.99 each, amended 2026-11-30 before the window) | after 2027-03-02, once |
 
 ## Closed (backfilled from the task docs, 2026-11-28)
 

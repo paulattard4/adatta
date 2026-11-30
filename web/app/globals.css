@@ -405,3 +405,34 @@ table.scores th { color: var(--dim); font-weight: 500; font-size: 11px; }
   .bet-list td:nth-child(7)::before { content: "odds avg · best "; color: var(--dim); }
   .bet-list td:nth-child(8) { grid-area: l; text-align: right; font-weight: 600; }
 }
+
+/* Edge analytics (D80) */
+.edge-table tr.thin td { opacity: 0.5; }
+.edge-table td { white-space: nowrap; }
+.verdict { font-size: 12px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; white-space: nowrap; }
+.verdict.better { color: var(--up); border-color: var(--up); }
+.verdict.worse { color: var(--down); border-color: var(--down); }
+.verdict.warn { color: var(--warn, #d9a441); border-color: var(--warn, #d9a441); }
+.verdict.dim { color: var(--dim); }
+.tile-value .verdict { font-size: 14px; }
+.edge-table .better, .test-checks .better { color: var(--up); }
+.edge-table .worse, .test-checks .worse { color: var(--down); }
+.test-checks { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
+.chart .bar { fill: var(--accent); opacity: 0.85; }
+.chart .bar-on { opacity: 1; }
+details.edge-strip > summary { cursor: pointer; list-style: none; }
+details.edge-strip > summary::-webkit-details-marker { display: none; }
+details.edge-strip > summary h3::before { content: "▸ "; color: var(--dim); }
+details.edge-strip[open] > summary h3::before { content: "▾ "; }
+details.edge-strip > summary h3 { display: inline; }
+.edge-strip-table .better { color: var(--up); }
+.edge-strip-table .worse { color: var(--down); }
+.edge-table { table-layout: fixed; width: 100%; min-width: 860px; }
+.edge-table th:nth-child(1) { width: 22%; }
+.edge-table th:nth-child(2) { width: 10%; }
+.edge-table th:nth-child(3) { width: 19%; }
+.edge-table th:nth-child(4) { width: 18%; }
+.edge-table th:nth-child(5) { width: 7%; }
+.edge-table th:nth-child(6) { width: 12%; }
+.edge-table td:first-child { overflow: hidden; text-overflow: ellipsis; }
+.chart-hist { max-width: 560px; }

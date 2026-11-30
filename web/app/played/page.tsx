@@ -67,7 +67,8 @@ function MarketLine({ m }: { m: PlayedMatch }) {
 
 const sign = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(2)}`;
 
-/** Closing-line value: did the market move towards our first forecast? */
+/** Market moved our way (D80: not closing-line value, which the Edge page measures): did the
+ * market move towards our first forecast? */
 function Toward({ c }: { c: ClvSummary | null }) {
   if (!c || c.toward === null) return <span className="dim">—</span>;
   return (
@@ -111,8 +112,9 @@ function MarketScores({ summary }: { summary: ScoreSummary[] }) {
       <p className="note">
         The bookmakers&apos; last price before kickoff, margin removed, averaged over the bookmakers quoting the whole market, scored
         on the same matches. Ours minus the market&apos;s, paired by match, with its 95% interval: below zero means our forecast
-        scored better. The last two columns are closing-line value: between our first forecast and kickoff, did the market move
-        towards us? It reads skill far sooner than results do. For evaluation only: odds are never a model input.
+        scored better. The last two columns ask whether the market moved our way between our first forecast and kickoff. That is
+        not closing-line value (the odds we could have taken against the close), which the Edge page measures. For evaluation
+        only: odds are never a model input.
       </p>
       <div className="table-wrap">
         <table className="scores">

@@ -984,3 +984,245 @@ rule 10 is replaced. Every policy exclusion of youth sides is removed:
 Youth internationals still have no forecast. The Stage D model rates the 218 senior men's
 sides only, so they show `NOT_COVERED` ("Stage D covers senior men's national teams
 only"): not in the model, rather than excluded. A youth model would be its own task.
+
+## Wave 2: edge analytics and the edge test (spec §15, §16.4; D80, approved 2026-11-30)
+
+**Approved 2026-11-30** (owner: "Approve D80", the recommended choice in each): T-24h, EV > 0,
+the consensus close, kickoffs 2026-12-07 to 2027-02-28 read once after 2027-03-02, the
+running trend shown with no early stop, the old measure renamed "market moved our way", a
+local weekly report. The gate is `config/edge_live_gate.yml` (register O8).
+
+Owner, 2026-11-30: "Dashboard wave 2". Stated before building and before any edge figure is
+read. Nothing here reaches a model: odds stay evaluation-only (principle 1).
+
+**What the spec's wave 2 is.** §16.1's wave 2 has four views:
+- edge analytics (§16.4);
+- competition management and coverage (§16.6);
+- team and player profiles (§16.8, §16.9);
+- the knockout and tournament tracker (§16.10).
+
+This section is the first: the most used, and the one the "has edge" filter (§16.2) waits
+for. The other three are later, one at a time. The override interface (§16.3) is a wave 1
+view in the spec, deferred because it needs §8.5's override mechanisms in the simulator; it
+gets its own design.
+
+**What exists already** (wave 1 extras, 2026-11-27):
+- the played view's "Against the market" table (ours minus the de-margined market, paired
+  by match);
+- a market-movement measure, currently labelled closing-line value: the share of matches
+  where the market moved towards our first forecast;
+- the ▲ gaps on fixtures, played and in play;
+- the bets page (1 unit on every selection above the market, last price before kickoff).
+
+None of these is §15's closing-line value, and none is a test. Since the bets page settles
+at the last price before kickoff, its prices are the close itself, so it cannot measure
+CLV.
+
+### Definitions (§15.1, §15.2)
+
+- **Decision time:** a forecast milestone (initial, T-7d, T-24h, T-60m, lineup), with the
+  forecast published at it.
+- **Decision prices:** each bookmaker's prices observed from 6 h before that forecast to
+  30 min after it, the last in that span. The capture tick writes odds and forecasts in
+  the same run, so a milestone's odds are stamped minutes after its forecast; 30 min
+  covers that and no later capture.
+- **Closing prices:** each bookmaker's last price at or before kickoff.
+- **The market:**
+  - each bookmaker's prices are de-margined proportionally (as now);
+  - **consensus:** the mean over the bookmakers quoting the whole market;
+  - **sharp:** Pinnacle alone, where it quotes;
+  - **best:** the best quoted price (an upper bound, never the headline).
+  - Snapshot metadata (§15.2: bookmakers, line, odds and projection timestamps, de-margin
+    method, consensus rule) is returned with every figure.
+- **Probability edge** (a diagnostic): ours − the de-margined decision market.
+- **Expected value:** ours × the decision odds − 1, at the consensus's average quoted odds,
+  as quoted, never de-margined.
+- **Closing-line value:** the decision odds × the de-margined closing consensus
+  probability − 1. That is the value of the price taken, judged by the close.
+- **A selection** at a milestone: every selection of 1X2, over/under 2.5 and both teams to
+  score with EV > 0 at the decision odds. It needs decision and closing prices, and a
+  forecast at that milestone.
+
+The headline reads CLV, with realised ROI beside it. CLV leads (§15.1) because ROI's
+spread over practical samples is several times larger.
+
+### The edge analytics view (§16.4): `/edge`
+
+- **Headline:** the CLV trend, a running mean by kickoff week with its 95% band. The
+  intervals are clustered by match: the selections of one match are not independent.
+- **Segments (§15.3), each with its count and 95% interval:**
+  - market and selection;
+  - competition, country, team level and model (full, baseline, team-only);
+  - odds source: consensus, sharp or best;
+  - favourite or underdog, by the closing market's probability (≥ 0.5, 0.25-0.5,
+    < 0.25);
+  - time to kickoff: the decision milestone;
+  - confidence bucket: the count of the seven checklist components at full status.
+- **Thin segments:** under 200 selections or 100 matches, drawn de-emphasised and never
+  given a headline figure.
+- **The calibration cross-check (§15.4), hard-wired beside every edge figure.** In the same
+  segment:
+  - (a) our ECE per market against its noise floor: the 95th percentile of ECE when
+    outcomes are drawn from our own forecasts (`continental.calibration`);
+  - (b) the selections' hit rate minus our mean probability for them, with its interval.
+    Rating the selections we disagree on too highly is exactly the model error §15.4
+    warns about.
+  - A segment whose CLV looks positive while (a) or (b) fails is labelled "calibration
+    not validated", never "edge".
+- **Below the headline:**
+  - the EV distribution as a histogram, so outliers show;
+  - realised ROI beside CLV;
+  - edge against confidence: CLV by confidence bucket.
+- **The match page's collapsed edge strip (§16.3):** per selection, the probability edge
+  and EV at the latest milestone, and the CLV once the match has closed. It is labelled a
+  comparison until the edge test passes.
+- **The edge test's status:** its rule, window and read date, with progress as counts
+  only.
+
+### The edge test (pre-registered; gates the "has edge" filter)
+
+- **Rule:**
+  - EV > 0 at the T-24h milestone, consensus odds;
+  - 1X2, over/under 2.5 and both teams to score;
+  - every competition with a forecast and both prices (youth included, D60).
+- **Window:** kickoffs from 2026-12-07 (after the build, so nothing seen so far counts) to
+  2027-02-28. It is read once after 2027-03-02, when the last results are in.
+- **Passes when all three hold:**
+  1. **CLV:** the mean is above 0 and its 95% interval, clustered by match, excludes 0.
+  2. **Calibration (a):** every market's ECE on the window's T-24h forecasts is within its
+     noise floor (each outcome at its 0.99 noise floor, the five sharing 0.95: amended
+     2026-11-30 before the window, see "Built" below).
+  3. **Calibration (b):** the selections' hit rate minus our mean probability has a 95%
+     interval reaching 0 or above. We do not systematically overrate what we would bet.
+- **Segments are reported, not gating.** It is one test in its own family (D70, not a 1X2
+  challenger), so 95% intervals. It becomes a register row when approved.
+- **Detectable gain (D59), stated now, from the data before the window (spread and volume
+  only, no mean read):**
+  - 648 T-24h selections on 270 finished matches;
+  - CLV sd per selection 4.6%;
+  - about 166 matches and 400 selections a week.
+  - Over the window, about 4,000 selections give a 95% half-width of about ±0.2% CLV, so a
+    true CLV near +0.3% or more is detectable.
+- **On a pass:** the fixture browser gets the "has edge" filter: upcoming selections that
+  meet the rule at the current T-24h forecast, each still beside its calibration
+  cross-check. The view keeps reporting CLV live, and a sustained fall below 0 is raised.
+- **On a fail:** no filter. The view stays analytics only. A new rule needs its own
+  pre-registered window. An opened window is never re-judged.
+
+### Build acceptance (before any figure is read)
+
+1. **Definitions, unit-tested on synthetic odds:**
+   - decision and closing prices are picked as defined (a price after kickoff never;
+     a later capture never at decision time);
+   - proportional de-margining;
+   - consensus over whole markets only;
+   - EV and CLV per the formulas;
+   - a selection without both prices is not a selection.
+2. **Intervals:** clustered by match, with a bootstrap over matches (seed fixed), checked
+   against the analytic clustered SE on a synthetic sample. Every figure the API returns
+   carries its interval and count (schema-enforced).
+3. **Guardrail:** every segment row carries the calibration cross-check, and an edge with
+   a failing check is labelled "calibration not validated" (tested).
+4. **Odds guard:**
+   - the new `adatta/edge/` package and `adatta/api/market.py` are the only odds readers;
+   - only `adatta/api/` imports them;
+   - no model, simulation, evaluation or feature module imports either (the syntax-tree
+     test, extended).
+5. **The test's window is enforced in code:**
+   - the verdict function refuses to read before 2027-03-02;
+   - it reads only kickoffs in the window;
+   - it writes its verdict once, refusing a second read with a different rule.
+6. **Speed on live data:** `/api/edge` under 3 s with every played match, with the forecasts
+   and odds read once (as the bets page).
+7. **The page:**
+   - every probability and CLV shows its interval;
+   - thin segments de-emphasised;
+   - no sideways scroll at 1366 or 375 px;
+   - charts per the house chart rules (single axis, legend for two or more series, hover
+     read-outs).
+8. **Checks:** ruff, mypy, pytest; `npm run lint`, `tsc --noEmit`, `npm run build`.
+
+**Cost:**
+- 0 API requests, no migration: everything is computed from stored forecasts and odds.
+- No CI: the report command below runs locally.
+
+### Owner choices (D80)
+
+1. **Decision milestone of the test:**
+   - (a) T-24h (recommended: most forecasts, and a day for the price to move);
+   - (b) every milestone pooled;
+   - (c) T-60m.
+2. **Selection rule:**
+   - (a) EV > 0 (recommended: the spec's primary metric, and the most selections);
+   - (b) EV above a threshold, such as 2%;
+   - (c) probability edge > 0.
+3. **The close CLV is judged by:**
+   - (a) the consensus (recommended: every bookmaker, so the most matches);
+   - (b) Pinnacle alone, where quoted (a stronger claim, §15.3, on fewer matches;
+     reported either way).
+4. **Window:**
+   - (a) 2026-12-07 to 2027-02-28 (recommended: a half-season, D59's default, about
+     ±0.2%);
+   - (b) to the season's end, 2027-05-31.
+5. **During the window:**
+   - (a) the running CLV chart is shown, with the verdict read once at the end and no
+     early stop (recommended: §16.4 makes the trend the headline);
+   - (b) the test's own selections are hidden until the read.
+6. **The played view's current "closing-line value":**
+   - (a) renamed "market moved our way" (recommended: two different measures should not
+     share a name);
+   - (b) removed.
+7. **The weekly report (§15.5):**
+   - (a) `adatta edge report`, local, writing `reports/edge/<date>.md` (metrics only,
+     recommended: no CI slot);
+   - (b) a scheduled workflow.
+
+### Built 2026-11-30 (before the window opens)
+
+- **`adatta/edge/`**: `clv` (decision and closing prices, de-margining, the three odds sources,
+  EV, edge, CLV, selections), `stats` (intervals clustered by match, the bootstrap over
+  matches, ECE against its noise floor, segment summaries and their reading), `gate` (the
+  test from `config/edge_live_gate.yml`: counts only before 2027-03-02, then one stored
+  verdict; a different gate file is refused) and `report` (the weekly markdown). The package
+  already held P3-e's `scorers`; its docstring now names both.
+- **Who reads odds:** `adatta/api/market.py` alone reads `odds_snapshot`; `views` hands the
+  prices to `adatta.edge`, whose new modules name no odds table. No model, simulation,
+  evaluation or feature module imports `adatta.edge` (tested). `scorers` still reads the kept
+  raw odds payloads itself, as before.
+- **API:** `GET /api/edge` (`views.edge`): milestone, odds source and the list filters;
+  headline, CLV trend by kickoff week, ten segment tables (odds source, milestone, market,
+  selection, favourite band, confidence, model, team level, country, competition), the EV
+  histogram and the test's status. The played matches' forecasts and odds are read once and
+  kept five minutes in the process (`refresh=true` re-reads). `MatchView.edge` is the strip.
+- **Pages:** `/edge` (filters in the address, Refresh re-reads for the filters it was
+  pressed on); the match page's collapsed Edge panel; "Edge" in the top bar. The played
+  page's old measure is now "market moved our way" (D80 choice 6), and the match page's
+  "Edge: wave 2" placeholder is gone.
+- **CLI:** `adatta edge-report [--out reports/edge]` and `adatta edge-verdict` (the design's
+  `adatta edge report`, named as the CLI's other commands).
+- **Tests:** `tests/test_edge.py` (10): the definitions (price windows, de-margining, the
+  sources, EV and CLV, no selection without both prices or after kickoff), the clustered
+  interval against the bootstrap, ECE and its noise floor, the guardrail's readings, the
+  test read once, the odds guard, and the view and strip end to end.
+- **Speed (acceptance 6):** 2.7-3.0 s on a fresh read against Neon, 0.3-0.5 s from the
+  process copy. Checked in the browser at 1366 and 375 px: no sideways page scroll (the
+  segment tables scroll inside their own frame on a phone).
+
+**Two differences from the design, both reported only:**
+- **Confidence bucket:** the design's "count of the seven checklist components at full
+  status" can't be rebuilt for played matches: the components are not stored and need each
+  match's refit. The segment uses our own 90% interval width for the selection instead
+  (narrow < 10 points, medium 10-20, wide ≥ 20, point forecast). Not part of the test.
+- **Calibration check, many outcomes:** the test reads five outcome ECEs (home, draw, away,
+  over 2.5, BTTS yes). At each one's 95% noise floor, as the project's other calibration
+  gates (UEFA, cups, J), a perfectly calibrated forecast fails at least one of five about one
+  time in five; a unit test's synthetic sample did exactly that. **Amended 2026-11-30, before
+  the window opens** (owner: "Amend to 99%"): each check at its 0.99 noise floor, the five
+  sharing 0.95 (`ece_quantile: 0.99` in the gate file). The page's segment cross-check uses
+  the same 0.99, so a segment is labelled by the test's own rule.
+
+**First reading, before the window (not the test):** at T-24h, consensus odds, 648
+selections on 254 matches since 2026-11-16: CLV −5.60% [−6.05%, −5.15%]; ROI −6.6%
+[−19.6%, +6.4%]; mean EV at decision +11.8%; the selections came in 7.0 points less often
+than we said [−11.0, −3.0], so the cross-check flags them as overrated. Read with §15.4:
+where we disagree with the market a day out, the market moves against us by the close.

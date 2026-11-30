@@ -1,5 +1,6 @@
 """The bookmakers' view, for evaluation only (owner, 2026-11-27; docs/DASHBOARD_TASKS.md):
-the played view's market benchmark and closing-line value, and the market line beside
+the played view's market benchmark and whether the market moved our way (D80: not
+closing-line value, which `adatta.edge.clv` defines), the market line beside
 upcoming forecasts. The one API module that reads odds; only `adatta/api/views.py` imports
 it (a test), and nothing here reaches a model (principle 1)."""
 
@@ -144,10 +145,11 @@ def upcoming_market(view: dict[str, Any] | None) -> sc.MarketLine | None:
 
 def clv_inputs(session: Session, first: dict[int, tuple[datetime, datetime, np.ndarray]],
                rows: list[PriceRow] | None = None) -> dict[int, sc.PlayedClv]:  # fmt: skip
-    """Closing-line value per played match, from `first` = {match: (our first forecast's
-    publication, kickoff, our first 1X2)}. Per bookmaker, the opening market is its first
-    whole 1X2 at or after our first forecast and the closing market its last at or before
-    kickoff; a bookmaker counts only if its closing price is later than its opening one.
+    """Whether the market moved our way per played match (D80: not closing-line value),
+    from `first` = {match: (our first forecast's publication, kickoff, our first 1X2)}.
+    Per bookmaker, the opening market is its first whole 1X2 at or after our first forecast
+    and the closing market its last at or before kickoff; a bookmaker counts only if its
+    closing price is later than its opening one.
     The two are averaged over those bookmakers. d = ours - opening, m = closing - opening:
     d.m > 0 means the market moved towards our forecast. `rows`: their prices when already
     read (`price_rows`)."""

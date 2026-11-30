@@ -373,6 +373,7 @@ class MatchView(BaseModel):
     half_coherence: Coherence | None = None
     half_reason: str | None = None
     market: MarketLine | None = None  # never a model input; gap marked on the page
+    edge: EdgeStrip | None = None  # D80: EV and, once closed, CLV per selection
 
 
 class TournamentEntry(BaseModel):
@@ -445,9 +446,9 @@ class PlayedMarket(BaseModel):
 
 
 class PlayedClv(BaseModel):
-    """Closing-line value inputs of one played match (adatta.api.market.clv_inputs): with
-    d = our first 1X2 - the market when it was published, m = the closing market - that
-    opening market: moved = d.m (> 0: towards us), gap = d.d."""
+    """Market-moved-our-way inputs of one played match (not CLV, D80;
+    adatta.api.market.clv_inputs): with d = our first 1X2 - the market when it was published,
+    m = the closing market - that opening market: moved = d.m (> 0: towards us), gap = d.d."""
 
     moved: float
     gap: float
@@ -633,3 +634,131 @@ class BetList(BaseModel):
     generated_at: datetime
     forecasts_since: datetime | None
     bets: list[Bet]
+
+
+# ------------------------------------------------------------------- edge analytics (D80)
+
+
+class EdgeInterval(BaseModel):
+    """A mean with its 95% interval clustered by match; None bounds with under two matches."""
+
+    mean: float
+    lo: float | None
+    hi: float | None
+
+
+class EdgeEce(BaseModel):
+    """The calibration cross-check (§15.4): one outcome's ECE against its noise floor."""
+
+    market: str
+    selection: str
+    n: int
+    ece: float
+    limit: float
+    passed: bool
+
+
+class EdgeSummary(BaseModel):
+    """A segment of selections (EV > 0 at the decision odds), read with its calibration
+    cross-check; `verdict` is "edge" only when the CLV interval is above 0, the segment is
+    not thin and both checks pass."""
+
+    key: str
+    label: str
+    n: int
+    matches: int
+    clv: EdgeInterval  # closing-line value per selection
+    roi: EdgeInterval  # realised profit per unit at the price taken
+    ev: float  # mean expected value at decision time
+    edge: float  # mean probability edge (ours - the de-margined decision market)
+    hit_rate: float
+    ours: float  # our mean probability for the selections
+    hit_minus_ours: EdgeInterval
+    calibration: list[EdgeEce]
+    thin: bool
+    verdict: Literal["edge", "calibration not validated", "no edge shown", "thin"]
+
+
+class EdgeSegments(BaseModel):
+    dimension: str
+    title: str
+    rows: list[EdgeSummary]
+
+
+class EdgeTrendPoint(BaseModel):
+    week: str  # Monday of the kickoff week (UTC), YYYY-MM-DD
+    n: int  # selections so far
+    matches: int
+    clv: EdgeInterval  # cumulative to the end of this week
+    week_n: int
+    week_clv: float
+
+
+class EdgeHistBin(BaseModel):
+    lo: float  # EV, as a fraction
+    hi: float | None
+    n: int
+    clv: float | None  # the bin's mean CLV
+
+
+class EdgeOption(BaseModel):
+    value: str
+    label: str
+    group: str | None = None
+
+
+class EdgeTestCheck(BaseModel):
+    name: str
+    passed: bool
+    detail: str
+
+
+class EdgeTest(BaseModel):
+    """The pre-registered edge test (config/edge_live_gate.yml): counts only until read."""
+
+    rule: str
+    milestone: str
+    markets: list[str]
+    window_from: datetime
+    window_to: datetime
+    opens_after: datetime
+    selections: int
+    matches: int
+    status: Literal["not started", "open", "ready to read", "passed", "failed"]
+    checks: list[EdgeTestCheck] = []
+
+
+class EdgeView(BaseModel):
+    generated_at: datetime
+    odds_since: datetime | None  # the first stored price; nothing earlier can be judged
+    milestone: str
+    source: str
+    headline: EdgeSummary | None
+    trend: list[EdgeTrendPoint]
+    segments: list[EdgeSegments]
+    ev_hist: list[EdgeHistBin]
+    test: EdgeTest
+    options: dict[str, list[EdgeOption]]
+
+
+class EdgeStripRow(BaseModel):
+    market: str
+    selection: str
+    ours: float
+    market_p: float  # the de-margined decision consensus
+    odds: float  # the consensus's mean quoted odds at decision time
+    books: int
+    ev: float
+    edge: float
+    close_p: float | None = None  # after kickoff
+    clv: float | None = None
+    won: bool | None = None
+
+
+class EdgeStrip(BaseModel):
+    """The match page's collapsed edge strip (§16.3): every selection at the latest milestone
+    before kickoff, against the consensus at that forecast's decision time."""
+
+    milestone: str
+    generated_at: datetime
+    rows: list[EdgeStripRow]

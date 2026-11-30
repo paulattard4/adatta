@@ -857,6 +857,53 @@ def venues_coverage() -> None:
         typer.echo(out)
 
 
+REPORT_DIR = typer.Option(Path("reports/edge"), help="report folder")
+
+
+@app.command("edge-report")
+def edge_report(out: Path = REPORT_DIR) -> None:
+    """The weekly edge report (spec §15.5, D80): metrics only, to <out>/<date>.md."""
+    from adatta.api import views
+    from adatta.edge import report
+
+    with get_session() as session:
+        v = views.edge(session, _edge_context(), datetime.now(UTC), refresh=True)
+        session.rollback()
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / f"{v.generated_at:%Y-%m-%d}.md"
+    path.write_text(report.markdown(v))
+    typer.echo(f"edge report: {path}")
+
+
+@app.command("edge-verdict")
+def edge_verdict() -> None:
+    """Read the pre-registered edge test once (config/edge_live_gate.yml, D80). Refused
+    before its window closes; a later run prints the stored verdict."""
+    from adatta.api import views
+    from adatta.edge import gate
+
+    g, now = gate.load(), datetime.now(UTC)
+    if now < g.opens_after:
+        raise typer.BadParameter(f"the edge test is read after {g.opens_after:%Y-%m-%d}")
+    ctx = _edge_context()
+    with get_session() as session:
+        inp = views.edge_inputs(session, ctx, now, refresh=True)
+        session.rollback()
+    v = gate.read_once(ctx.store, inp.sels, inp.fc.get(g.milestone, []), inp.kickoffs, g, now)
+    typer.echo(json.dumps(v, indent=1))
+    typer.echo(f"edge test: {'PASS' if v['passed'] else 'FAIL'}")
+
+
+def _edge_context() -> Any:
+    from adatta.api import views
+    from adatta.eval import harness
+    from adatta.model.backtest import production_spec
+
+    cfg = harness.load_config()
+    return views.Context(bundles=cfg.bundles, model_name=production_spec(cfg).model_name,
+                         max_goals=cfg.max_goals, store=make_store(get_settings()))  # fmt: skip
+
+
 @app.command("rules-check")
 def rules_check() -> None:
     """Check config/league_rules.yml against the newest stored /standings table of each

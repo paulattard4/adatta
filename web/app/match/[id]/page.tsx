@@ -10,7 +10,7 @@ import { SquadPanel } from "@/components/Squad";
 import { Waterfall } from "@/components/Waterfall";
 import { useJson, useNow } from "@/lib/fetch";
 import { cameIn, countdown, dateLocal, fairOdds, HALF_MARKETS, interval, kickoffLocal, liveClock, MARKET_LABEL, oddsInterval, pct, tierLabel } from "@/lib/format";
-import type { LiveList, MatchView, Milestone, Qualify, Result, Selection } from "@/lib/types";
+import type { EdgeStrip, LiveList, MatchView, Milestone, Qualify, Result, Selection } from "@/lib/types";
 
 const SEL_LABEL: Record<string, string> = { home: "Home", draw: "Draw", away: "Away", over: "Over", under: "Under", yes: "Yes", no: "No" };
 
@@ -99,6 +99,56 @@ function History({ ms, odds }: { ms: Milestone[]; odds: boolean }) {
         ))}
       </tbody>
     </table>
+  );
+}
+
+const EDGE_SEL: Record<string, string> = {
+  home: "Home", draw: "Draw", away: "Away", over: "Over 2.5", under: "Under 2.5", yes: "BTTS Yes", no: "BTTS No",
+};
+const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(100 * v).toFixed(1)}%`;
+
+/** §16.3's collapsed edge strip (D80): every selection of the last forecast before kickoff
+ * against the bookmakers' consensus at that forecast (EV, probability edge) and, once the
+ * match has kicked off, its close (CLV). A comparison until the edge test passes. */
+function EdgePanel({ e }: { e: EdgeStrip }) {
+  const closed = e.rows.some((r) => r.clv !== null);
+  return (
+    <details className="panel edge-strip">
+      <summary>
+        <h3>Edge <span className="dim">· the {e.milestone} forecast against the bookmakers&apos; consensus when it was published{closed && ", and the close"}; a comparison, not a betting signal</span></h3>
+      </summary>
+      <div className="table-wrap">
+        <table className="scores edge-strip-table">
+          <thead>
+            <tr>
+              <th>Selection</th>
+              <th title="Our probability · the consensus's, margin removed">Ours · market</th>
+              <th title="The bookmakers' average odds as quoted then (never de-margined)">Odds</th>
+              <th title="Expected value at those odds: ours × odds − 1">EV</th>
+              <th title="Ours minus the market's probability, in points">Edge</th>
+              {closed && <th title="The closing consensus, margin removed">Close</th>}
+              {closed && <th title="Closing-line value: those odds × the closing probability − 1">CLV</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {e.rows.map((r) => (
+              <tr key={`${r.market}-${r.selection}`}>
+                <td className={r.won ? "won-cell" : ""}>{EDGE_SEL[r.selection] ?? r.selection}{r.won && " ✓"}</td>
+                <td className="num">{pct(r.ours)}% · {pct(r.market_p)}%</td>
+                <td className="num" title={`${r.books} bookmaker${r.books === 1 ? "" : "s"}`}>{r.odds.toFixed(2)}</td>
+                <td className={`num ${r.ev > 0 ? "better" : ""}`}>{signed(r.ev)}</td>
+                <td className="num">{r.edge >= 0 ? "+" : "−"}{Math.abs(100 * r.edge).toFixed(1)}</td>
+                {closed && <td className="num">{r.close_p === null ? "—" : `${pct(r.close_p)}%`}</td>}
+                {closed && <td className={`num ${r.clv === null ? "" : r.clv > 0 ? "better" : "worse"}`}>{r.clv === null ? "—" : signed(r.clv)}</td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="dim small">
+        Whether any of this is an edge is the edge test&apos;s job (the Edge page): until it passes, no selection is flagged.
+      </p>
+    </details>
   );
 }
 
@@ -204,6 +254,8 @@ export default function MatchPage() {
           </div>
         </section>
       )}
+
+      {v.edge && <EdgePanel e={v.edge} />}
 
       <section className="panel">
         <h3>Confidence</h3>

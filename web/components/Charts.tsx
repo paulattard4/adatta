@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import type { ReliabilityBin, TrendPoint } from "@/lib/types";
+import type { EdgeHistBin, EdgeTrendPoint, ReliabilityBin, TrendPoint } from "@/lib/types";
 
 /** One point of a running profit line: after bet `n`, the total so far. */
 export type PLPoint = { n: number; total: number; label: string; detail: string };
@@ -133,6 +133,97 @@ export function ProfitLine({ points }: { points: PLPoint[] }) {
         {hover
           ? <>Bet <span className="num">{hover.n}</span>: {hover.detail}; running total <span className="num">{fmt(hover.total)}</span> units</>
           : "Running profit and loss in units, one unit per bet in kickoff order; hover a bet."}
+      </figcaption>
+    </figure>
+  );
+}
+
+const pctS = (v: number, d = 1) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(100 * v).toFixed(d)}%`;
+
+/** The headline of the edge view (§16.4): cumulative mean closing-line value by kickoff week,
+ * with its 95% band clustered by match. One series, so no legend; above the zero line the
+ * prices taken beat the close. */
+export function ClvTrend({ points }: { points: EdgeTrendPoint[] }) {
+  const [hover, setHover] = useState<EdgeTrendPoint | null>(null);
+  if (points.length === 0) return null;
+  const PW = 1000, pw = PW - PAD.l - PAD.r;
+  const vals = points.flatMap((p) => [p.clv.mean, p.clv.lo ?? p.clv.mean, p.clv.hi ?? p.clv.mean, 0]);
+  const top = Math.max(...vals), bot = Math.min(...vals);
+  const pad = (top - bot) * 0.08 || 0.01;
+  const hi = top + pad, lo = bot - pad;
+  const x = (i: number) => PAD.l + (points.length === 1 ? pw / 2 : (i / (points.length - 1)) * pw);
+  const y = (v: number) => PAD.t + ((hi - v) / (hi - lo)) * ih;
+  const banded = points.map((p, i) => [p, i] as const).filter(([p]) => p.clv.lo !== null && p.clv.hi !== null);
+  const band = banded.length > 1
+    ? [...banded.map(([p, i]) => `${x(i)},${y(p.clv.hi!)}`),
+       ...banded.slice().reverse().map(([p, i]) => `${x(i)},${y(p.clv.lo!)}`)].join(" ")
+    : null;
+  const line = points.map((p, i) => `${x(i)},${y(p.clv.mean)}`).join(" ");
+  const ticks = [top, 0, bot].filter((t, i, a) => a.indexOf(t) === i);
+  const w = Math.max(12, pw / points.length);
+  return (
+    <figure className="chart chart-wide">
+      <svg viewBox={`0 0 ${PW} ${H}`} role="img" aria-label="Cumulative closing-line value by kickoff week, with its 95% interval">
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={PAD.l} x2={PAD.l + pw} y1={y(t)} y2={y(t)} className={t === 0 ? "ref" : "grid"} />
+            <text x={PAD.l - 6} y={y(t) + 4} className="tick" textAnchor="end">{pctS(t)}</text>
+          </g>
+        ))}
+        {band && <polygon points={band} className="band" />}
+        <polyline points={line} className="line" />
+        {points.map((p, i) => (
+          <g key={p.week} onMouseEnter={() => setHover(p)} onMouseLeave={() => setHover(null)}>
+            <rect x={x(i) - w / 2} y={PAD.t} width={w} height={ih} className="hit" />
+            <circle cx={x(i)} cy={y(p.clv.mean)} r={hover === p ? 5 : 3} className="dot-mark" />
+          </g>
+        ))}
+        <text x={x(0)} y={H - 10} className="tick" textAnchor={points.length === 1 ? "middle" : "start"}>{points[0].week}</text>
+        {points.length > 1 && <text x={x(points.length - 1)} y={H - 10} className="tick" textAnchor="end">{points.at(-1)!.week}</text>}
+      </svg>
+      <figcaption className="dim">
+        {hover
+          ? <>To the week of {hover.week}: <span className="num">{hover.n}</span> selections on <span className="num">{hover.matches}</span> matches, CLV <span className="num">{pctS(hover.clv.mean, 2)}</span>{hover.clv.lo !== null && hover.clv.hi !== null && <> <span className="num">[{pctS(hover.clv.lo, 2)}, {pctS(hover.clv.hi, 2)}]</span></>}; that week alone <span className="num">{pctS(hover.week_clv, 2)}</span> on <span className="num">{hover.week_n}</span></>
+          : "Cumulative mean closing-line value of the selections, by kickoff week, with its 95% interval clustered by match. Above zero the prices taken beat the close; hover a week."}
+      </figcaption>
+    </figure>
+  );
+}
+
+/** How the selections' expected value at decision time is spread (§16.4), so outliers show:
+ * selections per EV band; the hover adds the band's mean CLV. One series, one axis. */
+export function EvHistogram({ bins }: { bins: EdgeHistBin[] }) {
+  const [hover, setHover] = useState<EdgeHistBin | null>(null);
+  if (bins.every((b) => b.n === 0)) return null;
+  const nmax = Math.max(...bins.map((b) => b.n));
+  const slot = iw / bins.length, bw = Math.max(4, slot - 2);
+  const y = (n: number) => PAD.t + ih - (n / nmax) * ih;
+  const label = (b: EdgeHistBin) => `${Number((100 * b.lo).toFixed(1))}${b.hi === null ? "+" : ""}`;
+  return (
+    <figure className="chart chart-hist">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Selections by expected value at decision time">
+        {[0, nmax].map((t) => (
+          <g key={t}>
+            <line x1={PAD.l} x2={PAD.l + iw} y1={y(t)} y2={y(t)} className="grid" />
+            <text x={PAD.l - 6} y={y(t) + 4} className="tick" textAnchor="end">{t}</text>
+          </g>
+        ))}
+        {bins.map((b, i) => {
+          const h = Math.max(b.n ? 2 : 0, PAD.t + ih - y(b.n));
+          const x0 = PAD.l + i * slot + (slot - bw) / 2;
+          return (
+            <g key={b.lo} onMouseEnter={() => setHover(b)} onMouseLeave={() => setHover(null)}>
+              <rect x={PAD.l + i * slot} y={PAD.t} width={slot} height={ih} className="hit" />
+              {b.n > 0 && <rect x={x0} y={PAD.t + ih - h} width={bw} height={h} rx={3} className={hover === b ? "bar bar-on" : "bar"} />}
+              <text x={x0 + bw / 2} y={H - 10} className="tick" textAnchor="middle">{label(b)}</text>
+            </g>
+          );
+        })}
+      </svg>
+      <figcaption className="dim">
+        {hover
+          ? <>EV {(100 * hover.lo).toFixed(1)}%{hover.hi === null ? " and above" : ` to ${(100 * hover.hi).toFixed(1)}%`}: <span className="num">{hover.n}</span> selections{hover.clv !== null && <>, mean CLV <span className="num">{pctS(hover.clv, 2)}</span></>}</>
+          : "Selections by expected value at decision time, in % (ours × odds − 1); hover a bar for its mean CLV."}
       </figcaption>
     </figure>
   );

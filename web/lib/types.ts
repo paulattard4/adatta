@@ -118,6 +118,7 @@ export interface MatchView {
   qualify?: Qualify | null;
   half_coherence?: Coherence | null; half_reason?: string | null; // P3b-2 half markets
   market?: MarketLine | null;
+  edge?: EdgeStrip | null; // D80: EV and, once closed, CLV per selection
 }
 
 export interface QualifyLeg { match_id: number; home: string; away: string; kickoff: string; score: string | null }
@@ -151,7 +152,7 @@ export interface PlayedMarket {
   bookmakers: number; prices: Record<string, MarketPrice>; scores: PlayedScores;
 }
 
-/** Closing-line value inputs: d = our first 1X2 − the market then, m = closing − that market. */
+/** Market-moved-our-way inputs (not CLV, D80): d = our first 1X2 − the market then, m = closing − that market. */
 export interface PlayedClv { moved: number; gap: number; bookmakers: number }
 export interface ClvSummary {
   n: number; n_moved: number;
@@ -213,3 +214,32 @@ export interface Bet {
   won: boolean; point: boolean; milestone: string;
 }
 export interface BetList { generated_at: string; forecasts_since: string | null; bets: Bet[] }
+
+// Edge analytics (§16.4, D80): EV, closing-line value and the calibration cross-check.
+export interface EdgeInterval { mean: number; lo: number | null; hi: number | null }
+export interface EdgeEce { market: string; selection: string; n: number; ece: number; limit: number; passed: boolean }
+export type EdgeVerdict = "edge" | "calibration not validated" | "no edge shown" | "thin";
+export interface EdgeSummary {
+  key: string; label: string; n: number; matches: number; clv: EdgeInterval; roi: EdgeInterval; ev: number; edge: number;
+  hit_rate: number; ours: number; hit_minus_ours: EdgeInterval; calibration: EdgeEce[]; thin: boolean; verdict: EdgeVerdict;
+}
+export interface EdgeSegments { dimension: string; title: string; rows: EdgeSummary[] }
+export interface EdgeTrendPoint { week: string; n: number; matches: number; clv: EdgeInterval; week_n: number; week_clv: number }
+export interface EdgeHistBin { lo: number; hi: number | null; n: number; clv: number | null }
+export interface EdgeOption { value: string; label: string; group: string | null }
+export interface EdgeTestCheck { name: string; passed: boolean; detail: string }
+export interface EdgeTest {
+  rule: string; milestone: string; markets: string[]; window_from: string; window_to: string; opens_after: string;
+  selections: number; matches: number; status: "not started" | "open" | "ready to read" | "passed" | "failed";
+  checks: EdgeTestCheck[];
+}
+export interface EdgeView {
+  generated_at: string; odds_since: string | null; milestone: string; source: string; headline: EdgeSummary | null;
+  trend: EdgeTrendPoint[]; segments: EdgeSegments[]; ev_hist: EdgeHistBin[]; test: EdgeTest;
+  options: Record<string, EdgeOption[]>;
+}
+export interface EdgeStripRow {
+  market: string; selection: string; ours: number; market_p: number; odds: number; books: number; ev: number; edge: number;
+  close_p: number | null; clv: number | null; won: boolean | null;
+}
+export interface EdgeStrip { milestone: string; generated_at: string; rows: EdgeStripRow[] }

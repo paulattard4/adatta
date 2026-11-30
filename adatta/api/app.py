@@ -65,6 +65,25 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
     def bets(db: Db) -> sc.BetList:
         return views.bets(db, ctx, clock())
 
+    @app.get("/api/edge", response_model=sc.EdgeView)
+    def edge(
+        db: Db,
+        milestone: Annotated[str, Query(pattern="^(initial|T-7d|T-24h|T-60m|lineup)$")] = "T-24h",
+        source: Annotated[str, Query(pattern="^(consensus|sharp|best)$")] = "consensus",
+        market: Annotated[list[str] | None, Query(max_length=3)] = None,
+        selection: Annotated[list[str] | None, Query(max_length=7)] = None,
+        competition_id: Annotated[list[int] | None, Query(max_length=200)] = None,
+        country: Annotated[list[str] | None, Query(max_length=100)] = None,
+        team_level: Annotated[str | None, Query(max_length=32)] = None,
+        model: Annotated[str | None, Query(pattern="^(full|cup|baseline|team-only)$")] = None,
+        start: datetime | None = None,
+        end: datetime | None = None,
+        refresh: bool = False,
+    ) -> sc.EdgeView:
+        """Edge analytics (§16.4, D80); every list filter repeats its parameter."""
+        return views.edge(db, ctx, clock(), milestone, source, market, selection, competition_id,
+                          country, team_level, model, start, end, refresh)  # fmt: skip
+
     @app.get("/api/tournaments", response_model=sc.TournamentList)
     def tournaments(db: Db) -> sc.TournamentList:
         from adatta.sim import tournament_serve as ts

@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 from numpy.typing import NDArray
@@ -37,8 +37,6 @@ UNAVAILABLE = [
                    reason="The lineup offset failed on dev (D40); scorer forecasts (P3-e) are "
                           "not shown before their live verdict."),
     sc.Unavailable(panel="Knockout", reason="Only regular-season fixtures are projected so far."),
-    sc.Unavailable(panel="Edge",
-                   reason="Edge analytics is wave 2 (§16.4); odds never feed the model."),
     sc.Unavailable(panel="Override",
                    reason="The override drawer comes with the §8.5 override mechanisms."),
 ]  # fmt: skip
@@ -629,6 +627,7 @@ def match_view(session: Session, ctx: Context, match_id: int, now: datetime) -> 
     h = view.header
     if view.milestones:
         view.market = _market_lines(session, {h.match_id: h.kickoff}, now).get(h.match_id)
+        view.edge = edge_strip(session, view, now)
     return view
 
 
@@ -1123,12 +1122,16 @@ def _played_matches(
     end: datetime | None = None,
     competition_id: int | None = None,
     with_clv: bool = True,
+    keep: dict[str, Any] | None = None,
+    with_market: bool = True,
 ) -> tuple[list[sc.PlayedMatch], list[MatchRow], datetime | None, datetime | None, datetime]:
     """The played view's matches (each against the forecast published before kickoff and
     the market as it stood then), their rows, the first forecast time, the window start and
     end. Shared by the played view and the bets view so both read the same matches. The
     forecasts and the odds are read once; without `with_clv` (the bets view) closing-line
-    value is not computed."""
+    value is not computed. `keep` receives every milestone's forecasts ("slots") and the
+    prices ("prices") as read, for the edge view, which needs no market benchmark
+    (`with_market` False)."""
     from adatta.adapters.normalize import FINISHED
     from adatta.api.market import clv_inputs, market_view, played_market, price_rows
     from adatta.eval import metrics
@@ -1162,7 +1165,9 @@ def _played_matches(
         r.match_id: r.kickoff for r in rows if r.match_id in forecasts and r.match_id in results
     }
     prices = price_rows(session, list(priced))
-    market = market_view(session, priced, prices)
+    if keep is not None:
+        keep.update(slots=slots, prices=prices)
+    market = market_view(session, priced, prices) if with_market else {}
     clv_in: dict[int, tuple[datetime, datetime, Any]] = {}
     if with_clv:
         for mid, (_, gen0, prs0) in _pick_slot({m: slots[m] for m in priced}, first=True).items():
@@ -1376,3 +1381,347 @@ def bets(session: Session, ctx: Context, now: datetime) -> sc.BetList:
     found = [b for m in out for b in bet_rows(m, country.get(m.match_id) or "")]
     found.sort(key=lambda b: (b.kickoff, b.match_id, b.market, b.selection))
     return sc.BetList(generated_at=now, forecasts_since=since, bets=found)
+
+
+# --------------------------------------------------------------------- edge analytics (D80)
+
+EDGE_TTL = timedelta(minutes=5)  # the played matches' forecasts and odds, kept between filters
+_EDGE_CACHE: dict[str, tuple[datetime, Any]] = {}
+FAV_BANDS = ((0.5, 1.01, "favourite (close ≥ 50%)"), (0.25, 0.5, "middle (25–50%)"),
+             (0.0, 0.25, "longshot (< 25%)"))  # fmt: skip
+WIDTH_BANDS = ((0.0, 0.10, "narrow (< 10 pts)"), (0.10, 0.20, "medium (10–20 pts)"),
+               (0.20, 1.01, "wide (≥ 20 pts)"))  # fmt: skip
+EV_BINS = (0.0, 0.01, 0.02, 0.03, 0.05, 0.075, 0.10, 0.15, 0.20, 0.30)
+MODEL_LABEL = {"full": "Full model", "cup": "League model on a cup tie",
+               "baseline": "Baseline (C2)", "team-only": "Team-only (internationals)"}  # fmt: skip
+
+
+@dataclass(frozen=True)
+class EdgeMeta:
+    competition_id: int
+    competition: str
+    country: str
+    tier: str
+    team_level: str
+    model: str  # MODEL_LABEL's keys
+
+
+@dataclass(frozen=True)
+class EdgeInputs:
+    sels: list[Any]  # adatta.edge.clv.Selection, every milestone and odds source
+    fc: dict[str, list[tuple[int, str, str, float, bool]]]  # milestone -> FcRow
+    meta: dict[int, EdgeMeta]
+    odds_since: datetime | None
+    kickoffs: dict[int, datetime]
+
+
+def edge_inputs(session: Session, ctx: Context, now: datetime,
+                refresh: bool = False) -> EdgeInputs:  # fmt: skip
+    """Every played match's selections at every milestone and odds source, with each
+    milestone's forecasts and outcomes for the calibration cross-check, read once and kept
+    EDGE_TTL in the process (a filter change does not read the database again)."""
+    from adatta.edge import clv
+
+    hit = _EDGE_CACHE.get("inputs")
+    if hit is not None and not refresh and now - hit[0] < EDGE_TTL:
+        return cast(EdgeInputs, hit[1])
+    keep: dict[str, Any] = {}
+    out, rows, _, _, _ = _played_matches(session, ctx, now, with_clv=False, keep=keep,
+                                         with_market=False)  # fmt: skip
+    slots: Slots = keep.get("slots", {})
+    quotes: dict[int, list[clv.Quote]] = {}
+    for mid, bk, mk, sel, (obs, odds) in keep.get("prices", []):
+        quotes.setdefault(mid, []).append((bk, mk, sel, obs, odds))
+    by_id = {r.match_id: r for r in rows}
+    sels: list[Any] = []
+    fc: dict[str, list[tuple[int, str, str, float, bool]]] = {}
+    meta: dict[int, EdgeMeta] = {}
+    for m in out:
+        r = by_id[m.match_id]
+        model = ("baseline" if m.home_p.point else "team-only" if r.tier == "national"
+                 else "cup" if r.tier == "cup" else "full")  # fmt: skip
+        meta[m.match_id] = EdgeMeta(m.competition_id, m.competition, r.country or "", r.tier,
+                                    m.team_level, model)  # fmt: skip
+        forecasts = {
+            ms: (gen, clv.forecast((p.market_type, p.line, p.selection, p.probability,
+                                    p.interval_lo, p.interval_hi) for p in prs))
+            for ms, (gen, prs) in slots.get(m.match_id, {}).items() if ms in clv.MILESTONES
+        }  # fmt: skip
+        won = clv.outcomes(m.home_goals, m.away_goals)
+        for ms, (_, f) in forecasts.items():
+            fc.setdefault(ms, []).extend((m.match_id, mk, s, p, won[(mk, s)])
+                                         for (mk, s), (p, _) in f.items())  # fmt: skip
+        sels += clv.selections(m.match_id, m.kickoff, forecasts, quotes.get(m.match_id, []),
+                               (m.home_goals, m.away_goals))  # fmt: skip
+    obs = [q[3] for qs in quotes.values() for q in qs]
+    res = EdgeInputs(sels, fc, meta, min(obs) if obs else None,
+                     {m.match_id: _utc(m.kickoff) for m in out})  # fmt: skip
+    _EDGE_CACHE["inputs"] = (now, res)
+    return res
+
+
+def _interval(x: tuple[float, float | None, float | None]) -> sc.EdgeInterval:
+    return sc.EdgeInterval(mean=x[0], lo=x[1], hi=x[2])
+
+
+def _edge_row(key: str, label: str, sels: list[Any],
+              fc: list[tuple[int, str, str, float, bool]]) -> sc.EdgeSummary | None:  # fmt: skip
+    from adatta.edge import stats
+
+    s = stats.summarize(sels, fc)
+    if s is None:
+        return None
+    return sc.EdgeSummary(
+        key=key, label=label, n=s.n, matches=s.matches, clv=_interval(s.clv),
+        roi=_interval(s.roi), ev=s.ev, edge=s.edge, hit_rate=s.hit_rate, ours=s.ours,
+        hit_minus_ours=_interval(s.hit_minus_ours),
+        calibration=[sc.EdgeEce(market=c.market, selection=c.selection, n=c.n, ece=c.ece,
+                                limit=c.limit, passed=c.passed) for c in s.calibration],
+        thin=s.thin, verdict=s.label,
+    )  # fmt: skip
+
+
+def _band(v: float | None, bands: tuple[tuple[float, float, str], ...], none: str) -> str:
+    if v is None:
+        return none
+    return next((lab for lo, hi, lab in bands if lo <= v < hi), none)
+
+
+def _edge_trend(sels: list[Any]) -> list[sc.EdgeTrendPoint]:
+    """The running mean CLV by kickoff week, clustered by match, from the first week on."""
+    from adatta.edge import stats
+
+    s = sorted((x for x in sels if x.clv is not None), key=lambda x: x.kickoff)
+    weeks: dict[str, list[Any]] = {}
+    for x in s:
+        weeks.setdefault(f"{harness_week(x.kickoff):%Y-%m-%d}", []).append(x)
+    out, run = [], []
+    for wk, xs in weeks.items():
+        run += xs
+        c = stats.clustered(np.array([x.clv for x in run]),
+                            np.array([x.match_id for x in run], dtype=np.int64))  # fmt: skip
+        out.append(sc.EdgeTrendPoint(
+            week=wk, n=len(run), matches=len({x.match_id for x in run}), clv=_interval(c),
+            week_n=len(xs), week_clv=float(np.mean([x.clv for x in xs])),
+        ))  # fmt: skip
+    return out
+
+
+def harness_week(t: datetime) -> datetime:
+    t = _utc(t)
+    return (t - timedelta(days=t.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def _edge_test(inp: EdgeInputs, store: Any, now: datetime) -> sc.EdgeTest:
+    from adatta.edge import gate
+
+    g = gate.load()
+    pr = gate.progress(inp.sels, g, now)
+    v = gate.stored(store) if store is not None else None
+    status = ("passed" if v and v.get("passed") else "failed" if v else
+              "not started" if now < g.window_from else
+              "open" if now < g.opens_after else "ready to read")  # fmt: skip
+    checks = []
+    if v:
+        c = v["clv"]
+        span = f"{c['mean']:+.2%} [{c['lo']:+.2%}, {c['hi']:+.2%}]"
+        checks.append(sc.EdgeTestCheck(name="CLV above 0", passed=c["pass"], detail=span))
+        for e in v["calibration"]:
+            checks.append(sc.EdgeTestCheck(
+                name=f"ECE {e['market']} {e['selection']}", passed=e["pass"],
+                detail=f"{e['ece']:.4f} vs noise floor {e['limit']:.4f}"))  # fmt: skip
+        h = v["hit_minus_ours"]
+        span = f"{h['mean']:+.2%} [{h['lo']:+.2%}, {h['hi']:+.2%}]"
+        checks.append(sc.EdgeTestCheck(name="Hit rate minus ours reaches 0", passed=h["pass"],
+                                       detail=span))  # fmt: skip
+    return sc.EdgeTest(
+        rule="EV > 0 at the consensus's average quoted odds; CLV against the de-margined "
+             "closing consensus", milestone=g.milestone, markets=list(g.markets),
+        window_from=g.window_from, window_to=g.window_to, opens_after=g.opens_after,
+        selections=pr["selections"], matches=pr["matches"], status=status, checks=checks,
+    )  # fmt: skip
+
+
+def edge(session: Session, ctx: Context, now: datetime, milestone: str = "T-24h",
+         source: str = "consensus", markets: list[str] | None = None,
+         selections: list[str] | None = None, competitions: list[int] | None = None,
+         countries: list[str] | None = None, level: str | None = None,
+         model: str | None = None, start: datetime | None = None, end: datetime | None = None,
+         refresh: bool = False) -> sc.EdgeView:  # fmt: skip
+    """The edge analytics view (§16.4, D80): the CLV trend, §15.3's segments each with its
+    count, interval and calibration cross-check, and the EV distribution, for one milestone
+    and odds source under the filters; plus the edge test's status (counts only until read).
+    Evaluation only: nothing here reaches a model (principle 1)."""
+    from adatta.edge import clv
+
+    inp = edge_inputs(session, ctx, now, refresh)
+    meta = inp.meta
+
+    def match_ok(mid: int, kickoff: datetime) -> bool:
+        e = meta[mid]
+        return ((not competitions or e.competition_id in competitions)
+                and (not countries or e.country in countries)
+                and (not level or e.team_level == level) and (not model or e.model == model)
+                and (start is None or kickoff >= start)
+                and (end is None or kickoff <= end))  # fmt: skip
+
+    pool = [x for x in inp.sels if match_ok(x.match_id, x.kickoff)
+            and (not markets or x.market in markets)
+            and (not selections or x.selection in selections)]  # fmt: skip
+    kick = {x.match_id: x.kickoff for x in inp.sels}
+    fc_ok = {mid for mid in meta if mid in kick and match_ok(mid, kick[mid])}
+    fc = {ms: [r for r in rows if r[0] in fc_ok] for ms, rows in inp.fc.items()}
+    cur = [x for x in pool if x.milestone == milestone and x.source == source]
+    f_cur = fc.get(milestone, [])
+
+    def table(dim: str, title: str, groups: list[tuple[str, str, list[Any]]],
+              f: list[tuple[int, str, str, float, bool]] = f_cur) -> sc.EdgeSegments:  # fmt: skip
+        rows = [r for k, lab, xs in groups if xs and (r := _edge_row(k, lab, xs, f)) is not None]
+        return sc.EdgeSegments(dimension=dim, title=title, rows=rows)
+
+    Groups = list[tuple[str, str, list[Any]]]
+
+    def by(key: Any, order: list[tuple[str, str]] | None = None) -> Groups:
+        g: dict[str, list[Any]] = {}
+        for x in cur:
+            g.setdefault(key(x), []).append(x)
+        keys = order or [(k, k) for k in sorted(g)]
+        return [(k, lab, g.get(k, [])) for k, lab in keys]
+
+    comps = sorted({(meta[x.match_id].competition_id, meta[x.match_id].competition,
+                     meta[x.match_id].country, meta[x.match_id].tier) for x in cur},
+                   key=lambda c: competition_order(c[2], c[3], c[1]))  # fmt: skip
+    segments = [
+        table(
+            "source",
+            "Odds source",
+            [
+                (s, s, [x for x in pool if x.milestone == milestone and x.source == s])
+                for s in clv.SOURCES
+            ],
+        ),
+        sc.EdgeSegments(
+            dimension="milestone",
+            title="Time to kickoff (milestone)",
+            rows=[
+                r
+                for ms in clv.MILESTONES
+                if (
+                    r := _edge_row(
+                        ms,
+                        ms,
+                        [x for x in pool if x.milestone == ms and x.source == source],
+                        fc.get(ms, []),
+                    )
+                )
+                is not None
+            ],
+        ),  # fmt: skip
+        table("market", "Market", by(lambda x: x.market, [(m, m) for m in clv.MARKETS])),
+        table(
+            "selection",
+            "Selection",
+            by(
+                lambda x: f"{x.market} {x.selection}",
+                [(f"{m} {s}", f"{m} {s}") for m, (_, _, ss) in clv.MARKETS.items() for s in ss],
+            ),
+        ),  # fmt: skip
+        table(
+            "favourite",
+            "Favourite or underdog (closing market)",
+            by(lambda x: _band(x.close_p, FAV_BANDS, "?"), [(b[2], b[2]) for b in FAV_BANDS]),
+        ),
+        table(
+            "confidence",
+            "Confidence (our 90% interval width)",
+            by(
+                lambda x: _band(x.width, WIDTH_BANDS, "point forecast"),
+                [(b[2], b[2]) for b in WIDTH_BANDS] + [("point forecast", "point forecast")],
+            ),
+        ),
+        table("model", "Model", by(lambda x: meta[x.match_id].model, list(MODEL_LABEL.items()))),
+        table("level", "Team level", by(lambda x: meta[x.match_id].team_level)),
+        table("country", "Country", by(lambda x: meta[x.match_id].country)),
+        table(
+            "competition",
+            "Competition",
+            by(
+                lambda x: str(meta[x.match_id].competition_id),
+                [(str(c[0]), f"{c[2]} · {c[1]}") for c in comps],
+            ),
+        ),  # fmt: skip
+    ]
+    evs = [x for x in cur if x.clv is not None]
+    hist = []
+    for i, lo in enumerate(EV_BINS):
+        hi = EV_BINS[i + 1] if i + 1 < len(EV_BINS) else None
+        xs = [x for x in evs if x.ev >= lo and (hi is None or x.ev < hi)]
+        mean = float(np.mean([x.clv for x in xs])) if xs else None
+        hist.append(sc.EdgeHistBin(lo=lo, hi=hi, n=len(xs), clv=mean))
+    every = set(inp.meta)
+    options = {
+        "milestone": [sc.EdgeOption(value=m, label=m) for m in clv.MILESTONES],
+        "source": [sc.EdgeOption(value=s, label=s) for s in clv.SOURCES],
+        "market": [sc.EdgeOption(value=m, label=m) for m in clv.MARKETS],
+        "selection": [
+            sc.EdgeOption(value=s, label=s, group=m)
+            for m, (_, _, ss) in clv.MARKETS.items()
+            for s in ss
+        ],  # fmt: skip
+        "model": [sc.EdgeOption(value=k, label=v) for k, v in MODEL_LABEL.items()],
+        "level": [
+            sc.EdgeOption(value=v, label=v) for v in sorted({meta[m].team_level for m in every})
+        ],  # fmt: skip
+        "country": [
+            sc.EdgeOption(value=v, label=v) for v in sorted({meta[m].country for m in every})
+        ],  # fmt: skip
+        "competition": [
+            sc.EdgeOption(value=str(c[0]), label=c[1], group=c[2])
+            for c in sorted(
+                {
+                    (meta[m].competition_id, meta[m].competition, meta[m].country, meta[m].tier)
+                    for m in every
+                },
+                key=lambda c: competition_order(c[2], c[3], c[1]),
+            )
+        ],  # fmt: skip
+    }
+    return sc.EdgeView(
+        generated_at=now, odds_since=inp.odds_since, milestone=milestone, source=source,
+        headline=_edge_row("all", "All selections", cur, f_cur), trend=_edge_trend(cur),
+        segments=segments, ev_hist=hist, test=_edge_test(inp, ctx.store, now), options=options,
+    )  # fmt: skip
+
+
+def edge_strip(session: Session, view: sc.MatchView, now: datetime) -> sc.EdgeStrip | None:
+    """§16.3's collapsed edge strip: every selection of the latest milestone published before
+    kickoff, against the consensus at that forecast's decision time (EV, probability edge),
+    and once the match has kicked off, its close (CLV). A comparison until the edge test
+    passes."""
+    from adatta.api.market import price_rows
+    from adatta.edge import clv
+
+    h = view.header
+    kickoff = _utc(h.kickoff)
+    ms = [m for m in view.milestones if m.milestone in clv.MILESTONES
+          and _utc(m.generated_at) < kickoff]  # fmt: skip
+    if not ms:
+        return None
+    last = ms[-1]
+    f = clv.forecast((s.market, s.line, s.selection, s.prob.p, s.prob.lo, s.prob.hi)
+                     for s in last.selections)  # fmt: skip
+    quotes = [(bk, mk, sel, obs, odds) for _, bk, mk, sel, (obs, odds)
+              in price_rows(session, [h.match_id])]  # fmt: skip
+    closed = now >= kickoff
+    score = (h.result.home_goals, h.result.away_goals) if h.result is not None else None
+    sels = clv.selections(h.match_id, kickoff, {last.milestone: (_utc(last.generated_at), f)},
+                          quotes, score, milestones=[last.milestone], sources=["consensus"],
+                          every=True, closed=closed)  # fmt: skip
+    if not sels:
+        return None
+    return sc.EdgeStrip(milestone=last.milestone, generated_at=_utc(last.generated_at), rows=[
+        sc.EdgeStripRow(market=x.market, selection=x.selection, ours=x.ours,
+                        market_p=x.decision_p, odds=x.odds, books=x.books, ev=x.ev,
+                        edge=x.edge, close_p=x.close_p, clv=x.clv, won=x.won)
+        for x in sels
+    ])  # fmt: skip

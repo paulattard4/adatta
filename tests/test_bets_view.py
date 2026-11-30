@@ -83,3 +83,22 @@ def test_bets_endpoint_reads_the_last_quoted_prices_before_kickoff(tmp_path: Pat
     assert home.odds_mean == pytest.approx(6.5) and (home.odds_best, home.bookmakers) == (7.0, 2)
     assert all(b.gap > 0 and b.ours > b.market_p for b in rows)
     assert home.country == "X"  # the competition's country
+
+
+def test_the_played_page_takes_the_bets_filters() -> None:
+    """views.PlayedFilter (owner, 2026-11-30): match filters by competition, country, level and
+    model; selection filters keep a match with a bet that meets them (bet_rows)."""
+    m = _match(2, 1, _market(ALL)).model_copy(update={"country": "England"})
+    F = views.PlayedFilter
+    assert F().keep(m)
+    assert F(countries=("England",), competitions=(1,), level="senior", model="full").keep(m)
+    assert not F(countries=("Spain",)).keep(m) and not F(competitions=(2,)).keep(m)
+    assert not F(model="point").keep(m)
+    # bets on this match: home (gap 10, odds 2.4/2.5), draw (5), over (5), BTTS no (10)
+    assert F(markets=("1X2",)).keep(m) and F(selections=("no",)).keep(m)
+    assert not F(selections=("away", "under", "yes")).keep(m)  # none of them is above the market
+    assert F(gap_min=9.5).keep(m) and not F(gap_min=10.5).keep(m)
+    assert F(markets=("OU2.5",), gap_max=6).keep(m) and not F(markets=("OU2.5",), gap_min=6).keep(m)
+    assert F(selections=("home",), odds_min=2.45, settle="best").keep(m)
+    assert not F(selections=("home",), odds_min=2.45).keep(m)  # the average is 2.40
+    assert not F(markets=("1X2",)).keep(_match(2, 1, None))  # no market: no bet

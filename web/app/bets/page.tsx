@@ -4,17 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 import { ProfitLine, type PLPoint } from "@/components/Charts";
 import { MultiSelect } from "@/components/MultiSelect";
 import { useJson } from "@/lib/fetch";
-import { dateLocal, kickoffLocal, pct, tierLabel } from "@/lib/format";
+import { BET_MARKETS, BET_SELECTIONS, dateLocal, kickoffLocal, pct, tierLabel } from "@/lib/format";
 import type { Bet, BetList } from "@/lib/types";
 
 /** Every selection we rated above the market before kickoff (the dashboard's ▲), 1 unit
  * each at the bookmakers' odds as quoted, settled on the 90-minute score. */
 
-const MARKETS: Record<Bet["market"], string> = { "1X2": "1X2", "OU2.5": "Over/under 2.5", BTTS: "Both teams score" };
-const SELECTIONS: Record<Bet["selection"], [Bet["market"], string]> = {
-  home: ["1X2", "Home"], draw: ["1X2", "Draw"], away: ["1X2", "Away"],
-  over: ["OU2.5", "Over 2.5"], under: ["OU2.5", "Under 2.5"], yes: ["BTTS", "BTTS Yes"], no: ["BTTS", "BTTS No"],
-};
+const MARKETS: Record<Bet["market"], string> = BET_MARKETS;
+const SELECTIONS = BET_SELECTIONS as Record<Bet["selection"], [Bet["market"], string]>;
 const GAP_BANDS: [number, number, string][] = [[0, 2, "0–2"], [2, 5, "2–5"], [5, 10, "5–10"], [10, Infinity, "10+"]];
 const ODDS_BANDS: [number, number, string][] = [[1, 1.5, "under 1.50"], [1.5, 2, "1.50–2.00"], [2, 3, "2.00–3.00"],
   [3, 5, "3.00–5.00"], [5, Infinity, "5.00+"]];

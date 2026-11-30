@@ -165,7 +165,7 @@ export interface TrendPoint { day: string; n: number; ours: number; market: numb
 export interface PlayedMatch {
   match_id: number; kickoff: string; competition_id: number; competition: string; competition_tier: string; team_level: string;
   home: string; away: string; home_goals: number; away_goals: number;
-  outcome: "home" | "draw" | "away"; milestone: string; generated_at: string;
+  outcome: "home" | "draw" | "away"; milestone: string; generated_at: string; country: string;
   home_p: Prob; draw_p: Prob; away_p: Prob; over25: Prob | null; btts: Prob | null;
   scores: PlayedScores; market: PlayedMarket | null; clv: PlayedClv | null;
   home_lineup: LineupScore | null; away_lineup: LineupScore | null;

@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { MultiSelect } from "@/components/MultiSelect";
 import { ProbCell } from "@/components/Prob";
 import { useJson } from "@/lib/fetch";
-import { dateLocal, fairOdds, kickoffLocal, mktOf, pct, positiveGaps, tierLabel, twoWaySide, type TwoWayKind } from "@/lib/format";
+import { BET_MARKETS, BET_SELECTIONS, dateLocal, fairOdds, kickoffLocal, mktOf, pct, positiveGaps, tierLabel, twoWaySide, type TwoWayKind } from "@/lib/format";
 import { GapTrend, Reliability } from "@/components/Charts";
 import type { ClvSummary, MeanScore, PlayedList, PlayedMatch, ScoreSummary } from "@/lib/types";
 
@@ -200,34 +201,169 @@ function LineupScores({ summary }: { summary: ScoreSummary[] }) {
   );
 }
 
+/** Tier order within a country (as the bets page): numbered tiers, then cups, then the rest. */
+const tierRank = (tier: string) =>
+  /^\d+$/.test(tier) ? Number(tier) : tier === "cup" ? 50 : tier === "national" ? 90 : 99;
+
+type Settle = "mean" | "best";
+
 /** Finished matches against the forecast published before kickoff (no reconstructions). */
 export default function Played() {
-  const [comp, setComp] = useState("");
   // default: the last day (owner, 2026-11-27); clear the dates for every played match
   const today = useMemo(() => new Date(), []);
   const [from, setFrom] = useState(isoDay(new Date(today.getTime() - 86400e3)));
   const [to, setTo] = useState(isoDay(today));
+  // the bets page's filters (owner, 2026-11-30): match filters, and selection filters that keep
+  // the matches with a selection above the market meeting them
+  const [markets, setMarkets] = useState<string[]>([]);
+  const [selections, setSelections] = useState<string[]>([]);
+  const [countries_, setCountries] = useState<string[]>([]);
+  const [leaguesSel, setLeagues] = useState<string[]>([]);
+  const [level, setLevel] = useState("");
+  const [model, setModel] = useState("");
+  const [gapMin, setGapMin] = useState("");
+  const [gapMax, setGapMax] = useState("");
+  const [oddsMin, setOddsMin] = useState("");
+  const [oddsMax, setOddsMax] = useState("");
+  const [settle, setSettle] = useState<Settle>("mean");
+
+  // Filters live in the page address too (as the bets page), read once after the first render.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const list = (k: string) => (q.get(k) ?? "").split(",").filter(Boolean);
+    if (q.has("from")) setFrom(q.get("from") ?? "");
+    if (q.has("to")) setTo(q.get("to") ?? "");
+    setMarkets(list("market")); setSelections(list("selection"));
+    setCountries(list("country")); setLeagues(list("competition"));
+    setLevel(q.get("level") ?? ""); setModel(q.get("model") ?? "");
+    setGapMin(q.get("gap_min") ?? ""); setGapMax(q.get("gap_max") ?? "");
+    setOddsMin(q.get("odds_min") ?? ""); setOddsMax(q.get("odds_max") ?? "");
+    setSettle(q.get("settle") === "best" ? "best" : "mean");
+    setReady(true);
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    const q = new URLSearchParams();
+    const put = (k: string, v: string | string[]) => {
+      const x = Array.isArray(v) ? v.join(",") : v;
+      if (x) q.set(k, x);
+    };
+    q.set("from", from); q.set("to", to); // kept even when cleared, so a cleared date stays cleared
+    put("market", markets); put("selection", selections); put("country", countries_); put("competition", leaguesSel);
+    put("level", level); put("model", model); put("gap_min", gapMin); put("gap_max", gapMax);
+    put("odds_min", oddsMin); put("odds_max", oddsMax);
+    if (settle === "best") q.set("settle", "best");
+    window.history.replaceState(null, "", `?${q.toString()}`);
+  }, [ready, from, to, markets, selections, countries_, leaguesSel, level, model, gapMin, gapMax, oddsMin, oddsMax, settle]);
+
   const all = useJson<PlayedList>("/api/played");
-  const q = new URLSearchParams();
-  if (comp) q.set("competition_id", comp);
-  if (from) q.set("start", new Date(`${from}T00:00:00`).toISOString());
-  if (to) q.set("end", new Date(`${to}T23:59:59`).toISOString());
-  const { data, error, loading } = useJson<PlayedList>(`/api/played?${q}`);
-  const comps = (all.data?.summary ?? []).filter((s) => s.competition_id !== null);
+  const url = useMemo(() => {
+    if (!ready) return null;
+    const q = new URLSearchParams();
+    for (const v of leaguesSel) q.append("competition_id", v);
+    for (const v of countries_) q.append("country", v);
+    for (const v of markets) q.append("market", v);
+    for (const v of selections) q.append("selection", v);
+    if (level) q.set("team_level", level);
+    if (model) q.set("model", model);
+    const num = (k: string, v: string) => { if (v.trim() !== "" && !Number.isNaN(Number(v))) q.set(k, v.trim()); };
+    num("gap_min", gapMin); num("gap_max", gapMax); num("odds_min", oddsMin); num("odds_max", oddsMax);
+    if (settle === "best") q.set("settle", "best");
+    if (from) q.set("start", new Date(`${from}T00:00:00`).toISOString());
+    if (to) q.set("end", new Date(`${to}T23:59:59`).toISOString());
+    return `/api/played?${q}`;
+  }, [ready, leaguesSel, countries_, markets, selections, level, model, gapMin, gapMax, oddsMin, oddsMax, settle, from, to]);
+  const { data, error, loading, reload, updated } = useJson<PlayedList>(url);
   const overall = data?.summary.find((s) => s.segment === "all");
+
+  const every = useMemo(() => all.data?.matches ?? [], [all.data]);
+  const countries = useMemo(() => [...new Set(every.map((m) => m.country).filter(Boolean))].sort(), [every]);
+  const leagues = useMemo(() => {
+    const seen = new Map<number, PlayedMatch>();
+    for (const m of every) if (!countries_.length || countries_.includes(m.country)) seen.set(m.competition_id, m);
+    return [...seen.values()].sort((a, b) => a.country.localeCompare(b.country)
+      || tierRank(a.competition_tier) - tierRank(b.competition_tier) || a.competition.localeCompare(b.competition));
+  }, [every, countries_]);
+  const levels = useMemo(() => [...new Set(every.map((m) => m.team_level))].sort(), [every]);
+  const bySelection = markets.length > 0 || selections.length > 0 || [gapMin, gapMax, oddsMin, oddsMax].some((v) => v.trim() !== "");
+  const reset = () => {
+    setFrom(isoDay(new Date(today.getTime() - 86400e3))); setTo(isoDay(today));
+    setMarkets([]); setSelections([]); setCountries([]); setLeagues([]); setLevel(""); setModel("");
+    setGapMin(""); setGapMax(""); setOddsMin(""); setOddsMax(""); setSettle("mean");
+  };
 
   return (
     <div className="browser">
       <div className="filters panel">
-        <label>Competition
-          <select value={comp} onChange={(e) => setComp(e.target.value)}>
-            <option value="">All</option>
-            {comps.map((c) => <option key={c.competition_id} value={c.competition_id ?? ""}>{c.segment} ({tierLabel(c.tier)})</option>)}
-          </select>
-        </label>
         <label>From <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
         <label>To <input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
-        <span className="filter-note">Only forecasts published before kickoff. Lower scores are better. @ fair decimal odds 1/p.</span>
+        <MultiSelect label="Market" value={markets}
+          options={Object.entries(BET_MARKETS).map(([k, v]) => ({ value: k, label: v }))}
+          onChange={(v) => {
+            setMarkets(v);
+            // keep only selections that belong to a chosen market
+            setSelections((sel) => sel.filter((x) => !v.length || v.includes(BET_SELECTIONS[x][0])));
+          }} />
+        <MultiSelect label="Selection" value={selections} onChange={setSelections}
+          options={Object.entries(BET_SELECTIONS).filter(([, [m]]) => !markets.length || markets.includes(m))
+            .map(([k, [m, v]]) => ({ value: k, label: v, group: BET_MARKETS[m] }))} />
+        <MultiSelect label="Country" value={countries_}
+          options={countries.map((c) => ({ value: c, label: c }))}
+          onChange={(v) => {
+            setCountries(v);
+            // keep only competitions in a chosen country
+            setLeagues((ls) => ls.filter((id) => !v.length || every.some((m) => String(m.competition_id) === id && v.includes(m.country))));
+          }} />
+        <MultiSelect label="Competition" value={leaguesSel} onChange={setLeagues}
+          options={leagues.map((m) => ({ value: String(m.competition_id), label: `${m.competition} (${tierLabel(m.competition_tier)})`, group: m.country }))} />
+        <label>Team level
+          <select value={level} onChange={(e) => setLevel(e.target.value)}>
+            <option value="">All</option>
+            {levels.map((l) => <option key={l} value={l}>{l}</option>)}
+          </select>
+        </label>
+        <label title="Full model: forecasts with an interval. Baseline: the C2 leagues' point forecasts (D54).">Model
+          <select value={model} onChange={(e) => setModel(e.target.value)}>
+            <option value="">All</option><option value="full">Full model</option><option value="point">Baseline</option>
+          </select>
+        </label>
+        <label title="Keep matches with a selection we rated this far above the market (ours minus the market, margin removed, in percentage points)">Gap pts
+          <span className="range">
+            <input type="number" inputMode="decimal" min={0} step={0.5} placeholder="min" value={gapMin} onChange={(e) => setGapMin(e.target.value)} />
+            <input type="number" inputMode="decimal" min={0} step={0.5} placeholder="max" value={gapMax} onChange={(e) => setGapMax(e.target.value)} />
+          </span>
+        </label>
+        <label title="Keep matches with a selection above the market at these decimal odds, as quoted">Odds
+          <span className="range">
+            <input type="number" inputMode="decimal" min={1} step={0.1} placeholder="min" value={oddsMin} onChange={(e) => setOddsMin(e.target.value)} />
+            <input type="number" inputMode="decimal" min={1} step={0.1} placeholder="max" value={oddsMax} onChange={(e) => setOddsMax(e.target.value)} />
+          </span>
+        </label>
+        <label>Odds at
+          <span className="seg seg-inline" role="group" aria-label="Odds the odds filter reads">
+            <button type="button" aria-pressed={settle === "mean"} onClick={() => setSettle("mean")}
+                    title="The bookmakers' average odds as quoted, the last before kickoff">Average</button>
+            <button type="button" aria-pressed={settle === "best"} onClick={() => setSettle("best")}
+                    title="The best quoted odds, the last before kickoff">Best</button>
+          </span>
+        </label>
+        <button type="button" className="reset" onClick={reset}>Reset</button>
+        <span className="refresh">
+          <button type="button" className="reset" onClick={reload} disabled={loading}
+                  title="Fetch the played matches again, keeping every filter">
+            <span aria-hidden>↻</span> {loading && data ? "Refreshing…" : "Refresh"}
+          </button>
+          {updated && (
+            <span className="refresh-time" title={`Data fetched ${updated.toLocaleString()}`}>
+              Updated {updated.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}
+            </span>
+          )}
+        </span>
+        <span className="filter-note">
+          Only forecasts published before kickoff. Lower scores are better. @ fair decimal odds 1/p.
+          {bySelection && " Market, selection, gap and odds keep the matches with a selection above the market that meets them, as on the bets page."}
+        </span>
       </div>
       {error && <div className="panel error">Could not load played matches: {error}. Is the API running on 127.0.0.1:8000?</div>}
       {loading && !data && <div className="panel dim">Loading played matches…</div>}

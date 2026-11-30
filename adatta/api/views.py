@@ -1198,7 +1198,7 @@ def _played_matches(
         out.append(sc.PlayedMatch(
             match_id=r.match_id, kickoff=r.kickoff, competition_id=r.competition_id,
             competition=r.competition, competition_tier=r.tier, team_level=r.team_level,
-            home=r.home, away=r.away, home_goals=hg, away_goals=ag,
+            home=r.home, away=r.away, home_goals=hg, away_goals=ag, country=r.country or "",
             outcome=("home", "draw", "away")[k["1X2"]], milestone=ms, generated_at=gen,
             home_p=pp(x[0]), draw_p=pp(x[1]), away_p=pp(x[2]),
             over25=None if over is None else pp(over), btts=None if btts is None else pp(btts),
@@ -1208,6 +1208,49 @@ def _played_matches(
     return out, rows, since, lo, end
 
 
+@dataclass(frozen=True)
+class PlayedFilter:
+    """The played page's filters, the bets page's own (owner, 2026-11-30). Match filters keep
+    a match by its competition, country, team level and model. Selection filters (market,
+    selection, gap and odds ranges, odds settled at the average or the best) keep a match with
+    at least one selection above the market that meets them: the bets the bets page counts."""
+
+    competitions: tuple[int, ...] = ()
+    countries: tuple[str, ...] = ()
+    level: str | None = None
+    model: str | None = None  # "full" or "point" (the C2 baseline)
+    markets: tuple[str, ...] = ()
+    selections: tuple[str, ...] = ()
+    gap_min: float | None = None  # percentage points
+    gap_max: float | None = None
+    odds_min: float | None = None
+    odds_max: float | None = None
+    settle: str = "mean"
+
+    def by_selection(self) -> bool:
+        return bool(self.markets or self.selections or self.gap_min is not None
+                    or self.gap_max is not None or self.odds_min is not None
+                    or self.odds_max is not None)  # fmt: skip
+
+    def bet(self, b: sc.Bet) -> bool:
+        odds = b.odds_best if self.settle == "best" else b.odds_mean
+        gap = 100 * b.gap
+        return ((not self.markets or b.market in self.markets)
+                and (not self.selections or b.selection in self.selections)
+                and (self.gap_min is None or gap >= self.gap_min)
+                and (self.gap_max is None or gap <= self.gap_max)
+                and (self.odds_min is None or odds >= self.odds_min)
+                and (self.odds_max is None or odds <= self.odds_max))  # fmt: skip
+
+    def keep(self, m: sc.PlayedMatch) -> bool:
+        if ((self.competitions and m.competition_id not in self.competitions)
+                or (self.countries and m.country not in self.countries)
+                or (self.level and m.team_level != self.level)
+                or (self.model and (self.model == "point") != m.home_p.point)):  # fmt: skip
+            return False
+        return not self.by_selection() or any(self.bet(b) for b in bet_rows(m, m.country))
+
+
 def played(
     session: Session,
     ctx: Context,
@@ -1215,11 +1258,14 @@ def played(
     start: datetime | None = None,
     end: datetime | None = None,
     competition_id: int | None = None,
+    filters: PlayedFilter | None = None,
 ) -> sc.PlayedList:
     """Finished matches of every served competition (the five's leagues and cups, the C2
     top flights, senior internationals) against the forecast published before their kickoff
-    (docs/DASHBOARD_TASKS.md, played view)."""
+    (docs/DASHBOARD_TASKS.md, played view). Every summary is over the filtered matches."""
     out, rows, since, lo, end = _played_matches(session, ctx, now, start, end, competition_id)
+    if filters is not None:
+        out = [m for m in out if filters.keep(m)]
     _lineup_scores(session, ctx.store, out, {r.match_id: r for r in rows})
     out.sort(key=lambda m: (m.kickoff, m.match_id), reverse=True)
     summary = [_summary("all", None, out)] if out else []

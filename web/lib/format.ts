@@ -153,3 +153,11 @@ export function twoWaySide(kind: TwoWayKind, p: Prob, market: Priced | null | un
 
 /** Decimal odds as shown: two decimals. */
 export const odds2 = (x: number) => x.toFixed(2);
+
+/** The markets and selections of the bets page, shared with the played page's filters. */
+export const BET_MARKETS = { "1X2": "1X2", "OU2.5": "Over/under 2.5", BTTS: "Both teams score" } as const;
+export type BetMarket = keyof typeof BET_MARKETS;
+export const BET_SELECTIONS: Record<string, [BetMarket, string]> = {
+  home: ["1X2", "Home"], draw: ["1X2", "Draw"], away: ["1X2", "Away"],
+  over: ["OU2.5", "Over 2.5"], under: ["OU2.5", "Under 2.5"], yes: ["BTTS", "BTTS Yes"], no: ["BTTS", "BTTS No"],
+};

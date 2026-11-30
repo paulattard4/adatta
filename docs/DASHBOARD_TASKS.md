@@ -1226,3 +1226,20 @@ selections on 254 matches since 2026-11-16: CLV −5.60% [−6.05%, −5.15%]; R
 [−19.6%, +6.4%]; mean EV at decision +11.8%; the selections came in 7.0 points less often
 than we said [−11.0, −3.0], so the cross-check flags them as overrated. Read with §15.4:
 where we disagree with the market a day out, the market moves against us by the close.
+
+## The bets page's filters on the played page (owner, 2026-11-30)
+
+Owner: "for the played, can you put the same filters as the bets page".
+- **Match filters:** dates (still defaulting to the last day), country, competition (both
+  multi-select), team level and model (full or baseline).
+- **Selection filters:** market, selection, gap range in points, odds range, and average or
+  best odds. These keep the matches with at least one selection above the market meeting
+  them: the bets the bets page counts (`views.bet_rows`), so the two pages agree.
+- **Every summary follows the filters:** scores, against the market, calibration and trend,
+  lineups (`views.PlayedFilter`, applied on the server before the summaries).
+- **As on the bets page:** filters in the address (a cleared date stays cleared), Reset and
+  Refresh. The market and selection labels are shared (`BET_MARKETS`, `BET_SELECTIONS` in
+  `web/lib/format.ts`); `PlayedMatch` carries its competition's country.
+- **Tests:** `tests/test_bets_view.py::test_the_played_page_takes_the_bets_filters`. Checked
+  live and in the browser at 1366 and 375 px (no sideways scroll). The endpoint takes 7-10 s
+  per request on live data, as before the filters.

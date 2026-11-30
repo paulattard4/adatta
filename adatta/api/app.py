@@ -57,9 +57,31 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
             raise HTTPException(404, "not a projected-bundle match") from None
 
     @app.get("/api/played", response_model=sc.PlayedList)
-    def played(db: Db, start: datetime | None = None, end: datetime | None = None,
-               competition_id: int | None = None) -> sc.PlayedList:  # fmt: skip
-        return views.played(db, ctx, clock(), start, end, competition_id)
+    def played(
+        db: Db,
+        start: datetime | None = None,
+        end: datetime | None = None,
+        competition_id: Annotated[list[int] | None, Query(max_length=200)] = None,
+        country: Annotated[list[str] | None, Query(max_length=100)] = None,
+        team_level: Annotated[str | None, Query(max_length=32)] = None,
+        model: Annotated[str | None, Query(pattern="^(full|point)$")] = None,
+        market: Annotated[list[str] | None, Query(max_length=3)] = None,
+        selection: Annotated[list[str] | None, Query(max_length=7)] = None,
+        gap_min: float | None = None,
+        gap_max: float | None = None,
+        odds_min: float | None = None,
+        odds_max: float | None = None,
+        settle: Annotated[str, Query(pattern="^(mean|best)$")] = "mean",
+    ) -> sc.PlayedList:
+        """Played matches; the filters are the bets page's (views.PlayedFilter), and every
+        list filter repeats its parameter."""
+        f = views.PlayedFilter(
+            competitions=tuple(competition_id or ()), countries=tuple(country or ()),
+            level=team_level, model=model, markets=tuple(market or ()),
+            selections=tuple(selection or ()), gap_min=gap_min, gap_max=gap_max,
+            odds_min=odds_min, odds_max=odds_max, settle=settle,
+        )  # fmt: skip
+        return views.played(db, ctx, clock(), start, end, None, f)
 
     @app.get("/api/bets", response_model=sc.BetList)
     def bets(db: Db) -> sc.BetList:

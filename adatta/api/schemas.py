@@ -502,6 +502,7 @@ class PlayedMatch(BaseModel):
     home_goals: int
     away_goals: int
     outcome: Literal["home", "draw", "away"]
+    country: str = ""  # the competition's country (the played page's filters)
     milestone: str  # the latest milestone published before kickoff
     generated_at: datetime
     home_p: Prob

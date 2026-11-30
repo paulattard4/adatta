@@ -974,14 +974,14 @@ def _formation(session: Session, match_id: int, team_id: int, now: datetime,
 # --------------------------------------------------------------------------- played view
 
 
-def _pre_kickoff_forecasts(
-    session: Session, kickoffs: dict[int, datetime], first: bool = False
-) -> dict[int, tuple[str, datetime, list[models.MarketProjection]]]:
-    """Per match: the latest milestone whose projection run was generated before kickoff
-    (with `first`, the earliest), its generation time and rows. A run generated at or after
-    kickoff is never used."""
+Slots = dict[int, dict[str, tuple[datetime, list[models.MarketProjection]]]]
+
+
+def _forecast_slots(session: Session, kickoffs: dict[int, datetime]) -> Slots:
+    """Per match and milestone: the latest projection run generated before kickoff, its
+    generation time and rows. A run generated at or after kickoff is never used."""
     MP, PR = models.MarketProjection, models.ProjectionRun
-    found: dict[int, dict[str, tuple[datetime, list[models.MarketProjection]]]] = {}
+    found: Slots = {}
     ids = list(kickoffs)
     for i in range(0, len(ids), 500):
         for r, gen in session.execute(
@@ -999,12 +999,28 @@ def _pre_kickoff_forecasts(
             if gen == t:
                 rows.append(r)
             slot[r.milestone] = (t, rows)
+    return found
+
+
+def _pick_slot(
+    found: Slots, first: bool = False
+) -> dict[int, tuple[str, datetime, list[models.MarketProjection]]]:
+    """Per match: the latest milestone of `found` (with `first`, the earliest)."""
     out = {}
     for mid, slot in found.items():
         pick = min if first else max
-        ms = pick(slot, key=lambda m: slot[m][0])  # the latest (or first) before kickoff
+        ms = pick(slot, key=lambda m: slot[m][0])
         out[mid] = (ms, *slot[ms])
     return out
+
+
+def _pre_kickoff_forecasts(
+    session: Session, kickoffs: dict[int, datetime], first: bool = False
+) -> dict[int, tuple[str, datetime, list[models.MarketProjection]]]:
+    """Per match: the latest milestone whose projection run was generated before kickoff
+    (with `first`, the earliest), its generation time and rows. A run generated at or after
+    kickoff is never used."""
+    return _pick_slot(_forecast_slots(session, kickoffs), first)
 
 
 def _results(session: Session, ids: list[int]) -> dict[int, tuple[int, int]]:
@@ -1106,12 +1122,15 @@ def _played_matches(
     start: datetime | None = None,
     end: datetime | None = None,
     competition_id: int | None = None,
+    with_clv: bool = True,
 ) -> tuple[list[sc.PlayedMatch], list[MatchRow], datetime | None, datetime | None, datetime]:
     """The played view's matches (each against the forecast published before kickoff and
     the market as it stood then), their rows, the first forecast time, the window start and
-    end. Shared by the played view and the bets view so both read the same matches."""
+    end. Shared by the played view and the bets view so both read the same matches. The
+    forecasts and the odds are read once; without `with_clv` (the bets view) closing-line
+    value is not computed."""
     from adatta.adapters.normalize import FINISHED
-    from adatta.api.market import clv_inputs, market_view, played_market
+    from adatta.api.market import clv_inputs, market_view, played_market, price_rows
     from adatta.eval import metrics
 
     end = end or now
@@ -1137,19 +1156,20 @@ def _played_matches(
     else:
         point_ids = set()
     results = _results(session, [r.match_id for r in rows])
-    forecasts = _pre_kickoff_forecasts(
-        session, {r.match_id: r.kickoff for r in rows if r.match_id in results}
-    )
+    slots = _forecast_slots(session, {r.match_id: r.kickoff for r in rows if r.match_id in results})
+    forecasts = _pick_slot(slots)
     priced = {
         r.match_id: r.kickoff for r in rows if r.match_id in forecasts and r.match_id in results
     }
-    market = market_view(session, priced)
+    prices = price_rows(session, list(priced))
+    market = market_view(session, priced, prices)
     clv_in: dict[int, tuple[datetime, datetime, Any]] = {}
-    for mid, (_, gen0, prs0) in _pre_kickoff_forecasts(session, priced, first=True).items():
-        x0 = {q.selection: q.probability for q in prs0 if q.market_type == "1X2"}
-        if {"home", "draw", "away"} <= x0.keys():
-            clv_in[mid] = (gen0, priced[mid], np.array([x0["home"], x0["draw"], x0["away"]]))
-    clv = clv_inputs(session, clv_in)
+    if with_clv:
+        for mid, (_, gen0, prs0) in _pick_slot({m: slots[m] for m in priced}, first=True).items():
+            x0 = {q.selection: q.probability for q in prs0 if q.market_type == "1X2"}
+            if {"home", "draw", "away"} <= x0.keys():
+                clv_in[mid] = (gen0, priced[mid], np.array([x0["home"], x0["draw"], x0["away"]]))
+    clv = clv_inputs(session, clv_in, prices)
     out: list[sc.PlayedMatch] = []
     for r in rows:
         if r.match_id not in forecasts or r.match_id not in results:
@@ -1351,7 +1371,7 @@ def bet_rows(m: sc.PlayedMatch, country: str) -> list[sc.Bet]:
 def bets(session: Session, ctx: Context, now: datetime) -> sc.BetList:
     """Every played match's selections we rated above the market (the played view's matches,
     forecasts and market), for the bets page; it filters and totals them itself."""
-    out, rows, since, _, _ = _played_matches(session, ctx, now)
+    out, rows, since, _, _ = _played_matches(session, ctx, now, with_clv=False)
     country = {r.match_id: r.country for r in rows}
     found = [b for m in out for b in bet_rows(m, country.get(m.match_id) or "")]
     found.sort(key=lambda b: (b.kickoff, b.match_id, b.market, b.selection))

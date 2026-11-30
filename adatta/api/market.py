@@ -30,7 +30,10 @@ def _utc(t: datetime) -> datetime:
     return t.replace(tzinfo=UTC) if t.tzinfo is None else t.astimezone(UTC)
 
 
-def _prices(session: Session, ids: list[int]) -> list[tuple[int, str, str, str, Price]]:
+PriceRow = tuple[int, str, str, str, Price]
+
+
+def price_rows(session: Session, ids: list[int]) -> list[PriceRow]:
     """Every usable price of these matches: (match, bookmaker, market, selection, price)."""
     OS = models.OddsSnapshot
     out = []
@@ -46,7 +49,7 @@ def _prices(session: Session, ids: list[int]) -> list[tuple[int, str, str, str, 
     return out
 
 
-def _pick(rows: list[tuple[int, str, str, str, Price]], upto: dict[int, datetime],
+def _pick(rows: list[PriceRow], upto: dict[int, datetime],
           since: dict[int, datetime] | None = None) -> dict[Key, Price]:  # fmt: skip
     """Per (match, bookmaker, market, selection): the last price at or before `upto`, or with
     `since` the first at or after `since` (and at or before `upto`)."""
@@ -93,12 +96,15 @@ def _average(picked: dict[Key, Price]) -> dict[int, dict[str, Any]]:
     return out
 
 
-def market_view(session: Session, cutoffs: dict[int, datetime]) -> dict[int, dict[str, Any]]:
+def market_view(session: Session, cutoffs: dict[int, datetime],
+                rows: list[PriceRow] | None = None) -> dict[int, dict[str, Any]]:  # fmt: skip
     """Per match: the market as of its cutoff (kickoff for a played match, now for an
-    upcoming one), from each bookmaker's last price at or before it."""
+    upcoming one), from each bookmaker's last price at or before it. `rows`: these matches'
+    prices when already read (`price_rows`)."""
     if not cutoffs:
         return {}
-    return _average(_pick(_prices(session, list(cutoffs)), cutoffs))
+    rows = price_rows(session, list(cutoffs)) if rows is None else rows
+    return _average(_pick([r for r in rows if r[0] in cutoffs], cutoffs))
 
 
 def played_market(view: dict[str, Any] | None, hg: int, ag: int) -> sc.PlayedMarket | None:
@@ -136,17 +142,19 @@ def upcoming_market(view: dict[str, Any] | None) -> sc.MarketLine | None:
                          bookmakers=n, prices=view.get("prices", {}))  # fmt: skip
 
 
-def clv_inputs(session: Session, first: dict[int, tuple[datetime, datetime, np.ndarray]]
-               ) -> dict[int, sc.PlayedClv]:  # fmt: skip
+def clv_inputs(session: Session, first: dict[int, tuple[datetime, datetime, np.ndarray]],
+               rows: list[PriceRow] | None = None) -> dict[int, sc.PlayedClv]:  # fmt: skip
     """Closing-line value per played match, from `first` = {match: (our first forecast's
     publication, kickoff, our first 1X2)}. Per bookmaker, the opening market is its first
     whole 1X2 at or after our first forecast and the closing market its last at or before
     kickoff; a bookmaker counts only if its closing price is later than its opening one.
     The two are averaged over those bookmakers. d = ours - opening, m = closing - opening:
-    d.m > 0 means the market moved towards our forecast."""
+    d.m > 0 means the market moved towards our forecast. `rows`: their prices when already
+    read (`price_rows`)."""
     if not first:
         return {}
-    rows = [r for r in _prices(session, list(first)) if r[2] == "1X2"]
+    rows = price_rows(session, list(first)) if rows is None else rows
+    rows = [r for r in rows if r[2] == "1X2" and r[0] in first]
     kick = {mid: v[1] for mid, v in first.items()}
     opened = _pick(rows, kick, since={mid: v[0] for mid, v in first.items()})
     closed = _pick(rows, kick)

@@ -3983,6 +3983,53 @@ run's id. One backtest-type run at a time: after Tuesday's corners run and its r
 any, and not on a Monday. On a pass, the owner sets `RESULTS_REFITS_NATIONAL=on` before
 the March 2027 window, where item 4 is read.
 
+**Internationals dev result (2026-12-01): item 3 FAILS on the draw ECE alone; the switch
+stays off, nothing tuned.** *(Passed under D84, below; switched on 2026-12-01.)* `grid_refits` run 46585975688 (18 jobs, all succeeded),
+`grid_verdict` run 46628462481 (metrics only in the log). 4,137 dev matches, 2,344
+predicted from a trigger refit; 151 Monday refits (cached), 129 trigger refits.
+- Affected matches: 1X2 log loss −0.22% (diff −0.00183 [−0.00328, −0.00038]), RPS −0.34%
+  (diff −0.00056 [−0.00098, −0.00014]): pass. Both intervals exclude 0, beyond the
+  ±0.09% detectable gain.
+- All matches: 1X2 log loss −0.12% [−0.00186, −0.00022], RPS −0.19% [−0.00056, −0.00008]:
+  pass.
+- **ECE on affected, results minus weekly: home −0.0003, draw +0.0106, away −0.0010;
+  draw over the +0.005 limit: FAIL.**
+- Sampler gates: trigger 0 of 129, Monday 0 of 151: pass. Matches not predicted from a
+  trigger: max 1X2 difference 0: pass.
+- Reported by type: competitive (1,701) log loss −0.23% [−0.00356, −0.00017], RPS −0.38%;
+  friendlies (643) log loss −0.19% [−0.00454, +0.00105], RPS −0.26%.
+- `RESULTS_REFITS_NATIONAL` stayed off until D84.
+
+**Draw diagnostic (2026-12-01, owner: "proceed with recommendations"; after the result,
+read-only on the stored rows `national/grid/46585975688/*of18.parquet`, 0 API requests,
+nothing changed).** On the 2,344 affected matches:
+- The draw probabilities barely move: mean |change| 0.0033 (sd 0.0062). Mean p_draw
+  0.2236 weekly, 0.2240 results, observed 0.2223.
+- Logistic recalibration of p_draw: intercept +0.125 / slope 1.115 weekly, +0.141 / 1.131
+  results. The shape is the same.
+- Draw-only proper scores, results minus weekly: Brier −0.00011 [−0.00029, +0.00008],
+  binary log loss −0.00032 [−0.00111, +0.00046]: no worse.
+- By type: competitive draw ECE 0.0162 against 0.0179 (better), friendlies 0.0332 against
+  0.0326.
+- The 10-decile ECE depends on where the bin edges fall. 12.7% of matches change decile
+  between the grids, and results deciles 6 and 7 sit 1.7 se under and 1.6 se over. The
+  difference changes sign with the bin count: 5 bins −0.0025, 8 +0.0014, **10 +0.0106**,
+  12 −0.0081, 15 −0.0003, 20 +0.0024.
+- The weekly grid's 0.0148 is below the median ECE of a perfectly calibrated forecast at
+  this n (0.0209), so the comparison was against a lucky baseline.
+- Paired bootstrap of the 10-bin difference: median +0.0020 [−0.0083, +0.0133].
+- Reading: noise of a binned ECE on 2,344 matches, not a shift in the draw probabilities.
+- **D84 (owner, 2026-12-01: "Approve D84 (a)"): item 3's draw check amended for
+  internationals, disclosed as made after this result.** The draw passes if, against the
+  weekly grid, the 95% paired-bootstrap interval of the 10-decile ECE difference includes
+  +0.005, the mean p_draw stays within 0.005, and the draw-only Brier is no worse on the
+  point estimate. All three hold (+0.0020 [−0.0083, +0.0133]; +0.0004; −0.00011), so
+  **item 3 passes under D84.** Home and away passed as written; the other checks are
+  unchanged.
+- **`RESULTS_REFITS_NATIONAL=on` set 2026-12-01.** Item 4 is read in the March 2027
+  window: the trigger refit after the first round passes, is recorded within 90 min, and
+  the second round's T-24h projections use it.
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16):** Phase 3 comes next. Stage A finishes the A1 run and A2,

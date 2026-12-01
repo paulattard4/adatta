@@ -60,7 +60,13 @@ metric in their acceptance, and routes 1 and 2 apply to that metric in the same 
 
 1. Inference gates: R-hat, ESS, divergences, PPC including dispersion, prior sensitivity,
    identifiability (§14.5).
-2. Calibration: 1X2 ECE per outcome within its noise floor.
+2. Calibration (D85, for acceptances drafted after 2026-12-01): each 1X2 outcome, and
+   each market line the acceptance names, passes `calibration_check` against the
+   comparator: calibration slope in [0.85, 1.15], or its 95% interval including 1, or
+   within 0.05 of the comparator's distance from 1; and the bias within max(0.005, 1.96 se)
+   or within the comparator's + 0.005. ECE is reported and decides nothing. Earlier
+   acceptances keep the check they registered (1X2 ECE per outcome within its noise floor,
+   or within +0.005 of production's).
 3. Segments: no league x market segment worse than production by more than 1.0% (D28, point
    estimate).
 4. Feasibility: it runs within the production budget.
@@ -122,6 +128,114 @@ The acceptance may set a longer window.
 - The Phase 1b gate line in `CLAUDE.md` gains the routes, with the owner's sign-off on that
   edit.
 - The gate code gains route 2, 2T and 3 checks with tests, before any challenger uses them.
+
+## D85: noise-aware calibration checks (drafted 2026-12-01; owner: "Draft D85")
+
+**Status: approved 2026-12-01 (owner: "Approve D85"), the recommended option in each
+choice:** slope and level, ECE reported; bands [0.85, 1.15] or within 0.05, level 0.005;
+acceptances drafted after approval only. Coded as `adatta/eval/calibration.py`
+(`calibration_check`, `check_1x2`), with tests (`tests/test_calibration.py`). No closed
+test is re-judged under it, and no window already registered changes its checks.
+
+### Why
+
+The calibration safeguard is a binned ECE (10 equal-count bins) held to a fixed tolerance:
+within +0.005 of production's, or within its noise floor + 0.005. On the 1,000-6,000
+matches of a live window or a holdout, that tolerance is smaller than the measure's own
+noise. Recent results where the challenger beat its comparator on proper scores and failed
+on ECE alone:
+- D78 internationals (row 57): log loss −0.22%, RPS −0.34%, intervals excluding 0, failed
+  draw ECE +0.0106. With 12 bins the same rows give −0.0081 (5: −0.0025, 8: +0.0014, 15:
+  −0.0003, 20: +0.0024). The comparator's own 0.0148 was below a perfectly calibrated
+  forecast's median ECE at that n (0.0209). Passed later only by an after-the-fact
+  amendment (D84).
+- UEFA holdout (row 41): log loss −7.6%, RPS −11.5% against B_own, failed draw
+  calibration on 560 matches.
+- Stage B B3 (P(advance)): log loss −1.13% with the interval clear of 0, failed
+  ECE 0.0576 > 0.05 while the baseline it beat had 0.0653.
+
+The check also catches real faults, and must keep doing so: P3b-4's corners were
+over-spread (O/U 9.5 calibration slope 0.71 on 17,721 matches).
+
+### How often the current rule is wrong (simulation, 2026-12-01)
+
+Draw outcome, 300 repetitions per cell. Probabilities are the D78 weekly grid's p_draw,
+resampled to each n. Outcomes are drawn from the production forecast, so production is
+calibrated by construction (seed 20261201). The script was a one-off; on approval it
+becomes a test of `calibration_check`.
+- **Null:** the challenger is production plus noise (sd 0.006 in p, about D78's change),
+  so it is equally well calibrated.
+- **Over-spread:** the challenger's logits are production's stretched by 1/0.75 about
+  their mean (a calibration slope of 0.75, like corners).
+- **Biased:** the challenger's p_draw is production's + 0.02.
+
+Share of repetitions failing:
+
+| Scenario | n | Current (ECE ≤ production's + 0.005) | Proposed (slope + level) |
+|---|---|---|---|
+| Null | 1,250 | **0.17** | 0.00 |
+| Null | 2,344 | **0.17** | 0.00 |
+| Null | 6,000 | 0.04 | 0.00 |
+| Null | 17,700 | 0.00 | 0.00 |
+| Over-spread 0.75 | 1,250 | 0.53 | 0.59 |
+| Over-spread 0.75 | 2,344 | 0.68 | 0.83 |
+| Over-spread 0.75 | 6,000 | 0.84 | 0.96 |
+| Over-spread 0.75 | 17,700 | 0.99 | 1.00 |
+| Draw + 0.02 | 1,250 | 0.49 | 0.49 |
+| Draw + 0.02 | 2,344 | 0.57 | 0.68 |
+| Draw + 0.02 | 6,000 | 0.82 | 0.95 |
+| Draw + 0.02 | 17,700 | 0.98 | 0.99 |
+
+So the current rule fails about one equally calibrated challenger in six at live-window
+sizes. The proposed rule fails none of them, and it catches the real faults at least as
+often at every n. A paired-bootstrap version of the ECE difference was also tried; it
+added no detection beyond the slope and level checks, so it is left out.
+
+### The proposed check
+
+For each 1X2 outcome, and each market line the acceptance names, on the judging window.
+The comparator is production, or the baseline the acceptance names where nothing is served
+(for example B_clim for corners).
+1. **Spread (calibration slope).** Fit a logistic recalibration of the outcome on logit p
+   (unbinned). The slope b passes if any one of these holds:
+   - b lies in [0.85, 1.15];
+   - b's 95% interval includes 1;
+   - |b − 1| ≤ |b_comparator − 1| + 0.05.
+2. **Level (calibration in the large).** The bias, mean p minus the observed rate, passes
+   if either holds:
+   - |bias| ≤ max(0.005, 1.96 × the binomial se of the observed rate);
+   - |bias| ≤ |bias_comparator| + 0.005.
+3. **ECE stays reported**, with its floor and the comparator's, and decides nothing.
+
+Both rows are computed from the scored rows the gate already reads; no new data.
+
+What the rule would have said, for illustration only (nothing is re-judged):
+- D78 internationals draw: slope 1.13 (in band), bias +0.0017: pass.
+- Corners K1 on dev: O/U 9.5 slope 0.71: fail.
+- D83 shrunk corners: 2022-2023 slope 0.98 passes; cross-fitted 0.79 fails.
+
+### Owner choices
+
+1. **The rule:**
+   - (a) slope and level as above, ECE reported (recommended);
+   - (b) keep ECE, judged by its paired-bootstrap interval (fail only if credibly worse);
+   - (c) keep the current rule.
+2. **The bands:**
+   - (a) slope [0.85, 1.15], or within 0.05 of the comparator; level 0.005 (recommended);
+   - (b) tighter: slope [0.90, 1.10], or within 0.03; level 0.003.
+3. **Scope:**
+   - (a) acceptances drafted after approval (recommended). Windows already registered (P3-j,
+     C1 v2, Stage B live, C2 step 5, P3b-3 cards live, the D80 edge test) keep their
+     checks, and closed tests stay closed;
+   - (b) also registered windows not yet read.
+
+### On approval (done 2026-12-01)
+
+- `docs/DECISIONS.md` D85 records the choices, and safeguard 2 above is rewritten.
+- The gate code gains `calibration_check` (slope with its interval, bias with its se, the
+  three rules) with tests on known cases, before any acceptance uses it: built,
+  `adatta/eval/calibration.py`, 7 tests.
+- The test register notes, for each later test, which calibration rule it used.
 
 ## A register of every test (D70, approved 2026-11-28: "approve d70", the recommended choices)
 

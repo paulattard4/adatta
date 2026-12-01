@@ -1345,7 +1345,7 @@ Tick each item only when its acceptance check passes.
         (0.0151) and O/U 10.5 0.0191 (0.0147) fail.
       - **Checks 1 and 5 pass.**
 
-- [ ] **P3b-4a Corners: shrinking the stale terms (D83).** **Drafted 2026-12-01. Approved
+- [x] **P3b-4a Corners: shrinking the stale terms (D83). Closed as failed on dev (2026-12-01).** **Drafted 2026-12-01. Approved
       2026-12-01 (owner: "Approve D83"; the shrink, λ_s and λ_p, cross-fitted).** Owner,
       2026-12-01: "draft D83", after P3b-4's dev gate failed on
       calibration alone. Stated before any shrunk forecast is scored.
@@ -1476,6 +1476,37 @@ Tick each item only when its acceptance check passes.
         - a known shrink is recovered with an interval excluding 1, and λ = 1 is K1;
         - a refit serves K1, else K0, else B_clim.
       - **Run:** after D78's internationals run and verdict, not on a Monday.
+
+      **Dev result (2026-12-01): FAILS checks 1 and 2; closed as stated, nothing served,
+      nothing tuned.** Draws run 46629179088 (75 parts, all succeeded; 5 jobs skipped),
+      check run locally, `reports/corners_shrink/46629179088.{json,md}`. Inputs check:
+      K1 at λ = 1 from the stored draws matches the scored rows to 5.3e-15 (RPS), and its
+      mean RPS 1.8602 against the base run's 1.8603.
+      - **Fit 2019-2021 (11,515 matches):** λ_s 0.596 [0.427, 0.765], λ_p 0.612
+        [0.438, 0.786]. Fit 2022-2023 (cross-fit only, 6,206): λ_s 0.516 [0.257, 0.774],
+        λ_p 0.992 [0.742, 1.242].
+      - **1 ECE, 2022-2023:** O/U 8.5 0.0100, 9.5 0.0084, 10.5 0.0091 against limits
+        0.0203, 0.0208, 0.0199: pass. **Cross-fitted (17,721):** 8.5 0.0087 (0.0145),
+        **9.5 0.0149 (0.0146)**, 10.5 0.0101 (0.0144): **FAIL** on O/U 9.5 by 0.0003.
+      - **2 shrunk vs unshrunk K1, total-corners RPS on 2022-2023:** +0.02% (diff +0.0004
+        [−0.0019, +0.0028], about +0.15% relative upper bound): **FAIL** (point estimate
+        above 0, upper bound over +0.10%).
+      - 3 vs B_clim: RPS −0.82% [−0.0197, −0.0112], O/U 9.5 log loss −0.44%: pass.
+      - 4 by league, vs B_clim and vs K0: every league better (−0.50% to −1.74%; −0.06% to
+        −1.02%): pass.
+      - 5: both λ intervals from 2019-2021 exclude 1: pass.
+      - Reported: O/U slopes on 2022-2023, shrunk / K1 / cross-fitted: 8.5 1.08 / 0.88 /
+        0.86; 9.5 0.98 / 0.82 / 0.79; 10.5 1.10 / 0.93 / 0.83. O/U 9.5 split, shrunk:
+        league 1.12, season 0.71, within 0.70 (K1: 1.01, 0.71, 0.55). Scores on 2022-2023:
+        RPS B_clim 1.8730, K0 1.8681, K1 1.8572, shrunk 1.8576.
+      - **Reading:** the shrink fixes the spread on 2022-2023 but buys no accuracy there,
+        and λ_p fitted on 2022-2023 is about 1: K1 was already close to calibrated in those
+        seasons (its slopes 0.82-0.93 against 0.71-0.76 over the whole dev window), so the
+        over-spread sits mostly in 2019-2021. The cross-fitted check, which uses that
+        λ_p ≈ 1 on 2019-2021, misses on O/U 9.5 by 0.0003.
+      - **Closed (D83 "on a fail").** Corners are not served and no shadow window opens.
+        D83's option (b), a model with drifting pace, would be a second design on the same
+        dev window and needs its own decision.
 
 - [ ] **P3b-7 Cards and the score: validating goals-cards dependence (§11.3, §20.1;
       improvement 7).** **Drafted 2026-11-30. Approved 2026-11-30 (owner: "Approve both", D79; own margin, proven better, record only).** Stated before building

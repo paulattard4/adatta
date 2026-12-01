@@ -104,7 +104,11 @@ the task docs; a test found later is added as a new row).
 | 53 | 2026-11-30 | D81 derived markets, the five bundles (dev and window (i)) | dev 19,254; window 1,247 | per market: calibrated (1 − 0.05/k) and below the base rate | 16 of 26 markets pass | DASHBOARD "Part 1 result" |
 | 54 | 2026-11-30 | D81 derived markets, the C2 leagues (Phase 1a, dev and window (i)) | dev 10,780; window 799 | as row 53 | 10 of 26 markets pass | DASHBOARD "Part 1 result" |
 | 55 | 2026-11-30 | D82 dispersion tilt, dev (fit 2019-2021, check 2022-2023) | dev, 7,737 | route 2T, dispersion, tails, segments, δ interval | fail (check 3: home by exactly 1) | PHASE1B 9 "Dev result" |
+| 56 | 2026-12-01 | P3b-4 corners, dev gate (K1 chosen) | dev, 17,721 | K1 vs B_clim RPS −0.65%; ECE O/U 9.5 0.0196, 10.5 0.0191 over floor + 0.005 | fail (check 4, calibration) | PHASE3B P3b-4 dev result |
+| 57 | 2026-12-01 | D78 internationals results-triggered refits vs weekly (v1) | dev, 4,137 (2,344 from a trigger) | affected log loss −0.22% (diff −0.00183 [−0.00328, −0.00038]), RPS −0.34%; draw ECE +0.0106 vs +0.005 | fail (draw ECE) | BEYOND_LEAGUES D78 "Internationals dev result" |
+| 58 | 2026-12-01 | Row 57 under D84's amended draw check | as row 57 | draw ECE diff +0.0020 [−0.0083, +0.0133]; mean p_draw +0.0004; draw Brier −0.00011 | pass (amended after the result, D84) | BEYOND_LEAGUES D78 "Draw diagnostic" |
+| 59 | 2026-12-01 | P3b-4a corners shrink (D83), fit 2019-2021, check 2022-2023 and cross-fitted | dev, 6,206 (17,721 cross-fitted) | RPS vs K1 +0.02% [−0.0019, +0.0028]; cross-fitted O/U 9.5 ECE 0.0149 vs 0.0146 | fail (checks 1 and 2) | PHASE3B P3b-4a "Dev result" |
 
-Rows 27 and 28, and 35 and 36, are a first verdict and the later verdict under the
-amendment the owner approved; the count treats each pair as one test read twice (44 tests,
-46 rows). Rows 37 and 38 are two tests (dev, then window (i)).
+Rows 27 and 28, 35 and 36, and 57 and 58 are a first verdict and the later verdict under the
+amendment the owner approved; the count treats each pair as one test read twice (56 tests,
+59 rows). Rows 37 and 38 are two tests (dev, then window (i)).

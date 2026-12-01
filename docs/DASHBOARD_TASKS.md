@@ -1491,8 +1491,15 @@ added about 2.5 M rows, ~400 MB, and ~95 MB a week).
 - **`odds_summary` (migration 0022, run by the owner):** one row per capture and selection of
   a served market beyond odds_snapshot's three: the bookmakers quoting it whole, their mean
   margin-free probability, mean and best quoted odds, Pinnacle's odds and probability.
-  About 59 rows per capture (~250,000 for the 4,326 stored captures). Every bookmaker's
-  price stays in the raw payload.
+  Every bookmaker's price stays in the raw payload.
+- **Back-filled 2026-11-30 (after the owner ran 0022):** 4,360 captures, 388,151 rows, 89 MB,
+  no payload missing (about 89 rows per capture, more than the 59 estimated: correct score
+  keeps 36 cells). Correct score is de-margined over every quoted score but stored only to
+  5-5, as served; the first 20 trial captures keep a few scores beyond 5-5, never read.
+- **Checked live:** goal lines 252 of 270 selections and half time 136 of 136 carry the
+  bookmakers' quote; in the browser the half-time group shows "mkt @" on all 119 cells and
+  ▲ on 79. Result variants, team goals and correct score fill in after the push, when the
+  capture tick first writes our forecasts for them.
 - **Mapping (adapter only):** `api_football_capture.parse_extra_odds` maps 13 provider bet
   types to our names (goal lines, double chance, "Home/Away" as draw no bet, Asian handicap
   with the home side's line, "Handicap Result" as the European handicap, exact score,
@@ -1517,5 +1524,18 @@ transaction sat idle through the ~8 min fit and Neon ended it. `warm_serving.twi
 reads everything from its rows before committing. The missed twins are fitted on the next
 serve run after the push.
 
-**Still left of D81:** the bets and edge pages over every market (they read odds_snapshot's
-three today).
+**Bets and edge over every market (2026-11-30, D81 done).** Both pages take the market
+switcher (`?markets=` on `/api/bets` and `/api/edge`). A group's bets are every selection we
+forecast above odds_summary's consensus, at its mean or best odds, settled on the 90-minute
+score (`derived.came_in`); half-time markets settle on the half-time score (none without
+one), and draw no bet on a draw is void (the stake returned). The edge view reads the same
+§15 definitions from the summary (`clv.summary_selections`): the decision is the last capture
+from 6 h before the forecast to 30 min after, never after kickoff; the close the last at or
+before kickoff; sharp is Pinnacle's own. O/U 2.5 stays priced from odds_snapshot, as in the
+main view (checked: the goal-lines bets on 2.5 equal the main ones, 284 of 284). The
+calibration cross-check stays on the five main outcomes of the same matches, and the
+pre-registered edge test (O8) on its own markets. First read (last forecast before kickoff /
+T-24h consensus): goal lines 852 bets on 284 matches, edge CLV −5.4% on 567 selections; half
+time 517 bets on 90 matches, CLV −10.6% (thin). Correct score, result variants and team goals
+have no played match yet: their forecasts are written from the push of 59112dd on. The played
+page's half-time cells and scores now settle on the half-time score too.

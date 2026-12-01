@@ -1334,6 +1334,149 @@ Tick each item only when its acceptance check passes.
           2.4× ratio. That makes about 1.2 h per part job and about 6 h for the 75-job
           run.
 
+      **Dev result (2026-12-01, run 46542597342, 17,721 matches): FAILS check 4 alone;
+      chosen K1. Nothing is served.**
+      - **Check 2:** K1 replaces K0 (total-corners RPS −0.28%, [−0.0079, −0.0024]). K2
+        stays out (−0.02%, interval crosses 0; corner 1X2 log loss +0.06%).
+      - **Refits passing (b):** K0 99.6%, K1 97.3%, K2 95.4%, so no redo is needed.
+      - **Check 3, K1 against B_clim:** RPS −0.65% and O/U 9.5 log loss −0.27%, both
+        intervals below 0: pass.
+      - **Check 4, ECE (floor + 0.005):** O/U 8.5 0.0140 (0.0147) passes; O/U 9.5 0.0196
+        (0.0151) and O/U 10.5 0.0191 (0.0147) fail.
+      - **Checks 1 and 5 pass.**
+
+- [ ] **P3b-4a Corners: shrinking the stale terms (D83).** **Drafted 2026-12-01. Approved
+      2026-12-01 (owner: "Approve D83"; the shrink, λ_s and λ_p, cross-fitted).** Owner,
+      2026-12-01: "draft D83", after P3b-4's dev gate failed on
+      calibration alone. Stated before any shrunk forecast is scored.
+
+      **Why it fails (dev diagnostics on the stored predictions, run 46542597342):**
+      - **The average is right:** K1 forecasts 49.7% over 9.5 corners against 49.5%
+        observed.
+      - **The spread is too wide:** the calibration slope (logistic, outcome on the
+        forecast's log-odds) is 0.76 / 0.71 / 0.75 at O/U 8.5 / 9.5 / 10.5, where 1 is
+        calibrated. The top tenth of O/U 9.5 forecasts says 63.4%; 58.8% happened.
+      - **Where the spread comes from** (O/U 9.5 log-odds split into the league mean, the
+        season within the league, and the rest):
+
+        | part of the forecast | its sd (log-odds) | slope |
+        |---|---|---|
+        | league | 0.22 | 0.93 |
+        | season within the league | 0.16 | 0.78 |
+        | within a league-season (team pace, the level's updates) | 0.19 | **0.34** |
+
+        - The leagues are calibrated.
+        - The team terms and the season level carry signal (K1 beats K0 and B_clim), but
+          only about a third of the within-season spread and three quarters of the
+          season's spread show up.
+      - **By time of season:** forecasts made July-October have slope 0.55; those made
+        November-June 0.79.
+      - **The reading:**
+        - Pace is averaged over 730 days as if it were fixed, but teams change (managers,
+          squads). A two-year average overstates a team's pace now.
+        - The new season's level (δ, its sd fixed at 0.1 by D67) swings on the first
+          rounds.
+        - Corner 1X2 (territory) is slightly too spread as well: slope 0.84 (not gated by
+          check 4).
+
+      **The remedy (owner choice 1 (a)): two shrink factors at prediction, fitted.**
+      - **The fitted model is unchanged** (same priors, window, seeds). Each draw's
+        expected total becomes
+        log μ_T = c_l + λ_s·δ[l, s] + λ_p·(p[home] + p[away]).
+      - λ = 1 is today's K1; λ < 1 pulls the season level and the team pace towards
+        their league's level.
+      - **Owner choice 2 (b) only:** also λ_t on territory, in logit π = s_l + λ_t·(t[home]
+        − t[away]).
+      - The joint is computed per draw as now, so every corner market stays coherent.
+      - **Fit:** λ_s and λ_p by maximum likelihood of the observed totals on dev 2019-2021,
+        with profile 95% intervals. They are fixed before 2022-2023 is scored.
+
+      **Inputs:** each refit's thinned posterior draws. The dev run kept only predictions,
+      so K0 and K1 are refitted once more, as run 46542597342 was:
+      - same table, refits and seeds;
+      - each refit's 200 thinned draws stored in R2 (corners/draws/...);
+      - K2 and the prior sensitivity are left out (K2 stayed out; sensitivity passed in run
+        46542597342);
+      - the λ = 1 metrics are reported beside the failed run's, as a check that the inputs
+        match.
+
+      **Dev check (all must pass):**
+      1. **Calibrated:** O/U 8.5, 9.5 and 10.5 ECE within the noise floor + 0.005:
+         - on 2022-2023 (not used by the fit; about 6,200 matches);
+         - and on the whole dev window cross-fitted (2019-2021 scored with the λ fitted on
+           2022-2023, and the reverse). This matches the size of the failed check, whose
+           floor is tighter.
+      2. **No worse than unshrunk K1** on 2022-2023: total-corners RPS lower on the point
+         estimate, paired 95% upper bound below +0.10%.
+      3. **Better than B_clim** on 2022-2023: total-corners RPS and O/U 9.5 log loss, paired
+         95% upper bound below 0 (P3b-4's check 3).
+      4. **Segments:** no league worse than B_clim by more than 1.0%, nor worse than K0
+         (P3b-4's check 5).
+      5. **The fit:** λ_p's or λ_s's 95% interval excludes 1 (else the shrink is noise:
+         closed).
+      6. **Reported, not gated:** the slopes and the decomposition above, corner 1X2 and
+         team O/U 4.5 ECE, and the λ values.
+
+      **On a dev pass:** P3b-4's judging window (D77 (d)(ii)) opens with λ fixed:
+      - the shrunk K1 in shadow, written at T-60m by a corners shadow writer built then (as
+        the cards shadow is);
+      - every regular-season match of the ten bundle leagues from the first Monday after
+        the writer runs, to the season end;
+      - at least 1,500 matches, read once after 2027-06-15, on P3b-4's checks 2-5;
+      - (e) as D77: a pass gives the corner markets their own serving item.
+
+      **On a fail:** closed. Nothing is tuned further on dev, and corners are not served.
+      A model with drifting pace (option 1 (b)) would be its own design.
+
+      **Cost:**
+      - 0 API requests and no migration.
+      - One CI run of K0 and K1, about two thirds of the dev run: about 4 h over 75 jobs.
+      - One backtest at a time: after D78's internationals run and its verdict, not on a
+        Monday.
+      - The fit and checks run locally in minutes.
+      - R2: about 200 draws × a few hundred parameters per refit, a few MB in all.
+
+      **Owner choices (D83):**
+      1. **What to do:**
+         - (a) the fitted shrink above (recommended: it targets the diagnosed terms,
+           changes no fitted model, and is a single fit and check);
+         - (b) a model change: pace per team per season, or with time decay, then the full
+           P3b-4 dev gate again (larger; a second design on the same dev window);
+         - (c) close corners as failed.
+      2. **The terms shrunk:**
+         - (a) the total's two, λ_s and λ_p (recommended: what failed);
+         - (b) also territory, λ_t (corner 1X2's slope is 0.84, but check 4 passed it by).
+      3. **The calibration check:**
+         - (a) on 2022-2023 and on the whole dev window cross-fitted (recommended: the
+           failed check's size);
+         - (b) on 2022-2023 only (a looser floor on about 6,200 matches).
+
+      **Built 2026-12-01, not run.**
+      - **Draws:** `corners.yml` stage `draws` (`python -m adatta.model.corners run
+        --draws`): K0 and K1 on the same 75 parts, table d88260e43dbd2e7e, seeds and
+        refits as run 46542597342, with no prior sensitivity. Each part keeps its refits'
+        200 thinned draws and index (`corners/parts/RUN/KEY.draws.npz`) beside its rows.
+      - **Parts:** `model.corners.target_parts` splits each target's log μ into league,
+        season and pace (their sum is `target_lin`, the same draws for an unseen
+        league-season).
+      - **Fit and check:** `adatta/eval/corners_shrink.py` (`python -m
+        adatta.eval.corners_shrink --fetch RUN`), local, metrics to
+        `reports/corners_shrink/`.
+        - Per bundle and refit, K1 serves if it passed (b) with the base run's prior
+          sensitivity, else K0, else B_clim.
+        - λ is fitted by maximum likelihood of the totals, with profile intervals.
+        - Checks 1-5 run as stated. Check 4 compares with K0 as P3b-4 served it.
+        - An inputs check: K1 at λ = 1 from the stored draws against the rows the run
+          scored, and its mean RPS against run 46542597342's.
+      - **Scores:** `model.corners.score` also returns team O/U 4.5 probabilities, for the
+        reported ECE.
+      - **Tests** (`tests/test_corners.py`, 4 more):
+        - the draws stage keeps K0 and K1 without sensitivity, and the draws round-trip;
+        - the parts sum to the linear predictor;
+        - a known shrink is recovered with an interval excluding 1, and λ = 1 is K1;
+        - a refit serves K1, else K0, else B_clim.
+      - **Run:** after D78's internationals run and verdict, not on a Monday.
+
 - [ ] **P3b-7 Cards and the score: validating goals-cards dependence (§11.3, §20.1;
       improvement 7).** **Drafted 2026-11-30. Approved 2026-11-30 (owner: "Approve both", D79; own margin, proven better, record only).** Stated before building
       and before any score.

@@ -172,6 +172,7 @@ export interface PlayedMatch {
   home: string; away: string; home_goals: number; away_goals: number;
   outcome: "home" | "draw" | "away"; milestone: string; generated_at: string; country: string;
   extra?: Selection[]; // D81: the market switcher's group
+  home_goals_ht?: number | null; away_goals_ht?: number | null; // the half-time score, read with a group
   home_p: Prob; draw_p: Prob; away_p: Prob; over25: Prob | null; btts: Prob | null;
   scores: PlayedScores; market: PlayedMarket | null; clv: PlayedClv | null;
   home_lineup: LineupScore | null; away_lineup: LineupScore | null;
@@ -216,9 +217,11 @@ export interface LiveList { generated_at: string; fetched_at: string | null; not
 export interface Bet {
   match_id: number; kickoff: string; competition_id: number; competition: string; country: string; tier: string;
   team_level: string; home: string; away: string; home_goals: number; away_goals: number;
-  market: "1X2" | "OU2.5" | "BTTS"; selection: "home" | "draw" | "away" | "over" | "under" | "yes" | "no";
+  // the main markets ("1X2", "OU2.5", "BTTS"), or a switcher group's market name (OU1.5, HT1X2, AH-0.5, ...)
+  market: string; selection: string;
+  market_type?: string | null; line?: number | null; market_label?: string | null; label?: string | null; // a group's bet
   ours: number; market_p: number; gap: number; odds_mean: number; odds_best: number; bookmakers: number;
-  won: boolean; point: boolean; milestone: string;
+  won: boolean | null; point: boolean; milestone: string; // won null: void, the stake returned (draw no bet on a draw)
 }
 export interface BetList { generated_at: string; forecasts_since: string | null; bets: Bet[] }
 

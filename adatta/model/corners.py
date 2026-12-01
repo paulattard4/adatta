@@ -23,6 +23,8 @@ CLI (CI, model group; one backtest-type run at a time, never on a Monday):
   run      --bundle B --season S --part i/n --upload RUN [--table DIGEST] [--only ...]
   failing  --fetch RUN --parts N
   assemble --fetch RUN --parts N [--override REDO_RUN]
+  run --draws ...  D83: K0 and K1 only, no prior sensitivity, each refit's draws kept
+                   (corners/parts/RUN/KEY.draws.npz) for adatta.eval.corners_shrink
 The repo is public: logs carry metrics only; per-match rows go to R2 (corners/...).
 """
 
@@ -194,30 +196,48 @@ def train_lin(post: dict[str, Arr], d: Design) -> tuple[Arr, Arr]:
     return np.asarray(lm), np.asarray(lp)
 
 
-def target_lin(post: dict[str, Arr], ix: Index, t: pl.DataFrame,
-               seed: int = SEED) -> tuple[Arr, Arr]:  # fmt: skip
-    """(rows, D) log mu and logit pi of target matches before game state: an unseen team
-    gets 0, an unseen league-season Normal(c_l, SEASON_SD) per draw."""
+@dataclass(frozen=True)
+class Parts:
+    """(rows, D) parts of target matches' linear predictors: log mu = league + season +
+    pace, logit pi = lp. D83 shrinks season and pace at prediction."""
+
+    league: Arr
+    season: Arr
+    pace: Arr
+    lp: Arr
+
+
+def target_parts(post: dict[str, Arr], ix: Index, t: pl.DataFrame, seed: int = SEED) -> Parts:
+    """An unseen team gets 0; an unseen league-season's season part is Normal(0,
+    SEASON_SD) per draw (the league level plus the prior's deviation)."""
     rng = np.random.default_rng(seed)
     nd = len(post["phi"])
     li, lsi = {x: i for i, x in enumerate(ix.leagues)}, {x: i for i, x in enumerate(ix.ls)}
     ti = {x: i for i, x in enumerate(ix.teams)}
-    lm, lp = np.zeros((t.height, nd)), np.zeros((t.height, nd))
+    lg_, se_, pa_, lp_ = (np.zeros((t.height, nd)) for _ in range(4))
     for k, r in enumerate(t.iter_rows(named=True)):
         key = (int(r["league_id"]), int(r["season"]))
         lg = li[key[0]]
-        lvl = (post["c_ls"][lsi[key]] if key in lsi
-               else post["c_league"][lg] + SEASON_SD * rng.standard_normal(nd))  # fmt: skip
-        m, p = lvl, post["s_league"][lg]
+        base = post["c_league"][lg]
+        dev = (post["c_ls"][lsi[key]] - base if key in lsi
+               else SEASON_SD * rng.standard_normal(nd))  # fmt: skip
+        pace, p = 0.0, post["s_league"][lg]
         if "p" in post:
             h, a = ti.get(int(r["home"])), ti.get(int(r["away"]))
             ph = post["p"][h] if h is not None else 0.0
             pa = post["p"][a] if a is not None else 0.0
             th = post["t"][h] if h is not None else 0.0
             ta = post["t"][a] if a is not None else 0.0
-            m, p = m + ph + pa, p + th - ta
-        lm[k], lp[k] = m, p
-    return lm, lp
+            pace, p = ph + pa, p + th - ta
+        lg_[k], se_[k], pa_[k], lp_[k] = base, dev, pace, p
+    return Parts(lg_, se_, pa_, lp_)
+
+
+def target_lin(post: dict[str, Arr], ix: Index, t: pl.DataFrame,
+               seed: int = SEED) -> tuple[Arr, Arr]:  # fmt: skip
+    """(rows, D) log mu and logit pi of target matches before game state."""
+    q = target_parts(post, ix, t, seed)
+    return q.league + q.season + q.pace, q.lp
 
 
 # -------------------------------------------------------------------------- the joint
@@ -303,6 +323,7 @@ def score(joint: Arr, ch: int, ca: int) -> dict[str, float]:
     for line in TEAM_LINES:
         ph, pa = float(joint[h > line].sum()), float(joint[(a > line) & (h <= t)].sum())
         out[f"ll_team_{line}"] = 0.5 * (_ll(ph, ch > line) + _ll(pa, ca > line))
+        out[f"p_home_{line}"], out[f"p_away_{line}"] = ph, pa
     return out
 
 
@@ -403,15 +424,16 @@ def plan(table: pl.DataFrame, bundle: str, season: int
 Fitted = tuple[dict[str, Arr], dict[str, Any]]
 
 
-def fit_variant(d: Design, v: str, redo: bool, fitter: Any = None) -> Fitted:
+def fit_variant(d: Design, v: str, redo: bool, fitter: Any = None,
+                sens: bool = True) -> Fitted:  # fmt: skip
     f = fitter or fit
     kw: dict[str, Any] = {"draws": REDO_DRAWS, "target_accept": REDO_TARGET_ACCEPT} if redo else {}
     post, diag = f(d, v, **kw)
     pp = ppc(post, d)
     diag |= {"ppc": pp, "ppc_ok": pp["pass"], "variant": v, "redone": redo}
-    if v != "K0":
-        sens = sensitivity(post, {str(s): f(d, v, s)[0] for s in SENS_SCALES})
-        diag |= {"sens": sens, "sens_ok": sens["pass"]}
+    if v != "K0" and sens:
+        sv = sensitivity(post, {str(s): f(d, v, s)[0] for s in SENS_SCALES})
+        diag |= {"sens": sv, "sens_ok": sv["pass"]}
     diag |= {"phi": float(post["phi"].mean()), "omega": float(post["omega"].mean())}
     if "gamma" in post:
         diag["gamma"] = float(post["gamma"].mean())
@@ -468,22 +490,27 @@ def score_refit(posts: dict[str, dict[str, Arr]], ix: Index, tgt: pl.DataFrame,
 def run_part(table: pl.DataFrame, df: pl.DataFrame | None, leagues: list[int], bundle: str,
              season: int, store: Any, part: tuple[int, int] = (0, 1),
              only: dict[str, set[str]] | None = None, on_refit: Any = None,
-             fitter: Any = None) -> tuple[pl.DataFrame, list[dict[str, Any]]]:  # fmt: skip
+             fitter: Any = None, variants: Sequence[str] = VARIANTS, sens: bool = True,
+             on_post: Any = None) -> tuple[pl.DataFrame, list[dict[str, Any]]]:  # fmt: skip
     """B_clim, K0, K1, K2 on one dev bundle-season (every part[1]-th refit from part[0]);
-    `only` (as_of isoformat -> variants) redoes just those, once (D73's rule)."""
+    `only` (as_of isoformat -> variants) redoes just those, once (D73's rule). D83's
+    draws stage: `variants` K0 and K1, no prior sensitivity, `on_post(as_of, variant,
+    post, index)` keeping each refit's thinned draws."""
     if season in HOLDOUT or season not in DEV:
         raise ValueError(f"season {season} is not a dev season")
     rows: list[dict[str, Any]] = []
     diags: list[dict[str, Any]] = []
     for as_of, tgt, train in plan(table, bundle, season)[part[0] :: part[1]]:
-        want = VARIANTS if only is None else only.get(as_of.isoformat(), set())
+        want = set(variants) if only is None else only.get(as_of.isoformat(), set())
         todo = tuple(v for v in VARIANTS if v in want)
         if not todo:
             continue
         d = design(train)
         posts: dict[str, dict[str, Arr]] = {}
         for v in todo:
-            post, diag = fit_variant(d, v, only is not None, fitter)
+            post, diag = fit_variant(d, v, only is not None, fitter, sens)
+            if on_post is not None:
+                on_post(as_of, v, post, d.index)
             diag |= {"bundle": bundle, "season": season, "as_of": as_of.isoformat(),
                      "n_train": len(d.total)}  # fmt: skip
             posts[v] = post
@@ -509,6 +536,35 @@ def _parquet(df: pl.DataFrame) -> bytes:
     buf = io.BytesIO()
     df.write_parquet(buf, compression="zstd")
     return buf.getvalue()
+
+
+DRAWS_VARIANTS = ("K0", "K1")  # D83: K2 stayed out of P3b-4
+
+
+def pack_posts(posts: dict[tuple[str, str], dict[str, Arr]],
+               index: dict[str, Index]) -> bytes:  # fmt: skip
+    """Each refit's thinned draws (D83), keyed (as_of isoformat, variant), with its index."""
+    arrays = {f"{a}|{v}|{k}": x for (a, v), post in posts.items() for k, x in post.items()}
+    meta = {a: {"leagues": list(ix.leagues), "ls": [list(x) for x in ix.ls],
+                "teams": list(ix.teams)} for a, ix in index.items()}  # fmt: skip
+    buf = io.BytesIO()
+    arrays["__index__"] = np.frombuffer(json.dumps(meta).encode(), dtype=np.uint8)
+    np.savez_compressed(buf, **arrays)  # type: ignore[arg-type]
+    return buf.getvalue()
+
+
+def unpack_posts(raw: bytes) -> tuple[dict[tuple[str, str], dict[str, Arr]], dict[str, Index]]:
+    z = np.load(io.BytesIO(raw))
+    meta = json.loads(bytes(z["__index__"]).decode())
+    index = {a: Index(tuple(m["leagues"]), tuple(tuple(x) for x in m["ls"]), tuple(m["teams"]))
+             for a, m in meta.items()}  # fmt: skip
+    posts: dict[tuple[str, str], dict[str, Arr]] = {}
+    for name in z.files:
+        if name == "__index__":
+            continue
+        a, v, k = name.split("|")
+        posts.setdefault((a, v), {})[k] = np.asarray(z[name])
+    return posts, index
 
 
 def part_key(bundle: str, season: int, part: tuple[int, int]) -> str:
@@ -597,6 +653,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     p.add_argument("--override", default="")
     p.add_argument("--only", default="")
     p.add_argument("--table", default="latest")
+    p.add_argument(
+        "--draws",
+        action="store_true",
+        help="D83: K0 and K1 only, no prior sensitivity, each refit's draws kept",
+    )
     args = p.parse_args(argv)
     store = make_store(get_settings())
     table, _, digest = fk.load_table(store, args.table)
@@ -607,17 +668,27 @@ def main(argv: Sequence[str] | None = None) -> None:
 
         i, n = (int(x) for x in args.part.split("/"))
         leagues = cfg.bundles[args.bundle]
-        df = bt._load(leagues, xg=True)
+        df = None if args.draws else bt._load(leagues, xg=True)  # K2's margins only
         key = f"{PREFIX}/parts/{args.upload}/{part_key(args.bundle, args.season, (i, n))}"
+        kept: dict[tuple[str, str], dict[str, Arr]] = {}
+        index: dict[str, Index] = {}
+
+        def keep(as_of: datetime, v: str, post: dict[str, Arr], ix: Index) -> None:
+            kept[(as_of.isoformat(), v)] = post
+            index[as_of.isoformat()] = ix
 
         def save(rows: pl.DataFrame, diags: list[dict[str, Any]]) -> None:
             store.put(f"{key}.parquet", _parquet(rows))
             store.put(f"{key}.json", json.dumps({"table": digest, "diags": diags},
                                                 default=str).encode())  # fmt: skip
+            if args.draws:
+                store.put(f"{key}.draws.npz", pack_posts(kept, index))
 
         only = parse_only(args.only) if args.only else None
-        rows, diags = run_part(table, df, leagues, args.bundle, args.season, store, (i, n),
-                               only, save)  # fmt: skip
+        rows, diags = run_part(
+            table, df, leagues, args.bundle, args.season, store, (i, n), only, save,
+            variants=DRAWS_VARIANTS if args.draws else VARIANTS, sens=not args.draws,
+            on_post=keep if args.draws else None)  # fmt: skip
         save(rows, diags)
         print(
             f"{args.bundle} {args.season} part {args.part}: "

@@ -219,31 +219,49 @@ _HAS_SUMMARY: list[bool] = []
 
 
 def summary_quotes(session: Session, cutoffs: dict[int, datetime],
-                   not_before: dict[int, datetime] | None = None
+                   not_before: dict[int, datetime] | None = None,
+                   markets: tuple[str, ...] | None = None,
                    ) -> dict[int, dict[QuoteKey, sc.SelectionMarket]]:  # fmt: skip
     """Per match: each summarised selection's last row at or before its cutoff (with
-    `not_before`, observed from then on): the market beside the switcher's groups. Empty
-    until migration 0022 has made the table."""
+    `not_before`, observed from then on), of `markets` or every one: the market beside the
+    switcher's groups. Empty until migration 0022 has made the table."""
+    last: dict[int, dict[QuoteKey, tuple[datetime, sc.SelectionMarket]]] = {}
+    for r in summary_rows(session, list(cutoffs), markets):
+        mid, obs = r[0], r[4]
+        if obs > _utc(cutoffs[mid]) or (not_before is not None and obs < _utc(not_before[mid])):
+            continue
+        k = (r[1], r[2], r[3])
+        have = last.setdefault(mid, {}).get(k)
+        if have is None or obs > have[0]:
+            last[mid][k] = (obs, sc.SelectionMarket(p=r[5], mean=r[6], best=r[7], books=r[8]))
+    return {mid: {k: v[1] for k, v in by.items()} for mid, by in last.items()}
+
+
+# match, market, line, selection, observed (UTC), fair_p, odds_mean, odds_best, books,
+# sharp_odds, sharp_p
+SummaryRow = tuple[int, str, float | None, str, datetime, float, float, float, int,
+                   float | None, float | None]  # fmt: skip
+
+
+def summary_rows(session: Session, ids: list[int],
+                 markets: tuple[str, ...] | None = None) -> list[SummaryRow]:  # fmt: skip
+    """odds_summary's rows of these matches (of `markets`, or every one), as plain tuples."""
     from sqlalchemy import inspect
 
-    if not cutoffs:
-        return {}
+    if not ids:
+        return []
     if not _HAS_SUMMARY:
         _HAS_SUMMARY.append(inspect(session.get_bind()).has_table("odds_summary"))
     if not _HAS_SUMMARY[0]:
-        return {}
+        return []
     OS = models.OddsSummary
-    last: dict[int, dict[QuoteKey, tuple[datetime, sc.SelectionMarket]]] = {}
-    ids = list(cutoffs)
+    cols = (OS.match_id, OS.market, OS.line, OS.selection, OS.observed_at, OS.fair_p,
+            OS.odds_mean, OS.odds_best, OS.books, OS.sharp_odds, OS.sharp_p)  # fmt: skip
+    out: list[SummaryRow] = []
     for i in range(0, len(ids), 500):
-        for r in session.scalars(select(OS).where(OS.match_id.in_(ids[i : i + 500]))):
-            obs = _utc(r.observed_at)
-            if obs > _utc(cutoffs[r.match_id]) or (
-                    not_before is not None and obs < _utc(not_before[r.match_id])):  # fmt: skip
-                continue
-            k = (r.market, r.line, r.selection)
-            have = last.setdefault(r.match_id, {}).get(k)
-            if have is None or obs > have[0]:
-                last[r.match_id][k] = (obs, sc.SelectionMarket(
-                    p=r.fair_p, mean=r.odds_mean, best=r.odds_best, books=r.books))  # fmt: skip
-    return {mid: {k: v[1] for k, v in by.items()} for mid, by in last.items()}
+        q = select(*cols).where(OS.match_id.in_(ids[i : i + 500]))
+        if markets is not None:
+            q = q.where(OS.market.in_(markets))
+        for r in session.execute(q):
+            out.append((r[0], r[1], r[2], r[3], _utc(r[4]), *r[5:]))
+    return out

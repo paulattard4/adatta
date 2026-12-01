@@ -69,10 +69,16 @@ export const MAIN_MARKETS = ["1X2", "OU 1.5", "OU 2.5", "OU 3.5", "BTTS"];
 export const HALF_MARKETS = ["HT1X2", "HTFT", "HTOU"];
 
 /** Whether a selection came in at this 90-minute score (1X2, over/under a line, BTTS). */
-export function cameIn(s: { market: string; line: number | null; selection: string }, h: number, a: number): boolean {
+export function cameIn(s: { market: string; line: number | null; selection: string }, h: number, a: number,
+                       ht?: [number, number] | null): boolean {
   const d = h - a, line = s.line ?? 0;
   const side = (x: boolean, yes = "home", no = "away") => s.selection === (x ? yes : no);
+  const res = (x: number) => (x > 0 ? "1" : x < 0 ? "2" : "X");
   switch (s.market) {
+    // the half-time markets settle on the half-time score (P3b-2); without one, nothing came in
+    case "HT1X2": return ht != null && s.selection === res(ht[0] - ht[1]);
+    case "HTOU": return ht != null && (ht[0] + ht[1] > line) === (s.selection === "over");
+    case "HTFT": return ht != null && s.selection === `${res(ht[0] - ht[1])}/${res(d)}`;
     case "1X2": return s.selection === (d > 0 ? "home" : d < 0 ? "away" : "draw");
     case "OU": return (h + a > line) === (s.selection === "over");
     case "BTTS": return (h > 0 && a > 0) === (s.selection === "yes");

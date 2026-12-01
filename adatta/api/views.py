@@ -7,7 +7,7 @@ and checked against it (§11.2), so the page cannot show a matrix the projection
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
@@ -355,9 +355,11 @@ def _any_p(r: models.MarketProjection) -> sc.Prob:
     return sc.Prob(p=r.probability, lo=r.interval_lo, hi=r.interval_hi)
 
 
-def group_selections(rows: list[models.MarketProjection], group: str) -> list[sc.Selection]:
+def group_selections(rows: list[models.MarketProjection], group: str,
+                     top: bool = True) -> list[sc.Selection]:  # fmt: skip
     """One milestone's selections of a switcher group, in the group's market order (lines
-    ascending); correct score and HT/FT their likeliest GROUP_TOP, "other" left out."""
+    ascending); correct score and HT/FT their likeliest GROUP_TOP (with `top`; the bets
+    page takes every one), "other" left out."""
     types = MARKET_GROUPS[group]
     keep = [r for r in rows if r.market_type in types
             and not (r.market_type == "SCORE" and r.selection == "other")]  # fmt: skip
@@ -365,7 +367,7 @@ def group_selections(rows: list[models.MarketProjection], group: str) -> list[sc
     for mk in types:
         mine = [r for r in keep if r.market_type == mk]
         if mk in GROUP_TOP:
-            mine = sorted(mine, key=lambda r: -r.probability)[: GROUP_TOP[mk]]
+            mine = sorted(mine, key=lambda r: -r.probability)[: GROUP_TOP[mk] if top else None]
         else:
             mine = sorted(mine, key=lambda r: r.line if r.line is not None else 0.0)
         out += mine
@@ -663,7 +665,7 @@ def fixture_list(session: Session, ctx: Context, now: datetime, start: datetime 
         from adatta.api.market import summary_quotes
 
         extra = group_rows(session, wanted, group)
-        quotes = summary_quotes(session, {mid: now for mid in wanted})
+        quotes = summary_quotes(session, {mid: now for mid in wanted}, markets=MARKET_GROUPS[group])
         for g in order:
             for f in g.fixtures:
                 if f.headline is not None:
@@ -1119,6 +1121,20 @@ def _results(session: Session, ids: list[int]) -> dict[int, tuple[int, int]]:
     return out
 
 
+def _half_results(session: Session, ids: list[int]) -> dict[int, tuple[int, int]]:
+    """The half-time score, where the provider gave one (the half-time markets settle on it)."""
+    R = models.MatchResult
+    out: dict[int, tuple[int, int]] = {}
+    for i in range(0, len(ids), 500):
+        for mid, hg, ag in session.execute(
+            select(R.match_id, R.home_goals_ht, R.away_goals_ht).where(
+                R.match_id.in_(ids[i : i + 500]), R.superseded_at.is_(None))
+        ):  # fmt: skip
+            if hg is not None and ag is not None:
+                out[mid] = (int(hg), int(ag))
+    return out
+
+
 def _mean_score(metric: str, xs: list[float]) -> sc.MeanScore:
     a = np.asarray(xs, dtype=float)
     m = float(a.mean())
@@ -1210,6 +1226,7 @@ def _played_matches(
     with_market: bool = True,
     milestone: str | None = None,
     group: str | None = None,
+    every: bool = False,
 ) -> tuple[list[sc.PlayedMatch], list[MatchRow], datetime | None, datetime | None, datetime]:
     """The played view's matches (each against the forecast published before kickoff and
     the market as it stood then), their rows, the first forecast time, the window start and
@@ -1221,7 +1238,9 @@ def _played_matches(
     close), each match is read at that milestone's forecast, against the market when it was
     published (each bookmaker's last price from 6 h before it to 30 min after, as the edge
     test, D80); a match without that milestone is left out. Otherwise the last forecast before
-    kickoff, against the last prices before kickoff."""
+    kickoff, against the last prices before kickoff. With `group`, each match carries that
+    switcher group's selections (`extra`), its likeliest few, or with `every` all of them
+    (the bets page)."""
     from adatta.adapters.normalize import FINISHED
     from adatta.api.market import clv_inputs, market_view, played_market, price_rows
     from adatta.eval import metrics
@@ -1249,6 +1268,7 @@ def _played_matches(
     else:
         point_ids = set()
     results = _results(session, [r.match_id for r in rows])
+    halves = _half_results(session, list(results)) if group else {}
     slots = _forecast_slots(session, {r.match_id: r.kickoff for r in rows if r.match_id in results})
     if milestone:
         forecasts = {mid: (milestone, *slot[milestone]) for mid, slot in slots.items()
@@ -1274,7 +1294,7 @@ def _played_matches(
     if group:  # the switcher's group: the bookmakers at the same moment as the main market
         from adatta.api.market import summary_quotes
 
-        quotes = summary_quotes(session, cutoffs, not_before)
+        quotes = summary_quotes(session, cutoffs, not_before, MARKET_GROUPS[group])
     clv_in: dict[int, tuple[datetime, datetime, Any]] = {}
     if with_clv:
         for mid, (_, gen0, prs0) in _pick_slot({m: slots[m] for m in priced}, first=True).items():
@@ -1311,8 +1331,11 @@ def _played_matches(
             over25=None if over is None else pp(over), btts=None if btts is None else pp(btts),
             scores=scores, market=played_market(market.get(r.match_id), hg, ag),
             clv=clv.get(r.match_id),
-            extra=add_market(group_selections(prs, group), quotes.get(r.match_id, {}),
-                              played_market(market.get(r.match_id), hg, ag)) if group else [],
+            extra=add_market(group_selections(prs, group, top=not every),
+                             quotes.get(r.match_id, {}),
+                             played_market(market.get(r.match_id), hg, ag)) if group else [],
+            home_goals_ht=halves.get(r.match_id, (None, None))[0],
+            away_goals_ht=halves.get(r.match_id, (None, None))[1],
         ))  # fmt: skip
     return out, rows, since, lo, end
 
@@ -1476,7 +1499,7 @@ def live(session: Session, ctx: Context, now: datetime, feed: Any | None,
     if group:  # the switcher's group: the bookmakers at kickoff, as the main market
         from adatta.api.market import summary_quotes
 
-        live_quotes = summary_quotes(session, kicks)
+        live_quotes = summary_quotes(session, kicks, markets=MARKET_GROUPS[group])
     out = []
     for r, s in playing:
         forecast = None
@@ -1503,6 +1526,46 @@ def live(session: Session, ctx: Context, now: datetime, feed: Any | None,
                             t[0].kickoff, t[0].match_id))  # fmt: skip
     return sc.LiveList(generated_at=now, fetched_at=snap.fetched_at, note=snap.note,
                        matches=[m for _, m in out])  # fmt: skip
+
+
+def group_bets(m: sc.PlayedMatch, country: str) -> list[sc.Bet]:
+    """A switcher group's bets (`m.extra`, every selection): each selection we rated above
+    the market (odds_summary's consensus, margin removed) at its quoted odds, settled on the
+    90-minute score, a half-time market on the half-time score (none without one). A
+    two-way market stored on one side gets its complement."""
+    from adatta.sim import derived
+
+    sels = list(m.extra)
+    have = {(s.market, s.line, s.selection) for s in sels}
+    for s in m.extra:
+        pair = derived.TWO_WAY.get(s.market)
+        if pair and s.selection in pair:
+            other = pair[1 - pair.index(s.selection)]
+            if (s.market, s.line, other) not in have:
+                sels.append(s.model_copy(update={"selection": other, "mkt": None,
+                                                 "prob": sc.Prob(p=1 - s.prob.p)}))  # fmt: skip
+    ht = None
+    if m.home_goals_ht is not None and m.away_goals_ht is not None:
+        ht = (m.home_goals_ht, m.away_goals_ht)
+    out = []
+    for s in sels:
+        q = s.mkt
+        if q is None or s.prob.p - q.p <= 0 or (s.market in derived.HALF and ht is None):
+            continue
+        out.append(sc.Bet(
+            match_id=m.match_id, kickoff=m.kickoff, competition_id=m.competition_id,
+            competition=m.competition, country=country, tier=m.competition_tier,
+            team_level=m.team_level, home=m.home, away=m.away, home_goals=m.home_goals,
+            away_goals=m.away_goals, market=derived.market_name(s.market, s.line),
+            selection=s.selection, market_type=s.market, line=s.line,
+            market_label=derived.market_label(s.market, s.line),
+            label=derived.selection_label(s.market, s.line, s.selection), ours=s.prob.p,
+            market_p=q.p, gap=s.prob.p - q.p, odds_mean=q.mean, odds_best=q.best,
+            bookmakers=q.books,
+            won=derived.came_in(s.market, s.line, s.selection, m.home_goals, m.away_goals, ht),
+            point=m.home_p.point, milestone=m.milestone,
+        ))  # fmt: skip
+    return out
 
 
 def bet_rows(m: sc.PlayedMatch, country: str) -> list[sc.Bet]:
@@ -1541,15 +1604,19 @@ def bet_rows(m: sc.PlayedMatch, country: str) -> list[sc.Bet]:
     return out
 
 
-def bets(session: Session, ctx: Context, now: datetime,
-         milestone: str | None = None) -> sc.BetList:  # fmt: skip
+def bets(session: Session, ctx: Context, now: datetime, milestone: str | None = None,
+         group: str | None = None) -> sc.BetList:  # fmt: skip
     """Every played match's selections we rated above the market (the played view's matches,
     forecasts and market), for the bets page; it filters and totals them itself. With
-    `milestone`, at that forecast and the odds when it was published (Decision at)."""
+    `milestone`, at that forecast and the odds when it was published (Decision at). With
+    `group`, that switcher group's markets (D81) against odds_summary, else 1X2, O/U 2.5 and
+    BTTS."""
     out, rows, since, _, _ = _played_matches(session, ctx, now, with_clv=False,
-                                             milestone=milestone)  # fmt: skip
+                                             milestone=milestone, group=group,
+                                             every=True)  # fmt: skip
     country = {r.match_id: r.country for r in rows}
-    found = [b for m in out for b in bet_rows(m, country.get(m.match_id) or "")]
+    rows_of = group_bets if group else bet_rows
+    found = [b for m in out for b in rows_of(m, country.get(m.match_id) or "")]
     found.sort(key=lambda b: (b.kickoff, b.match_id, b.market, b.selection))
     return sc.BetList(generated_at=now, forecasts_since=since, bets=found)
 
@@ -1584,16 +1651,56 @@ class EdgeInputs:
     meta: dict[int, EdgeMeta]
     odds_since: datetime | None
     kickoffs: dict[int, datetime]
+    # a switcher group's (D81): its market names and selections in the group's order, labelled
+    names: dict[str, str] = field(default_factory=dict)
+    sel_names: dict[tuple[str, str], str] = field(default_factory=dict)
+
+
+def _group_forecast(prs: list[models.MarketProjection], group: str,
+                    unname: dict[str, tuple[str, float | None]]) -> Any:  # fmt: skip
+    """A milestone's forecast of a group's markets, keyed by (market name, selection) as the
+    edge definitions are (adatta.edge.clv.Forecast); a two-way market stored on one side
+    gets its complement. `unname` receives each name's market type and line."""
+    from adatta.sim import derived
+
+    out: dict[tuple[str, str], tuple[float, float | None]] = {}
+    for p in prs:
+        if p.market_type not in MARKET_GROUPS[group] or p.selection == "other":
+            continue
+        lo, hi = p.interval_lo, p.interval_hi
+        width = None if lo is None or hi is None else float(hi - lo)
+        name = derived.market_name(p.market_type, p.line)
+        unname[name] = (p.market_type, p.line)
+        out[(name, p.selection)] = (p.probability, width)
+        pair = derived.TWO_WAY.get(p.market_type)
+        if pair and p.selection in pair:
+            out.setdefault((name, pair[1 - pair.index(p.selection)]), (1 - p.probability, width))
+    return out
+
+
+def _sel_rank(k: tuple[str, str]) -> tuple[int, str]:
+    """A selection's place within its market, as the dashboard lists them."""
+    from adatta.sim import derived
+
+    sel = k[1]
+    for seq in (("home", "draw", "away"), ("over", "under"), ("yes", "no"), ("1", "X", "2"),
+                ("1X", "12", "X2"), derived.MARKETS[("SCORE", None)],
+                tuple(f"{a}/{b}" for a in "1X2" for b in "1X2")):  # fmt: skip
+        if sel in seq:
+            return seq.index(sel), sel
+    return 99, sel
 
 
 def edge_inputs(session: Session, ctx: Context, now: datetime,
-                refresh: bool = False) -> EdgeInputs:  # fmt: skip
+                refresh: bool = False, group: str | None = None) -> EdgeInputs:  # fmt: skip
     """Every played match's selections at every milestone and odds source, with each
     milestone's forecasts and outcomes for the calibration cross-check, read once and kept
-    EDGE_TTL in the process (a filter change does not read the database again)."""
+    EDGE_TTL in the process (a filter change does not read the database again). With
+    `group`, that switcher group's markets (D81), priced from odds_summary; the calibration
+    cross-check stays on the five main outcomes of the same matches."""
     from adatta.edge import clv
 
-    hit = _EDGE_CACHE.get("inputs")
+    hit = _EDGE_CACHE.get(f"inputs:{group}")
     if hit is not None and not refresh and now - hit[0] < EDGE_TTL:
         return cast(EdgeInputs, hit[1])
     keep: dict[str, Any] = {}
@@ -1607,6 +1714,23 @@ def edge_inputs(session: Session, ctx: Context, now: datetime,
     sels: list[Any] = []
     fc: dict[str, list[tuple[int, str, str, float, bool]]] = {}
     meta: dict[int, EdgeMeta] = {}
+    names: dict[str, str] = {}
+    sel_names: dict[tuple[str, str], str] = {}
+    sq: dict[int, list[clv.SumQuote]] = {}
+    halves: dict[int, tuple[int, int]] = {}
+    unname: dict[str, tuple[str, float | None]] = {}
+    if group:
+        from adatta.api.market import summary_rows
+        from adatta.sim import derived
+
+        ids = [m.match_id for m in out]
+        halves = _half_results(session, ids)
+        for mid, mk, line, sel, obs, fp, mean, best, books, so, sp in summary_rows(
+                session, ids, MARKET_GROUPS[group]):  # fmt: skip
+            name = derived.market_name(mk, line)
+            sq.setdefault(mid, []).append((name, sel, obs, fp, mean, best, books, so, sp))
+        obs_all = [q[2] for qs in sq.values() for q in qs]
+    forecast_keys: set[tuple[str, str]] = set()
     for m in out:
         r = by_id[m.match_id]
         model = ("baseline" if m.home_p.point else "team-only" if r.tier == "national"
@@ -1622,12 +1746,42 @@ def edge_inputs(session: Session, ctx: Context, now: datetime,
         for ms, (_, f) in forecasts.items():
             fc.setdefault(ms, []).extend((m.match_id, mk, s, p, won[(mk, s)])
                                          for (mk, s), (p, _) in f.items())  # fmt: skip
-        sels += clv.selections(m.match_id, m.kickoff, forecasts, quotes.get(m.match_id, []),
-                               (m.home_goals, m.away_goals))  # fmt: skip
-    obs = [q[3] for qs in quotes.values() for q in qs]
+        if not group:
+            sels += clv.selections(m.match_id, m.kickoff, forecasts,
+                                   quotes.get(m.match_id, []),
+                                   (m.home_goals, m.away_goals))  # fmt: skip
+            continue
+        ht = halves.get(m.match_id)
+        gf = {
+            ms: (gen, _group_forecast(prs, group, unname))
+            for ms, (gen, prs) in slots.get(m.match_id, {}).items()
+            if ms in clv.MILESTONES
+        }
+        keys = {k for _, f in gf.values() for k in f}  # fmt: skip
+        forecast_keys |= keys
+        settled = {
+            (n, s): derived.came_in(*unname[n], s, m.home_goals, m.away_goals, ht)
+            for n, s in keys if ht is not None or unname[n][0] not in derived.HALF
+        }  # fmt: skip
+        sels += clv.summary_selections(m.match_id, _utc(m.kickoff), gf,
+                                       sq.get(m.match_id, []), settled)  # fmt: skip
+    if group == "goals":  # O/U 2.5 is priced from odds_snapshot (the main markets), not the summary
+        sels += [x for x in edge_inputs(session, ctx, now, refresh).sels if x.market == "OU2.5"]
+    if group:  # the options: the markets we forecast, in the group's order, lines ascending
+        order = sorted(
+            forecast_keys,
+            key=lambda k: (
+                MARKET_GROUPS[group].index(unname[k[0]][0]),
+                unname[k[0]][1] or 0.0,
+                _sel_rank(k),
+            ),
+        )
+        names = {n: derived.market_label(*unname[n]) for n, _ in order}
+        sel_names = {(n, s): derived.selection_label(*unname[n], s) for n, s in order}
+    obs = obs_all if group else [q[3] for qs in quotes.values() for q in qs]
     res = EdgeInputs(sels, fc, meta, min(obs) if obs else None,
-                     {m.match_id: _utc(m.kickoff) for m in out})  # fmt: skip
-    _EDGE_CACHE["inputs"] = (now, res)
+                     {m.match_id: _utc(m.kickoff) for m in out}, names, sel_names)  # fmt: skip
+    _EDGE_CACHE[f"inputs:{group}"] = (now, res)
     return res
 
 
@@ -1718,14 +1872,28 @@ def edge(session: Session, ctx: Context, now: datetime, milestone: str = "T-24h"
          selections: list[str] | None = None, competitions: list[int] | None = None,
          countries: list[str] | None = None, level: str | None = None,
          model: str | None = None, start: datetime | None = None, end: datetime | None = None,
-         refresh: bool = False) -> sc.EdgeView:  # fmt: skip
+         refresh: bool = False, group: str | None = None) -> sc.EdgeView:  # fmt: skip
     """The edge analytics view (§16.4, D80): the CLV trend, §15.3's segments each with its
     count, interval and calibration cross-check, and the EV distribution, for one milestone
     and odds source under the filters; plus the edge test's status (counts only until read).
+    With `group`, a switcher group's markets (D81); the edge test stays on its own markets.
+    A selection filter is a selection ("home") or a market and selection ("OU1.5 over").
     Evaluation only: nothing here reaches a model (principle 1)."""
     from adatta.edge import clv
 
-    inp = edge_inputs(session, ctx, now, refresh)
+    inp = edge_inputs(session, ctx, now, refresh, group)
+    main = edge_inputs(session, ctx, now, refresh) if group else inp
+    if group:
+        market_order = list(inp.names.items())
+        sel_order = [(f"{n} {s}", lab) for (n, s), lab in inp.sel_names.items()]
+        sel_options = [sc.EdgeOption(value=s, label=lab, group=n)
+                       for (n, s), lab in inp.sel_names.items()]  # fmt: skip
+    else:
+        market_order = [(m, m) for m in clv.MARKETS]
+        sel_order = [(f"{m} {s}", f"{m} {s}") for m, (_, _, ss) in clv.MARKETS.items()
+                     for s in ss]  # fmt: skip
+        sel_options = [sc.EdgeOption(value=s, label=s, group=m)
+                       for m, (_, _, ss) in clv.MARKETS.items() for s in ss]  # fmt: skip
     meta = inp.meta
 
     def match_ok(mid: int, kickoff: datetime) -> bool:
@@ -1738,7 +1906,8 @@ def edge(session: Session, ctx: Context, now: datetime, milestone: str = "T-24h"
 
     pool = [x for x in inp.sels if match_ok(x.match_id, x.kickoff)
             and (not markets or x.market in markets)
-            and (not selections or x.selection in selections)]  # fmt: skip
+            and (not selections or x.selection in selections
+                 or f"{x.market} {x.selection}" in selections)]  # fmt: skip
     kick = {x.match_id: x.kickoff for x in inp.sels}
     fc_ok = {mid for mid in meta if mid in kick and match_ok(mid, kick[mid])}
     fc = {ms: [r for r in rows if r[0] in fc_ok] for ms, rows in inp.fc.items()}
@@ -1788,15 +1957,8 @@ def edge(session: Session, ctx: Context, now: datetime, milestone: str = "T-24h"
                 is not None
             ],
         ),  # fmt: skip
-        table("market", "Market", by(lambda x: x.market, [(m, m) for m in clv.MARKETS])),
-        table(
-            "selection",
-            "Selection",
-            by(
-                lambda x: f"{x.market} {x.selection}",
-                [(f"{m} {s}", f"{m} {s}") for m, (_, _, ss) in clv.MARKETS.items() for s in ss],
-            ),
-        ),  # fmt: skip
+        table("market", "Market", by(lambda x: x.market, market_order)),
+        table("selection", "Selection", by(lambda x: f"{x.market} {x.selection}", sel_order)),
         table(
             "favourite",
             "Favourite or underdog (closing market)",
@@ -1833,12 +1995,8 @@ def edge(session: Session, ctx: Context, now: datetime, milestone: str = "T-24h"
     options = {
         "milestone": [sc.EdgeOption(value=m, label=m) for m in clv.MILESTONES],
         "source": [sc.EdgeOption(value=s, label=s) for s in clv.SOURCES],
-        "market": [sc.EdgeOption(value=m, label=m) for m in clv.MARKETS],
-        "selection": [
-            sc.EdgeOption(value=s, label=s, group=m)
-            for m, (_, _, ss) in clv.MARKETS.items()
-            for s in ss
-        ],  # fmt: skip
+        "market": [sc.EdgeOption(value=m, label=lab) for m, lab in market_order],
+        "selection": sel_options,
         "model": [sc.EdgeOption(value=k, label=v) for k, v in MODEL_LABEL.items()],
         "level": [
             sc.EdgeOption(value=v, label=v) for v in sorted({meta[m].team_level for m in every})
@@ -1860,7 +2018,7 @@ def edge(session: Session, ctx: Context, now: datetime, milestone: str = "T-24h"
     return sc.EdgeView(
         generated_at=now, odds_since=inp.odds_since, milestone=milestone, source=source,
         headline=_edge_row("all", "All selections", cur, f_cur), trend=_edge_trend(cur),
-        segments=segments, ev_hist=hist, test=_edge_test(inp, ctx.store, now), options=options,
+        segments=segments, ev_hist=hist, test=_edge_test(main, ctx.store, now), options=options,
     )  # fmt: skip
 
 

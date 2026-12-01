@@ -70,8 +70,8 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
         country: Annotated[list[str] | None, Query(max_length=100)] = None,
         team_level: Annotated[str | None, Query(max_length=32)] = None,
         model: Annotated[str | None, Query(pattern="^(full|point)$")] = None,
-        market: Annotated[list[str] | None, Query(max_length=3)] = None,
-        selection: Annotated[list[str] | None, Query(max_length=7)] = None,
+        market: Annotated[list[str] | None, Query(max_length=40)] = None,
+        selection: Annotated[list[str] | None, Query(max_length=60)] = None,
         gap_min: float | None = None,
         gap_max: float | None = None,
         odds_min: float | None = None,
@@ -92,18 +92,21 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
 
     @app.get("/api/bets", response_model=sc.BetList)
     def bets(
-        db: Db, milestone: Annotated[str | None, Query(pattern=MILESTONE)] = None
+        db: Db,
+        milestone: Annotated[str | None, Query(pattern=MILESTONE)] = None,
+        markets: Annotated[str | None, Query(pattern=GROUP)] = None,
     ) -> sc.BetList:
-        """Bets at the last forecast before kickoff, or at `milestone` (Decision at)."""
-        return views.bets(db, ctx, clock(), milestone)
+        """Bets at the last forecast before kickoff, or at `milestone` (Decision at); the
+        main markets, or a switcher group's (`markets`)."""
+        return views.bets(db, ctx, clock(), milestone, markets)
 
     @app.get("/api/edge", response_model=sc.EdgeView)
     def edge(
         db: Db,
         milestone: Annotated[str, Query(pattern=MILESTONE)] = "T-24h",
         source: Annotated[str, Query(pattern="^(consensus|sharp|best)$")] = "consensus",
-        market: Annotated[list[str] | None, Query(max_length=3)] = None,
-        selection: Annotated[list[str] | None, Query(max_length=7)] = None,
+        market: Annotated[list[str] | None, Query(max_length=40)] = None,
+        selection: Annotated[list[str] | None, Query(max_length=60)] = None,
         competition_id: Annotated[list[int] | None, Query(max_length=200)] = None,
         country: Annotated[list[str] | None, Query(max_length=100)] = None,
         team_level: Annotated[str | None, Query(max_length=32)] = None,
@@ -111,10 +114,12 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
         start: datetime | None = None,
         end: datetime | None = None,
         refresh: bool = False,
+        markets: Annotated[str | None, Query(pattern=GROUP)] = None,
     ) -> sc.EdgeView:
-        """Edge analytics (§16.4, D80); every list filter repeats its parameter."""
+        """Edge analytics (§16.4, D80); every list filter repeats its parameter; `markets`
+        a switcher group's markets (D81) instead of the main three."""
         return views.edge(db, ctx, clock(), milestone, source, market, selection, competition_id,
-                          country, team_level, model, start, end, refresh)  # fmt: skip
+                          country, team_level, model, start, end, refresh, markets)  # fmt: skip
 
     @app.get("/api/tournaments", response_model=sc.TournamentList)
     def tournaments(db: Db) -> sc.TournamentList:

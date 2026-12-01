@@ -202,11 +202,14 @@ function LineupScores({ summary }: { summary: ScoreSummary[] }) {
   );
 }
 
-/** D81 Part 2: the chosen group's markets scored on these matches, ours alone (no market
- * comparison until their odds are parsed): mean log loss per match with its 95% interval.
- * Left out: half-time markets (no half-time score here), correct score and HT/FT (only their
- * likeliest few are sent), draw no bet on a draw (void). Double chance: its three binary
+/** D81 Part 2: the chosen group's markets scored on these matches, ours alone (the bets and
+ * edge pages set them against the market): mean log loss per match with its 95% interval.
+ * Left out: correct score and HT/FT (only their likeliest few are sent), a half-time market
+ * without a half-time score, draw no bet on a draw (void). Double chance: its three binary
  * log losses averaged (its selections overlap). */
+const halfScore = (m: PlayedMatch): [number, number] | null =>
+  m.home_goals_ht != null && m.away_goals_ht != null ? [m.home_goals_ht, m.away_goals_ht] : null;
+
 function GroupScores({ matches, group }: { matches: PlayedMatch[]; group: string }) {
   const by = new Map<string, number[]>();
   for (const m of matches) {
@@ -217,14 +220,15 @@ function GroupScores({ matches, group }: { matches: PlayedMatch[]; group: string
     }
     for (const [k, xs] of markets) {
       const mk = xs[0].market;
-      if (["HT1X2", "HTFT", "HTOU", "SCORE"].includes(mk)) continue;
+      const ht = halfScore(m);
+      if (["HTFT", "SCORE"].includes(mk) || (["HT1X2", "HTOU"].includes(mk) && !ht)) continue;
       if (mk === "DNB" && m.home_goals === m.away_goals) continue;
       const p = (q: number) => Math.min(Math.max(q, 1e-12), 1);
       let ll: number;
       if (mk === "DC") {
-        ll = xs.reduce((a, x) => a - Math.log(cameIn(x, m.home_goals, m.away_goals) ? p(x.prob.p) : p(1 - x.prob.p)), 0) / xs.length;
+        ll = xs.reduce((a, x) => a - Math.log(cameIn(x, m.home_goals, m.away_goals, ht) ? p(x.prob.p) : p(1 - x.prob.p)), 0) / xs.length;
       } else {
-        const hit = xs.find((x) => cameIn(x, m.home_goals, m.away_goals));
+        const hit = xs.find((x) => cameIn(x, m.home_goals, m.away_goals, ht));
         if (!hit) continue;
         ll = -Math.log(p(hit.prob.p));
       }
@@ -243,8 +247,9 @@ function GroupScores({ matches, group }: { matches: PlayedMatch[]; group: string
     <section className="panel">
       <h2>{GROUPS.find(([g]) => g === group)?.[1]}: scores so far</h2>
       <p className="note">
-        Mean log loss per match, ours, with its 95% interval (lower is better). No comparison with the market yet: these
-        markets&apos; odds aren&apos;t parsed. Half-time markets, correct score and HT/FT aren&apos;t scored here.
+        Mean log loss per match, ours, with its 95% interval (lower is better); half-time markets on the half-time score.
+        Correct score and HT/FT aren&apos;t scored here (only their likeliest few are sent). Against the bookmakers: the bets
+        and edge pages, under the same market switcher.
       </p>
       <div className="table-wrap">
         <table className="scores">
@@ -529,7 +534,7 @@ export default function Played() {
                       ll={m.scores.log_loss_ou25} />
                 <Side prob={m.btts} hit={m.home_goals > 0 && m.away_goals > 0} kind="btts" m={m} name="Both teams score"
                       ll={m.scores.log_loss_btts} />
-              </> : <GroupCells group={mgroup} sels={m.extra ?? []} result={{ home: m.home_goals, away: m.away_goals }} />}
+              </> : <GroupCells group={mgroup} sels={m.extra ?? []} result={{ home: m.home_goals, away: m.away_goals, ht: halfScore(m) }} />}
               <span className="num c ll">{m.scores.log_loss_1x2.toFixed(3)}
                 <span className="dim played-pp"> p {pct(hitP(m))}% · @{fairOdds(hitP(m))}</span>
               </span>

@@ -70,7 +70,7 @@ function cellLabel(s: Selection): string {
  * cell, as Goals 2.5 and BTTS do: on a played match the side that came in, otherwise over /
  * yes / home. */
 export function GroupCells({ group, sels, result }:
-  { group: string; sels: Selection[]; result?: { home: number; away: number } | null }) {
+  { group: string; sels: Selection[]; result?: { home: number; away: number; ht?: [number, number] | null } | null }) {
   if (sels.length === 0) {
     return <span className="group-cells group-none dim" title={WHY[group]}>Not forecast for this competition</span>;
   }
@@ -87,13 +87,13 @@ export function GroupCells({ group, sels, result }:
     if (!twoWay) { cells.push(...xs); continue; }
     // as Goals 2.5: the side we rate above the market, else the one that came in, else the first
     const above = xs.find((x) => gapOf(x));
-    const came = result != null ? xs.find((x) => cameIn(x, result.home, result.away)) : undefined;
+    const came = result != null ? xs.find((x) => cameIn(x, result.home, result.away, result.ht)) : undefined;
     cells.push(above ?? came ?? xs[0]);
   }
   return (
     <span className="group-cells">
       {cells.map((s) => {
-        const hit = result != null && cameIn(s, result.home, result.away);
+        const hit = result != null && cameIn(s, result.home, result.away, result.ht);
         const gap = gapOf(s);
         const mkt: Mkt | undefined = s.mkt
           ? { p: s.mkt.p, price: { mean: s.mkt.mean, best: s.mkt.best }, books: s.mkt.books }

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ProfitLine, type PLPoint } from "@/components/Charts";
+import { GROUP_KEYS, GROUPS, MarketSwitch } from "@/components/MarketGroup";
 import { MultiSelect } from "@/components/MultiSelect";
 import { useJson } from "@/lib/fetch";
 import { BET_MARKETS, BET_SELECTIONS, DECISION_HELP, DECISIONS, dateLocal, decisionText, kickoffLocal, pct, tierLabel } from "@/lib/format";
@@ -10,8 +11,16 @@ import type { Bet, BetList } from "@/lib/types";
 /** Every selection we rated above the market before kickoff (the dashboard's ▲), 1 unit
  * each at the bookmakers' odds as quoted, settled on the 90-minute score. */
 
-const MARKETS: Record<Bet["market"], string> = BET_MARKETS;
-const SELECTIONS = BET_SELECTIONS as Record<Bet["selection"], [Bet["market"], string]>;
+const MARKETS: Record<string, string> = BET_MARKETS;
+const SELECTIONS: Record<string, [string, string]> = BET_SELECTIONS;
+// a switcher group's bet carries its own labels (adatta.sim.derived); the main three use these
+const selLabel = (b: Bet) => b.label ?? SELECTIONS[b.selection]?.[1] ?? b.selection;
+const mktLabel = (b: Bet) => b.market_label ?? MARKETS[b.market] ?? b.market;
+// a group's selection filter names the market too: "over" alone would match every line
+const selKey = (b: Bet) => (b.market_type ? `${b.market} ${b.selection}` : b.selection);
+const TYPE_ORDER = ["OU", "HT1X2", "HTFT", "HTOU", "SCORE", "DC", "DNB", "AH", "EH", "TTH", "TTA", "CLEANH", "CLEANA"];
+const byMarket = (a: Bet, b: Bet) =>
+  TYPE_ORDER.indexOf(a.market_type ?? "") - TYPE_ORDER.indexOf(b.market_type ?? "") || (a.line ?? 0) - (b.line ?? 0);
 const GAP_BANDS: [number, number, string][] = [[0, 2, "0–2"], [2, 5, "2–5"], [5, 10, "5–10"], [10, Infinity, "10+"]];
 const ODDS_BANDS: [number, number, string][] = [[1, 1.5, "under 1.50"], [1.5, 2, "1.50–2.00"], [2, 3, "2.00–3.00"],
   [3, 5, "3.00–5.00"], [5, Infinity, "5.00+"]];
@@ -19,7 +28,7 @@ const PAGE = 100;
 
 type Odds = "mean" | "best";
 const price = (b: Bet, o: Odds) => (o === "best" ? b.odds_best : b.odds_mean);
-const pl = (b: Bet, o: Odds) => (b.won ? price(b, o) - 1 : -1);
+const pl = (b: Bet, o: Odds) => (b.won === null ? 0 : b.won ? price(b, o) - 1 : -1); // a void returns the stake
 const units = (v: number, d = 2) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(d)}`;
 const tone = (v: number) => (v > 0 ? "better" : v < 0 ? "worse" : "");
 
@@ -39,7 +48,7 @@ function totals(bets: Bet[], o: Odds): Totals {
   const half = sd === null ? null : 1.96 * sd / Math.sqrt(n);
   const avg = (f: (b: Bet) => number) => (n ? bets.reduce((a, b) => a + f(b), 0) / n : 0);
   return {
-    n, won: bets.filter((b) => b.won).length, pl: sum, roi: mean,
+    n, won: bets.filter((b) => b.won === true).length, pl: sum, roi: mean,
     lo: half === null ? null : mean - half, hi: half === null ? null : mean + half,
     odds: avg((b) => price(b, o)), ours: avg((b) => b.ours), market: avg((b) => b.market_p), gap: avg((b) => b.gap),
   };
@@ -118,9 +127,13 @@ const num = (s: string) => (s.trim() === "" ? null : Number(s));
 
 export default function BetsPage() {
   const [decision, setDecision] = useState("");
+  const [mgroup, setMgroup] = useState("main"); // D81: the market switcher
   const [ready, setReady] = useState(false);
+  const apiQ = new URLSearchParams();
+  if (decision) apiQ.set("milestone", decision);
+  if (mgroup !== "main") apiQ.set("markets", mgroup);
   const { data, error, loading, reload, updated } = useJson<BetList>(
-    ready ? `/api/bets${decision ? `?milestone=${decision}` : ""}` : null);
+    ready ? `/api/bets${apiQ.size ? `?${apiQ}` : ""}` : null);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [markets, setMarkets] = useState<string[]>([]);
@@ -149,6 +162,8 @@ export default function BetsPage() {
     setOddsMin(q.get("odds_min") ?? ""); setOddsMax(q.get("odds_max") ?? "");
     setOdds(q.get("settle") === "best" ? "best" : "mean");
     setDecision(DECISIONS.some(([k]) => k && k === q.get("decision")) ? q.get("decision")! : "");
+    const g = q.get("markets");
+    setMgroup(g && GROUP_KEYS.includes(g) ? g : "main");
     setReady(true);
   }, []);
   useEffect(() => {
@@ -162,10 +177,11 @@ export default function BetsPage() {
     put("country", countries_); put("competition", leaguesSel); put("level", level); put("model", model);
     put("gap_min", gapMin); put("gap_max", gapMax); put("odds_min", oddsMin); put("odds_max", oddsMax);
     if (odds === "best") q.set("settle", "best");
+    if (mgroup !== "main") q.set("markets", mgroup);
     const qs = q.toString();
     window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
   }, [ready, from, to, markets, selections, countries_, leaguesSel, level, model, gapMin, gapMax,
-      oddsMin, oddsMax, odds, decision]);
+      oddsMin, oddsMax, odds, decision, mgroup]);
 
   const all = useMemo(() => data?.bets ?? [], [data]);
   const countries = useMemo(() => [...new Set(all.map((b) => b.country))].sort(), [all]);
@@ -175,6 +191,22 @@ export default function BetsPage() {
     return [...m.values()].sort(byCountryTier);
   }, [all, countries_]);
   const levels = useMemo(() => [...new Set(all.map((b) => b.team_level))].sort(), [all]);
+  // the market and selection filters' options: the main three's, or the group's as found
+  const mktOptions = useMemo((): [string, string][] => {
+    if (mgroup === "main") return Object.entries(MARKETS);
+    const m = new Map<string, Bet>();
+    for (const b of all) if (!m.has(b.market)) m.set(b.market, b);
+    return [...m.values()].sort(byMarket).map((b) => [b.market, mktLabel(b)]);
+  }, [all, mgroup]);
+  const selOptions = useMemo((): [string, string, string][] => { // key, market, label
+    if (mgroup === "main") return Object.entries(SELECTIONS).map(([k, [m, v]]) => [k, m, v]);
+    const m = new Map<string, Bet>();
+    for (const b of all) if (!m.has(selKey(b))) m.set(selKey(b), b);
+    const order = new Map(mktOptions.map(([k], i) => [k, i]));
+    return [...m.values()].sort((a, b) => (order.get(a.market) ?? 0) - (order.get(b.market) ?? 0))
+      .map((b) => [selKey(b), b.market, selLabel(b)]);
+  }, [all, mgroup, mktOptions]);
+  const mktOf = useMemo(() => new Map(selOptions.map(([k, m]) => [k, m])), [selOptions]);
 
   const bets = useMemo(() => {
     const gl = num(gapMin), gh = num(gapMax), ol = num(oddsMin), oh = num(oddsMax);
@@ -183,7 +215,7 @@ export default function BetsPage() {
       const o = price(b, odds);
       return (!from || day >= from) && (!to || day <= to)
         && (!markets.length || markets.includes(b.market))
-        && (!selections.length || selections.includes(b.selection))
+        && (!selections.length || selections.includes(selKey(b)))
         && (!countries_.length || countries_.includes(b.country))
         && (!leaguesSel.length || leaguesSel.includes(String(b.competition_id)))
         && (!level || b.team_level === level)
@@ -200,19 +232,21 @@ export default function BetsPage() {
       run += pl(b, odds);
       return {
         n: i + 1, total: run, label: dateLocal(b.kickoff),
-        detail: `${dateLocal(b.kickoff)} ${b.home} v ${b.away}, ${SELECTIONS[b.selection][1]} @${price(b, odds).toFixed(2)} ${b.won ? "won" : "lost"}`,
+        detail: `${dateLocal(b.kickoff)} ${b.home} v ${b.away}, ${selLabel(b)} @${price(b, odds).toFixed(2)} ${b.won === null ? "void" : b.won ? "won" : "lost"}`,
       };
     });
   }, [bets, odds]);
   const latest = useMemo(() => bets.slice().reverse(), [bets]);
   const reset = () => {
     setFrom(""); setTo(""); setMarkets([]); setSelections([]); setCountries([]); setLeagues([]); setLevel(""); setModel("");
-    setGapMin(""); setGapMax(""); setOddsMin(""); setOddsMax(""); setShown(PAGE); setDecision("");
+    setGapMin(""); setGapMax(""); setOddsMin(""); setOddsMax(""); setShown(PAGE); setDecision(""); setMgroup("main");
   };
+  const switchGroup = (g: string) => { setMgroup(g); setMarkets([]); setSelections([]); setShown(PAGE); };
 
   return (
     <div>
       <div className="filters panel">
+        <label>Markets <MarketSwitch value={mgroup} onChange={switchGroup} /></label>
         <label title={DECISION_HELP}>Decision at
           <select value={decision} onChange={(e) => setDecision(e.target.value)}>
             {DECISIONS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -221,15 +255,15 @@ export default function BetsPage() {
         <label>From <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
         <label>To <input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
         <MultiSelect label="Market" value={markets}
-          options={Object.entries(MARKETS).map(([k, v]) => ({ value: k, label: v }))}
+          options={mktOptions.map(([k, v]) => ({ value: k, label: v }))}
           onChange={(v) => {
             setMarkets(v);
             // keep only selections that belong to a chosen market
-            setSelections((sel) => sel.filter((x) => !v.length || v.includes(SELECTIONS[x as Bet["selection"]][0])));
+            setSelections((sel) => sel.filter((x) => !v.length || v.includes(mktOf.get(x) ?? "")));
           }} />
         <MultiSelect label="Selection" value={selections} onChange={setSelections}
-          options={Object.entries(SELECTIONS).filter(([, [m]]) => !markets.length || markets.includes(m))
-            .map(([k, [m, v]]) => ({ value: k, label: v, group: MARKETS[m] }))} />
+          options={selOptions.filter(([, m]) => !markets.length || markets.includes(m))
+            .map(([k, m, v]) => ({ value: k, label: v, group: mktOptions.find(([x]) => x === m)?.[1] ?? m }))} />
         <MultiSelect label="Country" value={countries_}
           options={countries.map((c) => ({ value: c, label: c }))}
           onChange={(v) => {
@@ -293,8 +327,10 @@ export default function BetsPage() {
           <p className="note">
             Every selection we rated above the market (ours minus the market with its margin removed: the ▲ on the other pages)
             at {decisionText(decision)}: 1 unit each at the bookmakers&apos; odds as quoted (never de-margined), settled on the
-            90-minute score. 1X2, over/under 2.5 and both teams score; odds were first captured in November 2026, so samples
-            are small: read the intervals.
+            90-minute score. {mgroup === "main" ? "1X2, over/under 2.5 and both teams score"
+              : <>{GROUPS.find(([k]) => k === mgroup)?.[1]}: every selection we forecast, against the bookmakers&apos; consensus
+                in the odds summary (D81); half-time markets settle on the half-time score, and draw no bet on a draw is void
+                (the stake returned)</>}; odds were first captured in November 2026, so samples are small: read the intervals.
           </p>
           {t.n === 0 ? <p className="dim">No bets match these filters.</p> : (
             <>
@@ -326,8 +362,10 @@ export default function BetsPage() {
         <section className="panel">
           <h2>Breakdown</h2>
           <div className="breakdowns">
-            <Breakdown title="Selection" odds={odds}
-                       groups={group(bets, (b) => SELECTIONS[b.selection][1], Object.values(SELECTIONS).map(([, v]) => v))} />
+            {mgroup !== "main" && <Breakdown title="Market" odds={odds}
+                       groups={group(bets, mktLabel, mktOptions.map(([, v]) => v))} />}
+            <Breakdown title="Selection" odds={odds} limit={mgroup === "main" ? undefined : 20}
+                       groups={group(bets, selLabel, selOptions.map(([, , v]) => v))} />
             <Breakdown title="Competition" odds={odds}
                        groups={group([...bets].sort(byCountryTier), (b) => `${b.country} · ${b.competition} (${tierLabel(b.tier)})`)} />
             <Breakdown title="Gap (pts)" odds={odds} groups={group(bets, (b) => band(100 * b.gap, GAP_BANDS), GAP_BANDS.map((x) => x[2]))} />
@@ -349,12 +387,12 @@ export default function BetsPage() {
               </thead>
               <tbody>
                 {latest.slice(0, shown).map((b) => (
-                  <tr key={`${b.match_id}-${b.selection}`}>
+                  <tr key={`${b.match_id}-${b.market}-${b.selection}`}>
                     <td className="num">{kickoffLocal(b.kickoff)}</td>
                     <td><Link href={`/match/${b.match_id}`}>{b.home} v {b.away}</Link>
                       <span className="dim"> · {b.competition} <span className="tier">{tierLabel(b.tier)}</span></span></td>
                     <td className="num">{b.home_goals}–{b.away_goals}</td>
-                    <td className={b.won ? "won-cell" : ""}>{SELECTIONS[b.selection][1]}{b.won && " ✓"}</td>
+                    <td className={b.won ? "won-cell" : ""}>{selLabel(b)}{b.won && " ✓"}{b.won === null && <span className="dim"> void</span>}</td>
                     <td className="num">{pct(b.ours)}% · {pct(b.market_p)}%</td>
                     <td className="num">+{(100 * b.gap).toFixed(1)}</td>
                     <td className="num" title={`${b.bookmakers} bookmaker${b.bookmakers === 1 ? "" : "s"}`}>{b.odds_mean.toFixed(2)} · {b.odds_best.toFixed(2)}</td>

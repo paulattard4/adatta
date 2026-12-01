@@ -6,6 +6,9 @@
 #   redo    the refits of a finished dev run (input base) that failed (b), each refitted
 #           once at target_accept 0.99 and 4,000 draws (D73's rule); then the gate re-read
 #           once over the base run with the redone refits
+#   draws   D83 (P3b-4a): K0 and K1 refitted as the dev run, without the prior sensitivity
+#           (read from the base run), each refit's thinned draws kept in R2; the shrink is
+#           fitted and checked locally (python -m adatta.eval.corners_shrink --fetch RUN)
 # The corners table is built beforehand (python -m adatta.features.corners) and named by
 # its digest. The repo is public: logs carry metrics only; per-match rows go to R2
 # (corners/...). Holdout seasons are refused. A dev pass leads to the pre-registered live
@@ -18,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       stage:
-        description: "dev | redo"
+        description: "dev | redo | draws"
         required: true
       table:
         description: "corners table digest (features/corners/v1; latest = newest)"
@@ -68,6 +71,28 @@ jobs:
       - name: fit and score
         run: >-
           uv run --frozen --group model python -m adatta.model.corners run
+          --bundle ${{ matrix.bundle }} --season ${{ matrix.season }} --part ${{ matrix.part }}
+          --upload ${{ github.run_id }} --table ${{ inputs.table }}
+  draws:
+    if: ${{ inputs.stage == 'draws' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        bundle: ${{ fromJSON(inputs.bundles) }}
+        season: ${{ fromJSON(inputs.seasons) }}
+        part: ${{ fromJSON(inputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: K0 and K1 with their draws (D83)
+        run: >-
+          uv run --frozen --group model python -m adatta.model.corners run --draws
           --bundle ${{ matrix.bundle }} --season ${{ matrix.season }} --part ${{ matrix.part }}
           --upload ${{ github.run_id }} --table ${{ inputs.table }}
   assemble:

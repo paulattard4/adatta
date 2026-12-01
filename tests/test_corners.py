@@ -14,6 +14,7 @@ import pytest
 from scipy.stats import nbinom
 
 from adatta.eval import corners as ek
+from adatta.eval import corners_shrink as cs
 from adatta.features import corners as fk
 from adatta.model import corners as mk
 
@@ -140,3 +141,96 @@ def test_the_variant_steps_and_the_fallback() -> None:
     k1 = pred.filter(pl.col("model") == "K1")
     assert sorted(eff["rps_total"].to_list()) == sorted(k1["rps_total"].to_list())
     assert mk.parse_only("K2@2020-01-06T00:00:00+00:00") == {"2020-01-06T00:00:00+00:00": {"K2"}}
+
+
+# ------------------------------------------------------------------ D83: the shrink (P3b-4a)
+
+
+def _stub_fit(d: mk.Design, v: str, prior_scale: float = 1.0, **_: Any) -> tuple[Any, Any]:
+    rng = np.random.default_rng(len(d.total))
+    nd, ix = 40, d.index
+    post: dict[str, Any] = {
+        "c_league": np.full((len(ix.leagues), nd), np.log(9.7)),
+        "c_ls": np.log(9.7) + 0.05 * rng.standard_normal((len(ix.ls), nd)),
+        "s_league": np.full((len(ix.leagues), nd), 0.18),
+        "phi": np.full(nd, 60.0),
+        "omega": np.full(nd, 20.0),
+    }
+    if v != "K0":
+        post |= {"p": 0.1 * rng.standard_normal((len(ix.teams), nd)),
+                 "t": 0.1 * rng.standard_normal((len(ix.teams), nd))}  # fmt: skip
+    diag = {"rhat": 1.0, "ess_bulk": 1e3, "ess_tail": 1e3, "divergences": 0, "gates_ok": True}
+    return post, diag
+
+
+def test_the_draws_stage_keeps_k0_and_k1_draws_without_sensitivity() -> None:
+    kept: dict[tuple[str, str], dict[str, Any]] = {}
+    index: dict[str, mk.Index] = {}
+
+    def keep(as_of: datetime, v: str, post: dict[str, Any], ix: mk.Index) -> None:
+        kept[(as_of.isoformat(), v)], index[as_of.isoformat()] = post, ix
+
+    rows, diags = mk.run_part(_table(), None, [39], "england", 2020, None, fitter=_stub_fit,
+                              variants=mk.DRAWS_VARIANTS, sens=False, on_post=keep)  # fmt: skip
+    assert {g["variant"] for g in diags} == {"K0", "K1"} and not any("sens" in g for g in diags)
+    assert set(rows["model"]) == {"B_clim", "K0", "K1"}
+    posts, ix = mk.unpack_posts(mk.pack_posts(kept, index))
+    assert posts.keys() == kept.keys() and ix == index
+    a, v = next(iter(kept))
+    assert all(np.array_equal(posts[(a, v)][k], kept[(a, v)][k]) for k in kept[(a, v)])
+
+
+def test_the_parts_sum_to_the_linear_predictor() -> None:
+    t = _table()
+    train, tgt = t.filter(pl.col("season") == 2019), t.filter(pl.col("season") == 2020)
+    tgt = tgt.with_columns(home=pl.when(pl.col("match_id") == 80).then(99).otherwise("home"))
+    d = mk.design(train)
+    post, _ = _stub_fit(d, "K1")
+    q = mk.target_parts(post, d.index, tgt)  # 2020 unseen: the season part is drawn
+    lm, lp = mk.target_lin(post, d.index, tgt)
+    assert np.allclose(q.league + q.season + q.pace, lm) and np.array_equal(q.lp, lp)
+    assert q.season.std() > 0.05 and np.allclose(q.pace[0], post["p"][d.index.teams.index(2)])
+
+
+def _refit(lam: tuple[float, float], n: int = 3000, seed: int = 1) -> cs.Refit:
+    rng = np.random.default_rng(seed)
+    nd = 20
+    season = np.repeat(rng.normal(0, 0.1, (n // 100, 1)), 100, axis=0) * np.ones((1, nd))
+    pace = rng.normal(0, 0.15, (n, 1)) * np.ones((1, nd))
+    league = np.full((n, nd), np.log(9.7))
+    mu = np.exp(league[:, 0] + lam[0] * season[:, 0] + lam[1] * pace[:, 0])
+    phi = 60.0
+    y = rng.negative_binomial(phi, phi / (phi + mu))
+    ch = rng.binomial(y, 0.54)
+    tg = pl.DataFrame({"match_id": np.arange(n), "league_id": 39, "season": 2022,
+                       "ch": ch, "ca": y - ch})  # fmt: skip
+    return cs.Refit("england", 2022, K0, "K1", mk.Parts(league, season, pace,
+                    np.full((n, nd), 0.18)), np.full(nd, phi), np.full(nd, 20.0), tg)  # fmt: skip
+
+
+def test_the_shrink_is_recovered_and_one_is_k1() -> None:
+    r = _refit((0.5, 0.4))
+    f = cs.fit([r])
+    assert f["lam_p"] == pytest.approx(0.4, abs=0.12) and f["lam_s"] == pytest.approx(0.5, abs=0.25)
+    assert f["lam_p_ci"][0] < f["lam_p"] < f["lam_p_ci"][1] < 1.0  # excludes 1: check 5
+    small = cs.Refit(r.bundle, r.season, r.as_of, r.variant,
+                     mk.Parts(*(x[:5] for x in (r.parts.league, r.parts.season, r.parts.pace,
+                                                r.parts.lp))),
+                     r.phi, r.omega, r.targets.head(5))  # fmt: skip
+    got = cs.predict([small], (1.0, 1.0), "K1", workers=1)
+    post = {"phi": r.phi, "omega": r.omega}
+    lm = small.parts.league + small.parts.season + small.parts.pace
+    for i, row in enumerate(got.iter_rows(named=True)):
+        want = mk.score(mk.match_joint(lm[i], small.parts.lp[i], post), row["ch"], row["ca"])
+        assert row["rps_total"] == pytest.approx(want["rps_total"], abs=1e-12)
+    k0 = cs.Refit(**{**small.__dict__, "variant": "K0"})
+    assert np.allclose(cs.log_mu(k0, (1.0, 0.0)), cs.log_mu(k0, (1.0, 5.0)))  # no pace in K0
+
+
+def test_a_refit_serves_k1_else_k0_else_climatology() -> None:
+    a = "2022-08-01T00:00:00+00:00"
+    dg = [{"variant": "K1", "as_of": a, "ok": True}, {"variant": "K0", "as_of": a, "ok": True}]
+    assert cs.served(dg, [], a) == "K1" and cs.served(dg, [], a, "K0") == "K0"
+    base = [{"variant": "K1", "as_of": a, "sens_ok": False}]
+    assert cs.served(dg, base, a) == "K0"  # K1's sensitivity failed in the base run
+    assert cs.served([{**g, "ok": False} for g in dg], [], a) == "B_clim"

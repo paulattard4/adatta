@@ -5,6 +5,7 @@ Synthetic payloads only."""
 
 from __future__ import annotations
 
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -57,7 +58,8 @@ def test_the_summary_is_the_margin_free_consensus_of_whole_markets() -> None:
               P("C", "AH", -0.5, "home", 2.4),  # not whole: left out
               P("A", "DC", None, "1X", 1.3), P("A", "DC", None, "12", 1.25),
               P("A", "DC", None, "X2", 1.9),
-              P("A", "SCORE", None, "1-0", 7.0), P("A", "SCORE", None, "2-1", 9.0)]  # fmt: skip
+              P("A", "SCORE", None, "1-0", 7.0), P("A", "SCORE", None, "2-1", 9.0),
+              P("A", "SCORE", None, "6-0", 400.0)]  # fmt: skip
     rows = {(r.market, r.line, r.selection): r for r in osm.summarise(prices)}
     home = rows[("AH", -0.5, "home")]
     fa = (1 / 2.0) / (1 / 2.0 + 1 / 1.8)
@@ -69,7 +71,9 @@ def test_the_summary_is_the_margin_free_consensus_of_whole_markets() -> None:
     assert sum(dc) == pytest.approx(2.0)  # each result counted twice
     assert rows[("DC", None, "1X")].sharp_p is None
     sc = rows[("SCORE", None, "1-0")]
-    assert sc.fair_p + rows[("SCORE", None, "2-1")].fair_p == pytest.approx(1.0)
+    six = (1 / 400.0) / (1 / 7.0 + 1 / 9.0 + 1 / 400.0)  # de-margined with the rest, not stored
+    assert sc.fair_p + rows[("SCORE", None, "2-1")].fair_p == pytest.approx(1.0 - six)
+    assert ("SCORE", None, "6-0") not in rows
 
 
 def test_the_capture_tick_writes_the_summary(tmp_path: Path) -> None:
@@ -88,8 +92,6 @@ def test_the_capture_tick_writes_the_summary(tmp_path: Path) -> None:
 
 
 def test_the_group_selections_carry_the_market_before_kickoff(tmp_path: Path) -> None:
-    from datetime import timedelta
-
     from test_dashboard_api import ctx
     from test_played_view import AFTER, played_world
     from test_serve import K
@@ -116,3 +118,82 @@ def test_the_group_selections_carry_the_market_before_kickoff(tmp_path: Path) ->
     dc = next(s for s in sels if s.market == "DC" and s.selection == "1X")
     assert dc.mkt is not None and dc.mkt.p == 0.55 and dc.mkt.best == 1.8  # not the in-play row
     assert next(s for s in sels if s.market == "DC" and s.selection == "X2").mkt is None
+
+
+def test_every_served_market_settles_and_is_named() -> None:
+    from adatta.sim import derived
+
+    ci = derived.came_in
+    assert ci("HT1X2", None, "X", 2, 1, (0, 0)) is True
+    assert (
+        ci("HTFT", None, "X/1", 2, 1, (1, 1)) is True
+        and ci("HTFT", None, "1/1", 2, 1, (1, 1)) is False
+    )
+    assert ci("HTOU", 0.5, "over", 2, 1, (1, 0)) is True
+    assert ci("OU", 1.5, "over", 2, 1) is True and ci("OU", 3.5, "under", 2, 1) is True
+    assert ci("DNB", None, "home", 1, 1) is None  # void
+    assert ci("AH", -1.5, "home", 2, 1) is False and ci("EH", -1.0, "draw", 2, 1) is True
+    assert ci("SCORE", None, "2-1", 2, 1) is True and ci("TTA", 0.5, "over", 2, 1) is True
+    with pytest.raises(ValueError):
+        ci("HT1X2", None, "1", 2, 1)  # needs the half-time score
+    names = [derived.market_name(*k) for k in (("OU", 1.5), ("AH", -0.5), ("EH", 1.0),
+                                               ("HT1X2", None))]  # fmt: skip
+    assert names == ["OU1.5", "AH-0.5", "EH+1", "HT1X2"]
+    assert derived.selection_label("AH", -0.5, "away") == "Away +0.5"
+    assert derived.selection_label("HTFT", None, "X/1") == "HT/FT D/H"
+    assert derived.market_label("EH", -1.0) == "European handicap (home −1)"
+
+
+def test_edge_selections_from_the_summary() -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from adatta.edge import clv
+
+    k = datetime(2026, 11, 28, 15, tzinfo=UTC)
+    gen = k - timedelta(hours=24)
+    fc: clv.Forecast = {("OU1.5", "over"): (0.80, 0.1), ("OU1.5", "under"): (0.20, 0.1)}
+    q: list[clv.SumQuote] = [
+        ("OU1.5", "over", gen - timedelta(hours=7), 0.70, 1.40, 1.45, 5, 1.42, 0.71),  # too early
+        ("OU1.5", "over", gen + timedelta(minutes=5), 0.72, 1.36, 1.40, 5, 1.38, 0.73),
+        ("OU1.5", "under", gen + timedelta(minutes=5), 0.28, 3.4, 3.6, 5, 3.5, 0.27),
+        ("OU1.5", "over", k - timedelta(minutes=1), 0.76, 1.30, 1.33, 5, 1.31, 0.77),
+        ("OU1.5", "over", k + timedelta(minutes=5), 0.99, 1.01, 1.01, 5, 1.01, 0.99),
+    ]  # in play
+    sels = clv.summary_selections(1, k, {"T-24h": (gen, fc)}, q, {("OU1.5", "over"): True},
+                                  sources=("consensus", "best", "sharp"))  # fmt: skip
+    by = {x.source: x for x in sels}
+    assert set(by) == {"consensus", "best", "sharp"}  # under: EV 0.2 x 3.4 - 1 < 0
+    c = by["consensus"]
+    assert (c.odds, c.decision_p, c.close_p, c.won) == (1.36, 0.72, 0.76, True)
+    assert c.clv == pytest.approx(1.36 * 0.76 - 1)
+    assert by["best"].odds == 1.40 and by["sharp"].close_p == 0.77
+
+
+def test_the_bets_page_takes_a_groups_markets(tmp_path: Path) -> None:
+    from test_dashboard_api import ctx
+    from test_played_view import AFTER, played_world
+    from test_serve import K
+
+    from adatta.adapters.normalize import SOURCE_ID
+    from adatta.api import market, views
+
+    w, mid = played_world(tmp_path, (2, 1))
+    cap = models.OddsCapture(match_id=mid, source_id=SOURCE_ID, snapshot_kind="T-60m",
+                             status="captured", observed_at=K - timedelta(hours=2),
+                             n_bookmakers=3)  # fmt: skip
+    w.s.add(cap)
+    w.s.flush()
+    for sel, p, o in (("1X", 0.05, 1.7), ("X2", 0.99, 1.01)):
+        w.s.add(models.OddsSummary(
+            match_id=mid, source_id=SOURCE_ID, capture_id=cap.capture_id, snapshot_kind="T-60m",
+            observed_at=cap.observed_at, market="DC", line=None, selection=sel, books=3,
+            fair_p=p, odds_mean=o, odds_best=o + 0.1))  # fmt: skip
+    w.s.commit()
+    market._HAS_SUMMARY.clear()
+    bets = views.bets(w.s, ctx(w), AFTER, group="result").bets
+    dc = [b for b in bets if b.market == "DC"]
+    assert [(b.selection, b.won, b.odds_mean, b.label) for b in dc] == [
+        ("1X", True, 1.7, "Home or draw")
+    ]
+    assert dc[0].market_label == "Double chance" and dc[0].gap == pytest.approx(dc[0].ours - 0.05)
+    assert all(b.market == "DC" for b in bets)  # only priced selections are bets

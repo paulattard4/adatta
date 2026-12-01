@@ -212,3 +212,108 @@ def point(m: Arr, markets: frozenset[Market]) -> dict[Key, float]:
         return {}
     p = probs(m)
     return {k: float(p[k]) for k in keys(markets)}
+
+
+# ------------------------------------------------------- settling and naming every market
+
+HALF = frozenset({"HT1X2", "HTFT", "HTOU"})  # settled on the half-time score (P3b-2)
+TWO_WAY = {"OU": ("over", "under"), "HTOU": ("over", "under"), "TTH": ("over", "under"),
+           "TTA": ("over", "under"), "BTTS": ("yes", "no"), "CLEANH": ("yes", "no"),
+           "CLEANA": ("yes", "no"), "DNB": ("home", "away"), "AH": ("home", "away")}  # fmt: skip
+
+
+@cache
+def _outcome(hg: int, ag: int) -> dict[Key, bool | None]:
+    return outcome(hg, ag)
+
+
+def came_in(market: str, line: float | None, sel: str, hg: int, ag: int,
+            ht: tuple[int, int] | None = None) -> bool | None:  # fmt: skip
+    """Whether any served selection came in: the full-time ones on the 90-minute score, the
+    half-time ones (HALF) on the half-time score `ht`, which they need. None: void (draw no
+    bet on a draw)."""
+    d, t = hg - ag, hg + ag
+    res = "1" if d > 0 else "2" if d < 0 else "X"
+    if market in HALF:
+        if ht is None:
+            raise ValueError(f"{market} needs the half-time score")
+        h1, a1 = ht
+        r1 = "1" if h1 > a1 else "2" if h1 < a1 else "X"
+        if market == "HT1X2":
+            return sel == r1
+        if market == "HTOU":
+            return (h1 + a1 > (line or 0.0)) == (sel == "over")
+        return sel == f"{r1}/{res}"
+    if market == "1X2":
+        return sel == {"1": "home", "X": "draw", "2": "away"}[res]
+    if market == "BTTS":
+        return (hg > 0 and ag > 0) == (sel == "yes")
+    if market in ("OU", "TTH", "TTA"):
+        g = t if market == "OU" else hg if market == "TTH" else ag
+        return (g > (line or 0.0)) == (sel == "over")
+    return _outcome(hg, ag)[(market, line, sel)]
+
+
+def market_name(market: str, line: float | None) -> str:
+    """A market and its line as one short name: OU1.5, HTOU0.5, AH-0.5, EH+1, DC."""
+    if line is None:
+        return market
+    if market in ("AH", "EH"):
+        return f"{market}{line:+g}"
+    return f"{market}{line:g}"
+
+
+def _sign(x: float) -> str:
+    return f"{'+' if x > 0 else '−' if x < 0 else ''}{abs(x):g}"
+
+
+_SEL = {"home": "Home", "draw": "Draw", "away": "Away", "over": "Over", "under": "Under",
+        "yes": "Yes", "no": "No"}  # fmt: skip
+_HT = {"1": "H", "X": "D", "2": "A"}
+
+
+def market_label(market: str, line: float | None) -> str:
+    """A market as the dashboard names it (web/components/MarketGroup.tsx)."""
+    base = {"1X2": "1X2", "OU": "Goals", "BTTS": "Both teams score", "HT1X2": "HT result",
+            "HTFT": "HT/FT", "HTOU": "HT goals", "SCORE": "Correct score",
+            "DC": "Double chance", "DNB": "Draw no bet", "AH": "Asian handicap",
+            "EH": "European handicap", "TTH": "Home goals", "TTA": "Away goals",
+            "CLEANH": "Home clean sheet", "CLEANA": "Away clean sheet",
+            }.get(market, market)  # fmt: skip
+    if line is None:
+        return base
+    return f"{base} (home {_sign(line)})" if market in ("AH", "EH") else f"{base} {line:g}"
+
+
+def selection_label(market: str, line: float | None, sel: str) -> str:
+    """One selection as the dashboard's cells name it (MarketGroup.tsx's cellLabel)."""
+    ln = line or 0.0
+    s = _SEL.get(sel, sel)
+    match market:
+        case "1X2":
+            return s
+        case "BTTS":
+            return f"BTTS {s}"
+        case "OU":
+            return f"{s} {ln:g}"
+        case "HTOU":
+            return f"HT {s} {ln:g}"
+        case "TTH" | "TTA":
+            return f"{'Home' if market == 'TTH' else 'Away'} {s} {ln:g}"
+        case "AH":
+            return f"Home {_sign(ln)}" if sel == "home" else f"Away {_sign(-ln)}"
+        case "EH":
+            return f"Hcp {_sign(ln)} {s}"
+        case "DC":
+            return {"1X": "Home or draw", "12": "Home or away", "X2": "Draw or away"}.get(sel, sel)
+        case "DNB":
+            return f"No draw {s}"
+        case "CLEANH" | "CLEANA":
+            return f"{'Home' if market == 'CLEANH' else 'Away'} clean sheet {s}"
+        case "HT1X2":
+            return "HT " + {"1": "Home", "X": "Draw", "2": "Away"}.get(sel, sel)
+        case "HTFT":
+            return "HT/FT " + "/".join(_HT.get(x, x) for x in sel.split("/"))
+        case "SCORE":
+            return f"Score {sel}"
+    return f"{market_label(market, line)} {s}"

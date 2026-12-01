@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ClvTrend, EvHistogram } from "@/components/Charts";
 import { MultiSelect } from "@/components/MultiSelect";
 import { useJson } from "@/lib/fetch";
+import { GROUP_KEYS, MarketSwitch } from "@/components/MarketGroup";
 import { dateLocal } from "@/lib/format";
 import type { EdgeInterval, EdgeSummary, EdgeTest, EdgeView } from "@/lib/types";
 
@@ -134,6 +135,7 @@ export default function EdgePage() {
   const [model, setModel] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [mgroup, setMgroup] = useState("main"); // D81: the market switcher
   // Refresh re-reads the database for the filters it was pressed on; a later filter change
   // reads the in-process copy again (kept five minutes).
   const [forced, setForced] = useState<{ sig: string; n: number } | null>(null);
@@ -146,6 +148,8 @@ export default function EdgePage() {
     setMilestone(q.get("milestone") ?? "T-24h"); setSource(q.get("source") ?? "consensus");
     setLists({ market: list("market"), selection: list("selection"), competition: list("competition"), country: list("country") });
     setLevel(q.get("level") ?? ""); setModel(q.get("model") ?? ""); setFrom(q.get("from") ?? ""); setTo(q.get("to") ?? "");
+    const g = q.get("markets");
+    setMgroup(g && GROUP_KEYS.includes(g) ? g : "main");
     setReady(true);
   }, []);
 
@@ -158,8 +162,9 @@ export default function EdgePage() {
     if (model) q.set("model", model);
     if (from) q.set("from", from);
     if (to) q.set("to", to);
+    if (mgroup !== "main") q.set("markets", mgroup);
     return q;
-  }, [milestone, source, lists, level, model, from, to]);
+  }, [milestone, source, lists, level, model, from, to, mgroup]);
 
   useEffect(() => {
     if (!ready) return;
@@ -171,27 +176,30 @@ export default function EdgePage() {
     if (!ready) return null;
     const a = new URLSearchParams({ milestone, source });
     for (const v of lists.market) a.append("market", v);
-    for (const v of lists.selection) a.append("selection", v.split(" ").at(-1)!);
+    for (const v of lists.selection) a.append("selection", v); // "market selection"
     for (const v of lists.competition) a.append("competition_id", v);
     for (const v of lists.country) a.append("country", v);
     if (level) a.set("team_level", level);
     if (model) a.set("model", model);
     if (from) a.set("start", `${from}T00:00:00Z`);
     if (to) a.set("end", `${to}T23:59:59Z`);
+    if (mgroup !== "main") a.set("markets", mgroup);
     if (forced && forced.sig === query.toString()) {
       a.set("refresh", "true");
       a.set("_", String(forced.n));
     }
     return `/api/edge?${a.toString()}`;
-  }, [ready, milestone, source, lists, level, model, from, to, forced, query]);
+  }, [ready, milestone, source, lists, level, model, from, to, mgroup, forced, query]);
 
   const { data: v, error, loading, updated } = useJson<EdgeView>(url);
   const opts = v?.options ?? {};
   const setList = (k: ListKey) => (val: string[]) => setLists((l) => ({ ...l, [k]: val }));
   const reset = () => {
     setMilestone("T-24h"); setSource("consensus"); setLists({ market: [], selection: [], competition: [], country: [] });
-    setLevel(""); setModel(""); setFrom(""); setTo("");
+    setLevel(""); setModel(""); setFrom(""); setTo(""); setMgroup("main");
   };
+  const switchGroup = (g: string) => { setMgroup(g); setLists((l) => ({ ...l, market: [], selection: [] })); };
+  const mktName = (m: string | null | undefined) => (opts.market ?? []).find((o) => o.value === m)?.label ?? m ?? undefined;
   const h = v?.headline ?? null;
   const fails = h ? h.calibration.filter((c) => !c.passed) : [];
   const overrated = h !== null && h.hit_minus_ours.hi !== null && h.hit_minus_ours.hi < 0;
@@ -199,6 +207,7 @@ export default function EdgePage() {
   return (
     <div>
       <div className="filters panel">
+        <label>Markets <MarketSwitch value={mgroup} onChange={switchGroup} /></label>
         <label title="The forecast milestone the odds are taken at">Decision at
           <select value={milestone} onChange={(e) => setMilestone(e.target.value)}>
             {(opts.milestone ?? [{ value: "T-24h", label: "T-24h" }]).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -215,7 +224,7 @@ export default function EdgePage() {
           options={(opts.market ?? []).map((o) => ({ value: o.value, label: o.label }))} />
         <MultiSelect label="Selection" value={lists.selection} onChange={setList("selection")}
           options={(opts.selection ?? []).filter((o) => !lists.market.length || lists.market.includes(o.group ?? ""))
-            .map((o) => ({ value: `${o.group} ${o.value}`, label: o.value, group: o.group ?? undefined }))} />
+            .map((o) => ({ value: `${o.group} ${o.value}`, label: o.label, group: mktName(o.group) }))} />
         <MultiSelect label="Country" value={lists.country} onChange={setList("country")}
           options={(opts.country ?? []).map((o) => ({ value: o.value, label: o.label }))} />
         <MultiSelect label="Competition" value={lists.competition} onChange={setList("competition")}
@@ -260,6 +269,11 @@ export default function EdgePage() {
             (margin removed) − 1. The close is the best-informed price, so CLV reads skill long before profit does. Intervals are
             95%, clustered by match; under 200 selections or 100 matches a segment is thin and faded. An edge also needs its
             calibration cross-check: positive CLV where our forecasts are miscalibrated is far more likely our error.
+            {mgroup !== "main" && <> These markets are priced from the odds summary (D81): each capture&apos;s consensus over the
+              bookmakers quoting the market whole, its mean and best odds and Pinnacle&apos;s; the decision is the last capture
+              from 6 h before the forecast to 30 min after (never after kickoff). Their cross-check reads the five main outcomes on
+              the same matches; each market&apos;s own calibration was judged before it was served. The edge test below stays on
+              its registered markets.</>}
             {v.odds_since && <> Odds stored since {dateLocal(v.odds_since)}.</>}
           </p>
           {h === null ? <p className="dim">No settled selections under these filters.</p> : (

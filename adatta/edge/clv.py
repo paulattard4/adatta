@@ -219,3 +219,61 @@ def selections(match_id: int, kickoff: datetime,
                         won=None if won is None else won[(name, s)],
                     ))  # fmt: skip
     return out
+
+
+# ------------------------------------------------- every served market, from odds_summary
+
+# a market name (adatta.sim.derived.market_name), selection, observed, consensus fair_p,
+# mean odds, best odds, books, Pinnacle's odds, Pinnacle's fair p
+SumQuote = tuple[str, str, datetime, float, float, float, int, float | None, float | None]
+
+
+def summary_selections(match_id: int, kickoff: datetime,
+                       forecasts: dict[str, tuple[datetime, Forecast]],
+                       quotes: list[SumQuote], won: dict[tuple[str, str], bool | None] | None,
+                       milestones: Iterable[str] = MILESTONES,
+                       sources: Iterable[str] = SOURCES) -> list[Selection]:  # fmt: skip
+    """The switcher groups' markets (D81) by the same definitions, read from odds_summary:
+    one row per capture and selection, already de-margined over the bookmakers quoting the
+    market whole. The decision market is the last capture in [gen - 6 h, gen + 30 min], never
+    after kickoff; the close the last at or before kickoff. Consensus and best share the
+    consensus probability; sharp is Pinnacle's own, decision and close. A void selection
+    (draw no bet on a draw) has `won` None and is left out of settled summaries."""
+    by: dict[tuple[str, str], list[SumQuote]] = {}
+    for q in quotes:
+        if q[2] <= kickoff:
+            by.setdefault((q[0], q[1]), []).append(q)
+    for qs in by.values():
+        qs.sort(key=lambda q: q[2])
+    sources = tuple(sources)
+    out = []
+    for ms in milestones:
+        if ms not in forecasts or forecasts[ms][0] >= kickoff:
+            continue
+        gen, fc = forecasts[ms]
+        lo, hi = gen - DECISION_BEFORE, min(gen + DECISION_AFTER, kickoff)
+        for (name, sel), (p, width) in fc.items():
+            xs = by.get((name, sel))
+            if not xs:
+                continue
+            dec = next((q for q in reversed(xs) if lo <= q[2] <= hi), None)
+            if dec is None:
+                continue
+            cl = xs[-1]
+            for src in sources:
+                if src == "sharp":
+                    if dec[7] is None or dec[8] is None or cl[8] is None:
+                        continue
+                    odds, fair_p, books, close_p, cb = dec[7], dec[8], 1, cl[8], 1
+                else:
+                    odds = dec[5] if src == "best" else dec[4]
+                    fair_p, books, close_p, cb = dec[3], dec[6], cl[3], cl[6]
+                if p * odds - 1 <= 0:
+                    continue
+                out.append(Selection(
+                    match_id=match_id, kickoff=kickoff, milestone=ms, generated_at=gen,
+                    source=src, market=name, selection=sel, ours=p, width=width,
+                    decision_p=fair_p, odds=odds, books=books, close_p=close_p,
+                    close_books=cb, won=None if won is None else won.get((name, sel)),
+                ))  # fmt: skip
+    return out

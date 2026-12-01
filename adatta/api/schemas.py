@@ -517,6 +517,8 @@ class PlayedMatch(BaseModel):
     outcome: Literal["home", "draw", "away"]
     country: str = ""  # the competition's country (the played page's filters)
     extra: list[Selection] = []  # D81: the switcher's market group, when one is asked for
+    home_goals_ht: int | None = None  # the half-time score, read with a group (half-time bets)
+    away_goals_ht: int | None = None
     milestone: str  # the latest milestone published before kickoff
     generated_at: datetime
     home_p: Prob
@@ -633,15 +635,21 @@ class Bet(BaseModel):
     away: str
     home_goals: int
     away_goals: int
-    market: Literal["1X2", "OU2.5", "BTTS"]
-    selection: Literal["home", "draw", "away", "over", "under", "yes", "no"]
+    # the main markets' names ("1X2", "OU2.5", "BTTS"), or a switcher group's market and line
+    # (adatta.sim.derived.market_name: OU1.5, HT1X2, AH-0.5, ...)
+    market: str
+    selection: str  # home, draw, away, over, under, yes, no; a group's own (1X, 2-1, X/1)
+    market_type: str | None = None  # a group's bet: the market type, its line and labels
+    line: float | None = None
+    market_label: str | None = None
+    label: str | None = None
     ours: float  # our probability (the latest forecast published before kickoff)
     market_p: float  # the market's, margin removed
     gap: float  # ours - market_p, > 0
     odds_mean: float  # the bookmakers' average odds as quoted, the last before kickoff
     odds_best: float  # the best of them
     bookmakers: int
-    won: bool
+    won: bool | None  # None: void, the stake returned (draw no bet on a draw)
     point: bool  # a point forecast (the C2 baseline, D54)
     milestone: str
 

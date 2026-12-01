@@ -7,7 +7,8 @@ Per (market, line), the bookmakers quoting every selection of it ("whole") count
   Double chance's selections overlap (each result counted twice), so its implied
   probabilities are scaled to sum to 2. Correct score is never quoted whole (no "any
   other"), so each bookmaker's quoted scores are scaled to sum to 1 and every bookmaker
-  quoting at least one score counts: an approximation that ignores the unquoted tail.
+  quoting at least one score counts: an approximation that ignores the unquoted tail. Only
+  scores to 5-5 are stored, as served.
 - odds_mean and odds_best: the quoted odds (never de-margined) over the same bookmakers.
 - sharp_odds and sharp_p: Pinnacle's, where it quotes the market whole.
 """
@@ -23,6 +24,7 @@ from adatta.adapters import api_football_capture as afc
 from adatta.db import models
 
 SHARP = "Pinnacle"
+SCORE_TOP = 5  # correct score is served to 5-5 (adatta.sim.derived): the rest isn't stored
 # selections per (market): a bookmaker quotes the market whole when it quotes all of them
 WHOLE: dict[str, tuple[str, ...]] = {
     "OU": ("over", "under"), "DC": ("1X", "12", "X2"), "DNB": ("home", "away"),
@@ -68,6 +70,8 @@ def summarise(prices: list[afc.Price]) -> list[Row]:
             k = total / sum(inv.values())
             fair[bk] = {s: v * k for s, v in inv.items()}
         for s in sels:
+            if mk == "SCORE" and max(int(x) for x in s.split("-")) > SCORE_TOP:
+                continue  # in the de-margining above, never stored
             have = [bk for bk in whole if s in whole[bk]]
             if not have:
                 continue

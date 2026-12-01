@@ -1230,6 +1230,8 @@ for J.
 
 ### 9. A dispersion tilt on the served score matrix (D82, approved 2026-11-30: "Approve D82"; dev check failed 2026-11-30, closed)
 
+*Code removed 2026-12-01 (owner: cleanup); it stays in git history at 9b67248, which the register's runs cite.*
+
 **Approved 2026-11-30**, the recommended choice in each: the five bundles with one δ per
 side, route 2T, a separate family from P3-j at 95%, the ten failed derived markets
 re-judged on the same window. The live gate is `config/dispersion_live_gate.yml`

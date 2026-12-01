@@ -867,6 +867,7 @@ Tick each item only when its acceptance check passes.
           (`--parts 3`), and window (i) stays one job per bundle.
 
 - [x] **P3b-5 Penalty takers in the goalscorer forecast (§8.3; improvement 9, 2026-11-27). Closed as failed (owner, 2026-11-28: "Close it").**
+      *Code removed 2026-12-01 (owner: cleanup); it stays in git history at 9b67248, which the register's runs cite.*
       **Drafted 2026-11-28. Approved 2026-11-28 (owner: "approve d72"; 365 days, at the kick).** P3b-4 stays reserved for corners.
       Stated before building and before any score.
 
@@ -1199,8 +1200,8 @@ Tick each item only when its acceptance check passes.
       - **To go live:** apply migration 0021, push, then run `serve` once (the first cards
         refits, about 2 h for the five bundles).
 
-- [ ] **P3b-4 Corners: team corners from territory, with game state (§8.4; improvement
-      6).** **Drafted 2026-11-29. Approved 2026-11-29 (owner: "Approve D77"; game state as a
+- [x] **P3b-4 Corners: team corners from territory, with game state (§8.4; improvement
+      6). Closed with P3b-4a (D83 failed, 2026-12-01); code removed 2026-12-01, in git history at 9b67248.** **Drafted 2026-11-29. Approved 2026-11-29 (owner: "Approve D77"; game state as a
       variant, the live window, all three markets).** Stated before building and before
       any score.
 
@@ -1346,6 +1347,7 @@ Tick each item only when its acceptance check passes.
       - **Checks 1 and 5 pass.**
 
 - [x] **P3b-4a Corners: shrinking the stale terms (D83). Closed as failed on dev (2026-12-01).** **Drafted 2026-12-01. Approved
+      *Code removed 2026-12-01 (owner: cleanup); it stays in git history at 9b67248, which the register's runs cite.*
       2026-12-01 (owner: "Approve D83"; the shrink, λ_s and λ_p, cross-fitted).** Owner,
       2026-12-01: "draft D83", after P3b-4's dev gate failed on
       calibration alone. Stated before any shrunk forecast is scored.

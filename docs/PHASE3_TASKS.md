@@ -2386,6 +2386,7 @@ Consequences:
         40 min for the five bundles).
 
 - [x] **P3-k Team strength from penalty-free xG (§5.2; improvement 5, 2026-11-27). Closed (D76): dev pass, not judged live.**
+      *Code removed 2026-12-01 (owner: cleanup); it stays in git history at 9b67248, which the register's runs cite.*
       **Drafted 2026-11-28. Approved 2026-11-28 (owner: "approve d71"; 0.76, season end).** Stated before building and before any
       score.
 

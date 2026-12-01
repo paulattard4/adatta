@@ -1,0 +1,580 @@
+{
+ "n": 816,
+ "a1_rescore_max_diff": 2.220446049250313e-16,
+ "terms": {
+  "T1": {
+   "moved": 776,
+   "fit": {
+    "last": {
+     "mean": [
+      0.024800382432029002
+     ],
+     "sd": [
+      0.028953366895391783
+     ],
+     "n_train": 813
+    },
+    "max_edge_mass": 2.1413975480438338e-05,
+    "prior_sensitivity": {
+     "0.1": [
+      0.023191405848988628
+     ],
+     "0.25": [
+      0.024800382432029002
+     ],
+     "0.5": [
+      0.025048432679938705
+     ]
+    }
+   },
+   "ppc": {
+    "home": 0.45017568229757754,
+    "draw": 0.2454594646809515,
+    "away": 0.304364853021471,
+    "observed": {
+     "home": 0.4424019607843137,
+     "draw": 0.23774509803921567,
+     "away": 0.31985294117647056
+    }
+   },
+   "rel": {
+    "1X2:log_loss": {
+     "rel": -0.0002731944511824491,
+     "lo": -0.002930806943234538,
+     "hi": 0.00238441804086964
+    },
+    "1X2:rps": {
+     "rel": -0.00036606609064125586,
+     "lo": -0.004505071120603028,
+     "hi": 0.0037729389393205168
+    },
+    "score:log_loss": {
+     "rel": 0.0008796974228458738,
+     "lo": -0.00041653007205941754,
+     "hi": 0.002175924917751165
+    },
+    "OU2.5:log_loss": {
+     "rel": 0.001196295758237967,
+     "lo": -0.0027475159817107473,
+     "hi": 0.005140107498186682
+    }
+   },
+   "worst_segment": {
+    "cup": "FA Cup",
+    "metric": "total:crps",
+    "rel": 0.007764903661585006
+   },
+   "segments": [
+    {
+     "cup": "FA Cup",
+     "metric": "1X2:log_loss",
+     "rel": 0.0025472209648854435
+    },
+    {
+     "cup": "FA Cup",
+     "metric": "1X2:rps",
+     "rel": 0.005052642159700293
+    },
+    {
+     "cup": "FA Cup",
+     "metric": "OU2.5:log_loss",
+     "rel": 0.007678179430389079
+    },
+    {
+     "cup": "FA Cup",
+     "metric": "BTTS:log_loss",
+     "rel": -0.00014288392972634033
+    },
+    {
+     "cup": "FA Cup",
+     "metric": "total:crps",
+     "rel": 0.007764903661585006
+    },
+    {
+     "cup": "Coupe de France",
+     "metric": "1X2:log_loss",
+     "rel": 1.00555306416255e-05
+    },
+    {
+     "cup": "Coupe de France",
+     "metric": "1X2:rps",
+     "rel": -0.000628710477373854
+    },
+    {
+     "cup": "Coupe de France",
+     "metric": "OU2.5:log_loss",
+     "rel": 0.000582730698411116
+    },
+    {
+     "cup": "Coupe de France",
+     "metric": "BTTS:log_loss",
+     "rel": -0.0062344628234606205
+    },
+    {
+     "cup": "Coupe de France",
+     "metric": "total:crps",
+     "rel": 0.0002890330833751979
+    },
+    {
+     "cup": "DFB Pokal",
+     "metric": "1X2:log_loss",
+     "rel": -0.0010395382658572603
+    },
+    {
+     "cup": "DFB Pokal",
+     "metric": "1X2:rps",
+     "rel": -0.0010892803665807514
+    },
+    {
+     "cup": "DFB Pokal",
+     "metric": "OU2.5:log_loss",
+     "rel": -0.007733382169455068
+    },
+    {
+     "cup": "DFB Pokal",
+     "metric": "BTTS:log_loss",
+     "rel": -0.0018831504375534454
+    },
+    {
+     "cup": "DFB Pokal",
+     "metric": "total:crps",
+     "rel": -0.0054158993731114905
+    },
+    {
+     "cup": "Coppa Italia",
+     "metric": "1X2:log_loss",
+     "rel": -0.0015073060454635994
+    },
+    {
+     "cup": "Coppa Italia",
+     "metric": "1X2:rps",
+     "rel": -0.004206565549150771
+    },
+    {
+     "cup": "Coppa Italia",
+     "metric": "OU2.5:log_loss",
+     "rel": 0.0035526811455130836
+    },
+    {
+     "cup": "Coppa Italia",
+     "metric": "BTTS:log_loss",
+     "rel": -0.0006008077693641062
+    },
+    {
+     "cup": "Coppa Italia",
+     "metric": "total:crps",
+     "rel": 0.0032985284504795567
+    },
+    {
+     "cup": "Copa del Rey",
+     "metric": "1X2:log_loss",
+     "rel": -0.0019636359276502514
+    },
+    {
+     "cup": "Copa del Rey",
+     "metric": "1X2:rps",
+     "rel": -0.001988573507915533
+    },
+    {
+     "cup": "Copa del Rey",
+     "metric": "OU2.5:log_loss",
+     "rel": -0.0028092193474284323
+    },
+    {
+     "cup": "Copa del Rey",
+     "metric": "BTTS:log_loss",
+     "rel": -0.002230201053741089
+    },
+    {
+     "cup": "Copa del Rey",
+     "metric": "total:crps",
+     "rel": -0.003491166241295803
+    }
+   ],
+   "ece_delta": {
+    "home": -0.0014306885803154062,
+    "draw": 0.005582294766799917,
+    "away": -0.004724114806395091
+   },
+   "improves": false,
+   "passes": false
+  },
+  "T2": {
+   "moved": 40,
+   "fit": {},
+   "ppc": {
+    "home": 0.43384998769811906,
+    "draw": 0.2511175795739796,
+    "away": 0.31503243272790127,
+    "observed": {
+     "home": 0.4424019607843137,
+     "draw": 0.23774509803921567,
+     "away": 0.31985294117647056
+    }
+   },
+   "rel": {
+    "1X2:log_loss": {
+     "rel": -0.000858250416828565,
+     "lo": -0.0035907641165295206,
+     "hi": 0.0018742632828723904
+    },
+    "1X2:rps": {
+     "rel": -0.0017342508890156516,
+     "lo": -0.005844457706665745,
+     "hi": 0.0023759559286344427
+    },
+    "score:log_loss": {
+     "rel": -0.0010674146371507398,
+     "lo": -0.002142098039914097,
+     "hi": 7.268765612617411e-06
+    },
+    "OU2.5:log_loss": {
+     "rel": -0.0014181309058867262,
+     "lo": -0.005111864172180785,
+     "hi": 0.0022756023604073327
+    }
+   },
+   "worst_segment": {
+    "cup": "FA Cup",
+    "metric": "1X2:rps",
+    "rel": 0.0037993383199344155
+   },
+   "segments": [
+    {
+     "cup": "FA Cup",
+     "metric": "1X2:log_loss",
+     "rel": 0.0029257745443301898
+    },
+    {
+     "cup": "FA Cup",
+     "metric": "1X2:rps",
+     "rel": 0.0037993383199344155
+    },
+    {
+     "cup": "FA Cup",
+     "metric": "OU2.5:log_loss",
+     "rel": 0.0010057993375115117
+    },
+    {
+     "cup": "FA Cup",
+     "metric": "BTTS:log_loss",
+     "rel": -0.0010081874349613038
+    },
+    {
+     "cup": "FA Cup",
+     "metric": "total:crps",
+     "rel": -0.0035567726331380365
+    },
+    {
+     "cup": "Coupe de France",
+     "metric": "1X2:log_loss",
+     "rel": -0.0028299086588644004
+    },
+    {
+     "cup": "Coupe de France",
+     "metric": "1X2:rps",
+     "rel": -0.006821541048918641
+    },
+    {
+     "cup": "Coupe de France",
+     "metric": "OU2.5:log_loss",
+     "rel": -0.006079665110260637
+    },
+    {
+     "cup": "Coupe de France",
+     "metric": "BTTS:log_loss",
+     "rel": -0.001151478306834706
+    },
+    {
+     "cup": "Coupe de France",
+     "metric": "total:crps",
+     "rel": -0.006017136735589698
+    },
+    {
+     "cup": "DFB Pokal",
+     "metric": "1X2:log_loss",
+     "rel": -0.0004123166484753917
+    },
+    {
+     "cup": "DFB Pokal",
+     "metric": "1X2:rps",
+     "rel": -0.0001630515279240073
+    },
+    {
+     "cup": "DFB Pokal",
+     "metric": "OU2.5:log_loss",
+     "rel": -0.002581258578001752
+    },
+    {
+     "cup": "DFB Pokal",
+     "metric": "BTTS:log_loss",
+     "rel": 0.00016531655379479628
+    },
+    {
+     "cup": "DFB Pokal",
+     "metric": "total:crps",
+     "rel": -0.0005028460256250115
+    },
+    {
+     "cup": "Coppa Italia",
+     "metric": "1X2:log_loss",
+     "rel": -0.0025476640157717375
+    },
+    {
+     "cup": "Coppa Italia",
+     "metric": "1X2:rps",
+     "rel": -0.003718603154682882
+    },
+    {
+     "cup": "Coppa Italia",
+     "metric": "OU2.5:log_loss",
+     "rel": 0.002067858911426858
+    },
+    {
+     "cup": "Coppa Italia",
+     "metric": "BTTS:log_loss",
+     "rel": 0.0008044349365140585
+    },
+    {
+     "cup": "Coppa Italia",
+     "metric": "total:crps",
+     "rel": 0.0003703178141682878
+    },
+    {
+     "cup": "Copa del Rey",
+     "metric": "1X2:log_loss",
+     "rel": -0.0024564702877299337
+    },
+    {
+     "cup": "Copa del Rey",
+     "metric": "1X2:rps",
+     "rel": -0.003885597651109306
+    },
+    {
+     "cup": "Copa del Rey",
+     "metric": "OU2.5:log_loss",
+     "rel": -0.004402932553877964
+    },
+    {
+     "cup": "Copa del Rey",
+     "metric": "BTTS:log_loss",
+     "rel": -0.0016427668721338594
+    },
+    {
+     "cup": "Copa del Rey",
+     "metric": "total:crps",
+     "rel": -0.0011813291064071618
+    }
+   ],
+   "ece_delta": {
+    "home": -0.0016918583619621938,
+    "draw": -0.006034334975085615,
+    "away": -0.005615050041004446
+   },
+   "improves": false,
+   "passes": false
+  },
+  "T3": {
+   "moved": 414,
+   "fit": {
+    "last": {
+     "mean": [
+      0.06161453518055992,
+      -0.048650192338582914
+     ],
+     "sd": [
+      0.034314259805076616,
+      0.04988979423465411
+     ],
+     "n_train": 813
+    },
+    "max_edge_mass": 0.00010706560970269211,
+    "prior_sensitivity": {
+     "0.1": [
+      0.05620802160076627,
+      -0.040418829952171734
+     ],
+     "0.25": [
+      0.06161453518055992,
+      -0.048650192338582914
+     ],
+     "0.5": [
+      0.0624689545263914,
+      -0.05011052921244734
+     ]
+    }
+   },
+   "ppc": {
+    "home": 0.43917685246983357,
+    "draw": 0.24411404476120277,
+    "away": 0.31670910276896375,
+    "observed": {
+     "home": 0.4424019607843137,
+     "draw": 0.23774509803921567,
+     "away": 0.31985294117647056
+    }
+   },
+   "rel": {
+    "1X2:log_loss": {
+     "rel": -0.004819956175747925,
+     "lo": -0.01097898179502371,
+     "hi": 0.0013390694435278614
+    },
+    "1X2:rps": {
+     "rel": -0.007224960778246323,
+     "lo": -0.01665488748814868,
+     "hi": 0.002204965931656036
+    },
+    "score:log_loss": {
+     "rel": 0.0003982893324411515,
+     "lo": -0.0019033883066567221,
+     "hi": 0.002699966971539025
+    },
+    "OU2.5:log_loss": {
+     "rel": -0.00014928593259746023,
+     "lo": -0.0036019609911700596,
+     "hi": 0.0033033891259751386
+    }
+   },
+   "worst_segment": {
+    "cup": "FA Cup",
+    "metric": "total:crps",
+    "rel": 0.007422666845805162
+   },
+   "segments": [
+    {
+     "cup": "FA Cup",
+     "metric": "1X2:log_loss",
+     "rel": 0.003530871954659392
+    },
+    {
+     "cup": "FA Cup",
+     "metric": "1X2:rps",
+     "rel": 0.006925561848039127
+    },
+    {
+     "cup": "FA Cup",
+     "metric": "OU2.5:log_loss",
+     "rel": 0.004641662087917857
+    },
+    {
+     "cup": "FA Cup",
+     "metric": "BTTS:log_loss",
+     "rel": -0.00039371953494024575
+    },
+    {
+     "cup": "FA Cup",
+     "metric": "total:crps",
+     "rel": 0.007422666845805162
+    },
+    {
+     "cup": "Coupe de France",
+     "metric": "1X2:log_loss",
+     "rel": -0.00031648323141917863
+    },
+    {
+     "cup": "Coupe de France",
+     "metric": "1X2:rps",
+     "rel": 0.0004112468008609297
+    },
+    {
+     "cup": "Coupe de France",
+     "metric": "OU2.5:log_loss",
+     "rel": -0.001075860956663791
+    },
+    {
+     "cup": "Coupe de France",
+     "metric": "BTTS:log_loss",
+     "rel": 0.00330327315785998
+    },
+    {
+     "cup": "Coupe de France",
+     "metric": "total:crps",
+     "rel": -0.0028988049919210553
+    },
+    {
+     "cup": "DFB Pokal",
+     "metric": "1X2:log_loss",
+     "rel": -0.0025064449247707314
+    },
+    {
+     "cup": "DFB Pokal",
+     "metric": "1X2:rps",
+     "rel": -0.00467700046412319
+    },
+    {
+     "cup": "DFB Pokal",
+     "metric": "OU2.5:log_loss",
+     "rel": -0.0037780303984728063
+    },
+    {
+     "cup": "DFB Pokal",
+     "metric": "BTTS:log_loss",
+     "rel": 0.0023802628396118017
+    },
+    {
+     "cup": "DFB Pokal",
+     "metric": "total:crps",
+     "rel": 0.0036842646299554164
+    },
+    {
+     "cup": "Coppa Italia",
+     "metric": "1X2:log_loss",
+     "rel": -0.010487291732946463
+    },
+    {
+     "cup": "Coppa Italia",
+     "metric": "1X2:rps",
+     "rel": -0.016716150512138324
+    },
+    {
+     "cup": "Coppa Italia",
+     "metric": "OU2.5:log_loss",
+     "rel": -0.0014448062126377358
+    },
+    {
+     "cup": "Coppa Italia",
+     "metric": "BTTS:log_loss",
+     "rel": 0.0016872602632026
+    },
+    {
+     "cup": "Coppa Italia",
+     "metric": "total:crps",
+     "rel": -0.0018695491418118165
+    },
+    {
+     "cup": "Copa del Rey",
+     "metric": "1X2:log_loss",
+     "rel": -0.014311377593643152
+    },
+    {
+     "cup": "Copa del Rey",
+     "metric": "1X2:rps",
+     "rel": -0.022144776575413885
+    },
+    {
+     "cup": "Copa del Rey",
+     "metric": "OU2.5:log_loss",
+     "rel": -0.0013201341585393031
+    },
+    {
+     "cup": "Copa del Rey",
+     "metric": "BTTS:log_loss",
+     "rel": 0.0005190951651941124
+    },
+    {
+     "cup": "Copa del Rey",
+     "metric": "total:crps",
+     "rel": -0.0011422089177345542
+    }
+   ],
+   "ece_delta": {
+    "home": 0.008572684846760555,
+    "draw": 0.008346929991652964,
+    "away": -0.011312319229882836
+   },
+   "improves": false,
+   "passes": false
+  }
+ }
+}

@@ -1,0 +1,3812 @@
+{
+ "OU 0.5": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.011198611890053023,
+     "limit": 0.008896671372163744,
+     "pass": false
+    },
+    {
+     "selection": 1,
+     "ece": 0.011198611890052997,
+     "limit": 0.009318266801507522,
+     "pass": false
+    }
+   ],
+   "cal_pass": false,
+   "ll_diff": -0.0013895733758642894,
+   "lo": -0.0030866726320601372,
+   "hi": 0.0003075258803315584,
+   "rel": -0.005832015740011272,
+   "clim_pass": false,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.016907932147214175,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.0020937178967936924,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": -0.00587814409554572,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": 0.007298382187442191,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.015755707515592025,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.0073905432624287335,
+     "cal_pass": false
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.011974849828242394,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": 0.0028344419449222056,
+     "cal_pass": true
+    }
+   },
+   "pass": false
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.030000985921393802,
+     "limit": 0.033125211616469655,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.030000985921393792,
+     "limit": 0.03298575947192586,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": 0.002601491142549693,
+   "lo": -0.002390600444949932,
+   "hi": 0.007593582730049318,
+   "rel": 0.015423463104556957,
+   "clim_pass": false,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": 0.03685351398288667,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 108,
+     "rel": 0.00495429612993396,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 119,
+     "rel": -0.005711566006917567,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": -0.023960878930240414,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": 0.1334930338056046,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 98,
+     "rel": -0.018688603101153892,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 81,
+     "rel": 0.08755858489830372,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": 0.028194697182604707,
+     "cal_pass": true
+    }
+   },
+   "pass": false
+  },
+  "pass": false
+ },
+ "OU 4.5": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.022041737673537596,
+     "limit": 0.013019983936795947,
+     "pass": false
+    },
+    {
+     "selection": 1,
+     "ece": 0.022041737673537586,
+     "limit": 0.013030192918256588,
+     "pass": false
+    }
+   ],
+   "cal_pass": false,
+   "ll_diff": -0.004545291679128035,
+   "lo": -0.007818537281216436,
+   "hi": -0.001272046077039634,
+   "rel": -0.010569138590979838,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.019643305863147352,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.003882010455978947,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": 0.0031805735731980367,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": 0.013421376644513372,
+     "cal_pass": false
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.026800613029046284,
+     "cal_pass": false
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.017530952579632324,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.023361098437358598,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.006843881843139947,
+     "cal_pass": true
+    }
+   },
+   "pass": false
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.04070081451680171,
+     "limit": 0.047540607569451,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.04369805402229034,
+     "limit": 0.04824623630760243,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": 0.00015353940036207138,
+   "lo": -0.011510139441089827,
+   "hi": 0.011817218241813969,
+   "rel": 0.0003214648329637336,
+   "clim_pass": false,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": -0.021042016331884156,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 108,
+     "rel": -0.028731875674480687,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 119,
+     "rel": -0.048683010495780006,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": 0.03286773454581675,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": 0.008106429903164127,
+     "cal_pass": false
+    },
+    "portugal": {
+     "n": 98,
+     "rel": 0.04508637603439137,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 81,
+     "rel": 0.04615526150486561,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": -0.004985178546614433,
+     "cal_pass": true
+    }
+   },
+   "pass": false
+  },
+  "pass": false
+ },
+ "OU 5.5": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.013506838239793695,
+     "limit": 0.009033759064329211,
+     "pass": false
+    },
+    {
+     "selection": 1,
+     "ece": 0.013506838239793695,
+     "limit": 0.008879951184089872,
+     "pass": false
+    }
+   ],
+   "cal_pass": false,
+   "ll_diff": -0.0025120179738679655,
+   "lo": -0.005363052441578602,
+   "hi": 0.00033901649384267133,
+   "rel": -0.010341217871076303,
+   "clim_pass": false,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.008546862800966629,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": 0.012081599383252607,
+     "cal_pass": false
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": -0.034646220745411634,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": 0.009469802421025294,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.015023066198688421,
+     "cal_pass": false
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.017080966041018053,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.0336049905791014,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.002749942113845365,
+     "cal_pass": false
+    }
+   },
+   "pass": false
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.03587690675047729,
+     "limit": 0.03441770581734931,
+     "pass": false
+    },
+    {
+     "selection": 1,
+     "ece": 0.03612885486708037,
+     "limit": 0.03308731758329332,
+     "pass": false
+    }
+   ],
+   "cal_pass": false,
+   "ll_diff": 0.0035074380647793584,
+   "lo": -0.0063325208142430145,
+   "hi": 0.013347396943801732,
+   "rel": 0.01100560508867253,
+   "clim_pass": false,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": -0.01064074640761147,
+     "cal_pass": false
+    },
+    "belgium": {
+     "n": 108,
+     "rel": -0.021310473527265707,
+     "cal_pass": false
+    },
+    "czechia": {
+     "n": 119,
+     "rel": -0.011332309330818838,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": 0.09897076819321969,
+     "cal_pass": false
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": -0.0007892722084774192,
+     "cal_pass": false
+    },
+    "portugal": {
+     "n": 98,
+     "rel": 0.12946740457902028,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 81,
+     "rel": 0.02888161483741307,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": -0.0034546734168616876,
+     "cal_pass": false
+    }
+   },
+   "pass": false
+  },
+  "pass": false
+ },
+ "TG": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.011198611890052983,
+     "limit": 0.009784483392910086,
+     "pass": false
+    },
+    {
+     "selection": 1,
+     "ece": 0.01832937785847225,
+     "limit": 0.01500036920031786,
+     "pass": false
+    },
+    {
+     "selection": 2,
+     "ece": 0.01619841322856862,
+     "limit": 0.01628751897808348,
+     "pass": true
+    },
+    {
+     "selection": 3,
+     "ece": 0.012375097635920302,
+     "limit": 0.016436635228125974,
+     "pass": true
+    },
+    {
+     "selection": 4,
+     "ece": 0.016298448203662514,
+     "limit": 0.01399307376970696,
+     "pass": false
+    },
+    {
+     "selection": 5,
+     "ece": 0.022041737673537596,
+     "limit": 0.01348959980320123,
+     "pass": false
+    }
+   ],
+   "cal_pass": false,
+   "ll_diff": -0.007081909016048002,
+   "lo": -0.011425652113739217,
+   "hi": -0.002738165918356787,
+   "rel": -0.004094218846163995,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.007424124701163975,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.001983057786547851,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": 0.0009478814145344282,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": 0.0035799154400979125,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.011512675858576848,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.005326989973379532,
+     "cal_pass": false
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.012009156742080142,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.00043627112715847934,
+     "cal_pass": true
+    }
+   },
+   "pass": false
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.03000098592139346,
+     "limit": 0.036828916380814564,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.033474661177655955,
+     "limit": 0.05183677649355009,
+     "pass": true
+    },
+    {
+     "selection": 2,
+     "ece": 0.043586739719697766,
+     "limit": 0.06105311212237486,
+     "pass": true
+    },
+    {
+     "selection": 3,
+     "ece": 0.058576581457045945,
+     "limit": 0.05944978380767093,
+     "pass": true
+    },
+    {
+     "selection": 4,
+     "ece": 0.04320378289413015,
+     "limit": 0.05162524131654299,
+     "pass": true
+    },
+    {
+     "selection": 5,
+     "ece": 0.04070081451680171,
+     "limit": 0.05102009502953867,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": 0.013600662667449285,
+   "lo": -0.0017457488288425346,
+   "hi": 0.028947074163741104,
+   "rel": 0.007991797158417371,
+   "clim_pass": false,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": 0.0011175131225735473,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 108,
+     "rel": 0.0018967321188970308,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 119,
+     "rel": -0.00845418089073815,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": 0.011084395044303882,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": 0.015843809493429107,
+     "cal_pass": false
+    },
+    "portugal": {
+     "n": 98,
+     "rel": 0.014025882816738559,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 81,
+     "rel": 0.030475810241660066,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": 0.004654026695098815,
+     "cal_pass": true
+    }
+   },
+   "pass": false
+  },
+  "pass": false
+ },
+ "DC": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.015214762798043924,
+     "limit": 0.01632904482181498,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.01813463960234396,
+     "limit": 0.015919204664898986,
+     "pass": false
+    },
+    {
+     "selection": 2,
+     "ece": 0.020100298973492126,
+     "limit": 0.017411357797238455,
+     "pass": false
+    }
+   ],
+   "cal_pass": false,
+   "ll_diff": -0.05259655599754958,
+   "lo": -0.05637824188266013,
+   "hi": -0.048814870112439034,
+   "rel": -0.08426890291238928,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.07214016092957813,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.06408620849491592,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": -0.09640567671605675,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": -0.043820424857398094,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.10935010797091808,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.11721484561126559,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.11873492620870803,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.05268996353576453,
+     "cal_pass": true
+    }
+   },
+   "pass": false
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.0477307058964891,
+     "limit": 0.060103898623191696,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.04380917790002164,
+     "limit": 0.059725018679664586,
+     "pass": true
+    },
+    {
+     "selection": 2,
+     "ece": 0.02944503599448271,
+     "limit": 0.06332977759215522,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.05015153817093528,
+   "lo": -0.06314850664730294,
+   "hi": -0.03715456969456763,
+   "rel": -0.08074599652409173,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": -0.07667171531288075,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 108,
+     "rel": -0.1043565947795972,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 119,
+     "rel": -0.062391205367309646,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": -0.05777001407686692,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": -0.058220418694338624,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 98,
+     "rel": -0.13482428114276873,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 81,
+     "rel": -0.07739933275782343,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": -0.0784299278101196,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "pass": false
+ },
+ "DNB": {
+  "dev": {
+   "n": 8103,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.02205135565365469,
+     "limit": 0.018549829636099496,
+     "pass": false
+    },
+    {
+     "selection": 1,
+     "ece": 0.02186425433432931,
+     "limit": 0.018427313491435292,
+     "pass": false
+    }
+   ],
+   "cal_pass": false,
+   "ll_diff": -0.11588015816864228,
+   "lo": -0.12423808964576442,
+   "hi": -0.10752222669152013,
+   "rel": -0.16989764309718844,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 700,
+     "rel": -0.15866614219357367,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1176,
+     "rel": -0.1273379599610152,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1025,
+     "rel": -0.19502988441807903,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 742,
+     "rel": -0.09054584912722694,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1116,
+     "rel": -0.22274950157483073,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 1157,
+     "rel": -0.22507070924423783,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 824,
+     "rel": -0.23032177655459107,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1363,
+     "rel": -0.11009892494958609,
+     "cal_pass": true
+    }
+   },
+   "pass": false
+  },
+  "window": {
+   "n": 629,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.04445457735105932,
+     "limit": 0.06668449297181894,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.04876813799409694,
+     "limit": 0.0679200768192586,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.11766116984786958,
+   "lo": -0.1440259855702381,
+   "hi": -0.09129635412550105,
+   "rel": -0.17023037074229255,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 63,
+     "rel": -0.15589605653306876,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 88,
+     "rel": -0.20371677672275607,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 92,
+     "rel": -0.1464194947114136,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 66,
+     "rel": -0.1678542976323811,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 87,
+     "rel": -0.1553799177947566,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 78,
+     "rel": -0.24968820052061982,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 64,
+     "rel": -0.13372896446940472,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 91,
+     "rel": -0.14634110222910243,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "pass": false
+ },
+ "AH -2.5": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.00511831857604741,
+     "limit": 0.010571617944239777,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.005118318576047442,
+     "limit": 0.01037286937919288,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.042123730009153454,
+   "lo": -0.04754422559599541,
+   "hi": -0.0367032344223115,
+   "rel": -0.12059916288809035,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.14915059542570733,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.09474487894478681,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": -0.1172384322607635,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": -0.06853751580926541,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.16930887780146284,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.15391949170545935,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.14998481262018656,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.06273469621484308,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.04278695343734972,
+     "limit": 0.03732528695756239,
+     "pass": false
+    },
+    {
+     "selection": 1,
+     "ece": 0.043294537689682194,
+     "limit": 0.03864106032257404,
+     "pass": false
+    }
+   ],
+   "cal_pass": false,
+   "ll_diff": -0.028009227759607805,
+   "lo": -0.04546546541459361,
+   "hi": -0.010552990104621997,
+   "rel": -0.07252512722967538,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": -0.15773635091069654,
+     "cal_pass": false
+    },
+    "belgium": {
+     "n": 108,
+     "rel": -0.050891072117095856,
+     "cal_pass": false
+    },
+    "czechia": {
+     "n": 119,
+     "rel": -0.1348195998261292,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": 0.0453042809763141,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": -0.08997211016274961,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 98,
+     "rel": 0.03170440034246978,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 81,
+     "rel": -0.17913296516082444,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": -0.003256794788995469,
+     "cal_pass": true
+    }
+   },
+   "pass": false
+  },
+  "pass": false
+ },
+ "AH -1.5": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.007257482221708055,
+     "limit": 0.014294427026866285,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.007257482221708078,
+     "limit": 0.01434604141237466,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.060794384119897946,
+   "lo": -0.06676285824968183,
+   "hi": -0.054825909990114066,
+   "rel": -0.11122320845001213,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.12905083894754124,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.07313677330452964,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": -0.12549915911908324,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": -0.041754939154226144,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.16134529363160713,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.14258734822993221,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.16700492453851987,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.05721642445516231,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.0408745449113304,
+     "limit": 0.053788507984649236,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.0387085221129623,
+     "limit": 0.05326621483697369,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.03969242521359145,
+   "lo": -0.059552927834939796,
+   "hi": -0.019831922592243097,
+   "rel": -0.07425884051618847,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": -0.13712491861806458,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 108,
+     "rel": -0.05635204574931659,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 119,
+     "rel": -0.031257439973954214,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": -0.021347706130561625,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": -0.08673899321372834,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 98,
+     "rel": -0.1237911883824183,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 81,
+     "rel": -0.09690992790359972,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": -0.07124130468662486,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "pass": true
+ },
+ "AH -0.5": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.020100298973492043,
+     "limit": 0.01712785766054469,
+     "pass": false
+    },
+    {
+     "selection": 1,
+     "ece": 0.02010029897349206,
+     "limit": 0.016491140831233334,
+     "pass": false
+    }
+   ],
+   "cal_pass": false,
+   "ll_diff": -0.07912962315268662,
+   "lo": -0.08522492883794378,
+   "hi": -0.07303431746742947,
+   "rel": -0.11552757516589658,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.10604389345617982,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.08064936260807963,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": -0.1441134419209702,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": -0.06323509152066972,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.15155924470748403,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.15517654629761407,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.15884077678104475,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.06861156396377581,
+     "cal_pass": true
+    }
+   },
+   "pass": false
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.02791392009122311,
+     "limit": 0.06257232317806016,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.029445035994482758,
+     "limit": 0.06476599805326423,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.07351602498610164,
+   "lo": -0.0941761189009747,
+   "hi": -0.05285593107122859,
+   "rel": -0.10729984992655177,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": -0.13659667547633464,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 108,
+     "rel": -0.09829504425741381,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 119,
+     "rel": -0.09290975755598924,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": -0.09342597615769506,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": -0.031920487107203056,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 98,
+     "rel": -0.17669196990994868,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 81,
+     "rel": -0.12273638596037423,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": -0.12689649297489417,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "pass": false
+ },
+ "AH +0.5": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.015214762798043934,
+     "limit": 0.01587537989058087,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.01521476279804391,
+     "limit": 0.016109882808526026,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.06946509209696054,
+   "lo": -0.07542704007943071,
+   "hi": -0.06350314411449037,
+   "rel": -0.11094497358995978,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.09460505062968452,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.0918494867613068,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": -0.11186875314037581,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": -0.055176127944482,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.14552958115646167,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.15385266272919607,
+     "cal_pass": false
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.1550068972203453,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.07515796341325989,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.04773070589648907,
+     "limit": 0.058451030934654244,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.04685371027268094,
+     "limit": 0.05851925190485343,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.07690334767677023,
+   "lo": -0.09712096741363045,
+   "hi": -0.056685727939910016,
+   "rel": -0.11747014297851266,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": -0.06882262088571978,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 108,
+     "rel": -0.1841398625810072,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 119,
+     "rel": -0.09127322144261443,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": -0.09372370256153441,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": -0.14549774147487698,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 98,
+     "rel": -0.1731173184960072,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 81,
+     "rel": -0.07584856440214988,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": -0.08246950136844715,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "pass": true
+ },
+ "AH +1.5": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.007183105279260816,
+     "limit": 0.01214600823635959,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.0071831052792608084,
+     "limit": 0.012351502712508386,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.04976349378777123,
+   "lo": -0.055286641107156066,
+   "hi": -0.04424034646838639,
+   "rel": -0.11787388356872593,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.09280845159745031,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.11876882056892775,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": -0.09367375600988324,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": -0.07863458570392008,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.14408685045119798,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.15652086546344757,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.1731696656382076,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.08204150278326383,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.04213351872085663,
+     "limit": 0.04597377051638072,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.042245899155684365,
+     "limit": 0.044723128683387285,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.05454736247031595,
+   "lo": -0.07442305314397979,
+   "hi": -0.034671671796652107,
+   "rel": -0.11065035581477252,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": -0.09483554767603476,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 108,
+     "rel": -0.15899709634646778,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 119,
+     "rel": -0.06813052685816345,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": -0.08294203985388877,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": -0.14590966973723865,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 98,
+     "rel": -0.1855656635500824,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 81,
+     "rel": -0.010958169485430455,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": -0.10769695350787413,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "pass": true
+ },
+ "AH +2.5": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.006494145195432434,
+     "limit": 0.008029795844046441,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.00649414519543243,
+     "limit": 0.008049212493627183,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.02844037006855621,
+   "lo": -0.03285766656966882,
+   "hi": -0.024023073567443598,
+   "rel": -0.12081915964524079,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.04971978491669712,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.14244188696551577,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": -0.1457539316761702,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": -0.07463187996922144,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.13776258486769602,
+     "cal_pass": false
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.14214485699159846,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.18524758432520957,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.08072442944135691,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.0379722246971761,
+     "limit": 0.02899692808726587,
+     "pass": false
+    },
+    {
+     "selection": 1,
+     "ece": 0.038015337647710694,
+     "limit": 0.02982929677118721,
+     "pass": false
+    }
+   ],
+   "cal_pass": false,
+   "ll_diff": -0.04053384411412158,
+   "lo": -0.05931150277597734,
+   "hi": -0.02175618545226582,
+   "rel": -0.12756145722894607,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": -0.12805366422857833,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 108,
+     "rel": -0.20003463066294822,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 119,
+     "rel": -0.22961856962829297,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": 0.015562569357658885,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": -0.12584359450511207,
+     "cal_pass": false
+    },
+    "portugal": {
+     "n": 98,
+     "rel": -0.22322241703729626,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 81,
+     "rel": 0.08690568679262431,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": -0.15869692804436558,
+     "cal_pass": true
+    }
+   },
+   "pass": false
+  },
+  "pass": false
+ },
+ "EH -1": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.007257482221708055,
+     "limit": 0.014917997562747115,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.01472303146768179,
+     "limit": 0.014691878029084053,
+     "pass": false
+    },
+    {
+     "selection": 2,
+     "ece": 0.020100298973492095,
+     "limit": 0.017202491604985683,
+     "pass": false
+    }
+   ],
+   "cal_pass": false,
+   "ll_diff": -0.0877681378979822,
+   "lo": -0.09448786892845483,
+   "hi": -0.08104840686750957,
+   "rel": -0.0893085642797971,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.0938821114356043,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.06082893431433049,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": -0.10724343624950833,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": -0.04311771642005539,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.12155444235972764,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.11700344941961718,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.1288533235039867,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.050124586238257635,
+     "cal_pass": true
+    }
+   },
+   "pass": false
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.0408745449113304,
+     "limit": 0.054590326616155246,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.032915818068986434,
+     "limit": 0.05462261357199258,
+     "pass": true
+    },
+    {
+     "selection": 2,
+     "ece": 0.029445035994482692,
+     "limit": 0.06503299344285994,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.07205463413904775,
+   "lo": -0.09442624149551083,
+   "hi": -0.04968302678258467,
+   "rel": -0.0730400342451969,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": -0.10776910431287956,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 108,
+     "rel": -0.061141512882767486,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 119,
+     "rel": -0.05842369454909932,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": -0.0480677099964541,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": -0.03801958464470284,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 98,
+     "rel": -0.1197207988009637,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 81,
+     "rel": -0.08711640414486813,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": -0.07831585016783991,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "pass": false
+ },
+ "EH +1": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.015214762798043934,
+     "limit": 0.016651008059896704,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.010890188669025838,
+     "limit": 0.013803239007708443,
+     "pass": true
+    },
+    {
+     "selection": 2,
+     "ece": 0.00718310527926082,
+     "limit": 0.012415364547705265,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.07740753696292031,
+   "lo": -0.08388301319896889,
+   "hi": -0.07093206072687173,
+   "rel": -0.09145013416314894,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.07570096213573199,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.07981387542127485,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": -0.08713404024142457,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": -0.05023536238670097,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.11855097384907091,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.12306156142244376,
+     "cal_pass": false
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.13162697099120302,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.06266659904605153,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.04773070589648907,
+     "limit": 0.06079107154676496,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.02699163175795497,
+     "limit": 0.050903991928118245,
+     "pass": true
+    },
+    {
+     "selection": 2,
+     "ece": 0.04224589915568455,
+     "limit": 0.045524426550338754,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.08273397233724054,
+   "lo": -0.10525778567670993,
+   "hi": -0.06021015899777116,
+   "rel": -0.09192044655950012,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": -0.06256714607829027,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 108,
+     "rel": -0.14522613298144382,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 119,
+     "rel": -0.06874848106316549,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": -0.07089663972857756,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": -0.11043584725140645,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 98,
+     "rel": -0.144102808842005,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 81,
+     "rel": -0.04076321354873158,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": -0.07188711018312631,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "pass": true
+ },
+ "TTH 0.5": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.013212902271113013,
+     "limit": 0.014932490839552275,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.013212902271113023,
+     "limit": 0.015057084367438267,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.02525223979343617,
+   "lo": -0.029470556086177158,
+   "hi": -0.021033923500695183,
+   "rel": -0.0467554326477464,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.0469611007498081,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.04029671268822078,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": -0.05473471496595797,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": -0.017945638977466025,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.052588179133930324,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.06856065727268632,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.062170823501827496,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.027543437848012962,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.02981403163057891,
+     "limit": 0.05459859140360432,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.027970187450926807,
+     "limit": 0.0540372101898053,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.033072855215051274,
+   "lo": -0.04682436016226127,
+   "hi": -0.019321350267841278,
+   "rel": -0.06369698223750454,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": -0.031189220714690727,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 108,
+     "rel": -0.044315510045694124,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 119,
+     "rel": -0.09741131707750002,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": -0.036837016257699876,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": -0.06790719243641567,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 98,
+     "rel": -0.12344100580971602,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 81,
+     "rel": -0.018946758135816037,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": -0.05717314914044586,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "pass": true
+ },
+ "TTH 1.5": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.01609593959738444,
+     "limit": 0.017507644507101263,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.01609593959738441,
+     "limit": 0.017123678023713264,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.04586212694798821,
+   "lo": -0.05137278303071196,
+   "hi": -0.040351470865264465,
+   "rel": -0.06662154751783436,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.06363606596714849,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.05391385295275974,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": -0.07322335765656654,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": -0.02018318013848385,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.08158497583323657,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.09567064423221153,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.10534818107436432,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.040521427103082604,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.039216870884977995,
+     "limit": 0.06579387655981604,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.04047165706153849,
+     "limit": 0.06579438410280061,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.034328479273064545,
+   "lo": -0.053086634825161606,
+   "hi": -0.015570323720967484,
+   "rel": -0.04980695583231575,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": -0.08146115447506119,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 108,
+     "rel": -0.014051698407679366,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 119,
+     "rel": -0.09425942968361653,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": -0.02505102326908317,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": -0.05136125329345788,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 98,
+     "rel": -0.096270928872924,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 81,
+     "rel": -0.013677587291816834,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": -0.020811372775725215,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "pass": true
+ },
+ "TTH 2.5": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.008366900632756526,
+     "limit": 0.014147466286601088,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.008366900632756545,
+     "limit": 0.013730844748631494,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.04111015650706342,
+   "lo": -0.0467766491568506,
+   "hi": -0.03544366385727624,
+   "rel": -0.08033147329426153,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.08591234684460855,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.05781334670091361,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": -0.08430368205878717,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": -0.027049391259473195,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.11603041733309377,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.10493991473916145,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.1335774986381089,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.042403942965091895,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.04613851301352927,
+     "limit": 0.052257253860791116,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.046485233146305746,
+     "limit": 0.051725299454804675,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.02855778923152556,
+   "lo": -0.04701803643843544,
+   "hi": -0.010097542024615679,
+   "rel": -0.053616438552828036,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": -0.10326333680960059,
+     "cal_pass": false
+    },
+    "belgium": {
+     "n": 108,
+     "rel": -0.07889444337632327,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 119,
+     "rel": -0.05634544945128586,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": -0.02914193736974239,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": -0.004866252055334829,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 98,
+     "rel": -0.03860213523369796,
+     "cal_pass": false
+    },
+    "scotland": {
+     "n": 81,
+     "rel": -0.060391080289412494,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": -0.053985405865544664,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "pass": true
+ },
+ "TTA 0.5": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.014700137800888928,
+     "limit": 0.016565535296375125,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.014700137800888975,
+     "limit": 0.016035374294089282,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.027671791846841518,
+   "lo": -0.031909891673401455,
+   "hi": -0.023433692020281578,
+   "rel": -0.045581137278394,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.06429764510949348,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.03287397858226684,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": -0.036029393347814694,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": -0.03239174129209206,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.06639068394387877,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.06669005454213425,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.06243719719487863,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.014986483704089218,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.03554802714789323,
+     "limit": 0.059341883497331,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.03207538044895831,
+     "limit": 0.06074623676063773,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.025933316931150478,
+   "lo": -0.03981299266328464,
+   "hi": -0.012053641199016312,
+   "rel": -0.0440437449616137,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": -0.02979823405416705,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 108,
+     "rel": -0.04526598360920952,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 119,
+     "rel": 0.01026289093420016,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": -0.02638598275052762,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": -0.03271862923335674,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 98,
+     "rel": -0.08830509119304039,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 81,
+     "rel": -0.09344408002599076,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": -0.06143714515930775,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "pass": true
+ },
+ "TTA 1.5": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.01171946375979814,
+     "limit": 0.016821578273904517,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.011719463759798154,
+     "limit": 0.016797535352817066,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.040927203395313735,
+   "lo": -0.046122367563566365,
+   "hi": -0.035732039227061106,
+   "rel": -0.06308613006541366,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.058131969982550144,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.059331497749939364,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": -0.05375482358070536,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": -0.03956081751974283,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.08826618960543262,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.07861072994241279,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.0958698936829207,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.036581778839482076,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.07162810176497124,
+     "limit": 0.06229302028419503,
+     "pass": false
+    },
+    {
+     "selection": 1,
+     "ece": 0.07162810176497125,
+     "limit": 0.06225884577659703,
+     "pass": false
+    }
+   ],
+   "cal_pass": false,
+   "ll_diff": -0.029660991589180213,
+   "lo": -0.047843226770966196,
+   "hi": -0.011478756407394226,
+   "rel": -0.043129856764705723,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": -0.06671931629770225,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 108,
+     "rel": -0.050628550553611935,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 119,
+     "rel": -0.02654999203361106,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": 0.003484921037765785,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": -0.03077846043613953,
+     "cal_pass": false
+    },
+    "portugal": {
+     "n": 98,
+     "rel": -0.08204008761868006,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 81,
+     "rel": -0.05807206833393614,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": -0.04306539556708518,
+     "cal_pass": true
+    }
+   },
+   "pass": false
+  },
+  "pass": false
+ },
+ "TTA 2.5": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.007397792021725414,
+     "limit": 0.01179860778284248,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.007397792021725412,
+     "limit": 0.01223365375824641,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.03336166883446212,
+   "lo": -0.038295853456395794,
+   "hi": -0.02842748421252845,
+   "rel": -0.08131785720476638,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.045853200279294105,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.08382596647084857,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": -0.10151811459433928,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": -0.0256475374959617,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.11267527534425091,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.08819433602103433,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.15511094097602368,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.04087831821524528,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.051601066880316425,
+     "limit": 0.04575033774994647,
+     "pass": false
+    },
+    {
+     "selection": 1,
+     "ece": 0.05142578212055427,
+     "limit": 0.04488317074582682,
+     "pass": false
+    }
+   ],
+   "cal_pass": false,
+   "ll_diff": -0.042776984008798105,
+   "lo": -0.06096836330098174,
+   "hi": -0.024585604716614473,
+   "rel": -0.08927532822939789,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": -0.11138526838532592,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 108,
+     "rel": -0.12800859849166796,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 119,
+     "rel": -0.08368314377368331,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": -0.05143984740974433,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": -0.08878551598683655,
+     "cal_pass": false
+    },
+    "portugal": {
+     "n": 98,
+     "rel": -0.1641727381565795,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 81,
+     "rel": 0.045639846580316536,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": -0.09887050755539316,
+     "cal_pass": true
+    }
+   },
+   "pass": false
+  },
+  "pass": false
+ },
+ "CLEANH": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.014700137800888788,
+     "limit": 0.016741540251909395,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.014700137800888772,
+     "limit": 0.016030135325861384,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.02767179184684154,
+   "lo": -0.03190989167340148,
+   "hi": -0.023433692020281595,
+   "rel": -0.04558113727839404,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.06429764510949354,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.0328739785822669,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": -0.03602939334781475,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": -0.03239174129209209,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.0663906839438788,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.06669005454213421,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.06243719719487869,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.014986483704089223,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.03207538044895824,
+     "limit": 0.060094333818133304,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.03554802714789326,
+     "limit": 0.05814862225895071,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.025933316931150568,
+   "lo": -0.03981299266328474,
+   "hi": -0.012053641199016401,
+   "rel": -0.04404374496161386,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": -0.02979823405416724,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 108,
+     "rel": -0.045265983609209616,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 119,
+     "rel": 0.010262890934199879,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": -0.02638598275052739,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": -0.032718629233356986,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 98,
+     "rel": -0.0883050911930405,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 81,
+     "rel": -0.09344408002599096,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": -0.06143714515930809,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "pass": true
+ },
+ "CLEANA": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.013212902271112992,
+     "limit": 0.014913938188367703,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.013212902271112978,
+     "limit": 0.015038877467700643,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.02525223979343619,
+   "lo": -0.02947055608617718,
+   "hi": -0.021033923500695204,
+   "rel": -0.04675543264774643,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.046961100749807944,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.040296712688220854,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": -0.05473471496595797,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": -0.01794563897746611,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.052588179133930324,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.06856065727268644,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.0621708235018275,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.027543437848013063,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.02797018745092669,
+     "limit": 0.05480541595326985,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.02981403163057879,
+     "limit": 0.05620364428119313,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.033072855215051385,
+   "lo": -0.04682436016226137,
+   "hi": -0.019321350267841396,
+   "rel": -0.06369698223750475,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": -0.031189220714690515,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 108,
+     "rel": -0.04431551004569436,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 119,
+     "rel": -0.09741131707750046,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": -0.03683701625770016,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": -0.06790719243641659,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 98,
+     "rel": -0.12344100580971623,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 81,
+     "rel": -0.018946758135816127,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": -0.05717314914044554,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "pass": true
+ },
+ "WTN": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.009771387342433694,
+     "limit": 0.015526635465198512,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.004867688970305544,
+     "limit": 0.013012136825179437,
+     "pass": true
+    },
+    {
+     "selection": 2,
+     "ece": 0.022814909749864484,
+     "limit": 0.01855467387910709,
+     "pass": false
+    }
+   ],
+   "cal_pass": false,
+   "ll_diff": -0.054145436635673685,
+   "lo": -0.05982044323958054,
+   "hi": -0.048470430031766834,
+   "rel": -0.05737781147289918,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.06324641642083306,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.043898555315939794,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": -0.059774154289638975,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": -0.03598590827887308,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.07088072971378045,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.08215533084455919,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.07487240890946491,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.030740055946324674,
+     "cal_pass": true
+    }
+   },
+   "pass": false
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.025147027903075377,
+     "limit": 0.05464396171608774,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.036992204694055064,
+     "limit": 0.050006297138868915,
+     "pass": true
+    },
+    {
+     "selection": 2,
+     "ece": 0.04636568344743557,
+     "limit": 0.0695354346863376,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.06078876324560073,
+   "lo": -0.07941172180185595,
+   "hi": -0.04216580468934551,
+   "rel": -0.06307985755677108,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": -0.04146662503159693,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 108,
+     "rel": -0.05717996621634188,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 119,
+     "rel": -0.05043532131920571,
+     "cal_pass": false
+    },
+    "denmark": {
+     "n": 90,
+     "rel": -0.03560219433142186,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": -0.06224175796452843,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 98,
+     "rel": -0.11293671488266523,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 81,
+     "rel": -0.05935255652153796,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": -0.07423692657532022,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "pass": false
+ },
+ "MARGIN": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.01472303146768179,
+     "limit": 0.015998564913533443,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.005380052460043342,
+     "limit": 0.012794073510968142,
+     "pass": true
+    },
+    {
+     "selection": 2,
+     "ece": 0.00511831857604741,
+     "limit": 0.011259752659833536,
+     "pass": true
+    },
+    {
+     "selection": 3,
+     "ece": 0.018134639602344023,
+     "limit": 0.01700567302784028,
+     "pass": false
+    },
+    {
+     "selection": 4,
+     "ece": 0.010890188669025838,
+     "limit": 0.01399809211904122,
+     "pass": true
+    },
+    {
+     "selection": 5,
+     "ece": 0.009966911342684386,
+     "limit": 0.011215092965830077,
+     "pass": true
+    },
+    {
+     "selection": 6,
+     "ece": 0.006494145195432488,
+     "limit": 0.00870333966655991,
+     "pass": true
+    }
+   ],
+   "cal_pass": false,
+   "ll_diff": -0.11950344916930632,
+   "lo": -0.12773508386809374,
+   "hi": -0.11127181447051888,
+   "rel": -0.064304236283954,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.05902295733919222,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.052700058569378254,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": -0.06899455943624991,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": -0.0349331507958839,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.08396008496972275,
+     "cal_pass": false
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.08476758137967534,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.09238724712776056,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.039350417040278106,
+     "cal_pass": true
+    }
+   },
+   "pass": false
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.032915818068986434,
+     "limit": 0.05738560554231597,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.035769623714202926,
+     "limit": 0.045812195967559866,
+     "pass": true
+    },
+    {
+     "selection": 2,
+     "ece": 0.04278695343734972,
+     "limit": 0.04305285520850422,
+     "pass": true
+    },
+    {
+     "selection": 3,
+     "ece": 0.0432429383788446,
+     "limit": 0.06165353512102388,
+     "pass": true
+    },
+    {
+     "selection": 4,
+     "ece": 0.02699163175795497,
+     "limit": 0.05303119021563827,
+     "pass": true
+    },
+    {
+     "selection": 5,
+     "ece": 0.025567914435573918,
+     "limit": 0.04292918819808649,
+     "pass": true
+    },
+    {
+     "selection": 6,
+     "ece": 0.03801533764771083,
+     "limit": 0.034628429009413715,
+     "pass": false
+    }
+   ],
+   "cal_pass": false,
+   "ll_diff": -0.10013966051524778,
+   "lo": -0.12974298825910488,
+   "hi": -0.07053633277139068,
+   "rel": -0.05252466364630829,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": -0.06952902859919015,
+     "cal_pass": false
+    },
+    "belgium": {
+     "n": 108,
+     "rel": -0.06341610247374649,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 119,
+     "rel": -0.05376739505423397,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": -0.01914952453484338,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": -0.0457000545266694,
+     "cal_pass": false
+    },
+    "portugal": {
+     "n": 98,
+     "rel": -0.08705927826877796,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 81,
+     "rel": -0.036645431639819114,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": -0.04311064031877245,
+     "cal_pass": true
+    }
+   },
+   "pass": false
+  },
+  "pass": false
+ },
+ "ODDEVEN": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.009700053642183864,
+     "limit": 0.018165119358058358,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.009700053642183881,
+     "limit": 0.01823922042805988,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.0006070151971150282,
+   "lo": -0.0012028602472297807,
+   "hi": -1.1170147000275684e-05,
+   "rel": -0.0008752746447250122,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.0008705186270875862,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.0014087223017990572,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": -0.001493427106451931,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": -0.002460875052335126,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.001383260400014943,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": 0.0008175811819745547,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": 0.0008280981313243951,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.0011189108903539113,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 0,
+     "ece": 0.05174468705076024,
+     "limit": 0.06944674558835973,
+     "pass": true
+    },
+    {
+     "selection": 1,
+     "ece": 0.05673254032497785,
+     "limit": 0.06556891524520284,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": 0.00034470547409422064,
+   "lo": -0.001444748343394389,
+   "hi": 0.0021341592915828304,
+   "rel": 0.0004965842533456768,
+   "clim_pass": false,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": -0.00390035928107984,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 108,
+     "rel": 0.0009457994658323349,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 119,
+     "rel": 0.0004058361936143564,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": 0.0009064044777980135,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": 0.0004192373369242195,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 98,
+     "rel": -0.001289321910675139,
+     "cal_pass": false
+    },
+    "scotland": {
+     "n": 81,
+     "rel": -0.0009598932688289999,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": 0.005800414264558434,
+     "cal_pass": true
+    }
+   },
+   "pass": false
+  },
+  "pass": false
+ },
+ "SCORE": {
+  "dev": {
+   "n": 10780,
+   "calibration": [
+    {
+     "selection": 1,
+     "ece": 0.009952856576240872,
+     "limit": 0.011346919150549285,
+     "pass": true
+    },
+    {
+     "selection": 2,
+     "ece": 0.006961511570504952,
+     "limit": 0.011100376145199408,
+     "pass": true
+    },
+    {
+     "selection": 3,
+     "ece": 0.010605464925487525,
+     "limit": 0.01317467730887964,
+     "pass": true
+    },
+    {
+     "selection": 4,
+     "ece": 0.005825719112012912,
+     "limit": 0.010217081134561271,
+     "pass": true
+    },
+    {
+     "selection": 5,
+     "ece": 0.00754249678436001,
+     "limit": 0.011285822729763133,
+     "pass": true
+    },
+    {
+     "selection": 6,
+     "ece": 0.011198611890052983,
+     "limit": 0.010288737262036864,
+     "pass": false
+    },
+    {
+     "selection": 8,
+     "ece": 0.011042551168096056,
+     "limit": 0.012786306729315532,
+     "pass": true
+    },
+    {
+     "selection": 10,
+     "ece": 0.007566201132378676,
+     "limit": 0.008764584081613005,
+     "pass": true
+    },
+    {
+     "selection": 11,
+     "ece": 0.0033496899836659914,
+     "limit": 0.004676635422486844,
+     "pass": true
+    },
+    {
+     "selection": 13,
+     "ece": 0.006872250533610772,
+     "limit": 0.010605599593777949,
+     "pass": true
+    },
+    {
+     "selection": 14,
+     "ece": 0.007311529068284403,
+     "limit": 0.009163339471714218,
+     "pass": true
+    },
+    {
+     "selection": 15,
+     "ece": 0.007872954143045183,
+     "limit": 0.011960525930784222,
+     "pass": true
+    },
+    {
+     "selection": 16,
+     "ece": 0.00388236211968369,
+     "limit": 0.008144950654846715,
+     "pass": true
+    },
+    {
+     "selection": 17,
+     "ece": 0.0047637377036572935,
+     "limit": 0.009491943458839946,
+     "pass": true
+    }
+   ],
+   "cal_pass": false,
+   "ll_diff": -0.11013568578649993,
+   "lo": -0.11854393052323753,
+   "hi": -0.10172744104976233,
+   "rel": -0.04303039902972162,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 960,
+     "rel": -0.041958026868416216,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 1532,
+     "rel": -0.03363785846067743,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 1380,
+     "rel": -0.044064763481672924,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 1004,
+     "rel": -0.020362439493501604,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 1456,
+     "rel": -0.05846844958957786,
+     "cal_pass": true
+    },
+    "portugal": {
+     "n": 1530,
+     "rel": -0.05739265949384454,
+     "cal_pass": false
+    },
+    "scotland": {
+     "n": 1091,
+     "rel": -0.06540248828193979,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 1827,
+     "rel": -0.02539950402455813,
+     "cal_pass": true
+    }
+   },
+   "pass": false
+  },
+  "window": {
+   "n": 799,
+   "calibration": [
+    {
+     "selection": 1,
+     "ece": 0.029135243089158883,
+     "limit": 0.041915267388742954,
+     "pass": true
+    },
+    {
+     "selection": 2,
+     "ece": 0.027691327773812575,
+     "limit": 0.03895648455143418,
+     "pass": true
+    },
+    {
+     "selection": 3,
+     "ece": 0.024387410280819748,
+     "limit": 0.04948412795143928,
+     "pass": true
+    },
+    {
+     "selection": 4,
+     "ece": 0.02761805380814244,
+     "limit": 0.03691142257523316,
+     "pass": true
+    },
+    {
+     "selection": 5,
+     "ece": 0.021174752189209653,
+     "limit": 0.041776436390644135,
+     "pass": true
+    },
+    {
+     "selection": 6,
+     "ece": 0.03000098592139346,
+     "limit": 0.040075927963637945,
+     "pass": true
+    },
+    {
+     "selection": 8,
+     "ece": 0.03663597160608408,
+     "limit": 0.04691547200572965,
+     "pass": true
+    },
+    {
+     "selection": 10,
+     "ece": 0.03012717682743394,
+     "limit": 0.03346729517183075,
+     "pass": true
+    },
+    {
+     "selection": 11,
+     "ece": 0.008337203449482838,
+     "limit": 0.017454321237567103,
+     "pass": true
+    },
+    {
+     "selection": 13,
+     "ece": 0.022154370281590067,
+     "limit": 0.03871043141176345,
+     "pass": true
+    },
+    {
+     "selection": 14,
+     "ece": 0.01779367128624404,
+     "limit": 0.032945029705320296,
+     "pass": true
+    },
+    {
+     "selection": 15,
+     "ece": 0.02222213418514714,
+     "limit": 0.04533239918851172,
+     "pass": true
+    },
+    {
+     "selection": 16,
+     "ece": 0.02219305359998714,
+     "limit": 0.029187071945307473,
+     "pass": true
+    },
+    {
+     "selection": 17,
+     "ece": 0.026547691513097302,
+     "limit": 0.033595624923876924,
+     "pass": true
+    }
+   ],
+   "cal_pass": true,
+   "ll_diff": -0.08434978282552089,
+   "lo": -0.11475614714376221,
+   "hi": -0.05394341850727956,
+   "rel": -0.032782344429009326,
+   "clim_pass": true,
+   "segments": {
+    "austria": {
+     "n": 78,
+     "rel": -0.032328807845448025,
+     "cal_pass": true
+    },
+    "belgium": {
+     "n": 108,
+     "rel": -0.044337139362982475,
+     "cal_pass": true
+    },
+    "czechia": {
+     "n": 119,
+     "rel": -0.03364446546304805,
+     "cal_pass": true
+    },
+    "denmark": {
+     "n": 90,
+     "rel": -0.020430547845688533,
+     "cal_pass": true
+    },
+    "netherlands": {
+     "n": 117,
+     "rel": -0.017963592886196054,
+     "cal_pass": false
+    },
+    "portugal": {
+     "n": 98,
+     "rel": -0.05090280811343485,
+     "cal_pass": true
+    },
+    "scotland": {
+     "n": 81,
+     "rel": -0.022038357106198947,
+     "cal_pass": true
+    },
+    "turkey": {
+     "n": 108,
+     "rel": -0.03838278339478291,
+     "cal_pass": true
+    }
+   },
+   "pass": true
+  },
+  "pass": false
+ }
+}

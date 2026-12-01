@@ -1,0 +1,129 @@
+league_id,competition,season,n_finished,capability,declared,n_sampled,n_with,coverage_ratio,status,mismatch
+88,Eredivisie,2026,117,has_lineups,true,40,40,1.0,available,false
+88,Eredivisie,2026,117,has_player_match_stats,true,40,40,1.0,available,false
+88,Eredivisie,2026,117,has_shot_stats,true,40,40,1.0,available,false
+88,Eredivisie,2026,117,has_xg,,40,39,0.975,available,false
+88,Eredivisie,2026,117,has_corners_data,true,40,40,1.0,available,false
+88,Eredivisie,2026,117,has_cards_data,true,40,40,1.0,available,false
+88,Eredivisie,2026,117,has_half_split_stats,,40,40,1.0,available,false
+88,Eredivisie,2026,117,has_substitution_timestamps,true,40,40,1.0,available,false
+88,Eredivisie,2026,117,has_referee_history,,40,40,1.0,available,false
+88,Eredivisie,2026,117,has_event_coordinates,,40,0,0.0,absent,false
+88,Eredivisie,2026,117,has_physical_load_data,,40,0,0.0,absent,false
+88,Eredivisie,2026,117,has_attendance_data,,40,0,0.0,absent,false
+88,Eredivisie,2026,117,supports_lineup_strength_adjustment,,0,0,,unknown,false
+88,Eredivisie,2026,117,supports_player_goal_props,,0,0,,unknown,false
+88,Eredivisie,2026,117,supports_player_shot_props,,0,0,,unknown,false
+88,Eredivisie,2026,117,supports_player_discipline_props,,0,0,,unknown,false
+94,Primeira Liga,2026,98,has_lineups,true,40,40,1.0,available,false
+94,Primeira Liga,2026,98,has_player_match_stats,true,40,40,1.0,available,false
+94,Primeira Liga,2026,98,has_shot_stats,true,40,40,1.0,available,false
+94,Primeira Liga,2026,98,has_xg,,40,40,1.0,available,false
+94,Primeira Liga,2026,98,has_corners_data,true,40,40,1.0,available,false
+94,Primeira Liga,2026,98,has_cards_data,true,40,40,1.0,available,false
+94,Primeira Liga,2026,98,has_half_split_stats,,40,40,1.0,available,false
+94,Primeira Liga,2026,98,has_substitution_timestamps,true,40,40,1.0,available,false
+94,Primeira Liga,2026,98,has_referee_history,,40,40,1.0,available,false
+94,Primeira Liga,2026,98,has_event_coordinates,,40,0,0.0,absent,false
+94,Primeira Liga,2026,98,has_physical_load_data,,40,0,0.0,absent,false
+94,Primeira Liga,2026,98,has_attendance_data,,40,0,0.0,absent,false
+94,Primeira Liga,2026,98,supports_lineup_strength_adjustment,,0,0,,unknown,false
+94,Primeira Liga,2026,98,supports_player_goal_props,,0,0,,unknown,false
+94,Primeira Liga,2026,98,supports_player_shot_props,,0,0,,unknown,false
+94,Primeira Liga,2026,98,supports_player_discipline_props,,0,0,,unknown,false
+119,Danish Superliga,2026,90,has_lineups,true,40,40,1.0,available,false
+119,Danish Superliga,2026,90,has_player_match_stats,true,40,40,1.0,available,false
+119,Danish Superliga,2026,90,has_shot_stats,true,40,40,1.0,available,false
+119,Danish Superliga,2026,90,has_xg,,40,39,0.975,available,false
+119,Danish Superliga,2026,90,has_corners_data,true,40,40,1.0,available,false
+119,Danish Superliga,2026,90,has_cards_data,true,40,40,1.0,available,false
+119,Danish Superliga,2026,90,has_half_split_stats,,40,40,1.0,available,false
+119,Danish Superliga,2026,90,has_substitution_timestamps,true,40,40,1.0,available,false
+119,Danish Superliga,2026,90,has_referee_history,,40,40,1.0,available,false
+119,Danish Superliga,2026,90,has_event_coordinates,,40,0,0.0,absent,false
+119,Danish Superliga,2026,90,has_physical_load_data,,40,0,0.0,absent,false
+119,Danish Superliga,2026,90,has_attendance_data,,40,0,0.0,absent,false
+119,Danish Superliga,2026,90,supports_lineup_strength_adjustment,,0,0,,unknown,false
+119,Danish Superliga,2026,90,supports_player_goal_props,,0,0,,unknown,false
+119,Danish Superliga,2026,90,supports_player_shot_props,,0,0,,unknown,false
+119,Danish Superliga,2026,90,supports_player_discipline_props,,0,0,,unknown,false
+144,Jupiler Pro League,2026,108,has_lineups,true,40,40,1.0,available,false
+144,Jupiler Pro League,2026,108,has_player_match_stats,true,40,40,1.0,available,false
+144,Jupiler Pro League,2026,108,has_shot_stats,true,40,40,1.0,available,false
+144,Jupiler Pro League,2026,108,has_xg,,40,40,1.0,available,false
+144,Jupiler Pro League,2026,108,has_corners_data,true,40,40,1.0,available,false
+144,Jupiler Pro League,2026,108,has_cards_data,true,40,40,1.0,available,false
+144,Jupiler Pro League,2026,108,has_half_split_stats,,40,40,1.0,available,false
+144,Jupiler Pro League,2026,108,has_substitution_timestamps,true,40,40,1.0,available,false
+144,Jupiler Pro League,2026,108,has_referee_history,,40,40,1.0,available,false
+144,Jupiler Pro League,2026,108,has_event_coordinates,,40,0,0.0,absent,false
+144,Jupiler Pro League,2026,108,has_physical_load_data,,40,0,0.0,absent,false
+144,Jupiler Pro League,2026,108,has_attendance_data,,40,0,0.0,absent,false
+144,Jupiler Pro League,2026,108,supports_lineup_strength_adjustment,,0,0,,unknown,false
+144,Jupiler Pro League,2026,108,supports_player_goal_props,,0,0,,unknown,false
+144,Jupiler Pro League,2026,108,supports_player_shot_props,,0,0,,unknown,false
+144,Jupiler Pro League,2026,108,supports_player_discipline_props,,0,0,,unknown,false
+179,Scottish Premiership,2026,83,has_lineups,true,40,40,1.0,available,false
+179,Scottish Premiership,2026,83,has_player_match_stats,true,40,40,1.0,available,false
+179,Scottish Premiership,2026,83,has_shot_stats,true,40,40,1.0,available,false
+179,Scottish Premiership,2026,83,has_xg,,40,40,1.0,available,false
+179,Scottish Premiership,2026,83,has_corners_data,true,40,40,1.0,available,false
+179,Scottish Premiership,2026,83,has_cards_data,true,40,40,1.0,available,false
+179,Scottish Premiership,2026,83,has_half_split_stats,,40,40,1.0,available,false
+179,Scottish Premiership,2026,83,has_substitution_timestamps,true,40,40,1.0,available,false
+179,Scottish Premiership,2026,83,has_referee_history,,40,29,0.725,partial,false
+179,Scottish Premiership,2026,83,has_event_coordinates,,40,0,0.0,absent,false
+179,Scottish Premiership,2026,83,has_physical_load_data,,40,0,0.0,absent,false
+179,Scottish Premiership,2026,83,has_attendance_data,,40,0,0.0,absent,false
+179,Scottish Premiership,2026,83,supports_lineup_strength_adjustment,,0,0,,unknown,false
+179,Scottish Premiership,2026,83,supports_player_goal_props,,0,0,,unknown,false
+179,Scottish Premiership,2026,83,supports_player_shot_props,,0,0,,unknown,false
+179,Scottish Premiership,2026,83,supports_player_discipline_props,,0,0,,unknown,false
+203,Super Lig,2026,108,has_lineups,true,40,40,1.0,available,false
+203,Super Lig,2026,108,has_player_match_stats,true,40,40,1.0,available,false
+203,Super Lig,2026,108,has_shot_stats,true,40,40,1.0,available,false
+203,Super Lig,2026,108,has_xg,,40,40,1.0,available,false
+203,Super Lig,2026,108,has_corners_data,true,40,40,1.0,available,false
+203,Super Lig,2026,108,has_cards_data,true,40,40,1.0,available,false
+203,Super Lig,2026,108,has_half_split_stats,,40,40,1.0,available,false
+203,Super Lig,2026,108,has_substitution_timestamps,true,40,40,1.0,available,false
+203,Super Lig,2026,108,has_referee_history,,40,40,1.0,available,false
+203,Super Lig,2026,108,has_event_coordinates,,40,0,0.0,absent,false
+203,Super Lig,2026,108,has_physical_load_data,,40,0,0.0,absent,false
+203,Super Lig,2026,108,has_attendance_data,,40,0,0.0,absent,false
+203,Super Lig,2026,108,supports_lineup_strength_adjustment,,0,0,,unknown,false
+203,Super Lig,2026,108,supports_player_goal_props,,0,0,,unknown,false
+203,Super Lig,2026,108,supports_player_shot_props,,0,0,,unknown,false
+203,Super Lig,2026,108,supports_player_discipline_props,,0,0,,unknown,false
+218,Austrian Bundesliga,2026,78,has_lineups,true,40,40,1.0,available,false
+218,Austrian Bundesliga,2026,78,has_player_match_stats,true,40,40,1.0,available,false
+218,Austrian Bundesliga,2026,78,has_shot_stats,true,40,40,1.0,available,false
+218,Austrian Bundesliga,2026,78,has_xg,,40,40,1.0,available,false
+218,Austrian Bundesliga,2026,78,has_corners_data,true,40,40,1.0,available,false
+218,Austrian Bundesliga,2026,78,has_cards_data,true,40,40,1.0,available,false
+218,Austrian Bundesliga,2026,78,has_half_split_stats,,40,40,1.0,available,false
+218,Austrian Bundesliga,2026,78,has_substitution_timestamps,true,40,40,1.0,available,false
+218,Austrian Bundesliga,2026,78,has_referee_history,,40,40,1.0,available,false
+218,Austrian Bundesliga,2026,78,has_event_coordinates,,40,0,0.0,absent,false
+218,Austrian Bundesliga,2026,78,has_physical_load_data,,40,0,0.0,absent,false
+218,Austrian Bundesliga,2026,78,has_attendance_data,,40,0,0.0,absent,false
+218,Austrian Bundesliga,2026,78,supports_lineup_strength_adjustment,,0,0,,unknown,false
+218,Austrian Bundesliga,2026,78,supports_player_goal_props,,0,0,,unknown,false
+218,Austrian Bundesliga,2026,78,supports_player_shot_props,,0,0,,unknown,false
+218,Austrian Bundesliga,2026,78,supports_player_discipline_props,,0,0,,unknown,false
+345,Czech Liga,2026,119,has_lineups,true,40,40,1.0,available,false
+345,Czech Liga,2026,119,has_player_match_stats,true,40,40,1.0,available,false
+345,Czech Liga,2026,119,has_shot_stats,true,40,40,1.0,available,false
+345,Czech Liga,2026,119,has_xg,,40,40,1.0,available,false
+345,Czech Liga,2026,119,has_corners_data,true,40,40,1.0,available,false
+345,Czech Liga,2026,119,has_cards_data,true,40,40,1.0,available,false
+345,Czech Liga,2026,119,has_half_split_stats,,40,40,1.0,available,false
+345,Czech Liga,2026,119,has_substitution_timestamps,true,40,40,1.0,available,false
+345,Czech Liga,2026,119,has_referee_history,,40,40,1.0,available,false
+345,Czech Liga,2026,119,has_event_coordinates,,40,0,0.0,absent,false
+345,Czech Liga,2026,119,has_physical_load_data,,40,0,0.0,absent,false
+345,Czech Liga,2026,119,has_attendance_data,,40,0,0.0,absent,false
+345,Czech Liga,2026,119,supports_lineup_strength_adjustment,,0,0,,unknown,false
+345,Czech Liga,2026,119,supports_player_goal_props,,0,0,,unknown,false
+345,Czech Liga,2026,119,supports_player_shot_props,,0,0,,unknown,false
+345,Czech Liga,2026,119,supports_player_discipline_props,,0,0,,unknown,false

@@ -174,3 +174,20 @@ jobs:
         run: >-
           uv run --frozen --group model python -m adatta.model.c2_refits refit
           ${AS_OF:+--as-of "$AS_OF"}
+  alert:
+    # P4-a (D86): any failed job above alerts through ALERT_WEBHOOK_URL with the run link
+    needs: [refit, lineup_j, warm_twin, cards, share, c2]
+    if: ${{ always() && contains(needs.*.result, 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --no-dev
+      - name: alert
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          NEEDS: ${{ toJSON(needs) }}
+        run: uv run --frozen adatta alert-run serve

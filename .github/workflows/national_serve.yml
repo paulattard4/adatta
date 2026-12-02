@@ -64,3 +64,9 @@ jobs:
             refit) uv run --frozen --group model python -m adatta.model.national_live refit ${AS_OF:+--as-of "$AS_OF"} ;;
             *) echo "unknown stage $STAGE"; exit 1 ;;
           esac
+      # P4-a (D86): a failed run alerts through ALERT_WEBHOOK_URL with the run link
+      - name: alert on failure
+        if: ${{ failure() }}
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: uv run --frozen adatta alert-run national_serve --status failure

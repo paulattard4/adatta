@@ -46,3 +46,10 @@ jobs:
       - run: uv sync --no-dev
       # exits non-zero on a missed milestone or job error, so the run fails visibly
       - run: uv run adatta capture
+      # P4-a (D86): a failed run alerts with its link, a recovery too; only when the outcome
+      # changes from the previous run, so a broken tick alerts once, not every 15 minutes
+      - name: alert on a change of outcome
+        if: ${{ always() }}
+        env:
+          STATUS: ${{ job.status }}
+        run: uv run adatta alert-run capture --status "$STATUS" --on-change

@@ -1,0 +1,178 @@
+# Phase 4 — explainability and monitoring (spec §4.5, §13, §16.6, §17.1, §19.3)
+
+Goal: watch what is served and the data it is built from, so that a silent pipeline bug, a
+stale feed or a model losing to its baseline is raised within a day, and show with each
+forecast how much it rests on. The spec runs Phase 4 "incremental, alongside 3", with no
+hard gate ("ongoing").
+
+Status (2026-12-02): **approved (owner: "Approve D86"), the recommended choice in each:
+a Discord or Slack webhook; the spec's 20% + 5 pp drift threshold with the replay reported
+first; the score-trend alert only when production is provably worse; no headline label.**
+P4-a built; its live check waits for the `ALERT_WEBHOOK_URL` secret.
+
+## What exists today, and what is missing
+
+| Spec item | Today | Missing |
+|---|---|---|
+| Decomposition output (§13.1) | On the match page, per projection | Nothing for Phase 4 |
+| Coherence checks | The match page's coherence check covers served markets, derived markets included | Nothing for Phase 4 |
+| Alert delivery (§17.1: "Slack webhook or similar") | `adatta/capture/alert.py` writes one line to stderr and posts to `ALERT_WEBHOOK_URL` if set. **The secret is not set**, so a capture problem shows only as a failed Actions run. Serve and refit failures alert nowhere. | A delivery channel; serve failures routed to it |
+| Freshness (§4.5) | Missed odds and lineup milestones alert from the capture tick (`detect_missed`). A stale refit alerts once a day. | "No new results for an active league in the expected window"; "next week's fixtures not loaded" |
+| Score sanity (§4.5: continuous) | Checked during ingestion only | A continuous check over `match_result` |
+| Schema drift (§4.5) | The adapters are the only code that knows the payload shape, but nothing counts unknown or missing keys | Response-shape checks per endpoint |
+| Prediction drift (§4.5) | None | Week-over-week alerts on league aggregates |
+| Score trends against the baseline (§16.6) | Judged only on pre-registered windows. Production has no live Phase 1a for the five bundles (C2 serves Phase 1a itself). | A running watch of production against Phase 1a on played matches |
+| Confidence profile (§13.2) | None | Six named components per projection |
+| Model operations view (§16.6, lean first version) | None | Champion status, score trends, the alert feed, quota |
+
+## Rules for every item
+
+1. **A watch decides nothing.** No monitor promotes, demotes, reverts or re-judges anything.
+   A failure is raised to the owner (GATE_POLICY.md, owner choice 4). Verdicts stay with
+   the pre-registered windows.
+2. **No peeking at windows that haven't been read.** Monitors score only what is served
+   (production, and Phase 1a as its floor). Shadows and challengers stay hidden until
+   their window is read: P3-f, P3-j J, the cards shadow (O6), the warm twins (D75), and
+   the D80 edge window from 7 Dec. Holdouts are never scored.
+3. **No leakage.** Phase 1a's live forecasts for the watch are refitted as of each served
+   projection's `as_of`, from data observable then (the temporal contract). They are never
+   fitted on later results.
+4. **0 API requests.** Everything reads stored rows and payloads.
+5. **The repo is public.** Actions logs carry counts and metrics only. Alert detail that
+   names matches or teams goes to the webhook and `capture_log`, as `alert.py` already does.
+6. **No new paid service.** Monitors run inside the existing `capture.yml` and `serve.yml`
+   jobs. Results go to `capture_log` (job `monitor_<name>`), so no migration is needed
+   until the operations view needs one.
+7. **Each monitor is verified two ways:**
+   - **Fault injection:** it fires on a synthetic fault and stays silent on a clean copy
+     (unit tests).
+   - **Replay:** it runs over stored history (live since 9 Nov, plus dev weekly refits where
+     relevant). Its alarm count is reported **before** the alert is switched on. A monitor
+     that would alarm more than about once a month per league in the replay is raised
+     rather than switched on.
+
+## Items, in order
+
+- [ ] **P4-a Alert delivery.** Route `alert.send` to the channel chosen in D86 (1). Add it
+      to `serve.yml` and `national_serve.yml`, so a failed refit, serve or gate step alerts
+      with its run link. (A daily digest of open problems comes with P4-b's monitors.)
+      `_alert_once` keeps repeats to one a day.
+      **Done when:** a test alert from each workflow arrives; a deliberately failed
+      `workflow_dispatch` serve run alerts with its link; logs show the summary line only.
+      **Your step:** create the webhook and add it as the `ALERT_WEBHOOK_URL` repository
+      secret. I cannot create accounts or integrations for you.
+      **Built 2026-12-02:**
+      - `adatta alert-run` (`adatta/cli.py`), with `failed_jobs`, `previous_conclusion` and
+        `run_text` in `adatta/capture/alert.py`; the webhook body carries `text` (Slack)
+        and `content` (Discord, 2,000 characters).
+      - `serve.yml`: a last `alert` job that needs the six others and runs when any failed.
+      - `national_serve.yml`: a last step on failure.
+      - `capture.yml`: a last step on every tick that alerts only when the outcome changes
+        (failed after a success, or recovered after a failure), so a broken 15-minute tick
+        alerts once.
+      - The step always exits 0, and the logs carry the first line only.
+      - Tests: `tests/test_alert_run.py`.
+      **Not yet verified:** the live checks wait for the secret.
+
+- [ ] **P4-b Data-quality monitors (§4.5).** In the capture tick (cheap checks) and once a
+      day (the rest):
+      - **Freshness:** a captured league with a fixture finished more than N hours ago and
+        no stored result (N from `result_available_after_hours`, plus a margin); a league
+        whose next 7 days have fixtures upstream but not in `match`, read from the stored
+        calendar payload.
+      - **Score sanity:** goals ≥ 0; half-time ≤ normal time per side; extra time only when
+        level after normal time; penalties only when level after extra time; a finished
+        status has a result; no result on a match that is not finished; no change to a
+        result after 72 h without a supersession row.
+      - **Schema drift:** each adapter's parser records the set of keys it saw per
+        endpoint. A key missing where it was always present, or a new top-level key, is
+        counted and alerted once.
+      **Done when:** each check fires on its injected fault and is silent on a clean
+      fixture; the replay over stored history reports its count (a real past problem it
+      finds is listed, not fixed silently).
+
+- [ ] **P4-c Prediction drift (§4.5).** After each Monday refit, per served league:
+      - mean expected goals (home + away);
+      - mean P(home), P(draw), P(away);
+      - mean P(over 2.5),
+      over that week's fixtures at the `initial` milestone, compared with the previous
+      week's. The alert threshold is D86 (2). A cause recorded beforehand (a new season,
+      a promotion, a config change named in `projection_run.config_hash`) mutes it, and
+      the mute is logged. The fixture mix itself (a week of top-against-bottom matches)
+      is handled by also comparing against each fixture's mean under the previous week's
+      refit, so the alert measures the model moving, not the schedule.
+      **Done when:** fault injection (a doubled home advantage, a dropped league term) fires;
+      the replay over the live weeks and the dev weekly refits reports false alarms per
+      league-season.
+
+- [ ] **P4-d Score trends: production against Phase 1a (§16.6; GATE_POLICY's floor).** For
+      every played league match with a served projection, Phase 1a is refitted as of the
+      same `as_of` and both are scored at each milestone. The scores are 1X2 log loss and
+      RPS, plus O/U 2.5 log loss.
+      Reported per league and bundle:
+      - cumulative since serving started (9 Nov for the five bundles);
+      - over the last 8 weeks;
+      - each with the paired 95% interval.
+      C2 serves Phase 1a, so its comparison is with the naive baseline (B_clim) instead.
+      **Alert:** D86 (3). It is raised, never auto-reverted.
+      **Done when:** a test reproduces the floor check's holdout number from stored
+      predictions (−0.48% [−0.76%, −0.20%] on the five's holdout), so the watch is the same
+      computation; the live table is produced; Phase 1a refits are checked for leakage
+      (as-of training rows only).
+
+- [ ] **P4-e Confidence profile (§13.2).** Six named components for each projection,
+      computed in the API from existing tables (no migration):
+      - **Historical data strength:** each team's league matches in the training window;
+        prior-dominated if under a threshold (the spec's "data-sufficiency threshold").
+        The threshold is reported, not tuned.
+      - **Source capability:** the capabilities that apply for the competition, season
+        and date (`competition_source_capability`), with coverage ratios and the layers
+        that fell back (principle 8).
+      - **Lineup certainty:** confirmed, projected (P3-b), or none.
+      - **Cross-league prior dependence:** for UEFA and international matches, whether
+        Q_league is bridged or reputation-dominated; national and youth sides flagged as
+        their own sparse process.
+      - **Model stability:** days since the champion's promotion; whether the last refit
+        passed its inference gates (R-hat, ESS, divergences) for this segment.
+      - **Data freshness:** time since the last passing refit and the last capability
+        audit.
+      The headline label is D86 (4).
+      **Done when:** every served projection has all six components (or an explicit
+      "not applicable"); tests cover a C2 match, a UEFA match, a national match and a
+      projected-lineup match; it shows on the match page.
+
+- [ ] **P4-f Model operations view (§16.6, lean first version).** A dashboard page with:
+      - champion status per bundle and league (model, since when, last refit, gate state);
+      - P4-d's score trends;
+      - the alert feed (open, then resolved) from `capture_log`;
+      - API quota per day against the ~70% upgrade trigger.
+      **Done when:** the page renders from live data in light and dark at phone width; the
+      quota numbers match `capture_log`'s totals.
+
+Order: P4-a first, since without it no monitor reaches anyone. Then P4-b, P4-c and P4-d
+(each small and independent), then P4-e, then P4-f, which shows them all.
+
+## Owner choices (D86, approved 2026-12-02: (a) in each)
+
+1. **Alert channel.**
+   - (a) A Discord or Slack incoming webhook: free; you create it and add the secret
+     **(recommended)**.
+   - (b) GitHub's failed-run emails only: no new integration, but serve-side problems only
+     show as failed runs and there is no digest.
+   - (c) ntfy push to your phone: free, but a public topic is readable by anyone who
+     guesses its name, so only counts would go there.
+2. **Prediction-drift threshold.**
+   - (a) The spec's example: 20% week over week in league mean expected goals, plus
+     5 percentage points in a mean 1X2 probability, with the replay's false-alarm count
+     reported before switching on **(recommended)**.
+   - (b) Thresholds set from the replay to about one false alarm per league per season.
+3. **Score-trend alert (P4-d).**
+   - (a) Alert only when production is **provably** worse than Phase 1a in a league or
+     bundle: the cumulative paired interval lies entirely above 0 on 1X2 log loss or RPS
+     **(recommended)**. This is the floor check's form, read continuously as a watch.
+   - (b) Also a warning when the 8-week point estimate is worse, which will fire often
+     on small samples.
+4. **Confidence headline label.**
+   - (a) None: the six components only. The spec requires any label to be decomposable
+     and backtested, and none is yet **(recommended)**.
+   - (b) A derived label now, with its backtest as a later item.

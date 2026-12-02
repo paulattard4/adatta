@@ -381,6 +381,39 @@ def capture() -> None:
         raise typer.Exit(code=1)
 
 
+@app.command("alert-run")
+def alert_run(
+    workflow: str,
+    status: str = typer.Option("", help="this job's status (job.status), for a one-job workflow"),
+    on_change: bool = typer.Option(
+        False, help="alert only when the previous run's outcome differs"
+    ),
+) -> None:
+    """P4-a (D86): alert on a finished workflow run, from inside GitHub Actions.
+
+    A multi-job workflow passes its `needs` context as JSON in NEEDS (from a last job that
+    needs the others); a one-job workflow passes --status from a last step. The run link is
+    built from GITHUB_SERVER_URL, GITHUB_REPOSITORY and GITHUB_RUN_ID. Always exits 0: an
+    alert must not change the run's own result.
+    """
+    env = os.environ
+    repo, run_id = env.get("GITHUB_REPOSITORY", ""), env.get("GITHUB_RUN_ID", "")
+    url = f"{env.get('GITHUB_SERVER_URL', 'https://github.com')}/{repo}/actions/runs/{run_id}"
+    needs = env.get("NEEDS", "")
+    previous = None
+    if on_change and repo and run_id and env.get("GITHUB_TOKEN"):
+        with httpx.Client(timeout=10) as http:
+            previous = alert.previous_conclusion(repo, run_id, env["GITHUB_TOKEN"], http)
+    text = alert.run_text(
+        workflow, url, failed=alert.failed_jobs(json.loads(needs)) if needs else None,
+        status=status, previous=previous, on_change=on_change,
+    )  # fmt: skip
+    if text:
+        alert.send(get_settings(), text)
+    else:
+        typer.echo(f"{workflow}: nothing to alert")
+
+
 @app.command("venues-load")
 def venues_load(
     season: int | None = typer.Option(None, help="only this season start year"),

@@ -1,6 +1,20 @@
 {
- "as_of": "2026-12-02T08:42+00:00",
+ "as_of": "2026-12-02T09:15+00:00",
  "captured_leagues": 62,
+ "drift": {
+  "fixtures_projected": 635,
+  "flagged": 0,
+  "leagues": 18,
+  "max_abs_change": {
+   "away": 0.0197,
+   "draw": 0.0089,
+   "home": 0.0167
+  },
+  "max_rel_goals": 0.0205,
+  "muted": 24,
+  "refit_pairs": 55,
+  "with_min_fixtures": 55
+ },
  "freshness": {
   "calendar_gaps_by_league": {},
   "calendar_stale_now": [],

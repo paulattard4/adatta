@@ -8,7 +8,7 @@ hard gate ("ongoing").
 Status (2026-12-02): **approved (owner: "Approve D86"), the recommended choice in each:
 a Discord or Slack webhook; the spec's 20% + 5 pp drift threshold with the replay reported
 first; the score-trend alert only when production is provably worse; no headline label.**
-P4-a done and verified. P4-b built and replayed (0 alerts since every league was captured); its alerts wait for the owner to set `MONITORS=on`.
+P4-a done and verified. P4-b done: replayed (0 alerts since every league was captured) and switched on 2026-12-02. P4-c built and replayed (0 flagged over 55 refit pairs); its alert waits for `MONITORS_DRIFT=on`.
 
 ## What exists today, and what is missing
 
@@ -79,7 +79,7 @@ P4-a done and verified. P4-b built and replayed (0 alerts since every league was
         arrived.
       - The first capture tick on the new code logged "nothing to alert".
 
-- [ ] **P4-b Data-quality monitors (§4.5).** In the capture tick (cheap checks) and once a
+- [x] **P4-b Data-quality monitors (§4.5).** In the capture tick (cheap checks) and once a
       day (the rest):
       - **Freshness:** a captured league with a fixture finished more than N hours ago and
         no stored result (N from `result_available_after_hours`, plus a margin); a league
@@ -141,6 +141,8 @@ P4-a done and verified. P4-b built and replayed (0 alerts since every league was
         endpoints: no drift.
       So on stored history the switched-on monitors would have alerted **0 times** since
       every league was captured, well under rule 7's limit.
+      **Switched on 2026-12-02** (owner: "Commit and switch on"; `MONITORS=on`). First run:
+      capture tick 09:07 UTC, `monitor_problems=0`, nothing sent.
 
 - [ ] **P4-c Prediction drift (§4.5).** After each Monday refit, per served league:
       - mean expected goals (home + away);
@@ -155,6 +157,41 @@ P4-a done and verified. P4-b built and replayed (0 alerts since every league was
       **Done when:** fault injection (a doubled home advantage, a dropped league term) fires;
       the replay over the live weeks and the dev weekly refits reports false alarms per
       league-season.
+
+      **Built 2026-12-02 (alert off until the owner sets `MONITORS_DRIFT=on`):**
+      - `adatta/monitor/drift.py`, run in the capture tick's monitor every 6 hours. It
+        reads projections from the last 21 days and alerts on a new refit's shifts once.
+      - It covers the 18 served leagues: the five bundles' ten, and the eight C2 top
+        flights.
+      - Tests in `tests/test_monitors.py`:
+        - fault injection: a doubled home advantage (+8 points), and a dropped league term
+          (implied goals about +40%), both fire;
+        - silent cases: team news moving fixtures both ways, fewer than 5 shared fixtures,
+          and a promotion or config change (muted with its cause).
+      **Disclosed changes from the draft, made before any alert:**
+      - **Expected goals.** No projection stores them, so they are implied from P(over 2.5)
+        under a Poisson total. The 20% rule applies to that.
+      - **Consecutive refits, not calendar weeks.** Monday refits and results-triggered
+        refits alike.
+      - **Same fixtures only.** The league mean over this week's own fixtures (the draft's
+        first comparison) is dropped: it mixes the model's move with the fixture list. The
+        alert reads only the fixtures projected under both refits, the earliest projection
+        under each, with at least 5 shared fixtures.
+      - **The mute rule.** A recorded cause is a change of model (a promotion) or of the
+        model run's config hash. It is logged, not alerted.
+      - **No dev replay.** Each dev fixture is forecast by one refit only, so the
+        same-fixture comparison does not exist on dev. The replay covers every stored live
+        refit since 9 Nov.
+      **Replay 2026-12-02** (`reports/monitors/replay.md`):
+      - Scope: 635 fixtures; 55 consecutive-refit pairs across 18 leagues, all with at
+        least 5 shared fixtures.
+      - 24 pairs muted: the champion's config hash changed on 16 Nov and 20 Nov, and has been
+        stable since.
+      - **0 flagged.**
+      - Largest mean change: P(home) 1.7 points, P(draw) 0.9, P(away) 2.0; implied goals
+        2.1%.
+      - The thresholds (5 points, 20%) sit 2.5 times and 10 times above anything seen, so
+        only a gross shift (the bug kind) alerts.
 
 - [ ] **P4-d Score trends: production against Phase 1a (§16.6; GATE_POLICY's floor).** For
       every played league match with a served projection, Phase 1a is refitted as of the

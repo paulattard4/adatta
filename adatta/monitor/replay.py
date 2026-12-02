@@ -20,11 +20,34 @@ from sqlalchemy.orm import Session
 from adatta.adapters.storage import RawStore
 from adatta.db import models
 from adatta.monitor import data_quality as dq
+from adatta.monitor import drift as dr
 from adatta.monitor import shapes as sh
 
 
+def drift_summary(session: Session, bundles: dict[str, list[int]]) -> dict[str, Any]:
+    """P4-c: every consecutive-refit shift in the stored projections, as counts and sizes."""
+    pts = dr.load_points(session, bundles)
+    found = dr.shifts(pts, dr.causes(session, {p.refit for p in pts}))
+    ok = [s for s in found if s.n >= dr.MIN_FIXTURES]
+    mus = [abs(s.rel_mu) for s in ok if s.rel_mu is not None]
+    return {
+        "fixtures_projected": len({p.match_id for p in pts}),
+        "refit_pairs": len(found),
+        "with_min_fixtures": len(ok),
+        "muted": sum(s.cause is not None for s in found),
+        "flagged": sum(s.flagged for s in found),
+        "max_abs_change": {
+            o: round(max((abs(s.d[i]) for s in ok), default=0.0), 4)
+            for i, o in enumerate(dr.OUTCOMES)
+        },  # fmt: skip
+        "max_rel_goals": round(max(mus, default=0.0), 4),
+        "leagues": len({s.league for s in found}),
+    }
+
+
 def run(session: Session, store: RawStore, leagues: list[int], since: datetime, split: datetime,
-        now: datetime, per_day: int = 3) -> dict[str, Any]:  # fmt: skip
+        now: datetime, per_day: int = 3,
+        bundles: dict[str, list[int]] | None = None) -> dict[str, Any]:  # fmt: skip
     live = dq.score_findings(session, since=now - dq.SANITY_LOOKBACK)
     history = dq.score_findings(session)
     P = models.RawPayload
@@ -63,6 +86,7 @@ def run(session: Session, store: RawStore, leagues: list[int], since: datetime, 
             "provider_gaps_all_history": dq.provider_gaps(session),
             "provider_gaps_live_window": dq.provider_gaps(session, now - dq.SANITY_LOOKBACK),
         },
+        "drift": drift_summary(session, bundles) if bundles else {},
         "shapes": {
             "baseline_before": split.date().isoformat(),
             "baseline_endpoints": {ep: b["samples"] for ep, b in base.items()},
@@ -93,6 +117,9 @@ def markdown(r: dict[str, Any]) -> str:
         f"- All history (listed, not fixed): {s['all_history'] or 'nothing'}",
         f"- Provider gaps, never alerted: all history {s['provider_gaps_all_history']}, "
         f"live window {s['provider_gaps_live_window']}",
+        "",
+        "## Prediction drift (P4-c), consecutive refits, same fixtures",
+        f"- {r.get('drift') or 'not run'}",
         "",
         f"## Payload shapes (baseline before {sp['baseline_before']})",
         f"- Baseline samples: {sp['baseline_endpoints']}",

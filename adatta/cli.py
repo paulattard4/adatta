@@ -259,16 +259,32 @@ def _monitor(session: Session, settings: Any, comps: list[Any]) -> Any:
     from datetime import timedelta
 
     from adatta.capture.jobs import MONITOR_EVERY
-    from adatta.monitor import data_quality, shapes
+    from adatta.monitor import data_quality, drift, shapes
+
+    DRIFT_LOOKBACK = timedelta(days=21)
 
     store = make_store(settings)
     leagues = sorted({c.league_id for c in comps})
 
+    bundles = _served_bundles()
+
     def run(now: datetime) -> list[str]:
+        since = now - MONITOR_EVERY - timedelta(hours=1)
         out = data_quality.problems(session, leagues, now)
-        return out + shapes.problems(session, store, now - MONITOR_EVERY - timedelta(hours=1))
+        out += shapes.problems(session, store, since)
+        if settings.monitors_drift == "on":  # P4-c, switched on after its replay
+            out += drift.problems(session, bundles, since, now - DRIFT_LOOKBACK)
+        return out
 
     return run
+
+
+def _served_bundles() -> dict[str, list[int]]:
+    """Bundle -> league ids for every served refit: the five and the eight C2 bundles."""
+    from adatta.eval import c2, harness
+
+    five = {b: list(lgs) for b, lgs in harness.load_config().bundles.items()}
+    return five | {b: list(lgs) for b, lgs in c2.load_config().bundles.items()}
 
 
 def _cards_shadow(session: Session, settings: Any) -> Any:
@@ -486,7 +502,8 @@ def monitor_replay(
     cut = datetime.fromisoformat(split).replace(tzinfo=UTC) if split else replay.default_split(now)
     leagues = sorted({c.league_id for path in CAPTURE_FILES for c in load_competitions(path)})
     with get_session() as session:
-        r = replay.run(session, make_store(settings), leagues, start, cut, now)
+        r = replay.run(session, make_store(settings), leagues, start, cut, now,
+                       bundles=_served_bundles())  # fmt: skip
     out = Path("reports/monitors")
     out.mkdir(parents=True, exist_ok=True)
     (out / "replay.json").write_text(json.dumps(r, indent=1, sort_keys=True) + "\n")

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import math
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -16,6 +17,7 @@ from adatta.adapters.storage import LocalStore
 from adatta.db import models
 from adatta.db.models import Base
 from adatta.monitor import data_quality as dq
+from adatta.monitor import drift as dr
 from adatta.monitor import shapes as sh
 
 NOW = datetime(2026, 12, 2, 12, 0, tzinfo=UTC)
@@ -245,3 +247,89 @@ def test_the_capture_tick_runs_monitors_every_6_hours_and_alerts_only_when_on(
     assert r.warnings == ["fresh overdue: 1 match(es): 7"] and r.ok
     r = h.tick(t + MONITOR_EVERY + timedelta(minutes=1), monitor=monitor, monitor_alerts=True)
     assert len(calls) == 3 and r.warnings == []  # the same problem alerts once a day
+
+
+# --------------------------------------------------------------------------- P4-c drift
+
+BUNDLES = {"england": [LEAGUE]}
+
+
+def _refit(w: World, as_of: datetime, model: str = "m1", config: str = "c1") -> int:
+    mr = models.ModelRun(model_name=model, component="phase1b", status="ok", created_at=as_of,
+                         as_of=as_of, window="live", git_commit="g", config_hash=config,
+                         lockfile_hash="l", data_snapshot_hash="d", seed=1)  # fmt: skip
+    w.s.add(mr)
+    w.s.flush()
+    return mr.model_run_id
+
+
+def _project(w: World, refit: int, as_of: datetime, at: datetime, match_ids: list[int],
+             shift: float = 0.0, over: float = 0.5, jitter: float = 0.0) -> None:  # fmt: skip
+    run = models.ProjectionRun(
+        generated_at=at, as_of=at, git_commit="g", lockfile_hash="l", config_hash="x",
+        component_versions={"england": {"model_run_id": refit, "as_of": as_of.isoformat(),
+                                        "model": "m1"}},
+        training_snapshot_hash="t", override_set_hash="o", seed=1,
+    )  # fmt: skip
+    w.s.add(run)
+    w.s.flush()
+    for k, mid in enumerate(match_ids):
+        j = jitter * (1 if k % 2 else -1)  # team news: moves cancel across the league
+        probs = {("1X2", None, "home"): 0.45 + shift + j, ("1X2", None, "draw"): 0.27,
+                 ("1X2", None, "away"): 0.28 - shift - j, ("OU", 2.5, "over"): over,
+                 ("OU", 2.5, "under"): 1 - over}  # fmt: skip
+        for (mkt, line, sel), p in probs.items():
+            w.s.add(models.MarketProjection(projection_run_id=run.projection_run_id,
+                                            match_id=mid, milestone="initial", market_type=mkt,
+                                            line=line, selection=sel, probability=p))  # fmt: skip
+    w.s.flush()
+
+
+def _fixtures(w: World, n: int) -> list[int]:
+    return [w.match(NOW + timedelta(days=3), "NS") - 100 for _ in range(n)]
+
+
+def _drift_world(n: int = 6, **new: Any) -> tuple[World, list[dr.Shift]]:
+    w = World()
+    mids = _fixtures(w, n)
+    a0, a1 = NOW - timedelta(days=7), NOW - timedelta(hours=2)
+    r0 = _refit(w, a0)
+    r1 = _refit(w, a1, model=new.pop("model", "m1"), config=new.pop("config", "c1"))
+    _project(w, r0, a0, a0 + timedelta(minutes=20), mids)
+    _project(w, r0, a0, a0 + timedelta(days=1), mids, shift=0.2)  # later milestone: ignored
+    _project(w, r1, a1, a1 + timedelta(minutes=20), mids, **new)
+    pts = dr.load_points(w.s, BUNDLES)
+    return w, dr.shifts(pts, dr.causes(w.s, {p.refit for p in pts}))
+
+
+def test_implied_goals_invert_a_poisson_total() -> None:
+    mu = 2.7
+    p_over = 1 - math.exp(-mu) * (1 + mu + mu * mu / 2)
+    assert dr.implied_mu(p_over) == pytest.approx(mu, abs=1e-6)
+
+
+def test_team_news_moving_fixtures_both_ways_is_not_drift() -> None:
+    _, found = _drift_world(jitter=0.08)
+    assert len(found) == 1 and found[0].n == 6 and not found[0].flagged
+    assert abs(found[0].d[0]) < 1e-9  # the earliest projection under each refit is used
+
+
+def test_a_doubled_home_advantage_is_drift() -> None:
+    w, found = _drift_world(shift=0.08)
+    s = found[0]
+    assert s.flagged and s.d[0] == pytest.approx(0.08) and s.line().startswith("drift league 39")
+    since = NOW - timedelta(hours=3)
+    assert dr.problems(w.s, BUNDLES, since, NOW - timedelta(days=21)) == [s.line()]
+    assert dr.problems(w.s, BUNDLES, NOW, NOW - timedelta(days=21)) == []  # already seen
+
+
+def test_a_dropped_league_term_moving_goals_is_drift() -> None:
+    _, found = _drift_world(over=0.7)  # implied goals about +40%
+    assert found[0].flagged and found[0].rel_mu is not None and found[0].rel_mu > dr.REL_MU
+
+
+def test_few_fixtures_or_a_recorded_cause_do_not_alert() -> None:
+    assert not _drift_world(n=dr.MIN_FIXTURES - 1, shift=0.1)[1][0].flagged
+    promoted = _drift_world(shift=0.1, model="m2")[1][0]
+    assert promoted.cause == "model m1 -> m2" and not promoted.flagged
+    assert _drift_world(shift=0.1, config="c2")[1][0].cause == "config change"

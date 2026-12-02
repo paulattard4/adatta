@@ -259,14 +259,18 @@ def _monitor(session: Session, settings: Any, comps: list[Any]) -> Any:
     from datetime import timedelta
 
     from adatta.capture.jobs import MONITOR_EVERY
-    from adatta.monitor import data_quality, drift, shapes
+    from adatta.eval import harness
+    from adatta.monitor import data_quality, drift, shapes, trend
 
     DRIFT_LOOKBACK = timedelta(days=21)
+    TREND_SINCE = datetime(2026, 11, 9, tzinfo=UTC)  # the champion's first live refit
 
     store = make_store(settings)
     leagues = sorted({c.league_id for c in comps})
 
     bundles = _served_bundles()
+    five = {b: list(v) for b, v in harness.load_config().bundles.items()}
+    c2b = {b: v for b, v in bundles.items() if b not in five}
 
     def run(now: datetime) -> list[str]:
         since = now - MONITOR_EVERY - timedelta(hours=1)
@@ -274,6 +278,9 @@ def _monitor(session: Session, settings: Any, comps: list[Any]) -> Any:
         out += shapes.problems(session, store, since)
         if settings.monitors_drift == "on":  # P4-c, switched on after its replay
             out += drift.problems(session, bundles, since, now - DRIFT_LOOKBACK)
+        if settings.monitors_trend == "on":  # P4-d, switched on after its replay
+            _, tab = trend.run(session, five, c2b, TREND_SINCE, now)
+            out += trend.flagged(tab)
         return out
 
     return run
@@ -509,6 +516,35 @@ def monitor_replay(
     (out / "replay.json").write_text(json.dumps(r, indent=1, sort_keys=True) + "\n")
     (out / "replay.md").write_text(replay.markdown(r))
     typer.echo(replay.markdown(r))
+
+
+@app.command("monitor-trend")
+def monitor_trend(
+    since: str = typer.Option("2026-11-09", help="first served refit day (UTC)"),
+) -> None:
+    """P4-d (D86): production against its floor on played matches; metrics only, written to
+    reports/monitors/trend.{json,md}. 0 API requests."""
+    import polars as pl
+
+    from adatta.eval import c2, harness
+    from adatta.monitor import trend
+
+    now = datetime.now(UTC)
+    five = {b: list(v) for b, v in harness.load_config().bundles.items()}
+    c2b = {b: list(v) for b, v in c2.load_config().bundles.items()}
+    with get_session() as session:
+        pred, tab = trend.run(session, five, c2b, datetime.fromisoformat(since).replace(
+            tzinfo=UTC), now)  # fmt: skip
+    n_cold = pred.filter((pl.col("model") == trend.PROD) & pl.col("cold_start")).height if (
+        pred.height) else 0  # fmt: skip
+    out = Path("reports/monitors")
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "trend.json").write_text(json.dumps(tab.to_dicts(), indent=1) + "\n")
+    md = trend.markdown(tab, n_cold, now)
+    (out / "trend.md").write_text(md)
+    typer.echo(md)
+    for line in trend.flagged(tab):
+        typer.echo(f"FLAG {line}")
 
 
 @app.command("venues-load")

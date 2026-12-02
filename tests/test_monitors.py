@@ -9,6 +9,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+import polars as pl
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
@@ -19,6 +21,7 @@ from adatta.db.models import Base
 from adatta.monitor import data_quality as dq
 from adatta.monitor import drift as dr
 from adatta.monitor import shapes as sh
+from adatta.monitor import trend as tr
 
 NOW = datetime(2026, 12, 2, 12, 0, tzinfo=UTC)
 LEAGUE = 39
@@ -333,3 +336,126 @@ def test_few_fixtures_or_a_recorded_cause_do_not_alert() -> None:
     promoted = _drift_world(shift=0.1, model="m2")[1][0]
     assert promoted.cause == "model m1 -> m2" and not promoted.flagged
     assert _drift_world(shift=0.1, config="c2")[1][0].cause == "config change"
+
+
+# --------------------------------------------------------------------------- P4-d trend
+
+
+def _frame(n: int = 400, seed: int = 4) -> pl.DataFrame:
+    """A one-league season of played matches before NOW, ten sides of differing strength."""
+    rng = np.random.default_rng(seed)
+    strength = np.linspace(-0.4, 0.4, 10)
+    rows = []
+    for i in range(n):
+        h, a = rng.choice(10, 2, replace=False)
+        rows.append({"match_id": 5000 + i, "league_id": LEAGUE, "season": 2026,
+                     "kickoff": NOW - timedelta(days=360) + timedelta(hours=21 * i),
+                     "home": int(h) + 1, "away": int(a) + 1,
+                     "hg": int(rng.poisson(np.exp(0.3 + strength[h] - strength[a]))),
+                     "ag": int(rng.poisson(np.exp(0.05 + strength[a] - strength[h])))})  # fmt: skip
+    return pl.DataFrame(rows)
+
+
+def _served(df: pl.DataFrame, cfg: Any, as_of: datetime, worse: bool = False) -> list[tr.Served]:
+    """Production = Phase 1a itself at `as_of` (or, with `worse`, its 1X2 reversed)."""
+    from adatta.eval.metrics import markets
+    from adatta.model import c2_live
+
+    fit = c2_live.fit_as_of(df, [LEAGUE], cfg, as_of, "b")
+    out = []
+    for r in df.filter(pl.col("kickoff") > as_of).iter_rows(named=True):
+        m, _ = fit.matrix(r["home"], r["away"], LEAGUE, cfg.max_goals)
+        p = markets(m)["1X2"]
+        p = p[::-1] if worse else p
+        out.append(tr.Served(r["match_id"], "b", as_of, "m", (p[0], p[1], p[2])))
+    return out
+
+
+@pytest.fixture(scope="module")
+def trend_cfg() -> Any:
+    from adatta.eval import harness
+
+    return harness.load_config().model_copy(update={"min_warmup_matches": 0})
+
+
+def test_the_watch_is_the_floor_checks_arithmetic() -> None:
+    from adatta.eval import harness
+    from adatta.model import backtest
+
+    rng = np.random.default_rng(5)
+    n = 300
+    rows = []
+    for model, shift in (("dixon_coles", 0.0), ("challenger", -0.01)):
+        for i in range(n):
+            rows.append({"match_id": i, "model": model, "cold_start": False, "bundle": "b",
+                         "league_id": LEAGUE} | {m: float(rng.gamma(4, 0.25)) + shift
+                                                 for m in harness.METRICS})  # fmt: skip
+    pred = pl.DataFrame(rows)
+    want = backtest.compare(pred, "challenger").filter(pl.col("segment_type") == "all")
+    got = tr.rel(pred.with_columns(pl.col("model").replace({"challenger": tr.PROD,
+                                                             "dixon_coles": tr.BASE})),
+                 "1X2:log_loss")  # fmt: skip
+    w = want.filter(pl.col("metric") == "1X2:log_loss").row(0, named=True)
+    assert (got["rel"], got["rel_lo"], got["rel_hi"]) == pytest.approx(
+        (w["rel"], w["rel_lo"], w["rel_hi"]), rel=1e-12
+    )
+
+
+def test_production_equal_to_its_floor_is_level_and_silent(trend_cfg: Any) -> None:
+    df = _frame()
+    pts = _served(df, trend_cfg, NOW - timedelta(days=60))
+    pred = tr.score(pts, {"b": df}, {"b": [LEAGUE]}, trend_cfg, {"b": "phase1a"})
+    assert pred.filter(pl.col("model") == tr.PROD).height == len(pts) > tr.MIN_ALERT_N
+    tab = tr.table(pred, NOW)
+    row = tab.filter((pl.col("window") == "cumulative") & (pl.col("segment_type") == "group")
+                     & (pl.col("metric") == "1X2:log_loss")).row(0, named=True)  # fmt: skip
+    assert row["seg"] == "five vs Phase 1a" and abs(row["rel"]) < 1e-9 and tr.flagged(tab) == []
+
+
+def test_provably_worse_production_alerts_only_on_enough_matches(trend_cfg: Any) -> None:
+    df = _frame()
+    pts = _served(df, trend_cfg, NOW - timedelta(days=60), worse=True)
+    tab = tr.table(tr.score(pts, {"b": df}, {"b": [LEAGUE]}, trend_cfg, {"b": "phase1a"}), NOW)
+    assert any(x.startswith("trend group five vs Phase 1a 1X2:log_loss") for x in tr.flagged(tab))
+    few = tr.table(tr.score(pts[: tr.MIN_ALERT_N - 1], {"b": df}, {"b": [LEAGUE]}, trend_cfg,
+                            {"b": "phase1a"}), NOW)  # fmt: skip
+    assert tr.flagged(few) == []
+
+
+def test_the_floor_sees_nothing_after_the_refit(trend_cfg: Any) -> None:
+    """Results after the refit time are rewritten; neither comparator may change."""
+    from adatta.model import c2_live
+
+    df = _frame()
+    as_of = NOW - timedelta(days=60)
+    later = df.with_columns(hg=pl.when(pl.col("kickoff") > as_of).then(9).otherwise(pl.col("hg")))
+    assert later.filter(pl.col("kickoff") > as_of).height > 0
+    fa = c2_live.fit_as_of(df, [LEAGUE], trend_cfg, as_of, "b")
+    fb = c2_live.fit_as_of(later, [LEAGUE], trend_cfg, as_of, "b")
+    assert fa.training_hash == fb.training_hash
+    assert np.array_equal(fa.params.attack, fb.params.attack)
+    assert tr._base_rate(df, LEAGUE, trend_cfg, as_of) == tr._base_rate(later, LEAGUE, trend_cfg,
+                                                                         as_of)  # fmt: skip
+
+
+def test_c2_is_judged_against_the_league_base_rate(trend_cfg: Any) -> None:
+    df = _frame()
+    pts = _served(df, trend_cfg, NOW - timedelta(days=60))
+    pred = tr.score(pts, {"b": df}, {"b": [LEAGUE]}, trend_cfg, {"b": "base_rate"})
+    assert set(pred["group"]) == {"C2 vs base rate"}
+    tab = tr.table(pred, NOW)
+    g = tab.filter((pl.col("segment_type") == "group") & (pl.col("window") == "cumulative"))
+    assert g.filter(pl.col("metric") == "1X2:log_loss")["rel"][0] < 0  # strength beats base
+
+
+def test_the_forecast_scored_is_the_last_before_kickoff() -> None:
+    w = World()
+    kick = NOW - timedelta(days=1)
+    mid = w.match(kick, "FT", home_goals_nt=1, away_goals_nt=0) - 100
+    r0, r1 = _refit(w, kick - timedelta(days=5)), _refit(w, kick - timedelta(days=2))
+    _project(w, r0, kick - timedelta(days=5), kick - timedelta(days=4), [mid])
+    _project(w, r1, kick - timedelta(days=2), kick - timedelta(hours=1), [mid], shift=0.1)
+    _project(w, r1, kick - timedelta(days=2), kick + timedelta(hours=1), [mid], shift=0.2)
+    got = tr.served(w.s, BUNDLES, NOW - timedelta(days=7), NOW)
+    assert len(got) == 1 and got[0].p[0] == pytest.approx(0.55)
+    assert got[0].refit_as_of == kick - timedelta(days=2)

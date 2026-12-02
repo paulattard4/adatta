@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     alert_webhook_url: str = ""  # Slack-compatible incoming webhook; optional
     monitors: str = ""  # P4-b (D86): "on" sends the data-quality monitors' alerts
     monitors_drift: str = ""  # P4-c (D86): "on" adds the prediction-drift check
+    monitors_trend: str = ""  # P4-d (D86): "on" adds the score-trend watch
 
 
 @lru_cache

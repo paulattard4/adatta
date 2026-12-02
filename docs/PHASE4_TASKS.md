@@ -8,7 +8,7 @@ hard gate ("ongoing").
 Status (2026-12-02): **approved (owner: "Approve D86"), the recommended choice in each:
 a Discord or Slack webhook; the spec's 20% + 5 pp drift threshold with the replay reported
 first; the score-trend alert only when production is provably worse; no headline label.**
-P4-a done and verified. P4-b done: replayed (0 alerts since every league was captured) and switched on 2026-12-02. P4-c built and replayed (0 flagged over 55 refit pairs); its alert waits for `MONITORS_DRIFT=on`.
+P4-a done and verified. P4-b done: replayed (0 alerts since every league was captured) and switched on 2026-12-02. P4-c switched on 2026-12-02. P4-d built and replayed (0 alerts under the n ≥ 50 rule); its alert waits for `MONITORS_TREND=on`.
 
 ## What exists today, and what is missing
 
@@ -144,7 +144,7 @@ P4-a done and verified. P4-b done: replayed (0 alerts since every league was cap
       **Switched on 2026-12-02** (owner: "Commit and switch on"; `MONITORS=on`). First run:
       capture tick 09:07 UTC, `monitor_problems=0`, nothing sent.
 
-- [ ] **P4-c Prediction drift (§4.5).** After each Monday refit, per served league:
+- [x] **P4-c Prediction drift (§4.5).** After each Monday refit, per served league:
       - mean expected goals (home + away);
       - mean P(home), P(draw), P(away);
       - mean P(over 2.5),
@@ -207,6 +207,42 @@ P4-a done and verified. P4-b done: replayed (0 alerts since every league was cap
       predictions (−0.48% [−0.76%, −0.20%] on the five's holdout), so the watch is the same
       computation; the live table is produced; Phase 1a refits are checked for leakage
       (as-of training rows only).
+
+      **Built 2026-12-02 (alert off until the owner sets `MONITORS_TREND=on`):**
+      - Code: `adatta/monitor/trend.py`.
+      - Command: `adatta monitor-trend` writes `reports/monitors/trend.{json,md}`
+        (metrics only).
+      - Run by the capture tick's monitor every 6 hours (about 10 s, 0 API requests).
+      - Each played match is scored on production's last stored forecast before
+        kickoff. The comparator is refitted as of that forecast's refit time with
+        `c2_live.fit_as_of`.
+      - The relative change is `harness.paired` divided by the comparator's mean, exactly
+        `backtest.compare`'s arithmetic.
+      **Same computation, checked:** `backtest.compare` on the stored holdout predictions
+      (`backtest/reports/20261111T143819Z/predictions.parquet`, read-only, not re-judged)
+      gives 1X2 log loss −0.4788% [−0.7591%, −0.1985%] and RPS −0.7532% [−1.1889%,
+      −0.3176%] over 7,261 matches, the floor check's −0.48% [−0.76%, −0.20%]. A unit test
+      checks that the watch's `rel` equals `backtest.compare` to 1e-12.
+      **Leakage:** a test rewrites every result after the refit time. The Phase 1a fit
+      (training hash and parameters) and the base rate are unchanged.
+      **Disclosed changes from the draft, made before any alert:**
+      - **The C2 comparator** is the league's 1X2 base rate (unweighted, over the same
+        training window), standing in for "B_clim".
+      - **Two groups, never pooled:** "five vs Phase 1a" and "C2 vs base rate".
+      - **1X2 only.** O/U 2.5 log loss is not scored; the floor check is 1X2 log loss and
+        RPS.
+      - **Minimum sample.** An alert needs n ≥ 50 matches in the segment
+        (`MIN_ALERT_N`). In the replay, the alert fired on 21 Nov (France, 6 matches)
+        and 28 Nov (Turkey, 2 matches); a normal interval on that few means nothing.
+        Smaller segments are shown, never alerted.
+      **Replay 2026-12-02** (from the first scored match, 16 Nov):
+      - 285 matches scored: 223 five, 62 C2; 0 cold start.
+      - Cumulative:
+        - five vs Phase 1a: 1X2 log loss −0.69% [−2.62%, +1.25%], RPS −1.09% [−4.03%,
+          +1.85%], in line with the holdout's −0.48%;
+        - C2 vs base rate: −4.67% [−11.69%, +2.34%].
+      - Day by day since 16 Nov, under the n ≥ 50 rule: **0 alerts**. Without that
+        rule there would have been 2, both the small-sample cases above.
 
 - [ ] **P4-e Confidence profile (§13.2).** Six named components for each projection,
       computed in the API from existing tables (no migration):

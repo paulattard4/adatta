@@ -35,6 +35,7 @@ jobs:
       ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
       MONITORS: ${{ vars.MONITORS }}  # P4-b (D86): "on" once the replay is reported
       MONITORS_DRIFT: ${{ vars.MONITORS_DRIFT }}  # P4-c (D86): "on" once its replay is reported
+      MONITORS_TREND: ${{ vars.MONITORS_TREND }}  # P4-d (D86): "on" once its replay is reported
       GITHUB_TOKEN: ${{ github.token }}
       RESULTS_REFITS: ${{ vars.RESULTS_REFITS }}  # "on" once the D33 dev backtest passes
       RESULTS_REFITS_C2: ${{ vars.RESULTS_REFITS_C2 }}  # "on" once D78's C2 dev comparison passes

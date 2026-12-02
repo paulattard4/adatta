@@ -447,3 +447,10 @@ details.edge-strip > summary h3 { display: inline; }
 @media (max-width: 960px) {
   .group-cells, .group-head { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* P4-f operations: a day's API requests against the limit, the upgrade trigger marked */
+.quota-bar { position: relative; height: 8px; background: var(--panel-2); border-radius: 4px; min-width: 80px; }
+.quota-bar span { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 4px; }
+.quota-bar span.over { background: var(--stale); }
+.quota-bar i { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--dim); }
+.tile-value.worse { color: var(--down); }

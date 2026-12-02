@@ -786,3 +786,54 @@ class EdgeStrip(BaseModel):
     milestone: str
     generated_at: datetime
     rows: list[EdgeStripRow]
+
+
+# --------------------------------------------------------------------------- P4-f operations
+
+
+class OpsChampion(BaseModel):
+    area: str  # five / C2 / national / half split
+    bundle: str
+    model: str
+    champion_since: datetime | None
+    refit_as_of: datetime | None
+    refit_status: str | None  # ok / failed
+    refit_age_days: float | None
+
+
+class OpsTrend(BaseModel):
+    window: str
+    segment_type: str  # group / bundle / league_id
+    seg: str
+    metric: str
+    n: int
+    rel: float  # production vs its floor; negative favours production
+    rel_lo: float
+    rel_hi: float
+    alerting: bool  # cumulative, interval above 0, n >= 50 (P4-d)
+
+
+class OpsAlert(BaseModel):
+    at: datetime
+    source: str
+    scope: str
+    kind: str  # alert / missed / error
+    text: str
+
+
+class OpsQuota(BaseModel):
+    day: str
+    requests: int
+    limit: int
+    share: float
+
+
+class OpsView(BaseModel):
+    generated_at: datetime
+    champions: list[OpsChampion]
+    trends: list[OpsTrend]
+    alerts: list[OpsAlert]
+    open_problems: list[str]  # the latest monitor run's
+    monitor_at: datetime | None
+    quota: list[OpsQuota]
+    upgrade_trigger: float

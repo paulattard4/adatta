@@ -8,7 +8,7 @@ hard gate ("ongoing").
 Status (2026-12-02): **approved (owner: "Approve D86"), the recommended choice in each:
 a Discord or Slack webhook; the spec's 20% + 5 pp drift threshold with the replay reported
 first; the score-trend alert only when production is provably worse; no headline label.**
-P4-a done and verified. P4-b done: replayed (0 alerts since every league was captured) and switched on 2026-12-02. P4-c switched on 2026-12-02. P4-d switched on 2026-12-02. P4-e done (mostly built in wave 1; one gap closed). Next: P4-f.
+P4-a done and verified. P4-b done: replayed (0 alerts since every league was captured) and switched on 2026-12-02. P4-c switched on 2026-12-02. P4-d switched on 2026-12-02. P4-e done (mostly built in wave 1; one gap closed). P4-f done 2026-12-02. **Phase 4's six items are done**; the monitors keep running.
 
 ## What exists today, and what is missing
 
@@ -288,13 +288,36 @@ P4-a done and verified. P4-b done: replayed (0 alerts since every league was cap
       - **No projected-lineup test:** lineups are not in any served model (D40, D44), so
         "Lineup certainty" reads "not modelled" for every forecast, as it should.
 
-- [ ] **P4-f Model operations view (§16.6, lean first version).** A dashboard page with:
+- [x] **P4-f Model operations view (§16.6, lean first version).** A dashboard page with:
       - champion status per bundle and league (model, since when, last refit, gate state);
       - P4-d's score trends;
       - the alert feed (open, then resolved) from `capture_log`;
       - API quota per day against the ~70% upgrade trigger.
       **Done when:** the page renders from live data in light and dark at phone width; the
       quota numbers match `capture_log`'s totals.
+
+      **Done 2026-12-02:**
+      - `GET /api/ops` (`adatta/api/ops.py`, schemas `Ops*`) and the page `/ops`
+        (`web/app/ops/page.tsx`, linked "Ops" in the top bar). Read-only; 0 API requests.
+      - **Champions:** the five bundles (Phase 1b), the eight C2 leagues (Phase 1a), national
+        teams and the half split. Each shows its model, champion date, and latest live refit
+        (as of, age, gates).
+      - **Score trends:** P4-d's table with competition names, cumulative or last 8 weeks.
+        Segments under 50 matches are dimmed ("too few to alert"). Recomputed at most once an
+        hour per process (about 10 s).
+      - **Alert feed:** 14 days of alert rows, missed milestones and job errors from
+        `capture_log`, newest first, plus the latest monitor run's open problems.
+      - **Quota:** capture's API-Football requests per UTC day for 14 days, against the
+        7,500 limit, with the 70% upgrade trigger marked. Manual backfills are not counted
+        (they are not in `capture_log`), and the page says so.
+      **Checked 2026-12-02:**
+      - Tests: `tests/test_ops_view.py`.
+      - Live: 15/15 served refits passing, 0 open problems, five vs Phase 1a −0.69%, quota
+        today 6% (14-day peak 32%), 36 feed entries (mostly short Open-Meteo errors).
+      - Browser: desktop, and phone width (375 px) with no page scroll; tables scroll
+        inside their panels.
+      **Not done:** no light theme; the dashboard is dark-only throughout, as the other
+      pages are.
 
 Order: P4-a first, since without it no monitor reaches anyone. Then P4-b, P4-c and P4-d
 (each small and independent), then P4-e, then P4-f, which shows them all.

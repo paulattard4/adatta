@@ -61,6 +61,13 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
         except KeyError:
             raise HTTPException(404, "not a projected-bundle match") from None
 
+    @app.get("/api/ops", response_model=sc.OpsView)
+    def operations(db: Db) -> sc.OpsView:
+        from adatta.api import ops
+        from adatta.config import get_settings
+
+        return ops.ops_view(db, ctx, clock(), get_settings().api_football_daily_limit)
+
     @app.get("/api/played", response_model=sc.PlayedList)
     def played(
         db: Db,

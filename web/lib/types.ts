@@ -253,3 +253,19 @@ export interface EdgeStripRow {
   close_p: number | null; clv: number | null; won: boolean | null;
 }
 export interface EdgeStrip { milestone: string; generated_at: string; rows: EdgeStripRow[] }
+
+// P4-f (D86): the model operations view (adatta/api/ops.py)
+export interface OpsChampion {
+  area: string; bundle: string; model: string; champion_since: string | null;
+  refit_as_of: string | null; refit_status: string | null; refit_age_days: number | null;
+}
+export interface OpsTrend {
+  window: string; segment_type: string; seg: string; metric: string; n: number;
+  rel: number; rel_lo: number; rel_hi: number; alerting: boolean;
+}
+export interface OpsAlert { at: string; source: string; scope: string; kind: string; text: string }
+export interface OpsQuota { day: string; requests: number; limit: number; share: number }
+export interface OpsView {
+  generated_at: string; champions: OpsChampion[]; trends: OpsTrend[]; alerts: OpsAlert[];
+  open_problems: string[]; monitor_at: string | null; quota: OpsQuota[]; upgrade_trigger: number;
+}

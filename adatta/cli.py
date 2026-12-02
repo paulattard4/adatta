@@ -253,6 +253,24 @@ def _lineup_j_shadow(session: Session, settings: Any) -> Any:
     return run
 
 
+def _monitor(session: Session, settings: Any, comps: list[Any]) -> Any:
+    """P4-b (D86): freshness and score sanity over stored rows, and the newest payload of each
+    endpoint against config/payload_shapes.json. 0 API requests."""
+    from datetime import timedelta
+
+    from adatta.capture.jobs import MONITOR_EVERY
+    from adatta.monitor import data_quality, shapes
+
+    store = make_store(settings)
+    leagues = sorted({c.league_id for c in comps})
+
+    def run(now: datetime) -> list[str]:
+        out = data_quality.problems(session, leagues, now)
+        return out + shapes.problems(session, store, now - MONITOR_EVERY - timedelta(hours=1))
+
+    return run
+
+
 def _cards_shadow(session: Session, settings: Any) -> Any:
     """P3b-6 / D74 revised: the cards model's shadow forecasts at each milestone, from the
     latest passing live cards refit. Stored, not shown; numpy only."""
@@ -370,11 +388,16 @@ def capture() -> None:
             cards=_cards_shadow(session, settings),
             national_refits_due=_national_refits_due(session, settings),
             national_dispatch=_national_dispatcher(),
+            monitor=_monitor(session, settings, comps),
+            monitor_alerts=settings.monitors == "on",
         )  # fmt: skip
     summary = ", ".join(f"{k}={v}" for k, v in sorted(report.actions.items())) or "nothing due"
     typer.echo(
         f"capture {report.started_at:%Y-%m-%dT%H:%MZ}: {summary}; {report.requests} requests"
     )
+    if report.warnings:  # P4-b monitors: alert, but the run itself is fine
+        alert.send(settings, f"adatta monitors: {len(report.warnings)} problem(s)\n"
+                   + "\n".join(report.warnings))  # fmt: skip
     problems = report.missed + report.errors
     if problems:
         alert.send(settings, f"adatta capture: {len(problems)} problem(s)\n" + "\n".join(problems))
@@ -412,6 +435,63 @@ def alert_run(
         alert.send(get_settings(), text)
     else:
         typer.echo(f"{workflow}: nothing to alert")
+
+
+@app.command("monitor-shapes-build")
+def monitor_shapes_build(
+    days: int = typer.Option(30, help="sample payloads fetched in the last this many days"),
+    per_day: int = typer.Option(3, help="payloads per endpoint and UTC day"),
+) -> None:
+    """P4-b (D86): build config/payload_shapes.json from stored payloads. 0 API requests."""
+    from datetime import timedelta
+
+    from sqlalchemy import select
+
+    from adatta.db import models
+    from adatta.monitor import shapes
+
+    settings = get_settings()
+    store = make_store(settings)
+    now = datetime.now(UTC)
+    with get_session() as session:
+        P = models.RawPayload
+        since = now - timedelta(days=days)
+        eps = list(session.scalars(select(P.endpoint).where(P.fetched_at >= since).distinct()))
+        rows = shapes.sample(session, eps, since, now, per_day)
+    got: dict[str, list[set[str]]] = {}
+    for ep, key, _ in rows:
+        payload = shapes.read(store, key)
+        s = shapes.shape(payload) if payload is not None else None
+        if s is not None:
+            got.setdefault(ep, []).append(s)
+    base = shapes.build(got)
+    shapes.BASELINE.write_text(json.dumps(base, indent=1, sort_keys=True) + "\n")
+    for ep, b in base.items():
+        typer.echo(f"{ep}: {b['samples']} samples, {len(b['required'])} required, "
+                   f"{len(b['seen'])} seen")  # fmt: skip
+
+
+@app.command("monitor-replay")
+def monitor_replay(
+    since: str = typer.Option("2026-11-05", help="first capture day (UTC)"),
+    split: str = typer.Option("", help="shape baseline before this day; default 14 days ago"),
+) -> None:
+    """P4-b (D86): what the monitors would have raised on stored history; counts only, written
+    to reports/monitors/replay.{json,md}. 0 API requests."""
+    from adatta.monitor import replay
+
+    settings = get_settings()
+    now = datetime.now(UTC)
+    start = datetime.fromisoformat(since).replace(tzinfo=UTC)
+    cut = datetime.fromisoformat(split).replace(tzinfo=UTC) if split else replay.default_split(now)
+    leagues = sorted({c.league_id for path in CAPTURE_FILES for c in load_competitions(path)})
+    with get_session() as session:
+        r = replay.run(session, make_store(settings), leagues, start, cut, now)
+    out = Path("reports/monitors")
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "replay.json").write_text(json.dumps(r, indent=1, sort_keys=True) + "\n")
+    (out / "replay.md").write_text(replay.markdown(r))
+    typer.echo(replay.markdown(r))
 
 
 @app.command("venues-load")

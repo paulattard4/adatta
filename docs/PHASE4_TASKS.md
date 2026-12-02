@@ -8,7 +8,7 @@ hard gate ("ongoing").
 Status (2026-12-02): **approved (owner: "Approve D86"), the recommended choice in each:
 a Discord or Slack webhook; the spec's 20% + 5 pp drift threshold with the replay reported
 first; the score-trend alert only when production is provably worse; no headline label.**
-P4-a built; its live check waits for the `ALERT_WEBHOOK_URL` secret.
+P4-a done and verified. P4-b built and replayed (0 alerts since every league was captured); its alerts wait for the owner to set `MONITORS=on`.
 
 ## What exists today, and what is missing
 
@@ -53,7 +53,7 @@ P4-a built; its live check waits for the `ALERT_WEBHOOK_URL` secret.
 
 ## Items, in order
 
-- [ ] **P4-a Alert delivery.** Route `alert.send` to the channel chosen in D86 (1). Add it
+- [x] **P4-a Alert delivery.** Route `alert.send` to the channel chosen in D86 (1). Add it
       to `serve.yml` and `national_serve.yml`, so a failed refit, serve or gate step alerts
       with its run link. (A daily digest of open problems comes with P4-b's monitors.)
       `_alert_once` keeps repeats to one a day.
@@ -72,7 +72,12 @@ P4-a built; its live check waits for the `ALERT_WEBHOOK_URL` secret.
         alerts once.
       - The step always exits 0, and the logs carry the first line only.
       - Tests: `tests/test_alert_run.py`.
-      **Not yet verified:** the live checks wait for the secret.
+      **Verified 2026-12-02:**
+      - The secret was set.
+      - A deliberately failed serve run (46840389243, impossible as_of, nothing refitted)
+        alerted "serve: 1 job(s) failed: refit" with its link, and the owner confirmed it
+        arrived.
+      - The first capture tick on the new code logged "nothing to alert".
 
 - [ ] **P4-b Data-quality monitors (§4.5).** In the capture tick (cheap checks) and once a
       day (the rest):
@@ -90,6 +95,52 @@ P4-a built; its live check waits for the `ALERT_WEBHOOK_URL` secret.
       **Done when:** each check fires on its injected fault and is silent on a clean
       fixture; the replay over stored history reports its count (a real past problem it
       finds is listed, not fixed silently).
+
+      **Built 2026-12-02 (alerts off until the owner switches `MONITORS` on):**
+      - Code:
+        - `adatta/monitor/data_quality.py` (freshness and sanity);
+        - `adatta/monitor/shapes.py` (payload shapes);
+        - `adatta/monitor/replay.py`.
+      - Commands:
+        - `adatta monitor-shapes-build` writes `config/payload_shapes.json`, from 30 days of
+          stored payloads, 3 per endpoint and day;
+        - `adatta monitor-replay` writes `reports/monitors/replay.{json,md}`.
+      - Run by the capture tick every 6 hours (`MONITOR_EVERY`). Each run is logged in
+        `capture_log` (job `monitor`). With the repository variable `MONITORS=on`, each
+        problem alerts once a day (`_alert_once`), which also acts as the daily digest.
+        A monitor problem never fails the run.
+      - Tests: `tests/test_monitors.py`. Each check fires on an injected fault and is silent
+        on clean rows; the capture wiring is covered too.
+      **Disclosed changes from the draft, made after seeing stored rows (before any alert):**
+      - "Extra time only when level after normal time" is dropped. Second legs of two-legged
+        ties (promotion play-offs, cup ties) go to extra time on a level aggregate: 321 of the
+        324 hits on stored history were AET or PEN matches. It is replaced by "extra-time goals on a
+        match whose status is FT".
+      - "Shoot-out only when level" is replaced by "a shoot-out on a match whose status is
+        not PEN", for the same reason.
+      - PEN without a shoot-out score, and final matches with no score at all, are provider
+        gaps, mostly early Coupe de France rounds: the stored payload has
+        `"penalty": {"home": null, "away": null}`. They are counted, never alerted.
+      - The calendar check also stands for "next week's fixtures not loaded", since the daily
+        calendar loads them. No separate horizon check: international and winter breaks
+        would make one fire falsely.
+      - Freshness covers the 62 captured leagues; sanity covers every stored match.
+      **Replay 2026-12-02** (`reports/monitors/replay.md`; capture from 2026-11-05, shape
+      baseline before 2026-11-18):
+      - **Late first results (> 6 h):** W45 260, W46 86, W47 51, W48 4. Every one is a
+        league's first capture day loading its earlier results: 5 Nov for the bundles,
+        25 Nov for the C2 leagues (all four W48 hits arrived 25 Nov 13:50). Since 26 Nov: 0.
+        Overdue now: 0.
+      - **Calendar gaps over 36 h:** none since 5 Nov; none stale now.
+      - **Sanity, last 30 days (what would alert):** nothing.
+      - **Sanity, all history (listed, not fixed):** negative 3, half-time above full time
+        8, extra time on an FT match 5. All are provider values in backfilled seasons
+        (for example Liga Portugal 2: normal time `None`-`-1`).
+      - **Provider gaps:** all history noscore 249, nopens 29; last 30 days 20 and 5.
+      - **Shapes:** 250 non-empty payloads checked after the 18 Nov cut, over 17
+        endpoints: no drift.
+      So on stored history the switched-on monitors would have alerted **0 times** since
+      every league was captured, well under rule 7's limit.
 
 - [ ] **P4-c Prediction drift (§4.5).** After each Monday refit, per served league:
       - mean expected goals (home + away);

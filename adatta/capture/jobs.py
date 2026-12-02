@@ -68,6 +68,7 @@ DISPATCH_EVERY = timedelta(hours=1)  # a due refit is dispatched again after thi
 # lone blip is retried by the next tick, which re-plans what is due. Missed milestones still
 # alert through detect_missed, and any other error alerts at once.
 TRANSIENT_TICKS = 3
+MONITOR_EVERY = timedelta(hours=6)  # P4-b (D86): the data-quality monitors
 NATIONAL_LEAD = timedelta(days=30)
 NATIONAL_TAIL = timedelta(days=14)
 
@@ -79,6 +80,7 @@ class CaptureReport:
     actions: Counter[str] = field(default_factory=Counter)
     missed: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)  # P4 monitors: alert, never fail
 
     @property
     def ok(self) -> bool:
@@ -691,6 +693,8 @@ def run_capture(
     cards: Callable[[datetime], Any] | None = None,
     national_refits_due: Callable[[datetime], list[str]] | None = None,
     national_dispatch: Callable[[], None] | None = None,
+    monitor: Callable[[datetime], list[str]] | None = None,
+    monitor_alerts: bool = False,
 ) -> CaptureReport:  # fmt: skip
     now = now or datetime.now(UTC)
     started = clock()
@@ -763,6 +767,12 @@ def run_capture(
                 report.actions.update({f"cards_{k}": v for k, v in cs.written.items()})
                 report.actions["cards_no_refit"] += cs.no_refit
                 report.errors += _alert_once(session, "cards_alert", cs.problems, now)
+        if monitor is not None and not _ran_recently(session, "monitor", "all", now, MONITOR_EVERY):
+            # P4-b (D86): logged every run; alerted (once a day per problem) when switched on
+            found = step("monitor", "all", lambda: monitor(now)) or []
+            report.actions["monitor_problems"] += len(found)
+            if monitor_alerts:
+                report.warnings += _alert_once(session, "monitor_alert", found, now)
         if weather is not None:
             w = step("weather", "all", lambda: capture_weather(session, weather, now))
             report.actions.update({f"weather_{k}": v for k, v in (w or {}).items()})

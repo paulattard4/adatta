@@ -1,0 +1,58 @@
+{
+ "as_of": "2026-12-02T08:42+00:00",
+ "captured_leagues": 62,
+ "freshness": {
+  "calendar_gaps_by_league": {},
+  "calendar_stale_now": [],
+  "overdue_by_week": {
+   "2026-W45": 260,
+   "2026-W46": 86,
+   "2026-W47": 51,
+   "2026-W48": 4
+  },
+  "overdue_now": 0,
+  "since": "2026-11-05"
+ },
+ "sanity": {
+  "all_history": {
+   "sanity et": 5,
+   "sanity half": 8,
+   "sanity negative": 3
+  },
+  "live_window": {},
+  "live_window_days": 30,
+  "provider_gaps_all_history": {
+   "nopens": 29,
+   "noscore": 249
+  },
+  "provider_gaps_live_window": {
+   "nopens": 5,
+   "noscore": 20
+  }
+ },
+ "shapes": {
+  "baseline_before": "2026-11-18",
+  "baseline_endpoints": {
+   "/coachs": 1,
+   "/countries": 1,
+   "/fixtures": 39,
+   "/injuries": 22,
+   "/leagues": 39,
+   "/odds": 14,
+   "/players/squads": 6,
+   "/sidelined": 1,
+   "/standings": 9,
+   "/status": 2,
+   "/teams": 4,
+   "/v1/archive": 18,
+   "/v1/elevation": 3,
+   "/v1/forecast": 27,
+   "/v1/search": 18,
+   "/venues": 5,
+   "venues": 1
+  },
+  "checked": 250,
+  "drift_by_endpoint": {},
+  "empty_skipped": 57
+ }
+}

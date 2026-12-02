@@ -33,6 +33,7 @@ jobs:
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       R2_BUCKET: ${{ secrets.R2_BUCKET }}
       ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+      MONITORS: ${{ vars.MONITORS }}  # P4-b (D86): "on" once the replay is reported
       GITHUB_TOKEN: ${{ github.token }}
       RESULTS_REFITS: ${{ vars.RESULTS_REFITS }}  # "on" once the D33 dev backtest passes
       RESULTS_REFITS_C2: ${{ vars.RESULTS_REFITS_C2 }}  # "on" once D78's C2 dev comparison passes

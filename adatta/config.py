@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     storage_backend: Literal["r2", "local"] = "local"
 
     alert_webhook_url: str = ""  # Slack-compatible incoming webhook; optional
+    monitors: str = ""  # P4-b (D86): "on" sends the data-quality monitors' alerts
 
 
 @lru_cache

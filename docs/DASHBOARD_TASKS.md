@@ -1663,3 +1663,112 @@ Disclosed against the draft:
 - **Charts:** the axis of the monthly chart follows the three lines. A thin month's wide
   band (the summer break) is clipped rather than squashing the rest. In the reliability
   chart, tenths with under 20 forecasts are dots, not joined to the line.
+
+## Team profile (spec §16.9 team part, wave 2; D89, approved 2026-12-02)
+
+Owner, 2026-12-02: "Approve D89": (1) (a) the five's teams now, (2) (a) cached refits from 2016
+plus the live ones, (3) (a) log-rate relative to the league average, plus rank.
+
+**Job (§16.1):** inspect a team's strength trajectory and current parameters, for analysts.
+§16.9 asks for: a strength trajectory with the interval widening at season transitions and
+manager changes; current parameters (attack, defence, home advantage, form, level and
+Q_league context); recent normal-time form; manager context with formation tendencies; for
+national teams, the squad-offset history.
+
+**What exists (surveyed 2026-12-02).**
+- The champion (`phase1b_strength_open_xg`, five bundles) stores, per refit, each team's
+  posterior draws of attack and defence at the last step (`attack_last`, `defence_last`,
+  400 draws), the team and league home advantage, and the league means. A refit keeps no
+  path, so a trajectory is the sequence of refits: what the model believed each week, with
+  no hindsight.
+- The champion's spec has about 300 cached refits per bundle in R2 (`backtest/a215d52e.../`),
+  2016-08 to 2026-11, mostly weekly (gaps of 2-4 weeks in places, longest 10-11 weeks over
+  summers). They hold draws only. The team order is rebuilt from the training window
+  (`team_strength.prepare`, the code that built them). Live refits (26 passing since
+  2026-11-09) store their team order.
+- In the production model: the season reset (D21: the walk widens for 16 weeks at a season
+  start). Not in it: manager-change widening (failed, PHASE1B row 6), AR(1) form (failed),
+  Q_league (C1 failed). Lineups carry the formation and coach; `manager_tenure` has the
+  spells.
+- C2 teams are served by Phase 1a point fits (D54): no intervals. National teams by
+  Stage D.
+
+### Acceptance test (stated before building)
+
+1. **The latest point is what is served.** A team's current attack, defence and home
+   advantage equal those the match page's decomposition reads from the same live refit, to
+   1e-12.
+2. **The team order is right or the refit is dropped.** At every as-of where a cached
+   refit and a live refit both exist, the rebuilt team order equals the stored one. On any
+   cached refit, the rebuilt order must have exactly as many teams as the draws; otherwise
+   that refit is left out and counted. A strength is never attributed to the wrong team.
+3. **No hindsight.** Each point is one refit's posterior, fitted on results observable at
+   its as-of. Unit-tested: a result planted after an as-of moves no earlier point.
+4. **Intervals always (§16.1).** Every point carries its 90% interval (5th-95th percentile
+   of the draws). The chart marks season starts (the reset widens the band) and manager
+   changes from `manager_tenure`. The page says manager-change widening is not in the
+   production model.
+5. **Not available, said so (principle 8).** Form (AR(1) failed), Q_league (C1 failed) and
+   manager-change widening show "not in the production model" with the reason. A team with
+   fewer than 10 training matches in a refit is marked prior-dominated at that point (the
+   cold-start rule).
+6. **Recent form and manager context from stored rows.** The last 10 league matches with
+   90' scores (from `match_result`). The current coach and the start of the spell. The
+   formation counts over the spell's lineups (`lineup_snapshot`). Nothing is fetched from
+   the API.
+7. **Fast enough.** The history is a summary table (team x as-of: mean and 5th / 95th
+   percentiles), built once from the cache. A team page answers in under 1 second. The
+   table grows when the Monday refit passes, and that refit's row equals its live
+   draws' summary.
+8. **The repo stays metrics-only:** the summary table lives in R2.
+
+### Owner choices (D89)
+
+1. **Teams.**
+   - (a) The five bundles' teams now, with intervals; C2 (point fits only) and national
+     teams (Stage D, squad-offset history) as later items **(recommended)**.
+   - (b) All three now, C2 labelled "point estimate, no interval".
+2. **History.**
+   - (a) The cached refits from 2016 plus the live ones, each as the model saw it then
+     **(recommended)**. This covers seven seasons and the opened holdout. It is checked by
+     item 2.
+   - (b) Live refits only (from 2026-11-09): four weeks of points so far.
+3. **Scale.**
+   - (a) Attack and defence on the log-rate scale, relative to the league average, as the
+     match page's decomposition shows them, plus each team's rank in its league at each
+     point **(recommended)**.
+   - (b) Expected goals against an average league side at a neutral venue (easier to
+     read; one more transformation to test).
+
+### Built 2026-12-02
+
+`adatta/sim/team_profile.py` (the summary, the cache reader, the team-order check, the
+merge), `adatta/api/teams.py` with `/api/teams` and `/api/teams/{id}`, the pages `/teams`
+and `/teams/[id]` ("Teams" in the top bar), the match page's team names linked to their
+profiles, and `tests/test_team_profile.py` (5 tests).
+- **The history table** (`python -m adatta.sim.team_profile build`, about 2 minutes) is in
+  R2 at `teams/history/v1/`. It has 1,553 refits (1,537 cached, 26 live, 10 as-ofs in
+  both, where the live one is kept) and 74,387 team rows over 290 teams, from 2016-08-15 to
+  2026-11-30. No cached refit was dropped: every rebuilt order has one team per row of its
+  draws.
+- **Acceptance 2:** at all 10 as-ofs with both a cached and a live refit, the rebuilt team
+  order equals the live refit's stored order. Before 2026 there is no live refit to check
+  against. There, the guard is the count, plus the rebuild being the same code
+  (`team_strength.prepare`) on the same rows. A later correction to a past match's teams
+  would change the count and drop that refit, not misattribute it.
+- **Acceptance 1** is unit-tested against `views.decompose` on the same draws: attack, the
+  negated "Opponent defence", and home advantage (league plus team), to 1e-12.
+- **Acceptance 7:** a refit newer than the table is summarised from its live draws when
+  the API next refreshes (at most hourly). Only refits after the table's last as-of per
+  bundle are loaded. Timing: the first `/api/teams` takes 1.5 s (the table), the first
+  profile 1.0 s (the formation table), later profiles 0.5 s. Rebuilding the table now and
+  then keeps the first load short.
+- **Formations** come from the stored lineup table (`players/lineups/v1`, to June 2024)
+  and the captured lineups (`lineup_snapshot`, from November 2026). The page says how many
+  of the spell's matches have one: Arsenal under Arteta, 223 of 340. 2024/25 to October
+  2026 is a gap in the stored lineups.
+- **Not in the production model,** with the run that decided it: form (AR(1), run
+  42267331196), Q_league (C1, D45) and manager-change widening (run 42367775370). Manager
+  changes are still marked on the chart.
+- **Team links:** every match page links both sides. A team outside the five (C2, cups,
+  internationals) gets a page saying profiles cover the five bundles for now.

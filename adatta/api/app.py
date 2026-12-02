@@ -183,6 +183,23 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
 
+    from adatta.api import teams as tm
+
+    team_cache = tm.Teams(ctx.store, ctx.model_name)
+
+    @app.get("/api/teams", response_model=sc.TeamList)
+    def teams(db: Db) -> sc.TeamList:
+        """The five bundles' teams at the champion's latest refit (D89)."""
+        return tm.listing(db, team_cache)
+
+    @app.get("/api/teams/{team_id}", response_model=sc.TeamProfile)
+    def team(db: Db, team_id: Annotated[int, Path(ge=1)]) -> sc.TeamProfile:
+        """One team's profile: trajectory, current parameters, recent results, manager."""
+        out = tm.profile(db, team_cache, team_id)
+        if out is None:
+            raise HTTPException(404, "no champion history for this team (the five bundles only)")
+        return out
+
     @app.get("/api/live", response_model=sc.LiveList)
     def live(db: Db, markets: Annotated[str | None, Query(pattern=GROUP)] = None) -> sc.LiveList:
         return views.live(db, ctx, clock(), live_feed, markets)

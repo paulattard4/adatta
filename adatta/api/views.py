@@ -763,7 +763,7 @@ def _match_view(session: Session, ctx: Context, match_id: int, now: datetime) ->
         match_id=m.match_id, competition=m.competition, competition_id=m.competition_id,
         competition_tier=m.tier,
         round=m.round, kickoff=m.kickoff, status=m.status, home=m.home, away=m.away,
-        team_level=m.team_level,
+        home_id=m.home_id, away_id=m.away_id, team_level=m.team_level,
         venue=f"{venue.name}, {venue.city}" if venue else None,
         weather=sc.Weather(observed_at=_utc(ws.observed_at), lead_hours=ws.lead_hours,
                            temperature_c=ws.temperature_c, precipitation_mm=ws.precipitation_mm,

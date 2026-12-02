@@ -9,6 +9,12 @@ import { ProbCell } from "@/components/Prob";
 import { SquadPanel } from "@/components/Squad";
 import { Waterfall } from "@/components/Waterfall";
 import { useJson, useNow } from "@/lib/fetch";
+import Link from "next/link";
+
+/** A side's name, linked to its team profile (D89; the page says when a team has none). */
+function TeamName({ id, name }: { id?: number | null; name: string }) {
+  return id ? <Link href={`/teams/${id}`} className="team team-link">{name}</Link> : <span className="team">{name}</span>;
+}
 import { cameIn, countdown, dateLocal, fairOdds, HALF_MARKETS, interval, kickoffLocal, lineLabel, liveClock, MAIN_MARKETS, MARKET_LABEL, oddsInterval, pct, tierLabel } from "@/lib/format";
 import type { EdgeStrip, LiveList, MatchView, Milestone, Qualify, Result, Selection } from "@/lib/types";
 
@@ -229,7 +235,7 @@ export default function MatchPage() {
 
       <section className="panel strip">
         <div className="strip-teams">
-          <span className="team">{h.home}</span><span className="dim">v</span><span className="team">{h.away}</span>
+          <TeamName id={h.home_id} name={h.home} /><span className="dim">v</span><TeamName id={h.away_id} name={h.away} />
         </div>
         <div className="strip-meta">
           <span>{h.competition} <span className="tier">{tierLabel(h.competition_tier)}</span>{h.round && <span className="dim"> · {h.round}</span>}</span>

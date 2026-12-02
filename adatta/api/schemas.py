@@ -164,6 +164,8 @@ class Header(BaseModel):
     status: str
     home: str
     away: str
+    home_id: int | None = None  # links to the team profile (D89)
+    away_id: int | None = None
     team_level: str  # shown with fair odds at every level (D60)
     venue: str | None
     weather: Weather | None
@@ -944,3 +946,94 @@ class BtView(BaseModel):
     outcome: str
     outcomes: list[str]
     reliability: dict[str, list[BtBin]]  # model / reference / naive
+
+
+# --------------------------------------------------------------------- team profile (D89)
+
+
+class TeamTerm(BaseModel):
+    """A team parameter at one refit: posterior mean with its interval (§16.1)."""
+
+    mean: float
+    lo: float
+    hi: float
+
+
+class TeamPoint(BaseModel):
+    as_of: datetime
+    source: Literal["cache", "live"]
+    league_id: int
+    n_train: int
+    prior_dominated: bool  # fewer than 10 training matches: the prior speaks more than data
+    attack: TeamTerm
+    defence: TeamTerm
+    home: TeamTerm
+    strength: TeamTerm  # attack + defence
+    rank_attack: int | None
+    rank_defence: int | None
+    rank_strength: int | None
+    n_league: int | None
+
+
+class TeamMarker(BaseModel):
+    at: datetime
+    kind: Literal["season", "manager"]
+    label: str
+
+
+class TeamResult(BaseModel):
+    match_id: int
+    kickoff: datetime
+    competition: str
+    venue: Literal["home", "away"]
+    opponent: str
+    goals_for: int
+    goals_against: int
+    result: Literal["W", "D", "L"]
+
+
+class TeamManager(BaseModel):
+    name: str | None
+    since: datetime | None
+    matches: int
+    formations: list[tuple[str, int]]  # over the spell's lineups, most used first
+
+
+class TeamNotAvailable(BaseModel):
+    term: str
+    reason: str
+
+
+class TeamListRow(BaseModel):
+    team_id: int
+    name: str
+    bundle: str
+    league_id: int
+    league: str
+    rank_strength: int | None
+    n_league: int | None
+    strength: TeamTerm
+    as_of: datetime
+
+
+class TeamList(BaseModel):
+    teams: list[TeamListRow]
+    scope: str
+
+
+class TeamProfile(BaseModel):
+    team_id: int
+    name: str
+    country: str | None
+    team_level: str
+    bundle: str
+    league: str
+    model: str
+    current: TeamPoint
+    trajectory: list[TeamPoint]
+    markers: list[TeamMarker]
+    league_names: dict[str, str]
+    recent: list[TeamResult]
+    manager: TeamManager | None
+    not_available: list[TeamNotAvailable]
+    history_note: str

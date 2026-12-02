@@ -55,7 +55,7 @@ export interface Weather {
 
 export interface Header {
   match_id: number; competition: string; competition_id: number; competition_tier: string; round: string | null;
-  kickoff: string; status: string; home: string; away: string; team_level: string; venue: string | null;
+  kickoff: string; status: string; home: string; away: string; home_id?: number | null; away_id?: number | null; team_level: string; venue: string | null;
   weather: Weather | null; referee: string | null; capabilities: Capability[];
   result: Result | null; // finished matches: the 90-minute score
 }
@@ -299,3 +299,28 @@ export type BtView = {
   breakdown: BtSegment[]; monthly: BtMonth[]; outcome: string; outcomes: string[];
   reliability: Record<"model" | "reference" | "naive", BtBin[]>;
 };
+
+// ------------------------------------------------------------------ team profile (D89)
+
+export type TeamTerm = { mean: number; lo: number; hi: number };
+export type TeamPoint = {
+  as_of: string; source: "cache" | "live"; league_id: number; n_train: number; prior_dominated: boolean;
+  attack: TeamTerm; defence: TeamTerm; home: TeamTerm; strength: TeamTerm;
+  rank_attack: number | null; rank_defence: number | null; rank_strength: number | null; n_league: number | null;
+};
+export type TeamMarker = { at: string; kind: "season" | "manager"; label: string };
+export type TeamResult = {
+  match_id: number; kickoff: string; competition: string; venue: "home" | "away"; opponent: string;
+  goals_for: number; goals_against: number; result: "W" | "D" | "L";
+};
+export type TeamManager = { name: string | null; since: string | null; matches: number; formations: [string, number][] };
+export type TeamProfile = {
+  team_id: number; name: string; country: string | null; team_level: string; bundle: string; league: string; model: string;
+  current: TeamPoint; trajectory: TeamPoint[]; markers: TeamMarker[]; league_names: Record<string, string>;
+  recent: TeamResult[]; manager: TeamManager | null; not_available: { term: string; reason: string }[]; history_note: string;
+};
+export type TeamListRow = {
+  team_id: number; name: string; bundle: string; league_id: number; league: string;
+  rank_strength: number | null; n_league: number | null; strength: TeamTerm; as_of: string;
+};
+export type TeamList = { teams: TeamListRow[]; scope: string };

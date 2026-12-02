@@ -1541,3 +1541,125 @@ T-24h consensus): goal lines 852 bets on 284 matches, edge CLV −5.4% on 567 se
 time 517 bets on 90 matches, CLV −10.6% (thin). Correct score, result variants and team goals
 have no played match yet: their forecasts are written from the push of 59112dd on. The played
 page's half-time cells and scores now settle on the half-time score too.
+
+## Backtest explorer (spec §16.11, wave 1; D88, approved 2026-12-02)
+
+Owner, 2026-12-02: "Approve D88": (1) (a) the five's runs, (2) (a) the opened holdout shown and
+labelled, (3) (a) Phase 1a where stored plus any run, (4) (a) live stays on the ops page.
+
+**Job (§16.1):** investigate calibration by segment, for the operator. §16.11 asks for
+slicing by league, market, metric, evaluation span, team level and confederation, the
+naive-baseline overlay on every chart, and a per-segment breakdown table that makes §14.1's
+regression warning actionable ("one aggregate hides regressions").
+
+**What exists to explore (surveyed 2026-12-02).**
+- `backtest/parts/<run>/` in R2: 35 walk-forward runs of the five bundles in one row format
+  (one row per match: as-of, forecast 1X2 / over 2.5 / BTTS, scores for 1X2 log loss,
+  Brier and RPS, OU 2.5 and BTTS log loss and Brier, total-goals CRPS, refit diagnostics,
+  cold start). 30 runs are dev 2019-2023 (Phase 1b variants, the Phase 2 context groups,
+  the sensitivity and timing reruns); 4 are the opened Phase 1b holdout 2024-2025; 1 is
+  2026.
+- The Phase 1a dev report (`reports/baseline/20261105T162900Z/predictions.parquet`, local
+  and git-ignored): 19,254 matches x {Dixon-Coles, league Poisson, base rate}.
+- Elsewhere, in their own formats: C2, cups, internationals, UEFA, half split, cards,
+  corners, scorers. Their verdicts are in `docs/TEST_REGISTER.md`.
+- Live: production against its floor on played matches is P4-d, on the ops page.
+
+**Not shown, ever:** a window registered and not read (TEST_REGISTER "Open": O1-O8, the
+shadow tables). The explorer reads `backtest/parts` and the Phase 1a report only, and
+refuses a run with a season inside a locked holdout whose opening marker
+(`backtest/holdout/opened*.json`) is absent.
+
+### Acceptance test (stated before building)
+
+1. **Equal to the recorded verdicts.** For each run named in a gate result, the explorer's
+   paired difference against that gate's reference (rel and 95% interval, by
+   `backtest.compare` / `harness.paired`, the gate's own arithmetic) equals the recorded
+   number to the printed precision. Checked on three: the Phase 1b holdout (run
+   42983498620: log loss -0.48% [-0.76%, -0.20%], RPS -0.75%), one dev pass and one dev
+   fail from the register. Any mismatch blocks the build.
+2. **Slices add up.** Facets: league, bundle, season, market (1X2, OU 2.5, BTTS, total
+   goals), metric (log loss, Brier, RPS for 1X2, CRPS for the total), evaluation span
+   (dev, opened holdout, or a date range), team level and confederation. Each segment's n
+   sums to the slice total; cold-start matches are a separate segment, out of the
+   headline by default (§14.2). Team level comes from `team.team_level`; confederation
+   from `competition.country` by a fixed map. In today's rows each has one value (senior,
+   UEFA), and the facet says so rather than hiding.
+3. **The naive overlay on every chart, without leakage.** The naive baseline is the
+   league's base rate as of each row's as-of: training rows with kickoff plus the result
+   lag at or before the as-of, the same window as the run. On dev it equals the Phase 1a
+   report's `base_rate` rows to 1e-9. Unit-tested on a synthetic world, including a row
+   whose own result would change the rate if leaked.
+4. **The breakdown table makes regressions actionable.** For the chosen run, reference
+   and metric, one row per segment: n, mean score of each, the paired difference with its
+   95% interval, and a flag where a segment is worse by more than 1.0% (D18's segment rule)
+   or under the data-sufficiency threshold (P4-e's). Sorted worst first.
+5. **Uncertainty is never dropped (§16.1).** Every difference shown has its interval;
+   every chart's series has a band or the table beside it does.
+6. **Charts:** the score over time (monthly, with the naive and the reference overlaid),
+   and a reliability diagram per outcome (predicted vs observed by decile, with the
+   naive). Read-only; no control changes a stored row.
+7. **The repo stays metrics-only.** Rows are read from R2 (the Phase 1a report uploaded
+   there once); the API is local; nothing match-level is written to the repo or logs.
+8. **Fast enough:** a run's rows load once per API process (about 3 MB each); a slice
+   answers in under 2 seconds locally.
+
+### Owner choices (D88)
+
+1. **Scope.**
+   - (a) The five bundles' harness runs and the Phase 1a report; the other experiments are
+     listed with their register verdicts, not sliced **(recommended)**. One row format,
+     so one tested path.
+   - (b) Also convert C2, cups, internationals and the half split into the row format
+     first. More coverage; several converters, each needing its own equality check.
+2. **The opened Phase 1b holdout (2024-2025).**
+   - (a) Shown, labelled "opened holdout: read-only, never for tuning" **(recommended)**.
+     It is spent (no re-judging), and a challenger is judged on dev and live windows.
+   - (b) Hidden, so slicing it can't shape a later idea.
+3. **Reference beside the naive baseline.**
+   - (a) Phase 1a wherever it is stored (dev from the report; the holdout's recomputed
+     once by the harness's Phase 1a and stored in R2), plus any run as the user picks
+     **(recommended)**.
+   - (b) The naive baseline only.
+4. **Live period.**
+   - (a) Stays on the ops page (P4-d); the explorer is backtests only **(recommended)**.
+   - (b) Store P4-d's per-match rows and add "live" as a span.
+
+### Built 2026-12-02
+
+`adatta/eval/explorer.py` (reports, the guard, the naive baseline, slices, the checks),
+`adatta/api/backtests.py` with `/api/backtests` and `/api/backtests/{stamp}`, the page
+`web/app/backtests` ("Backtests" in the top bar), and `tests/test_explorer.py` (9 tests).
+Disclosed against the draft:
+- **The unit is the assembled report, not the raw parts.** `backtest/reports/<stamp>/`
+  holds each gate's `predictions.parquet` (its challengers and Phase 1a on the same plan)
+  with the recorded `compare_*.csv`, `vs_*.csv` and `gate.json`. So Phase 1a on the opened
+  holdout was already stored, and no recompute was needed (choice 3). R2 has 41 reports:
+  34 shown (32 dev, the Phase 1b and Phase 2 holdouts), 7 not: 6 cover the C2 bundles
+  (choice 1; they are in the same row format, so adding them later is a scope change only)
+  and 1 scores 2026 (the live period, choice 4). The page lists each with its reason.
+- **Acceptance 1, equal to the recorded verdicts:** `python -m adatta.eval.explorer verify`
+  recomputes every all / bundle / league / cold-start row of three recorded CSVs (136
+  rows each); the largest difference is 3e-17 and every n is equal.
+  - Register row 9, the Phase 1b holdout: log loss -0.48% [-0.76%, -0.20%], RPS -0.75%.
+  - Row 3, 1b vs 1a on dev (fail): log loss +0.03% [-0.05%, +0.11%].
+  - Row 17, G7 style vs 1b on dev (pass): total CRPS -0.12% [-0.18%, -0.06%]. The
+    register prints the upper bound as -0.05%; the recorded CSV has -0.057%, so that is
+    the register's rounding, not a difference.
+- **Acceptance 3, the naive baseline:** `naive-check` reproduces the Phase 1a report's
+  `base_rate` rows exactly (19,254 rows, every probability and metric, difference 0). That
+  report was scored with a 10-goal cap, before the cap rose to 15 (2026-11-06 09:05); every
+  report in R2 is later, so the explorer's naive uses the config's 15. Its rows are now in
+  R2 (`backtest/phase1a/20261105T162900Z/`), not the repo.
+- **Acceptance 4's "small" flag:** the draft named "P4-e's data-sufficiency threshold", but
+  that is the cold-start rule (10 prior matches), which these segments already apply. A
+  segment is flagged small when a 1.0% regression is not detectable at 80% power (2.8 sd /
+  sqrt(n), GATE_POLICY's power statement). The detectable change is shown per segment.
+- **Team level and confederation:** every match in these reports is senior and UEFA. The
+  facets show the one value and say so. A side with no `team.team_level` shows "unknown",
+  never a guess.
+- **Acceptance 8, speed:** a report's first slice takes 2-3 s (rows from R2, the naive
+  baseline, once per API process); later slices 0.1-0.25 s.
+- **Charts:** the axis of the monthly chart follows the three lines. A thin month's wide
+  band (the summer break) is clipped rather than squashing the rest. In the reliability
+  chart, tenths with under 20 forecasts are dots, not joined to the line.

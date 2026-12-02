@@ -269,3 +269,33 @@ export interface OpsView {
   generated_at: string; champions: OpsChampion[]; trends: OpsTrend[]; alerts: OpsAlert[];
   open_problems: string[]; monitor_at: string | null; quota: OpsQuota[]; upgrade_trigger: number;
 }
+
+// ------------------------------------------------------------- backtest explorer (D88)
+
+export type BtReport = {
+  stamp: string; run: string; label: string; span: "dev" | "holdout"; models: string[];
+  bundles: string[]; seasons: number[]; reference: string | null; verdict: string | null;
+  holdout_run: string | null; refit_every_days: number | null;
+};
+export type BtRegisterRow = { n: string; date: string; item: string; window: string; result: string; verdict: string; source: string };
+export type BtList = {
+  reports: BtReport[]; not_shown: Record<string, string>; experiments: BtRegisterRow[];
+  metrics: string[]; segments: string[]; holdout_label: string;
+};
+export type BtVersus = {
+  n: number; a: number | null; b: number | null; diff: number | null; lo: number | null; hi: number | null;
+  rel: number | null; rel_lo: number | null; rel_hi: number | null; detectable_rel: number | null;
+};
+export type BtSegment = {
+  segment: string; n: number; vs_reference: BtVersus; vs_naive: BtVersus; naive: number | null;
+  cold_start: boolean; worse: boolean; small: boolean;
+};
+export type BtMonth = { month: string; n: number; model: number | null; lo: number | null; hi: number | null; reference: number | null; naive: number | null };
+export type BtBin = { lo: number; hi: number; n: number; predicted: number; observed: number };
+export type BtView = {
+  report: BtReport; model: string; reference: string; metric: string; by: string;
+  facets: Record<string, string[]>; league_names: Record<string, string>; n: number; n_cold: number;
+  vs_reference: BtVersus; vs_naive: BtVersus; reference_vs_naive: BtVersus;
+  breakdown: BtSegment[]; monthly: BtMonth[]; outcome: string; outcomes: string[];
+  reliability: Record<"model" | "reference" | "naive", BtBin[]>;
+};

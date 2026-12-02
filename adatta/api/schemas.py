@@ -837,3 +837,110 @@ class OpsView(BaseModel):
     monitor_at: datetime | None
     quota: list[OpsQuota]
     upgrade_trigger: float
+
+
+# --------------------------------------------------------------- backtest explorer (D88)
+
+
+class BtReport(BaseModel):
+    stamp: str
+    run: str
+    label: str
+    span: Literal["dev", "holdout"]
+    models: list[str]
+    bundles: list[str]
+    seasons: list[int]
+    reference: str | None  # the report's own reference run, if any
+    verdict: str | None
+    holdout_run: str | None
+    refit_every_days: int | None
+
+
+class BtRegisterRow(BaseModel):
+    n: str
+    date: str
+    item: str
+    window: str
+    result: str
+    verdict: str
+    source: str
+
+
+class BtList(BaseModel):
+    reports: list[BtReport]
+    not_shown: dict[str, str]  # stamp -> why (another scope, the live period, unopened)
+    experiments: list[BtRegisterRow]  # the register's other tests: verdicts only (D88 (1))
+    metrics: list[str]
+    segments: list[str]
+    holdout_label: str
+
+
+class BtVersus(BaseModel):
+    """a against b on the same matches, the gate's arithmetic: negative favours a. The
+    difference always carries its 95% interval (§16.1)."""
+
+    n: int
+    a: float | None
+    b: float | None
+    diff: float | None
+    lo: float | None
+    hi: float | None
+    rel: float | None
+    rel_lo: float | None
+    rel_hi: float | None
+    detectable_rel: float | None  # 80% power
+
+    @model_validator(mode="after")
+    def _interval(self) -> BtVersus:
+        if self.rel is not None and (self.rel_lo is None or self.rel_hi is None):
+            raise ValueError("a difference without its interval")
+        return self
+
+
+class BtSegment(BaseModel):
+    segment: str
+    n: int
+    vs_reference: BtVersus
+    vs_naive: BtVersus
+    naive: float | None
+    cold_start: bool
+    worse: bool  # rel above +1.0% (D18's segment rule)
+    small: bool  # a 1.0% regression is not detectable here at 80% power
+
+
+class BtMonth(BaseModel):
+    month: str
+    n: int
+    model: float | None
+    lo: float | None
+    hi: float | None
+    reference: float | None
+    naive: float | None
+
+
+class BtBin(BaseModel):
+    lo: float
+    hi: float
+    n: int
+    predicted: float
+    observed: float
+
+
+class BtView(BaseModel):
+    report: BtReport
+    model: str
+    reference: str
+    metric: str
+    by: str
+    facets: dict[str, list[str]]
+    league_names: dict[str, str]
+    n: int
+    n_cold: int
+    vs_reference: BtVersus
+    vs_naive: BtVersus
+    reference_vs_naive: BtVersus
+    breakdown: list[BtSegment]
+    monthly: list[BtMonth]
+    outcome: str
+    outcomes: list[str]
+    reliability: dict[str, list[BtBin]]  # model / reference / naive

@@ -454,3 +454,18 @@ details.edge-strip > summary h3 { display: inline; }
 .quota-bar span.over { background: var(--stale); }
 .quota-bar i { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--dim); }
 .tile-value.worse { color: var(--down); }
+
+/* backtest explorer (D88): three series, told apart by line style as well as colour */
+.chart .s-model { stroke: var(--accent); stroke-width: 2; fill: none; }
+.chart .s-ref { stroke: rgb(var(--away)); stroke-width: 2; stroke-dasharray: 6 3; fill: none; }
+.chart .s-naive { stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 2 3; fill: none; }
+.chart .s-model-dot { fill: var(--accent); stroke: var(--panel); stroke-width: 1.5; }
+.chart .s-ref-dot { fill: rgb(var(--away)); stroke: var(--panel); stroke-width: 1.5; }
+.chart .s-naive-dot { fill: var(--dim); stroke: var(--panel); stroke-width: 1.5; }
+.bt-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 4px 0 8px; color: var(--dim); }
+.bt-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.bt-legend line.s-model { stroke: var(--accent); stroke-width: 2; }
+.bt-legend line.s-ref { stroke: rgb(var(--away)); stroke-width: 2; stroke-dasharray: 6 3; }
+.bt-legend line.s-naive { stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 2 3; }
+.bt-holdout { border-color: var(--limited); }
+.chart-rel { max-width: 380px; }

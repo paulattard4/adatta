@@ -144,6 +144,45 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
             raise HTTPException(404, "no served forecast for this tournament")
         return sc.TournamentView(**body)
 
+    from adatta.api import backtests as bt
+
+    explorer = bt.Explorer(ctx.store)
+
+    @app.get("/api/backtests", response_model=sc.BtList)
+    def backtests() -> sc.BtList:
+        """The backtest explorer's reports (§16.11, D88), and why the others are not shown."""
+        return bt.listing(explorer)
+
+    @app.get("/api/backtests/{stamp}", response_model=sc.BtView)
+    def backtest(
+        db: Db,
+        stamp: Annotated[str, Path(pattern="^[0-9]{8}T[0-9]{6}Z$")],
+        model: Annotated[str | None, Query(max_length=80)] = None,
+        reference: Annotated[str, Query(max_length=80)] = "dixon_coles",
+        metric: Annotated[str, Query(max_length=32)] = "1X2:log_loss",
+        by: Annotated[
+            str, Query(pattern="^(bundle|league_id|season|team_level|confederation)$")
+        ] = "league_id",
+        league: Annotated[list[int] | None, Query(max_length=40)] = None,
+        bundle: Annotated[list[str] | None, Query(max_length=20)] = None,
+        season: Annotated[list[int] | None, Query(max_length=20)] = None,
+        start: datetime | None = None,
+        end: datetime | None = None,
+        team_level: Annotated[list[str] | None, Query(max_length=10)] = None,
+        confederation: Annotated[list[str] | None, Query(max_length=10)] = None,
+        outcome: Annotated[str | None, Query(pattern="^(home|draw|away|over|yes)$")] = None,
+    ) -> sc.BtView:
+        """One report sliced: the model against its reference and the naive base rate,
+        the per-segment breakdown, the monthly scores and the reliability (D88)."""
+        if stamp not in explorer.st().reports():
+            raise HTTPException(404, "no such report, or not shown (see /api/backtests)")
+        try:
+            return bt.view(db, explorer, stamp, model, reference, metric, by, league or [],
+                           bundle or [], season or [], start, end, team_level or [],
+                           confederation or [], outcome)  # fmt: skip
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
     @app.get("/api/live", response_model=sc.LiveList)
     def live(db: Db, markets: Annotated[str | None, Query(pattern=GROUP)] = None) -> sc.LiveList:
         return views.live(db, ctx, clock(), live_feed, markets)

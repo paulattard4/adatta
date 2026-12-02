@@ -71,9 +71,15 @@ def load(session: Session, league_ids: list[int]) -> pl.DataFrame:
     """Phase 1a's matches (regular-season league, 90' score known) with the half-time score
     (`xh`, `xa`; null when not stored, never imputed) and whether the league-season has
     `has_half_split_stats` available (`ht_ok`, the scope of the forecasts, rule 8)."""
+    df, _ = harness.load_matches(session, league_ids)
+    return attach_half(session, df, league_ids)
+
+
+def attach_half(session: Session, df: pl.DataFrame, league_ids: list[int]) -> pl.DataFrame:
+    """`df` (one row per scored match) with `xh`, `xa` and `ht_ok`, as `load` describes; C2
+    frames (`c2.load_matches`) too (P3b-8)."""
     from adatta.db import models
 
-    df, _ = harness.load_matches(session, league_ids)
     R = models.MatchResult
     ht = session.execute(
         select(R.match_id, R.home_goals_ht, R.away_goals_ht)

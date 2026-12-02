@@ -262,9 +262,10 @@ def _ci(d: Arr) -> list[float]:
 def level_2h(m: Arr, ph: float, pa: float) -> tuple[float, float]:
     """(P(level at half time), E[second-half goals and level at half time]) at the mean
     shares: the simplification check's implied rate is the ratio."""
-    bh, ba = hs.thinning(np.array([ph]), G)[0], hs.thinning(np.array([pa]), G)[0]
+    g = m.shape[0]
+    bh, ba = hs.thinning(np.array([ph]), g)[0], hs.thinning(np.array([pa]), g)[0]
     j = np.einsum("ha,hx,ay->xyha", m, bh, ba)
-    x = np.arange(G)
+    x = np.arange(g)
     lvl = j[x, x]  # (x, h, a)
     second = (x[None, :, None] + x[None, None, :]) - 2 * x[:, None, None]
     return float(lvl.sum()), float((lvl * second).sum())
@@ -312,7 +313,7 @@ def choose(rows: pl.DataFrame) -> tuple[str, dict[str, Any]]:
     difference is below 0; S2 replaces the chosen one likewise."""
     chosen = "S0"
     steps = {}
-    for v in ("S1", "S2"):
+    for v in [x for x in ("S1", "S2") if f"cond_{x}" in rows.columns]:  # P3b-8 fits no S2
         ok = rows.filter(pl.col(f"cond_{v}").is_not_null()
                          & pl.col(f"cond_{chosen}").is_not_null())  # fmt: skip
         base = ok[f"cond_{chosen}"].to_numpy()
@@ -335,7 +336,9 @@ def markets(rows: pl.DataFrame, mx: pl.DataFrame, sh: Shares, variant: str) -> p
         used = r[f"used_{variant}"]
         if used is None:
             continue
-        m = np.asarray(mats[r["match_id"]], dtype=np.float64).reshape(G, G)
+        flat = np.asarray(mats[r["match_id"]], dtype=np.float64)
+        g = round(len(flat) ** 0.5)  # 16 on the five, 21 on C2 (D53)
+        m = flat.reshape(g, g)
         home, away = teams[r["match_id"]]
         ph, pa = sh.draws(used, r["share_date"], r["league_id"], home, away)
         mk = hs.markets(m, ph, pa)

@@ -1610,3 +1610,208 @@ Tick each item only when its acceptance check passes.
          - (a) a validated record only; combination serving is a later item after O6
            (recommended);
          - (b) start building combination serving straight after.
+
+- [ ] **P3b-8 Half markets for the C2 leagues (D81 Part 3; §8.2).** **Drafted 2026-12-02,
+      before building and before any half-time score on C2. Approved 2026-12-02 (D87) with
+      the recommended choices: (1) (a) fit S0/S1 on C2; (2) (a) window (i), fixed now;
+      (3) (a) all eight with the segment rule; (4) (a) the three markets as points.**
+      D81 choice 5 (a) set this after D81 Parts 1-2, both done.
+
+      **Seen so far** (counts only, 0 API requests, 2026-12-02; no C2 half-time outcome
+      read beyond coverage):
+      - Half-time score stored on regular-season top-flight matches:
+        - warm-up 2016-18: 4,751 of 4,752;
+        - dev 2019-23: 8,986 of 9,016;
+        - holdout 2024-25: 3,360 of 3,360;
+        - 2026/27 to date: 863 of 863.
+      - 2026/27 by league: Primeira Liga 107, Eredivisie 126, Jupiler Pro League 117,
+        Austrian Bundesliga 84, Scottish Premiership 89, Super Lig 117, Czech Liga 127,
+        Danish Superliga 96.
+      - `has_half_split_stats`: 85 C2 top-flight rows available, 1 partial.
+
+      **Scope.** Team goals in regular-season matches of the eight C2 top flights (C2's
+      served scope, D54), in league-seasons where `has_half_split_stats` is available
+      (rule 8: otherwise no half markets, never an imputed split).
+
+      **(a) Mechanism.** As P3b-1 (a), on C2's served model. C2 serves Phase 1a, a
+      deterministic point fit (D54 choice 1a), so the 90' matrix is one matrix, not
+      draws. It is split by binomial thinning with the share's posterior mean, and the
+      half markets are point forecasts with no intervals, as C2's full-time ones are.
+      Half scores sum to full time; the full-time matrix (rho included) is unchanged.
+
+      **(b) The share model** (D87 (1)). P3b-1's S0 (side only) and S1 (+ league),
+      fitted jointly over the eight top flights. S2 (+ team) is left out: it failed
+      convergence at 59 of 61 refits on the five, and its team spread was tiny. Fitted by
+      NUTS (2,000 draws, 1,000 warm-up, D48) as of each refit date on matches final by
+      then, within `lookback_days`. Grid: every 28 days on the dev Mondays.
+
+      **(c) Gates per share refit, as P3b-1 amended (D48, D50):**
+      - gating: R-hat ≤ 1.01, bulk ESS ≥ 400, no divergences; prior sensitivity (σ prior
+        scales halved and doubled move each league's mean share by < 0.005);
+      - reported only: the dispersion PPC and the 0-0 half-time PPC.
+      The chosen variant passes at ≥ 97% of refits; a failing refit falls back to S0.
+
+      **(d) Dev run.** Dev seasons 2019-2023, about 8,980 scored matches. The 90'
+      matrices come from the C2 Phase 1a walk-forward on the weekly Mondays: the same
+      plan and arithmetic as the C2 dev run and as `c2_live.fit_as_of`, scored to 20
+      goals (D53). Each match's full-time 1X2 must equal that walk-forward's to 1e-9, or
+      the stage stops. Markets: half-time 1X2, HT/FT, half-time O/U 0.5 and 1.5,
+      second-half 1X2, half-time correct score. Baseline **B_clim**: each league's
+      half-time 1X2 and HT/FT frequencies over the share refit's training window.
+
+      **(e) Dev gate (all must pass):**
+      1. **Coherence, exact, every match** (P3b-1 check 1): the HT/FT nine sum to 1 and
+         marginalise to the full-time and half-time 1X2 (1e-9); the half-time matrix
+         sums to 1 − the full-time tail mass.
+      2. **Share variant by the conditional score** (−log P(HT | FT)): S1 replaces S0
+         only if the paired 95% interval of the mean difference is below 0. The chosen
+         variant passes (c) at ≥ 97% of refits.
+      3. **Better than climatology (route 1 against B_clim):** half-time 1X2 log loss
+         and RPS, and HT/FT log loss, each with the paired 95% interval below 0.
+      4. **Calibrated (D85, the first acceptance under it):** for each half-time 1X2
+         outcome and half-time O/U 1.5, the recalibration slope in [0.85, 1.15], or its
+         95% interval holding 1, or within 0.05 of B_clim's distance from 1; and the
+         level (mean p − observed rate) within max(0.005, 1.96 se) or within B_clim's
+         |bias| + 0.005. ECE is reported beside it and decides nothing.
+      5. **Segments (D18 rule):** no top flight worse than B_clim by more than 1.0% on
+         half-time 1X2 log loss.
+      6. **Leakage:** adding matches after the as-of changes no forecast and no share
+         draw (tests). Odds are not read.
+
+      **Reported, not gated:** each variant's conditional score; the share per league
+      and side; HT/FT ECE per combination; the second-half rate after a level half time
+      against what thinning implies; half-time O/U 0.5 and 1.5 in the top fifth by
+      expected goals.
+
+      **(f) Promotion window (D87 (2)).** On a dev pass, checks 1, 3 and 4 run once on a
+      window never used for half-time work, with the chosen variant and the same rules.
+      Check 5 is reported there (as P3b-1 (f)).
+      - **(i) 2026/27 to date, fixed now. Recommended.** Every 2026/27 match in scope
+        with kickoff before 2026-12-02: 863 matches, all final before this draft, none
+        of their half-time outcomes inspected. Matrices from the C2 Phase 1a
+        walk-forward on the 2026/27 Mondays (the served refits are those same point
+        fits; the 62 matches served since 23 Nov are checked to equal their served 1X2
+        to 1e-9). The share is refit on the same Mondays.
+      - **(ii) Live only,** from the first served C2 forecast, judged at 1,500 matches
+        (about April 2027 at roughly 70 a week). No half markets until then.
+      - **(iii) The C2 holdout 2024-25** (3,360 matches, half-time outcomes untouched).
+        It was opened once for C2's full-time gate (D52); a second use for half-time
+        work is not recommended.
+      None of these touches D61's windows: those score the full model (Phase 1b) on
+      C2's 2026 and 2027 seasons, and this item scores only the served Phase 1a.
+
+      **Power (GATE_POLICY: stated in every acceptance).**
+      - P3b-1's per-match sd of the half-time 1X2 log loss difference against B_clim was
+        0.23 on dev (17,723) and 0.22 on its window (1,247).
+      - At 80% power and a 95% interval, the smallest detectable gain is 2.8 × 0.22 /
+        √n: about 0.0066 (0.6%) on C2 dev (about 8,980 matches), and about 0.021 (2.0%)
+        on window (i) (863).
+      - On the five, the gain was 0.029 (2.7%) on dev and 0.026 (2.4%) on its window.
+        C2's served model is results-only Phase 1a, so its gain may be smaller. At 0.026
+        the window's power is about 93%; at 0.021, 80%.
+      - Below that, the window can't confirm a real gain, and the item stays unserved
+        (route 2 does not apply: nothing is served to be non-inferior to).
+
+      **(g) On a pass: serving (D87 (3), (4)),** as P3b-2 serves the five.
+      - The gated markets only, written in the same projection run as C2's full-time
+        markets at every milestone, as point forecasts: half-time 1X2, HT/FT and
+        half-time O/U 1.5.
+      - The share refit joins the Monday serve job (S0 or S1 as chosen, the (c) gates;
+        a failing refit keeps the last passing share).
+      - Serve-time coherence check (check 1) on every write.
+      - Shown on the match page and in the market switcher's "Half time" group for C2
+        fixtures, from the first serve after the pass.
+      Out of scope stays without half rows.
+
+      **Cost:** 0 API requests; no migration.
+      - About 2,100 C2 Phase 1a point fits for dev (seconds each) and about 130 small
+        share fits (2 variants × about 65 dates), with sensitivity fits.
+      - Roughly 2-3 hours in the local model container (D13), as one backtest-type run,
+        alone and not on a Monday.
+      - Window (i) adds about 17 Monday point fits and 17 share refits (minutes).
+
+      **Owner choices (D87):**
+      1. **The share:**
+         - (a) fit S0 and S1 on the eight C2 top flights; S1 only if it improves the
+           conditional score (recommended);
+         - (b) the five's served S0 share applied unchanged (no C2 fit; tests transfer
+           only).
+      2. **The window:** (a) 2026/27 to date, 863 matches, fixed now (recommended);
+         (b) live only, about April 2027; (c) the C2 holdout, a second use.
+      3. **How leagues pass:**
+         - (a) all eight together, with the per-league segment rule on dev (recommended);
+         - (b) league by league on the window: about 110 matches each, too few to
+           confirm a 2% gain.
+      4. **Markets on a pass:**
+         - (a) the three P3b-2 serves on the five: half-time 1X2, HT/FT and half-time
+           O/U 1.5, as points (recommended);
+         - (b) half-time 1X2 only.
+
+      **Build (2026-12-02).** `adatta/eval/c2_half.py` (matrices, shares, assemble),
+      `tests/test_c2_half.py` (6 tests: the served fit and no leakage after the as-of, the
+      20-goal cap, the served check, the share plans, coherence at 21 x 21, B_clim's over
+      1.5 and the D85 and segment checks). Shared code, behaviour unchanged for P3b-1:
+      `half_split.attach_half` (the half-time columns for any frame), `choose` skips a
+      variant not fitted (no S2 here), and `markets` / `level_2h` read the matrix size.
+      Disclosed before any half-time score on C2 is read:
+      - **Matrices are the served fits.** Each Monday's Phase 1a is fitted cold with
+        `c2_live.fit_as_of`, exactly as C2 serves. The multi-week walk-forward warm-starts
+        each refit, so it differs from the served fit by up to 2.3e-4 by design
+        (`tests/test_c2_live.py`), and (d)'s "equal to that walk-forward's to 1e-9" can't
+        hold. The 1e-9 check is against what was served: on the window, the 62 matches
+        served from their Monday refit equal it (largest difference 5.7e-10). Run
+        `c2h20261202`: dev 10,780 targets, window 863, about 2 minutes (not hours).
+      - **D85 check 4 on half-time O/U 1.5 needs a comparator:** B_clim's over 1.5 is the
+        league's frequency over the share refit's training matches (Jeffreys, as its 1X2).
+      - **Check 5 as registered:** B_clim only. P3b-1's code also held S1's conditional
+        score per league against S0; that is reported here, not gating.
+      - **The coverage counts above used the five's round filter**, which drops C2's
+        post-split rounds (Scotland kept 179 dev matches). On C2's served scope
+        (`c2.load_matches`, D54): dev 10,780 top-flight targets; 10,437 in scope, of which
+        972 are post-split phase matches (Denmark 294, Austria 300, Belgium 144, Scotland
+        120, Czechia 114). Turkey 2022 (341) is out: `has_half_split_stats` partial
+        (rule 8). Window (i) is unchanged: 863, no phase match played yet. Owner's call
+        before the share fits: the served scope including phase matches (recommended;
+        it's what would be served), or regular season only (9,465 on dev). **Owner,
+        2026-12-02: the served scope** (phase matches in, for the share's training and
+        for scoring).
+
+      **Dev (2026-12-02, run `c2h20261202`): passes, S0 chosen** (`reports/c2_half/
+      dev_verdict.md`). Share refits: S0 61/61 pass; S1 57/61 (4 fail convergence, fall
+      back to S0; the container ran out of memory before S1's last two, refitted alone,
+      both pass). 10,437 scored.
+      - 1 coherence: 0 incoherent. 2 S1 vs S0: +0.0001 [-0.0003, +0.0005], so S0.
+      - 3 vs B_clim: HT 1X2 log loss -0.0493 [-0.0548, -0.0437] (-4.5%); RPS -0.0142
+        [-0.0158, -0.0126]; HT/FT -0.1024 [-0.1099, -0.0948].
+      - 4 (D85): HT home / draw / away slopes 1.067, 0.864, 1.042, levels within 0.009,
+        all pass. HT over 1.5: slope 0.558 [0.426, 0.691], passes only on the comparator
+        clause (B_clim's 0.444); level -0.0035 passes.
+      - 5 segments: every league better than B_clim on HT 1X2 (worst Denmark -1.75%).
+      - Power: detectable 0.0079 (0.73%) at n 10,437.
+      - **Not gated, read after the verdict:** HT over 1.5 has no measurable skill over
+        B_clim. Log loss -0.0014 [-0.0041, +0.0012], Brier -0.0007 [-0.0019, +0.0005],
+        leagues from -1.06% to +0.51%. It is too spread: the top decile says 0.484 and
+        0.434 happens, the bottom says 0.244 and 0.297 happens. Raised with the owner
+        before the window is read.
+
+      **Owner, 2026-12-02, before the window is read: HT over 1.5 dropped** from the
+      served markets; P3b-8 serves HT 1X2 and HT/FT. Check 4 on the window gates on the
+      three HT 1X2 outcomes; HT over 1.5's D85 check, its skill against B_clim and its
+      deciles are reported (`c2_half.over_skill`). Decided on dev only.
+
+      **Window (i) (2026-12-02, read once): FAILS on check 4** (`reports/c2_half/
+      window_verdict.md`). 863 scored; 17/17 S0 refits pass; served check 62 matches
+      equal to 1e-9.
+      - 1 coherence: 0 incoherent.
+      - 3 vs B_clim: HT 1X2 log loss -0.0454 [-0.0640, -0.0268] (-4.1%); RPS -0.0146
+        [-0.0199, -0.0094]; HT/FT -0.1004 [-0.1249, -0.0759]. Passes.
+      - 4 (D85): HT home passes (bias -0.0040), HT away passes (bias -0.0397, B_clim
+        -0.0391). **HT draw fails on level:** bias +0.0437 (se 0.0163) against a bound of
+        0.0397 (B_clim's +0.0347 plus 0.005) or 0.0319 (1.96 se). This season has fewer
+        half-time draws than either expects: observed 0.357, model 0.401, B_clim 0.392;
+        away leads 0.304 against 0.264 and 0.265. Slopes all pass.
+      - Reported: worst league Scotland +3.17% (n 89), the rest better; power: detectable
+        0.0265 (2.41%) at n 863. HT over 1.5 (not served): log loss +0.0006 [-0.0077,
+        +0.0088], no skill, as on dev.
+      **P3b-8 fails and stays failed** (GATE_POLICY, no re-judging): C2 serves no half
+      markets. A further attempt needs its own decision and a window not yet read.

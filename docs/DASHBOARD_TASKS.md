@@ -1365,6 +1365,8 @@ exact-total table it implies rather than cell by cell.
 
 ### Part 3 (separate, later): half-time markets for the C2 leagues
 
+*P3b-8 (docs/PHASE3B_TASKS.md), D87: approved 2026-12-02; dev passed, window (i) failed the same day on the half-time draw level. C2 serves no half markets.*
+
 The half split on the eight C2 leagues, judged as P3b-1 (dev, then window (i)). It needs
 its share fitted on those leagues and the C2 baseline's matrices; a local or CI run after
 the corners dev run.

@@ -8,7 +8,7 @@ hard gate ("ongoing").
 Status (2026-12-02): **approved (owner: "Approve D86"), the recommended choice in each:
 a Discord or Slack webhook; the spec's 20% + 5 pp drift threshold with the replay reported
 first; the score-trend alert only when production is provably worse; no headline label.**
-P4-a done and verified. P4-b done: replayed (0 alerts since every league was captured) and switched on 2026-12-02. P4-c switched on 2026-12-02. P4-d built and replayed (0 alerts under the n ≥ 50 rule); its alert waits for `MONITORS_TREND=on`.
+P4-a done and verified. P4-b done: replayed (0 alerts since every league was captured) and switched on 2026-12-02. P4-c switched on 2026-12-02. P4-d switched on 2026-12-02. P4-e done (mostly built in wave 1; one gap closed). Next: P4-f.
 
 ## What exists today, and what is missing
 
@@ -22,7 +22,7 @@ P4-a done and verified. P4-b done: replayed (0 alerts since every league was cap
 | Schema drift (§4.5) | The adapters are the only code that knows the payload shape, but nothing counts unknown or missing keys | Response-shape checks per endpoint |
 | Prediction drift (§4.5) | None | Week-over-week alerts on league aggregates |
 | Score trends against the baseline (§16.6) | Judged only on pre-registered windows. Production has no live Phase 1a for the five bundles (C2 serves Phase 1a itself). | A running watch of production against Phase 1a on played matches |
-| Confidence profile (§13.2) | None | Six named components per projection |
+| Confidence profile (§13.2) | *Corrected 2026-12-02: built in dashboard wave 1 (owner, 2026-11-27), not "none" as first drafted.* The six components plus Model, in one checklist on every fixture row and the match page, for the champion, C2, national and cup ties; no headline label | The champion's "Historical data strength" flagged only a side with 0 training matches, not the data-sufficiency threshold |
 | Model operations view (§16.6, lean first version) | None | Champion status, score trends, the alert feed, quota |
 
 ## Rules for every item
@@ -193,7 +193,7 @@ P4-a done and verified. P4-b done: replayed (0 alerts since every league was cap
       - The thresholds (5 points, 20%) sit 2.5 times and 10 times above anything seen, so
         only a gross shift (the bug kind) alerts.
 
-- [ ] **P4-d Score trends: production against Phase 1a (§16.6; GATE_POLICY's floor).** For
+- [x] **P4-d Score trends: production against Phase 1a (§16.6; GATE_POLICY's floor).** For
       every played league match with a served projection, Phase 1a is refitted as of the
       same `as_of` and both are scored at each milestone. The scores are 1X2 log loss and
       RPS, plus O/U 2.5 log loss.
@@ -244,7 +244,7 @@ P4-a done and verified. P4-b done: replayed (0 alerts since every league was cap
       - Day by day since 16 Nov, under the n ≥ 50 rule: **0 alerts**. Without that
         rule there would have been 2, both the small-sample cases above.
 
-- [ ] **P4-e Confidence profile (§13.2).** Six named components for each projection,
+- [x] **P4-e Confidence profile (§13.2).** Six named components for each projection,
       computed in the API from existing tables (no migration):
       - **Historical data strength:** each team's league matches in the training window;
         prior-dominated if under a threshold (the spec's "data-sufficiency threshold").
@@ -264,6 +264,29 @@ P4-a done and verified. P4-b done: replayed (0 alerts since every league was cap
       **Done when:** every served projection has all six components (or an explicit
       "not applicable"); tests cover a C2 match, a UEFA match, a national match and a
       projected-lineup match; it shows on the match page.
+
+      **Done 2026-12-02, mostly already built.**
+      - The checklist (`adatta/api/views.py` `confidence`, `CHECKLIST`; C2 in `api/c2.py`,
+        national in `api/national.py`) has shipped since dashboard wave 1 on 27 Nov, with
+        the six components and no headline label (D86 (4)).
+      - One gap closed: the champion's "Historical data strength" now applies §13.2's
+        data-sufficiency threshold, the harness's cold-start rule
+        (`min_warmup_matches` = 10, as C2 already did). A side with 1 to 9 training
+        matches is "Prior-dominated" (limited); 0 matches is still "Cold start".
+      - Test: `tests/test_dashboard_api.py::test_a_team_under_the_warmup_threshold_is_prior_dominated`.
+      - Live API (2026-12-02): 397 upcoming fixtures. 367 league fixtures are "ok"; the
+        30 cold starts are FA Cup and Copa del Rey ties against sides outside the bundles,
+        unchanged. The threshold changes nothing today and matters at season starts and
+        for promoted sides.
+      **Disclosed against the draft's done-when:**
+      - The draft's four test cases are covered by the existing suites:
+        - C2: `test_c2_projection`;
+        - national: `test_national_serve`;
+        - the champion and cup ties: `test_dashboard_api`.
+      - **No UEFA test:** no UEFA match is served (C1 closed, D45), so there is no UEFA
+        forecast to profile.
+      - **No projected-lineup test:** lineups are not in any served model (D40, D44), so
+        "Lineup certainty" reads "not modelled" for every forecast, as it should.
 
 - [ ] **P4-f Model operations view (§16.6, lean first version).** A dashboard page with:
       - champion status per bundle and league (model, since when, last refit, gate state);

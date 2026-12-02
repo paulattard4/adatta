@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 from typing import Any, cast
 
 import numpy as np
@@ -475,6 +476,14 @@ def checklist(parts: list[sc.Component]) -> list[sc.Component]:
     return [by[k] for k in CHECKLIST]
 
 
+@lru_cache(maxsize=1)
+def _warmup() -> int:
+    """§13.2's data-sufficiency threshold: the harness's cold-start rule (evaluation.yml)."""
+    from adatta.eval import harness
+
+    return harness.load_config().min_warmup_matches
+
+
 def capability_component(caps: list[models.CompetitionSourceCapability]) -> sc.Component:
     """Source capability: what the source has for this competition and season (the audit),
     the same for every competition. Which of it a model uses is the Model component's."""
@@ -529,19 +538,27 @@ def confidence(m: MatchRow, refit: serve.Refit | None, fresh: sc.Freshness,
         fd = refit.fd
         tix = {int(t): i for i, t in enumerate(fd.team_ids)}
         counts = np.bincount(np.concatenate([fd.home, fd.away]), minlength=len(fd.team_ids))
-        parts, cold = [], []
+        warmup = _warmup()
+        parts, cold, thin = [], [], []
         for name, t in ((m.home, m.home_id), (m.away, m.away_id)):
-            if t in tix:
-                parts.append(f"{name} {int(counts[tix[t]])}")
-            else:
-                parts.append(f"{name} 0")
+            n = int(counts[tix[t]]) if t in tix else 0
+            parts.append(f"{name} {n}")
+            if n == 0:
                 cold.append(name)
+            elif n < warmup:  # P4-e (§13.2): the data-sufficiency threshold
+                thin.append(name)
+        notes = []
+        if cold:
+            notes.append(f"Cold start: {', '.join(cold)} not in the training window; rated as "
+                         "the league average of the last 52 weeks.")  # fmt: skip
+        if thin:
+            notes.append(f"Prior-dominated: {', '.join(thin)} with fewer than {warmup} matches "
+                         "in the training window.")  # fmt: skip
         out.append(sc.Component(
             key="history", label="Historical data strength",
-            status="limited" if cold else "ok", value=" · ".join(parts) + " matches",
-            detail=(f"Cold start: {', '.join(cold)} not in the training window; rated as the "
-                    "league average of the last 52 weeks." if cold else
-                    f"Training matches in the refit window as of {refit.as_of:%Y-%m-%d}."),
+            status="limited" if cold or thin else "ok", value=" · ".join(parts) + " matches",
+            detail=" ".join(notes) if notes else
+                   f"Training matches in the refit window as of {refit.as_of:%Y-%m-%d}.",
         ))  # fmt: skip
     out.append(capability_component(caps))
     out.append(sc.Component(key="lineup", label="Lineup certainty", status="not_modelled",

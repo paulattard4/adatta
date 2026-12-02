@@ -143,6 +143,20 @@ def test_cold_start_team_is_flagged(tmp_path: Path) -> None:
     assert hist.status == "limited" and "Cold start" in hist.detail
 
 
+def test_a_team_under_the_warmup_threshold_is_prior_dominated(tmp_path: Path) -> None:
+    """P4-e (§13.2): the data-sufficiency threshold is the harness's cold-start rule; the
+    test world's sides have 2 training matches each, under evaluation.yml's 10."""
+    w = World(tmp_path)
+    w.refit(AS_OF)
+    mid = w.fixture(K, home=1, away=2)
+    w.tick(NOW)
+    hist = next(c for c in views.match_view(w.s, ctx(w), mid, NOW).confidence
+                if c.key == "history")  # fmt: skip
+    assert hist.value == "T1 2 · T2 2 matches" and hist.status == "limited"
+    assert hist.detail.startswith("Prior-dominated: T1, T2 with fewer than 10 matches")
+    assert "Cold start" not in hist.detail
+
+
 def test_probabilities_cannot_lose_their_interval() -> None:
     with pytest.raises(pydantic.ValidationError):
         sc.Prob(p=0.5)

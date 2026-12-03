@@ -44,7 +44,7 @@ def test_the_day_plan_says_stale_and_missing_in_place_of_an_image() -> None:
     assert "Saturday 5 December" in header and "6 matches in 3 competitions" in header
     shot, stale, none = items
     assert isinstance(shot, dc.Shot)
-    assert shot.path == "/?from=2026-12-05&to=2026-12-05&competition=39"
+    assert shot.path == "/?from=2026-12-05&to=2026-12-05"
     assert shot.selector == 'section[data-competition="39"]' and shot.expect_rows == 4
     assert "forecasts from T-24h (2), initial (1)" in shot.caption
     assert shot.caption.endswith("· 1 without one")

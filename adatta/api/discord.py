@@ -45,6 +45,7 @@ MAX_SLICES = 4  # beyond this a panel's rest is named, not posted
 MAX_BYTES = 10 * 1024 * 1024  # Discord's attachment limit without a boost
 TEXT_LIMIT = 2000
 RETRIES = 5
+WAIT = 300_000  # ms; a cold API on the runner answers its first queries slowly
 # the page's top-level panels, the filters left out
 PANELS = "main .panel:not(.filters), main section.panel"
 WEEKLY = (("Operations", "/ops"), ("Played, last 7 days", "/played?from={a}&to={b}"),
@@ -121,7 +122,7 @@ def matchday(fx: dict[str, Any], day: date) -> tuple[str, list[Item]]:
         if missing:
             caption += f" · {missing} without one"
         cid = g["competition_id"]
-        items.append(Shot(path=f"/?from={day}&to={day}&competition={cid}",
+        items.append(Shot(path=f"/?from={day}&to={day}",  # one load, every panel
                           selector=f'section[data-competition="{cid}"]', caption=caption,
                           expect_rows=len(rows)))  # fmt: skip
     header = (f"**Fixtures, {day:%A %-d %B}** · {_n(n)} in {len(groups)} competitions · "
@@ -177,17 +178,22 @@ def render(items: Sequence[Item], out: Path, tz: str, web: str = WEB) -> list[Po
         ctx = browser.new_context(viewport=PHONE, device_scale_factor=PIXEL_RATIO,  # type: ignore[arg-type]
                                   timezone_id=tz, locale="en-GB")  # fmt: skip
         page = ctx.new_page()
+        page.set_default_timeout(WAIT)
+        opened: str | None = None
+        shots = 0
         for item in items:
             if isinstance(item, Note):
                 done.append(item)
                 continue
-            page.set_viewport_size(PHONE)  # type: ignore[arg-type]
-            page.goto(web + item.path, wait_until="networkidle")
+            t0 = time.monotonic()
+            if item.path != opened:  # a page loads once for all the panels shot from it
+                page.set_viewport_size(PHONE)  # type: ignore[arg-type]
+                page.goto(web + item.path, wait_until="domcontentloaded")
+                opened = item.path
             if item.expect_rows is not None:  # the address's day, not the default range
-                page.wait_for_function(_ROWS, arg=[item.selector, item.expect_rows],
-                                       timeout=60_000)  # fmt: skip
-            page.wait_for_selector(item.selector, timeout=60_000)
-            page.wait_for_function(_LOADED, timeout=60_000)
+                page.wait_for_function(_ROWS, arg=[item.selector, item.expect_rows])
+            page.wait_for_selector(item.selector)
+            page.wait_for_function(_LOADED)
             page.wait_for_load_state("networkidle")
             for _ in range(3):  # a table cut off at phone width is shown whole, wider
                 extra = int(page.evaluate(_OVERFLOW))
@@ -212,6 +218,8 @@ def render(items: Sequence[Item], out: Path, tz: str, web: str = WEB) -> list[Po
                 if parts > MAX_SLICES:
                     done.append(Note(f"{title}: {parts - MAX_SLICES} more screens not posted; "
                                      "the rest is on the dashboard."))  # fmt: skip
+            shots += 1
+            print(f"discord shot {shots}: {time.monotonic() - t0:.0f}s")  # counts only
         browser.close()
     return done
 
@@ -312,6 +320,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not items:
         log(a.kind, {"items": 0})
         return 0
+    if a.dry_run is None and not settings.dashboard_webhook_url:
+        print("discord: DASHBOARD_WEBHOOK_URL is not set", file=sys.stderr)
+        return 1
     out = a.dry_run or Path(".discord")
     done = render(items, out, tz, a.web)
     if a.dry_run is not None:
@@ -321,9 +332,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         log(a.kind, {"images": sum(isinstance(d, Image) for d in done),
                      "notes": sum(isinstance(d, Note) for d in done), "posted": 0})  # fmt: skip
         return 0
-    if not settings.dashboard_webhook_url:
-        print("discord: DASHBOARD_WEBHOOK_URL is not set", file=sys.stderr)
-        return 1
     log(a.kind, post(settings.dashboard_webhook_url, header, done))
     return 0
 

@@ -226,6 +226,7 @@ class SquadPlayer(BaseModel):
     name: str
     number: int | None
     pos: str | None
+    player_id: int | None = None  # D91: links to the player profile
 
 
 class Lineup(BaseModel):
@@ -255,6 +256,7 @@ class ProjectedPlayer(BaseModel):
     numbers). The section is a display rule on P3-b's numbers: a player listed as out at
     the projection's as-of time is never in the XI or bench."""
 
+    player_id: int | None = None  # D91: links to the player profile
     name: str
     pos: str
     p_start: float | None  # None: registered, not in the pool (not modelled)
@@ -282,6 +284,7 @@ class PitchPlayer(BaseModel):
     """One player on a pitch: the projected XI placed in the last lineup in the projected
     formation, or an announced starter."""
 
+    player_id: int | None = None  # D91: links to the player profile
     name: str
     code: str  # slot code (LB, LCB...) if positional, else the line (G / D / M / F)
     row: int  # provider grid row, 1 = goalkeeper
@@ -1037,3 +1040,141 @@ class TeamProfile(BaseModel):
     manager: TeamManager | None
     not_available: list[TeamNotAvailable]
     history_note: str
+    squad: list[PlayerListRow] = []  # D91: this season's players with minutes
+
+
+# ------------------------------------------------------------------ player profile (D91)
+
+
+class PlayerRate(BaseModel):
+    """One statistic's rate per 90 for a 90-minute start in the player's usual line and
+    latest league (no ramp), against the cold-start prior of that cell, with the data
+    weight Λ/(k+Λ): 0 is the prior alone, near 1 the player's own record."""
+
+    stat: str
+    label: str
+    rate: float
+    lo: float
+    hi: float
+    prior: float
+    prior_lo: float
+    prior_hi: float
+    weight: float
+    count: int  # the statistic's total over the fit's window
+    nineties: float  # exposure over the window, in 90s
+    fixed: bool  # goalkeepers: no player term for this statistic
+    mostly_prior: bool  # weight under 0.5
+
+
+class PlayerRates(BaseModel):
+    as_of: datetime | None
+    league: str | None
+    line: str | None
+    rates: list[PlayerRate]
+    reason: str | None  # why there are none
+    note: str
+
+
+class PlayerSeason(BaseModel):
+    season: int
+    team_id: int
+    team: str
+    competition: str
+    apps: int
+    starts: int
+    bench: int
+    minutes: int
+    goals: int
+    assists: int
+    yellow: int
+    red: int
+    lines: dict[str, int]
+
+
+class PlayerSlots(BaseModel):
+    season: int
+    positional: bool  # slot codes from the grid; else the line only
+    slots: dict[str, int]
+
+
+class PlayerRamp(BaseModel):
+    team: str
+    new_club: bool
+    new_n: int | None  # the next appearance is the n-th of NEW_CLUB_N
+    new_of: int
+    ret: bool
+    ret_n: int | None
+    ret_of: int
+
+
+class PlayerNext(BaseModel):
+    match_id: int
+    kickoff: datetime
+    home: str
+    away: str
+    p_start: float
+    p_bench: float
+    p_out: float
+    emin: float
+    status: str | None
+    generated_at: datetime
+
+
+class PlayerStatus(BaseModel):
+    seen: datetime
+    status: str
+    reason: str | None
+    expected_return: datetime | None
+    team: str
+    match_id: int | None
+
+
+class PlayerApp(BaseModel):
+    match_id: int
+    kickoff: datetime
+    team: str
+    competition: str
+    started: bool
+    minutes: int
+    pos: str | None
+    goals: int
+    assists: int
+    yellow: int
+    red: int
+
+
+class PlayerProfile(BaseModel):
+    player_id: int
+    name: str
+    birth_date: datetime | None
+    age: int | None
+    team_id: int | None
+    team: str | None
+    line: str | None
+    built_at: datetime | None
+    rates: PlayerRates
+    seasons: list[PlayerSeason]
+    slots: list[PlayerSlots]
+    ramp: PlayerRamp | None
+    next: list[PlayerNext]
+    status: list[PlayerStatus]
+    recent: list[PlayerApp]
+    not_available: list[TeamNotAvailable]
+
+
+class PlayerListRow(BaseModel):
+    player_id: int
+    name: str
+    team_id: int | None
+    team: str | None
+    competition: str | None
+    season: int | None
+    apps: int
+    minutes: int
+    line: str | None
+
+
+class PlayerList(BaseModel):
+    q: str
+    players: list[PlayerListRow]
+    note: str

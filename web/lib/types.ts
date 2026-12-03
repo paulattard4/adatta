@@ -79,21 +79,21 @@ export interface Coherence { milestone: string; coherent: boolean; max_abs_diff:
 
 export interface Unavailable { panel: string; reason: string }
 
-export interface SquadPlayer { name: string; number: number | null; pos: string | null }
+export interface SquadPlayer { name: string; number: number | null; pos: string | null; player_id?: number | null }
 export interface Lineup {
   observed_at: string; formation: string | null; coach: string | null; starters: SquadPlayer[]; bench: SquadPlayer[];
   pitch_formation: string | null; positional: boolean; pitch: PitchPlayer[];
 }
 export interface Absence { player_id: number; name: string; status: "out" | "doubtful" | string; reason: string | null; since: string }
 export interface ProjectedPlayer {
-  name: string; pos: string; p_start: number | null; p_bench: number | null; emin: number | null;
+  player_id?: number | null; name: string; pos: string; p_start: number | null; p_bench: number | null; emin: number | null;
   status: string | null; status_as_of: string | null; section: "xi" | "bench" | "out" | "squad";
   slot: string | null; moved: boolean; // XI: its code on the projected pitch; placed in a vacated slot
 }
 export interface Projection { generated_at: string; as_of: string; refit_as_of: string }
 export interface FormationOption { formation: string; p: number }
 export interface PitchPlayer {
-  name: string; code: string; row: number; col: number; p_start: number | null; status: string | null;
+  player_id?: number | null; name: string; code: string; row: number; col: number; p_start: number | null; status: string | null;
   moved: boolean; usual: string | null; // projected XI: placed in a vacated slot; usual position if not this one
 }
 export interface FormationView {
@@ -318,9 +318,34 @@ export type TeamProfile = {
   team_id: number; name: string; country: string | null; team_level: string; bundle: string; league: string; model: string;
   current: TeamPoint; trajectory: TeamPoint[]; markers: TeamMarker[]; league_names: Record<string, string>;
   recent: TeamResult[]; manager: TeamManager | null; not_available: { term: string; reason: string }[]; history_note: string;
+  squad?: PlayerListRow[];
 };
 export type TeamListRow = {
   team_id: number; name: string; bundle: string; league_id: number; league: string;
   rank_strength: number | null; n_league: number | null; strength: TeamTerm; as_of: string;
 };
 export type TeamList = { teams: TeamListRow[]; scope: string };
+
+// Player profile (D91)
+export interface PlayerRate {
+  stat: string; label: string; rate: number; lo: number; hi: number;
+  prior: number; prior_lo: number; prior_hi: number; weight: number;
+  count: number; nineties: number; fixed: boolean; mostly_prior: boolean;
+}
+export interface PlayerRates { as_of: string | null; league: string | null; line: string | null; rates: PlayerRate[]; reason: string | null; note: string }
+export interface PlayerSeason {
+  season: number; team_id: number; team: string; competition: string; apps: number; starts: number;
+  bench: number; minutes: number; goals: number; assists: number; yellow: number; red: number; lines: Record<string, number>;
+}
+export interface PlayerSlots { season: number; positional: boolean; slots: Record<string, number> }
+export interface PlayerRamp { team: string; new_club: boolean; new_n: number | null; new_of: number; ret: boolean; ret_n: number | null; ret_of: number }
+export interface PlayerNext { match_id: number; kickoff: string; home: string; away: string; p_start: number; p_bench: number; p_out: number; emin: number; status: string | null; generated_at: string }
+export interface PlayerStatus { seen: string; status: string; reason: string | null; expected_return: string | null; team: string; match_id: number | null }
+export interface PlayerApp { match_id: number; kickoff: string; team: string; competition: string; started: boolean; minutes: number; pos: string | null; goals: number; assists: number; yellow: number; red: number }
+export interface PlayerProfile {
+  player_id: number; name: string; birth_date: string | null; age: number | null; team_id: number | null; team: string | null;
+  line: string | null; built_at: string | null; rates: PlayerRates; seasons: PlayerSeason[]; slots: PlayerSlots[];
+  ramp: PlayerRamp | null; next: PlayerNext[]; status: PlayerStatus[]; recent: PlayerApp[]; not_available: { term: string; reason: string }[];
+}
+export interface PlayerListRow { player_id: number; name: string; team_id: number | null; team: string | null; competition: string | null; season: number | null; apps: number; minutes: number; line: string | null }
+export interface PlayerList { q: string; players: PlayerListRow[]; note: string }

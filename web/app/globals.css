@@ -480,3 +480,11 @@ details.edge-strip > summary h3 { display: inline; }
 .form-W { background: color-mix(in srgb, var(--up) 22%, transparent); color: var(--up); }
 .form-D { background: var(--panel-2); color: var(--dim); }
 .form-L { background: color-mix(in srgb, var(--down) 22%, transparent); color: var(--down); }
+
+/* Player profile (D91) */
+.player-rates td { vertical-align: middle; }
+.player-rates svg { display: block; }
+.weight { display: inline-flex; align-items: center; gap: 6px; }
+.weight-bar { display: inline-block; width: 56px; height: 6px; border-radius: 3px; background: var(--panel-2); border: 1px solid var(--line); overflow: hidden; }
+.weight-bar > span { display: block; height: 100%; background: var(--accent); }
+

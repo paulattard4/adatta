@@ -852,13 +852,16 @@ LINEUP_POLL_FROM = timedelta(minutes=75)  # capture.snapshots.LINEUP_POLL_FROM
 STATUS_LABEL = {"missing": "out", "questionable": "doubtful"}
 
 
-def _lineup(row: models.LineupSnapshot | None) -> sc.Lineup | None:
+def _lineup(row: models.LineupSnapshot | None,
+            ids: dict[str, int] | None = None) -> sc.Lineup | None:  # fmt: skip
     if row is None:
         return None
+    ids = ids or {}
 
     def players(xs: list[dict[str, Any]]) -> list[sc.SquadPlayer]:
         return [sc.SquadPlayer(name=x.get("name") or "unnamed", number=x.get("number"),
-                               pos=x.get("pos")) for x in xs]  # fmt: skip
+                               pos=x.get("pos"), player_id=ids.get(str(x.get("player_ref"))))
+                for x in xs]  # fmt: skip
 
     return sc.Lineup(observed_at=_utc(row.observed_at), formation=row.formation,
                      coach=row.coach_name, starters=players(row.starters),
@@ -914,7 +917,12 @@ def squad(session: Session, m: MatchRow, now: datetime,
         fv, frow = _formation(session, m.match_id, tid, now, p_start, status)
         rl = al.rules(store, fv.generated_at) if store is not None and fv else None
         limit = al.bench_limit(rl, league)
-        lu = _lineup(snap)
+        refs = (
+            {str(x.get("player_ref")) for x in [*(snap.starters or []), *(snap.substitutes or [])]}
+            if snap
+            else set()
+        )
+        lu = _lineup(snap, al.player_ids(session, refs) if refs else {})
         if lu is not None and snap is not None:
             # the grid test is a display property, not a forecast: without this fixture's
             # formation run, the latest rules by now say which league-seasons are positional
@@ -929,6 +937,7 @@ def squad(session: Session, m: MatchRow, now: datetime,
                 lu.pitch_formation, lu.positional = got[0], positional
                 lu.pitch = [sc.PitchPlayer(
                     name=x.get("name") or "unnamed", code=code, row=r, col=c,
+                    player_id=ids.get(str(x.get("player_ref"))),
                     p_start=p_start.get(ids.get(str(x.get("player_ref")), -1)),
                     status=status.get(ids.get(str(x.get("player_ref")), -1)))
                     for x, code, r, c in got[1]]  # fmt: skip
@@ -951,7 +960,8 @@ def squad(session: Session, m: MatchRow, now: datetime,
             bench_n = len(sec["bench"])
             for key in ("xi", "bench", "out"):
                 projected += [sc.ProjectedPlayer(
-                    name=p.name, pos=p.pos, p_start=p.p_start, p_bench=p.p_bench, emin=p.emin,
+                    name=p.name, pos=p.pos, player_id=p.player_id, p_start=p.p_start,
+                    p_bench=p.p_bench, emin=p.emin,
                     status=status.get(p.player_id),
                     status_as_of=STATUS_LABEL.get(stored.get(p.player_id) or "",
                                                   stored.get(p.player_id)),
@@ -961,7 +971,8 @@ def squad(session: Session, m: MatchRow, now: datetime,
                     for p in sec[key]]  # fmt: skip
             as_of = next(a for t, _, a in pool if t == tid)
             in_pool = {p.player_id for p in xs}
-            projected += [sc.ProjectedPlayer(name=n, pos=pos, p_start=None, p_bench=None,
+            projected += [sc.ProjectedPlayer(name=n, pos=pos, player_id=pid, p_start=None,
+                                             p_bench=None,
                                              emin=None, status=status.get(pid), section="squad")
                           for pid, n, pos in al.registered(session, tid, as_of)
                           if pid not in in_pool]  # fmt: skip
@@ -1036,6 +1047,7 @@ def _place_xi(fv: sc.FormationView, frow: models.FormationProjection, xs: list[a
         return sec, {}
     fv.pitch = [sc.PitchPlayer(
         name=x.player.name if x.player else "no keeper projected", code=x.code, row=x.row,
+        player_id=x.player.player_id if x.player else None,
         col=x.col, p_start=x.player.p_start if x.player else None,
         status=status.get(x.player.player_id) if x.player else None, moved=x.moved,
         usual=x.usual) for x in placed]  # fmt: skip
@@ -1060,6 +1072,7 @@ def _formation(session: Session, match_id: int, team_id: int, now: datetime,
     ids = [int(x["player_id"]) for x in slots]
     names = dict(session.execute(select(PL.player_id, PL.name).where(PL.player_id.in_(ids))).all())
     pitch = [sc.PitchPlayer(name=names.get(int(x["player_id"])) or "unnamed", code=x["code"],
+                            player_id=int(x["player_id"]),
                             row=int(x["row"]), col=int(x["col"]),
                             p_start=p_start.get(int(x["player_id"])),
                             status=status.get(int(x["player_id"])))

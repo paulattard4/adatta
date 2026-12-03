@@ -1873,3 +1873,134 @@ channel, then Edit Channel, Integrations, Webhooks, New Webhook, Copy Webhook UR
 the repository settings, Secrets and variables, Actions: add the secret
 `DASHBOARD_WEBHOOK_URL`, and the variable `DASHBOARD_TZ` (an IANA name). (3) Push, then
 run the workflow once by hand (Actions, discord, Run workflow).
+
+## Player profile (spec §16.9 player part, wave 2; D91, approved 2026-12-03)
+
+Owner, 2026-12-03: "Approve D91": (1) (a) a current line-only fit in CI every 28 days, (2) (a)
+every stored player, rates for the ten, (3) (a) list, team squad and match lineups.
+
+Owner, 2026-12-03: "Player profile" (after D90, from the two wave 2 views left).
+
+**Job (§16.1):** inspect a player's rates, for analysts. §16.9 asks for: fitted rates against
+the cold-start prior (how far real data has moved the estimate); position-code history; ramp
+status; and, once those backlog terms exist, WOWY and cohesion partnerships. It also says
+under-18 pages follow §18.3's privacy rule. The owner removed that restriction (D60,
+2026-11-27): youth players are shown like senior ones. This is a standing owner decision
+that departs from the spec, recorded in D60, not a new divergence.
+
+**What exists (surveyed 2026-12-03).**
+- **Appearances:** `players/appearances/v1` in R2, one row per player per team-match
+  (starters and bench), every stored competition, 2016 to today (refreshed daily). Each
+  row has minutes on the 90' scale, the provider's line (G/D/M/F) and grid slot, goals,
+  assists, shots, key passes, tackles and cards. 103,815 players in `player`.
+- **Rates (P3-d0, Layer 5):** passed on dev 2026-11-18 (run 44289602612). Per statistic,
+  Poisson within a player with a Gamma(k, k) player multiplier, pooled to line and league:
+  a player's posterior is closed-form given the fit, and the data weight Λ/(k + Λ) is
+  exactly "how far real data has moved the estimate" (0: the cold-start prior; near 1: the
+  player's own record). **But it was only ever fitted on dev (2016-2023, the ten bundle
+  leagues): there is no fit as of today.** The slot-code variant needs the lineup table,
+  which ends June 2024; the line-only variant needs only the appearances.
+- **Ramps:** the P3-d0 table's definitions, as of any date: a new-club ramp (the first 5
+  appearances for a club with none in the previous 365 days) and a return ramp (the first
+  3 after 3 or more consecutive club league matches out of the matchday squad). On dev the
+  ramp multipliers were near zero (-0.08 to +0.05 on the log scale).
+- **Selection and minutes (P3-b, served):** `lineup_projection`, since 2026-11-20, 7,034
+  players: P(start), P(bench), expected minutes for each upcoming match.
+- **Status:** `player_status_snapshot`, live since 2026-11-05 (3,536 rows).
+- **Not built:** WOWY and cohesion terms (backlog). Scorer forecasts (P3-e) wait for their
+  live verdict (register, after 2027-06-15), as the match page says. Market values wait
+  for the licensing review.
+
+### Acceptance test (stated before building)
+
+1. **The rates are the model's own.** A player's shown rate per 90, its 90% interval and
+   the cold-start prior come from one fit's posterior: the prior is the cell rate for the
+   player's line and league; the posterior is the Gamma update of that player's counts and
+   exposure. Unit-tested against the model's own likelihood terms to 1e-12. The data
+   weight Λ/(k + Λ) is shown beside each rate.
+2. **No hindsight.** A fit uses only appearances final at its as-of (kickoff + the result
+   lag), and the page states the as-of. Unit-tested: an appearance planted after the
+   as-of changes nothing.
+3. **Intervals always (§16.1).** Every rate has its 90% interval. A rate with data
+   weight under 0.5 is marked "mostly the prior". A player outside the ten leagues of the
+   rate model gets "no rate: outside the rate model's leagues", never an imputed one
+   (principle 8).
+4. **Positions from the record.** Line and grid slot per season, as shares of appearances
+   with minutes. The counts add up to the appearances shown.
+5. **Ramp status by the same code.** "New club, 2 of 5" or "returning, 1 of 3" as of now,
+   computed by the P3-d0 table's functions. Unit-tested to match the table's flags.
+6. **Selection and status from stored rows.** The next match's P(start), P(bench) and
+   expected minutes from `lineup_projection`; the status history from
+   `player_status_snapshot`. 0 API-Football requests.
+7. **Not available, said so.** WOWY, cohesion, scorer forecasts and market value, each with
+   its reason.
+8. **Fast, and metrics-only in the repo.** Per-player summaries are built in R2; a page
+   answers in under 1 second after the first load. Fits run in CI; logs carry metrics only.
+
+### Owner choices (D91)
+
+1. **Rates.**
+   - (a) A current fit of the P3-d0 model, line-only, on the ten bundle leagues through
+     today, run in CI (6 statistics, about 12 minutes), refreshed every 28 days (P3-d0's
+     own grid), labelled "validated on dev, not judged live" **(recommended)**.
+   - (b) The last dev fit's league and line levels (data to 2023) applied to each player's
+     counts through today: no CI run, but levels three seasons old.
+   - (c) No rates yet: the panel says so.
+2. **Players.**
+   - (a) Every player with a stored appearance (positions, appearances, ramps, status),
+     with rates for the ten bundle leagues' players **(recommended)**.
+   - (b) The ten bundle leagues' players only.
+3. **Ways in.**
+   - (a) A searchable player list, the team profile's squad (players with minutes this
+     season) and the match page's lineups all link to the profile **(recommended)**.
+   - (b) Search only.
+
+### Built 2026-12-03
+
+`adatta/sim/player_rates.py` (the current fit and its summaries; CLI `fit --table`, `due`),
+`adatta/sim/player_profile.py` (seasons, slot codes, last squads, ramps; CLI `build`),
+`adatta/api/players.py` with `/api/players?q=` and `/api/players/{id}`, the team profile's
+`squad`, player ids on the match page's lineups, projected XI, pitch and absences;
+`web/app/players/` (search, profile) and `web/components/PlayerRates.tsx`;
+`.github/workflows/players.yml` (profile daily 05:40 UTC; rates on Wednesdays when the last
+fit is 28 days old, or by hand); tests `tests/test_player_rates.py` (5) and
+`tests/test_player_profile.py` (2).
+
+**First fit (2026-12-03, as of 10:55 UTC; run locally in the Linux image, the same code the
+workflow runs).** A live counts table through 2026/27 (built in 121 s), then the line-only
+fit at 2,000 draws: six statistics, 244-385 s each, 7,917 players in training (7,776 for
+goals), 7,923 with a rate. Every fit passes the inference gates (R-hat 1.002-1.003). Total
+32 minutes. The data weight's median by statistic: goals 0.33, assists 0.25, shots on target
+0.58, key passes 0.76, tackles 0.73, yellow cards 0.22. So the model leaves most players'
+goal, assist and card rates close to the prior ("mostly prior": 70%, 80% and 94% of
+players), and moves shots, key passes and tackles with the record: the rare statistics
+carry little information per player, as the dev fits' large k said.
+
+**Acceptance, as built.**
+1. The shown rate equals `ev.predict`'s mean for the hypothetical next appearance to
+   1e-12, the interval equals the Gamma posterior's quantiles (one draw, to 1e-9) and a
+   large sample's (mixture, within 1%); the data weight and the posterior mean of θ
+   satisfy θ = 1 - w + w Y / Λ (tests).
+2. No hindsight: results planted after the as-of change nothing (test).
+3. Every rate has its 90% interval; weight under 0.5 is tagged "mostly prior"; players
+   outside the ten leagues' last 730 days get the reason, never a rate.
+4. Positions: line counts per season from the provider's codes; slot codes by P3-c's
+   `lineups.build` on all stored appearances (positional where the league-season passes
+   the grid test, from 2022/23).
+5. Ramps: a hypothetical next appearance appended and the P3-d0 table's own functions
+   applied; matches the table's flags at every week of a test season (test).
+6. Next matches from `lineup_projection` (P3-b), status from `player_status_snapshot`.
+7. WOWY, cohesion, scorer forecasts, market value and rates by slot: said not available.
+8. Summaries built in 27 s from 371 stored appearance files (461k season rows, 6,487
+   active ten-league players with a ramp); a profile answers in about 0.4 s.
+
+**Disclosures.**
+- The fit window includes 2024/25 and 2025/26, the rate model's held-out seasons (as P3-e's
+  live run does). This is a display fit: nothing is scored or chosen from it, and P3-d0's
+  dev verdict is unchanged.
+- Rates are by line, not slot (the slot variant needs positional grids for the whole
+  window).
+- Exposure counts league matches of the ten leagues only (cups, Europe and internationals
+  are in the record, not the rates).
+- `birth_date` is missing for many players in `player`; the age is then not shown.
+- Local Docker needed no `.env` passing: the mounted repo's `.env` is read by the settings.

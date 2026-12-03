@@ -1,7 +1,13 @@
+import Link from "next/link";
 import { dateLocal, kickoffLocal, pct } from "@/lib/format";
 import type { Absence, FormationView, Lineup, LineupScore, PitchPlayer, ProjectedPlayer, Projection, Squad, SquadPlayer, TeamSquad } from "@/lib/types";
 
 const LINE_LABEL: Record<string, string> = { G: "GK", D: "D", M: "M", F: "F" };
+
+/** A player's name, linked to the player profile when the id is known (D91). */
+function Name({ id, name }: { id?: number | null; name: string }) {
+  return id ? <Link href={`/players/${id}`} className="team-link">{name}</Link> : <>{name}</>;
+}
 
 const SECTION_LABEL: Record<ProjectedPlayer["section"], string> = {
   xi: "Projected XI", bench: "Projected bench", out: "Not in the matchday squad", squad: "Squad, not modelled",
@@ -39,7 +45,7 @@ function Projected({ t, pr, announced }: { t: TeamSquad; pr: Projection; announc
               {xs.map((p, i) => (
                 <tr key={`${p.name}-${i}`}>
                   <td className="num dim">{p.slot ?? (LINE_LABEL[p.pos] ?? p.pos)}</td>
-                  <td><span className="proj-name"><span className="proj-name-text" title={p.name}>{p.moved && <span className="pitch-moved" aria-label="moved in">◆</span>}{p.name}</span><Tag p={p} /></span></td>
+                  <td><span className="proj-name"><span className="proj-name-text" title={p.name}>{p.moved && <span className="pitch-moved" aria-label="moved in">◆</span>}<Name id={p.player_id} name={p.name} /></span><Tag p={p} /></span></td>
                   <td className="num r">{p.p_start !== null ? `${pct(p.p_start, 0)}%` : "–"}</td>
                   <td className="num r dim">{p.p_bench !== null ? `${pct(p.p_bench, 0)}%` : "–"}</td>
                   <td className="num r dim">{p.emin !== null ? p.emin.toFixed(0) : "–"}</td>
@@ -85,7 +91,7 @@ function Pitch({ xs, positional, label }: { xs: PitchPlayer[]; positional: boole
             <div className="pitch-player" key={`${p.row}-${p.col}`}
               title={p.usual ? `${p.name}: usually ${positional ? p.usual : (LINE_LABEL[p.usual] ?? p.usual)}` : p.name}>
               <span className="pitch-code num">{positional ? p.code : (LINE_LABEL[p.code] ?? p.code)}</span>
-              <span className="pitch-name">{p.moved && <span className="pitch-moved" aria-label="moved in">◆</span>}{p.name}</span>
+              <span className="pitch-name">{p.moved && <span className="pitch-moved" aria-label="moved in">◆</span>}<Name id={p.player_id} name={p.name} /></span>
               <span className="pitch-foot">
                 <span className="num dim">{p.p_start !== null ? `${pct(p.p_start, 0)}%` : "–"}</span>
                 {p.status && <span className={`absence-tag ${p.status}`}>{p.status}</span>}
@@ -147,7 +153,7 @@ function Players({ xs }: { xs: SquadPlayer[] }) {
       {xs.map((p, i) => (
         <li key={`${p.number}-${p.name}-${i}`}>
           <span className="num dim">{p.number ?? "–"}</span>
-          <span className="squad-name">{p.name}</span>
+          <span className="squad-name"><Name id={p.player_id} name={p.name} /></span>
           <span className="num dim">{p.pos ?? ""}</span>
         </li>
       ))}
@@ -181,7 +187,7 @@ function Absences({ xs }: { xs: Absence[] }) {
       {xs.map((a) => (
         <div className="absence" key={`${a.player_id}-${a.since}`}>
           <span className={`absence-tag ${a.status}`}>{a.status}</span>
-          <span>{a.name}{a.reason && <span className="dim"> · {a.reason}</span>}
+          <span><Name id={a.player_id} name={a.name} />{a.reason && <span className="dim"> · {a.reason}</span>}
             <span className="dim small"> · listed since <span className="num">{kickoffLocal(a.since)}</span></span></span>
         </div>
       ))}

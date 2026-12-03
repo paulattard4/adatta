@@ -101,6 +101,24 @@ export default function TeamPage() {
             </>
           ) : <p className="note">No manager spell recorded for this team.</p>}
         </section>
+        {p.squad && p.squad.length > 0 && (
+          <section className="panel">
+            <h3>Squad this season</h3>
+            <table className="scores">
+              <thead><tr><th>Player</th><th>Position</th><th title="Appearances with minutes, every competition">Apps</th><th>Minutes</th></tr></thead>
+              <tbody>
+                {p.squad.map((x) => (
+                  <tr key={x.player_id}>
+                    <td><Link href={`/players/${x.player_id}`} className="team-link">{x.name}</Link></td>
+                    <td className="small dim">{x.line ?? "—"}</td>
+                    <td className="num">{x.apps}</td>
+                    <td className="num">{x.minutes}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )}
         <section className="panel">
           <h3>Not in the production model</h3>
           <ul className="small">{p.not_available.map((n) => <li key={n.term}><strong>{n.term}:</strong> {n.reason}</li>)}</ul>

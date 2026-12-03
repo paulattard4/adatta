@@ -198,6 +198,24 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
         out = tm.profile(db, team_cache, team_id)
         if out is None:
             raise HTTPException(404, "no champion history for this team (the five bundles only)")
+        out.squad = pl_.squad(db, player_cache, team_id)
+        return out
+
+    from adatta.api import players as pl_
+
+    player_cache = pl_.Players(ctx.store)
+
+    @app.get("/api/players", response_model=sc.PlayerList)
+    def players(db: Db, q: Annotated[str, Query(max_length=64)] = "") -> sc.PlayerList:
+        """Players whose name contains q, most recently active first (D91)."""
+        return pl_.search(db, player_cache, q)
+
+    @app.get("/api/players/{player_id}", response_model=sc.PlayerProfile)
+    def player(db: Db, player_id: Annotated[int, Path(ge=1)]) -> sc.PlayerProfile:
+        """One player's profile: rates against the prior, record, positions, ramps (D91)."""
+        out = pl_.profile(db, player_cache, player_id)
+        if out is None:
+            raise HTTPException(404, "no such player")
         return out
 
     @app.get("/api/live", response_model=sc.LiveList)

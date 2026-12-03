@@ -1,0 +1,92 @@
+# Player profile (D91; docs/DASHBOARD_TASKS.md "Player profile").
+#  - profile, daily: the per-player summaries (seasons, slot codes, last squads, ramps) from
+#    the stored appearances (adatta.sim.player_profile), 0 requests.
+#  - rates, Wednesdays when due (P3-d0's 28-day grid) or by hand: a fresh live counts table
+#    (adatta.eval.rates build-table --live), then the current line-only P3-d0 fit and its
+#    per-player summaries (adatta.sim.player_rates). One job, one runner; never on a Monday
+#    (the serve refits). The page moves to a fit only when all six pass the inference gates.
+# The repo is public: logs carry metrics only; rows go to R2 (players/profile, players/rates).
+name: players
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "profile, rates or both"
+        type: choice
+        options: [profile, rates, both]
+        default: both
+      force:
+        description: "fit the rates even if the last fit is under 28 days old"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "40 5 * * *" # profile, after the overnight appearance refresh
+    - cron: "0 3 * * 3" # rates, when due
+permissions:
+  contents: read
+concurrency:
+  group: players
+  cancel-in-progress: false
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  STORAGE_BACKEND: r2
+jobs:
+  profile:
+    if: ${{ (github.event_name == 'schedule' && github.event.schedule == '40 5 * * *') || (github.event_name == 'workflow_dispatch' && inputs.job != 'rates') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --no-dev
+      - name: summaries
+        run: uv run --frozen --no-dev python -m adatta.sim.player_profile build
+  rates:
+    if: ${{ (github.event_name == 'schedule' && github.event.schedule == '0 3 * * 3') || (github.event_name == 'workflow_dispatch' && inputs.job != 'profile') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: due
+        id: due
+        run: |
+          if [ "${{ inputs.force }}" = "true" ]; then echo "due=1" >> "$GITHUB_OUTPUT"
+          else uv run --frozen --group model python -m adatta.sim.player_rates due >> "$GITHUB_OUTPUT"; fi
+      - name: live counts table
+        id: table
+        if: steps.due.outputs.due == '1'
+        run: |
+          season=$(python3 -c 'import datetime as d; t=d.date.today(); print(t.year if t.month >= 7 else t.year - 1)')
+          out=$(uv run --frozen --group model python -m adatta.eval.rates build-table --live "$season" | tail -1)
+          echo "$out"
+          echo "digest=$(echo "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["digest"])')" >> "$GITHUB_OUTPUT"
+      - name: fit
+        if: steps.due.outputs.due == '1'
+        run: uv run --frozen --group model python -m adatta.sim.player_rates fit --table ${{ steps.table.outputs.digest }}
+  alert:
+    # P4-a (D86): a failed run alerts through ALERT_WEBHOOK_URL with the run link
+    needs: [profile, rates]
+    if: ${{ always() && contains(needs.*.result, 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --no-dev
+      - name: alert
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          NEEDS: ${{ toJSON(needs) }}
+        run: uv run --frozen adatta alert-run players

@@ -728,6 +728,13 @@ def match_view(session: Session, ctx: Context, match_id: int, now: datetime) -> 
     """The match page, with the market line beside an upcoming senior forecast."""
     view = _match_view(session, ctx, match_id, now)
     h = view.header
+    from adatta.sim import ties
+
+    if h.competition_tier == "cup" or (h.competition_tier == "national"
+                                       and ties.is_knockout_round(h.round)):  # fmt: skip
+        from adatta.api import knockouts
+
+        view.tie = knockouts.strip(session, ctx, match_id, now)
     if view.milestones:
         view.market = _market_lines(session, {h.match_id: h.kickoff}, now).get(h.match_id)
         view.edge = edge_strip(session, view, now)

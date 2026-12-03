@@ -1,0 +1,50 @@
+# UEFA club competitions' knockout rules (D94, docs/DASHBOARD_TASKS.md "Knockout and
+# tournament tracker"): for the tracker's tie state only. No model reads this file: UEFA
+# matches have no served forecast (C1 closed, D45). Same fields as config/cup_formats.yml
+# (adatta/features/knockout.py reads both). Group stages and league phases are not ties and
+# are never looked up. The first matching entry wins.
+#
+# Written 2026-12-03 from UEFA's competition regulations and checked against every stored tie
+# of 2016-2023 and 2026 (`python -m adatta.api.knockouts check`; the holdout seasons 2024
+# and 2025 are not read):
+# - two legs with extra time and penalties; away goals decided a level aggregate, also after
+#   extra time, until 2020/21, abolished from 2021/22 by the UEFA Executive Committee on
+#   24 June 2021 (https://en.wikipedia.org/wiki/Away_goals_rule);
+# - the final is one match, with extra time and penalties;
+# - the Champions League preliminary round (from 2018/19) is a mini-tournament of single
+#   matches;
+# - 2019/20 (COVID-19): from the quarter-finals, single matches in Lisbon and Germany;
+#   2020/21: the qualifying rounds were single matches (the Champions League play-offs kept
+#   two legs) (https://en.wikipedia.org/wiki/2019%E2%80%9320_UEFA_Champions_League,
+#   https://en.wikipedia.org/wiki/2020%E2%80%9321_UEFA_Champions_League and the Europa League
+#   pages of the same seasons).
+# The check (2016-2023 and 2026: 2,205 ties) finds 9 that don't fit, none a rule error: the
+# Champions League preliminary round labelled "1st Qualifying Round" by the provider in 2019
+# (3 matches) and 2021 (1); the two 2019/20 Europa League round-of-16 ties played as one
+# match in August 2020 (Inter v Getafe, Sevilla v Roma); one 2016 qualifying tie with a single
+# stored leg; one 2021 leg stored as FT with extra-time goals; and one 2026 leg (Pafos v Hajduk
+# Split, AET) whose 90' score is only half stored (the tracker says so).
+#
+# second_meeting: two meetings of a pair in one round are leg 1 and leg 2.
+formats:
+  2: {name: UEFA Champions League, second_meeting: leg}
+  3: {name: UEFA Europa League, second_meeting: leg}
+  848: {name: UEFA Europa Conference League, second_meeting: leg}
+
+rules:
+  2:  # Champions League
+    - {seasons: [2016, 2026], rounds: ["Final"], legs: 1, extra_time: true}
+    - {seasons: [2018, 2026], rounds: ["Preliminary*"], legs: 1, extra_time: true}
+    - {seasons: [2019, 2019], rounds: ["Quarter-finals", "Semi-finals"], legs: 1, extra_time: true}
+    - {seasons: [2020, 2020], rounds: ["1st Qualifying Round", "2nd Qualifying Round", "3rd Qualifying Round"], legs: 1, extra_time: true}
+    - {seasons: [2016, 2020], rounds: ["*"], legs: 2, extra_time: true, away_goals: also_et}
+    - {seasons: [2021, 2026], rounds: ["*"], legs: 2, extra_time: true, away_goals: none}
+  3:  # Europa League
+    - {seasons: [2016, 2026], rounds: ["Final"], legs: 1, extra_time: true}
+    - {seasons: [2019, 2019], rounds: ["Quarter-finals", "Semi-finals"], legs: 1, extra_time: true}
+    - {seasons: [2020, 2020], rounds: ["Preliminary Round", "1st Qualifying Round", "2nd Qualifying Round", "3rd Qualifying Round", "Play-offs"], legs: 1, extra_time: true}
+    - {seasons: [2016, 2020], rounds: ["*"], legs: 2, extra_time: true, away_goals: also_et}
+    - {seasons: [2021, 2026], rounds: ["*"], legs: 2, extra_time: true, away_goals: none}
+  848:  # Conference League (from 2021/22)
+    - {seasons: [2021, 2026], rounds: ["Final"], legs: 1, extra_time: true}
+    - {seasons: [2021, 2026], rounds: ["*"], legs: 2, extra_time: true, away_goals: none}

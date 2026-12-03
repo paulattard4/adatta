@@ -235,6 +235,31 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
             raise HTTPException(404, "no such competition")
         return out
 
+    from adatta.api import knockouts as ko
+
+    ko_cache = ko.Cache()
+
+    @app.get("/api/knockouts", response_model=sc.KnockoutList)
+    def knockouts(db: Db) -> sc.KnockoutList:
+        """Every knockout tie of the current cup, UEFA and national rounds (§16.10, D94)."""
+        now = clock()
+        out: sc.KnockoutList = ko_cache.get("all", now, lambda: ko.overview(db, ctx, now))
+        return out
+
+    @app.get("/api/knockouts/round", response_model=sc.KnockoutRound)
+    def knockout_round(
+        db: Db, competition_id: Annotated[int, Query(ge=1)],
+        season: Annotated[int, Query(ge=1900)], round: Annotated[str, Query(max_length=80)],
+    ) -> sc.KnockoutRound:  # fmt: skip
+        """One round's cards (a finished round is collapsed in the overview)."""
+        now = clock()
+        out: sc.KnockoutRound | None = ko_cache.get(
+            (competition_id, season, round), now,
+            lambda: ko.round_view(db, ctx, now, competition_id, season, round))  # fmt: skip
+        if out is None:
+            raise HTTPException(404, "no such knockout round")
+        return out
+
     @app.get("/api/live", response_model=sc.LiveList)
     def live(db: Db, markets: Annotated[str | None, Query(pattern=GROUP)] = None) -> sc.LiveList:
         return views.live(db, ctx, clock(), live_feed, markets)

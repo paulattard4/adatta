@@ -2205,3 +2205,161 @@ national teams; tests (3 more in `tests/test_team_profile.py`).
    the top flight's current-season fixtures instead (Eredivisie 18, not 21).
 6. The list answers in about 3 s on first load; a profile in 0.6-1.0 s after the first load
    (2.8 s for the first C2 one, which reads the table).
+
+## Knockout and tournament tracker (§16.10; D94, approved 2026-12-03)
+
+Owner, 2026-12-03: "Approve D94": (1) (a) every tie, (2) (a) UEFA rules written now,
+(3) (a) current and next rounds open, (4) (a) the page and a match-page strip.
+
+Owner, 2026-12-03: "Draft D94" (the last of §16.1's four wave 2 views).
+
+**Job:** follow every knockout tie and tournament in one place. §16.10 asks for one card per
+tie showing its legs, the aggregate and the going-through breakdown (normal time, extra time
+and penalties apart), with the tie's state made explicit (not started, leg 1 complete, a
+single leg going to extra time), away-goals context where the rule has it, and group and
+bracket probabilities for tournaments.
+
+**What exists (surveyed 2026-12-03).**
+- **Rules.** The five domestic cups have written rules by season and round
+  (`config/cup_formats.yml`, Stage B0: legs, replays, extra time, away goals), and the
+  ties are grouped by `knockout.group` (side A is the home side of the single match or of
+  leg 1). National ties have their rules in `config/tournament_formats.yml` (`ties`), grouped
+  by `sim/ties.group`. UEFA club knockouts have **no written rule**. CONCACAF Nations
+  League rounds have none either (they need the regulations themselves).
+- **Results** keep 90', extra-time and penalty scores separately (`match_result`), so
+  aggregates and the way a tie was decided come from stored rows.
+- **Ties now (2026/27):**
+  - **Domestic cups:** Copa del Rey round of 64 (28 matches, 22 played); Coppa Italia
+    round of 16 (8, 2 played, the rest to 26 Jan); Coupe de France round of 64 (32, on
+    19 Dec); FA Cup first round proper (20, from 4 Dec); DFB-Pokal round of 16 (8, all
+    played).
+  - **National:** UEFA Nations League quarter-finals and play-offs A/B and B/C, 25-30 March
+    2027 (12 ties).
+  - **UEFA club knockouts:** none yet. The league phases end on 27-28 January; the
+    knockout play-offs follow in February.
+- **Served 90' forecasts on those ties:** the cups' A1 forecasts exist only where both
+  sides play a league of the cup's bundle (Copa del Rey 5 of 28, Coppa Italia 4 of 8 so far,
+  DFB-Pokal 8 of 8; none in the FA Cup's first round or the Coupe de France's round of 64).
+  UEFA matches have none (C1 closed, D45; the C2 step 4 live gate reads after 30 June 2027).
+- **Served going-through probability:**
+  - **National ties:** yes (`Qualify`: P(advance) per side with its 90% interval, and the
+    path: normal time or aggregate, extra time, penalties). First written at the milestones
+    after the national refit of 15 March 2027.
+  - **Domestic cup ties: no, and none is computed for this page.** B3's P(advance) on
+    2026/27 cup ties is the Stage B live window (D63, `config/cups_live_gate.yml`): no B3
+    score on 2026/27 has been computed, and the window is read once after 15 June 2027.
+    Showing B3 on the tracker before then would be reading the window early. The card says
+    so instead.
+  - **UEFA ties:** no (no 90' forecast to build one from).
+- **Tournaments:** the national tournament pages (`/tournament/[key]`: group positions and
+  bracket probabilities with their Monte Carlo SE) exist; no edition is live now. The UEFA
+  league phase (36 teams) has no simulator, so no qualification probabilities.
+
+### Acceptance test (stated before building)
+
+1. **One card per tie, grouped as the models group them.** Cup ties by `knockout.group`
+   (extended to unplayed matches), national ties by `ties.group`, UEFA ties by the same
+   club grouping with their new rules. Side A is the home side of the single match or of
+   leg 1. Tested on synthetic single, replay and two-legged ties, played and unplayed.
+2. **The state is explicit.** One of: not started; leg 1 played (with the aggregate);
+   level after 90' and going to extra time (single leg or leg 2); decided, with how (90' or
+   aggregate, extra time, penalties, or replay); awaiting a replay. The aggregate and the
+   way it was decided come from the stored 90', extra-time and penalty scores. Away-goals
+   context shows only where the round's rule has away goals; otherwise the card says "away
+   goals: not used". A round with no written rule is listed with its results and "no
+   written rule", never a state the rule would decide. Tested state by state.
+3. **Going through only where served.** National ties show the stored `Qualify` rows, equal
+   to the match page's panel to 1e-12, with the 90% interval and the path summing to 1.
+   Domestic cup ties show no probability and name the gate (D63, read after 15 June 2027);
+   a test asserts the endpoint never calls B3 or reads a B3 score. UEFA ties say there is
+   no served forecast.
+4. **Leg forecasts are the served ones.** Each leg shows the stored 1X2 with its interval
+   (the same as the fixture list), linking to the match page, or why there is none: a side
+   outside the cup's bundle, not projected yet (a forecast is written from 7 days before
+   kickoff), or no model for this competition.
+5. **Read-only and odds-free.** 0 API requests, no migration, no write; the module does not
+   import `market.py`. It works at phone width (390 px).
+6. **Fast:** the page answers in under 1 second after the first load.
+
+**Not in this step, and said on the page:** UEFA league-phase qualification probabilities
+(no league-phase simulator); CONCACAF Nations League rounds (no written rule); going-through
+for domestic cups until the D63 gate passes and its own serving acceptance follows.
+
+### Owner choices (D94)
+
+1. **Which ties.**
+   - (a) Every tie of the five cups, the UEFA club knockouts and the national ties, with a
+     forecast where one is served **(recommended)**: the state, legs and aggregate are
+     useful without a forecast.
+   - (b) Only ties with a served forecast (about 17 cup ties now; national from March).
+2. **UEFA club knockouts.**
+   - (a) Write their rules now from UEFA's regulations, with sources (two legs with extra
+     time and penalties; no away goals from 2021/22, away goals after extra time before;
+     single-match final), checked against stored ties of 2016-2023 and 2026 by `adatta
+     knockout-rules` (the holdout seasons are not read), so their ties appear from the
+     February knockout play-offs **(recommended)**. The provider labels both August's
+     qualifying play-offs and February's knockout play-offs "Play-offs", so the rule
+     separates them by the league phase (before or after it).
+   - (b) Leave UEFA out until a UEFA forecast is served.
+3. **Rounds shown.**
+   - (a) The current and next rounds open; the season's finished rounds collapsed with
+     their results **(recommended)**.
+   - (b) Open rounds only.
+4. **Where.**
+   - (a) A `/knockouts` page in the top bar, with links to the tournament pages, and a tie
+     strip on each knockout match page ("Leg 2 of 2, aggregate 1-0") linking to its card
+     **(recommended)**.
+   - (b) The page only.
+
+### Built 2026-12-03
+
+- **`adatta/api/knockouts.py`:** `load` (the eight club competitions' current seasons and the
+  national knockout rounds from 60 days back to 200 ahead), `build` (`cup_ties.label` and
+  `knockout.group`, unplayed legs included), `state` and `describe`, `cards`, `overview`,
+  `round_view`, `strip` and `check`. Routes `/api/knockouts` and `/api/knockouts/round`, with
+  a five-minute cache (the rows they read change on the 15-minute capture tick).
+- **`config/uefa_knockouts.yml`:** the Champions, Europa and Conference League rules from 2016,
+  with sources. `python -m adatta.api.knockouts check` over 2016-2023 and 2026 (no holdout):
+  2,205 ties, 9 that don't fit, none a rule error (listed in the file: the provider labels the
+  Champions League preliminary round "1st Qualifying Round" in 2019 and 2021, the two 2019/20
+  Europa League round-of-16 ties played as one match, a 2016 tie with one stored leg, a 2021
+  leg stored as FT with extra-time goals, and a 2026 leg whose 90' score is half stored).
+  **Draft corrected:** the provider does not label February's knockout play-offs "Play-offs":
+  they are "Knockout Round Play-offs" (2021-2024) or "Round of 32" (2025), so no date rule
+  was needed.
+- **`adatta/api/national.py`:** the going-through panel is split out as `panel(session, tie,
+  names, by_ms)`; the match page and the tracker call the same function. Building the panel
+  through `qualify` cost 2.7 s per tie (it rebuilds the national frame), so the tracker passes
+  the tie it already has.
+- **Match page:** `MatchView.tie` (cup matches and national knockout rounds): the leg, the
+  rule and the state, with a link to the card (`/knockouts?competition=&season=&round=#tie-`),
+  which opens a collapsed round and scrolls to the card.
+- **Web:** `/knockouts` (top bar), `web/components/GoingThrough.tsx` (moved from the match
+  page). A going-through reason shared by a round's undecided ties is said once under the
+  round's heading.
+- **States added while building:** "no_score" (a finished leg whose 90' score isn't stored:
+  Pafos v Hajduk Split, and 6 Coupe de France matches), "postponed", "awarded".
+- **What it shows now:** 10 competitions. Open: FA Cup first round (20 ties), Coupe de France
+  rounds of 128 and 64, DFB-Pokal and Coppa Italia rounds of 16, Copa del Rey round of 64, the
+  CONCACAF Nations League semi-finals (no written rule: results only) and the 12 UEFA Nations
+  League ties of March (no national refit yet: the panel arrives with the refit of 15 March).
+  The UEFA club seasons show only their finished qualifying rounds until the knockout
+  play-offs in February.
+
+**Acceptance, as built.**
+1. One card per tie, grouped by `knockout.group` (unplayed legs included); national ties by
+   the same pair-and-round key with two-legged pairing. Tested on synthetic single, replay
+   and two-legged ties, played and unplayed (`tests/test_knockouts.py`, 8 tests).
+2. The state, state by state: not started, in play, leg 1 played with the aggregate, a replay
+   due, decided (90', aggregate, away goals after 90' or also in extra time, extra time,
+   penalties, replay), no rule, postponed, awarded, irregular, unclear, no score (tests).
+3. National ties: the card's panel equals the match page's (`model_dump`, the same
+   function); its sides are those of the leg it was read from. Domestic cups: the D63 gate
+   named; an AST test checks that the module reaches no P(advance) model (B3 or the national
+   tie model). UEFA: "no served forecast".
+4. Leg forecasts are the stored 1X2 of the latest milestone; reasons otherwise (outside the
+   bundle, not projected yet, no published forecast before kickoff, no national refit).
+5. Read-only, no requests, no migration; the module doesn't import `market.py` (the existing
+   odds test covers it). Checked at 375 px: cards stack, no horizontal scroll.
+6. The overview takes 3.4 s fresh and 5 ms from the cache; a collapsed round 1.2 s; the
+   match page about 0.6 s more for the strip (it loads one competition's season).

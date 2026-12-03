@@ -5,6 +5,7 @@ import { ConfidencePanel } from "@/components/Confidence";
 import { Heatmap } from "@/components/Heatmap";
 import { LIVE_REFRESH_MS, score } from "@/components/Live";
 import { MatchNav } from "@/components/MatchNav";
+import { GoingThrough } from "@/components/GoingThrough";
 import { ProbCell } from "@/components/Prob";
 import { SquadPanel } from "@/components/Squad";
 import { Waterfall } from "@/components/Waterfall";
@@ -16,7 +17,7 @@ function TeamName({ id, name }: { id?: number | null; name: string }) {
   return id ? <Link href={`/teams/${id}`} className="team team-link">{name}</Link> : <span className="team">{name}</span>;
 }
 import { cameIn, countdown, dateLocal, fairOdds, HALF_MARKETS, interval, kickoffLocal, lineLabel, liveClock, MAIN_MARKETS, MARKET_LABEL, oddsInterval, pct, tierLabel } from "@/lib/format";
-import type { EdgeStrip, LiveList, MatchView, Milestone, Qualify, Result, Selection } from "@/lib/types";
+import type { EdgeStrip, LiveList, MatchView, Milestone, Result, Selection } from "@/lib/types";
 
 const SEL_LABEL: Record<string, string> = { home: "Home", draw: "Draw", away: "Away", over: "Over", under: "Under", yes: "Yes", no: "No" };
 
@@ -173,48 +174,6 @@ function EdgePanel({ e }: { e: EdgeStrip }) {
   );
 }
 
-const HOW: [string, string][] = [["90", "in normal time"], ["et", "in extra time"], ["pens", "on penalties"]];
-
-/** Stage D v2: who goes through, and how, beside the 90' forecast. */
-function GoingThrough({ q, home, away, odds }: { q: Qualify; home: string; away: string; odds: boolean }) {
-  const legs = q.legs.length > 1;
-  return (
-    <>
-      <div className="markets">
-        <div className="market">
-          <div className="market-name">To go through <span className="dim">· {q.stage}</span></div>
-          <div className="market-sels">
-            <ProbCell prob={q.home} label={home} odds={odds} />
-            <ProbCell prob={q.away} label={away} odds={odds} />
-          </div>
-        </div>
-      </div>
-      <table className="history qualify-path">
-        <thead><tr><th>How</th><th className="r">{home}</th><th className="r">{away}</th></tr></thead>
-        <tbody>
-          {HOW.map(([k, label]) => (
-            <tr key={k}>
-              <td>{k === "90" && legs ? "on aggregate" : label}</td>
-              {["home", "away"].map((s) => {
-                const p = q.path[`${s}_${k}`];
-                return <td key={s} className="num r">{pct(p.p)} <span className="dim">{interval(p.lo, p.hi)}</span></td>;
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {legs && (
-        <p className="dim qualify-legs">
-          {q.round}: {q.legs.map((l, i) => (
-            <span key={l.match_id}>{i > 0 && " · "}leg {i + 1} {l.home} v {l.away}, {l.score ?? kickoffLocal(l.kickoff)}</span>
-          ))}
-        </p>
-      )}
-      <p className="dim">{q.label}. {q.milestone} projection, posterior mean and 90% interval.</p>
-    </>
-  );
-}
-
 /** Match projection dashboard (§16.3), in the spec's order. */
 export default function MatchPage() {
   const { id } = useParams<{ id: string }>();
@@ -256,6 +215,13 @@ export default function MatchPage() {
           <CapabilityBadge caps={h.capabilities} />
           <FreshnessBadge f={v.freshness} />
         </div>
+        {v.tie && (
+          <div className="strip-meta tie-strip">
+            <span><strong>{v.tie.leg}</strong>{v.tie.rule && <span className="dim"> · {v.tie.rule}</span>}</span>
+            <span>{v.tie.state_text}</span>
+            <Link href={`/knockouts?competition=${v.tie.competition_id}&season=${v.tie.season}&round=${encodeURIComponent(v.tie.round)}#tie-${v.tie.key}`} className="team-link">Tie card</Link>
+          </div>
+        )}
         <button className="override" disabled title="Override drawer comes with the §8.5 override mechanisms">Override…</button>
       </section>
 

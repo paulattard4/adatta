@@ -55,6 +55,18 @@ def qualify(session: Session, ctx: v.Context, m: v.MatchRow,
         else:
             return None, None
         return None, sc.Unavailable(panel="Going through", reason=why)
+    name = {m.home_id: m.home, m.away_id: m.away}
+    return panel(session, tie, name, by_ms), None
+
+
+def panel(session: Session, tie: ties.Tie, name: dict[int, str],
+          by_ms: dict[str, list[models.MarketProjection]]) -> sc.Qualify | None:  # fmt: skip
+    """The going-through panel of a tie from a leg's stored milestones: the latest one with
+    P(advance), or None when none has it (also the knockout tracker's card, D94)."""
+    with_q = [ms for ms in v._published_order(by_ms)
+              if any(r.market_type == ties.QUALIFY for r in by_ms[ms])]  # fmt: skip
+    if not with_q:
+        return None
     ms = with_q[-1]
     rows = by_ms[ms]
     pr = session.get(models.ProjectionRun, rows[0].projection_run_id)
@@ -64,7 +76,6 @@ def qualify(session: Session, ctx: v.Context, m: v.MatchRow,
     path = {r.selection: v._p(r) for r in rows if r.market_type == ties.PATH}
     stage = ("single match" if tie.rule.legs == 1 else
              "between legs" if tie.legs[0].final_by(gen) else "before leg 1")  # fmt: skip
-    name = {m.home_id: m.home, m.away_id: m.away}
 
     def score(x: ties.Leg) -> str | None:
         if x.nt is None or x.status not in ties.FINAL:
@@ -81,7 +92,7 @@ def qualify(session: Session, ctx: v.Context, m: v.MatchRow,
             for x in tie.legs]  # fmt: skip
     return sc.Qualify(milestone=ms, generated_at=gen, label=ties.LABEL, stage=stage,
                       home=q["home"], away=q["away"], path=path, legs=legs,
-                      round=tie.round), None  # fmt: skip
+                      round=tie.round)  # fmt: skip
 
 
 def _run(session: Session, now: datetime) -> models.ModelRun | None:

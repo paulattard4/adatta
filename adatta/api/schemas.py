@@ -373,6 +373,18 @@ class Qualify(BaseModel):
     round: str
 
 
+class TieStrip(BaseModel):
+    """D94: a knockout leg's line on the match page, linking to its tracker card."""
+
+    key: str
+    competition_id: int
+    season: int
+    round: str
+    leg: str  # "Leg 2 of 2", "Match", "Replay"
+    rule: str | None
+    state_text: str
+
+
 class MatchView(BaseModel):
     generated_at: datetime
     header: Header
@@ -392,6 +404,7 @@ class MatchView(BaseModel):
     half_reason: str | None = None
     market: MarketLine | None = None  # never a model input; gap marked on the page
     edge: EdgeStrip | None = None  # D80: EV and, once closed, CLV per selection
+    tie: TieStrip | None = None  # D94: the knockout tie this match is a leg of
 
 
 class TournamentEntry(BaseModel):
@@ -1270,3 +1283,73 @@ class CoverageDetail(BaseModel):
     row: CoverageRow
     seasons: list[CoverageSeason]
     checklist: list[CoverageStep]
+
+
+# ------------------------------------------------------------ knockout tracker (§16.10, D94)
+
+
+class KnockoutLeg(BaseModel):
+    match_id: int
+    kind: str  # leg 1, leg 2, match, replay
+    kickoff: datetime
+    status: str
+    home: str
+    away: str
+    home_id: int
+    away_id: int
+    score: str | None  # 90' (with extra time and penalties after it) once final
+    linked: bool  # the match has a match page (UEFA matches have none)
+    forecast: Headline | None  # the stored 1X2 of the latest milestone
+    no_forecast: str | None
+
+
+class KnockoutTie(BaseModel):
+    key: str
+    competition_id: int
+    season: int
+    round: str
+    a: str  # the home side of the single match or of leg 1
+    b: str
+    a_id: int
+    b_id: int
+    rule: str | None  # None: no written rule (results only)
+    state: str
+    state_text: str
+    aggregate: list[int] | None  # side A, side B (two legs)
+    away_goals: list[int] | None  # side A, side B, where the rule uses them
+    winner: str | None
+    how: str | None
+    legs: list[KnockoutLeg]
+    qualify: Qualify | None  # served national ties only
+    qualify_sides: list[str] | None = None  # the listed home and away of qualify's leg
+    going_through: str | None  # why there is no going-through probability
+
+
+class KnockoutRound(BaseModel):
+    season: int
+    round: str
+    first: datetime
+    last: datetime
+    ties: int
+    decided: int
+    open: bool
+    rule: str | None
+    items: list[KnockoutTie]  # empty for a collapsed round
+
+
+class KnockoutCompetition(BaseModel):
+    competition_id: int
+    name: str
+    country: str
+    kind: str  # cup, uefa, national
+    tier: str
+    season: int
+    rounds: list[KnockoutRound]  # newest first
+    note: str | None
+
+
+class KnockoutList(BaseModel):
+    generated_at: datetime
+    competitions: list[KnockoutCompetition]
+    tournaments: list[TournamentEntry]
+    not_available: list[Unavailable]

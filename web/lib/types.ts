@@ -124,7 +124,11 @@ export interface MatchView {
   half_coherence?: Coherence | null; half_reason?: string | null; // P3b-2 half markets
   market?: MarketLine | null;
   edge?: EdgeStrip | null; // D80: EV and, once closed, CLV per selection
+  tie?: TieStrip | null; // D94: the knockout tie this match is a leg of
 }
+
+/** D94: a knockout leg's line on the match page, linking to its tracker card. */
+export interface TieStrip { key: string; competition_id: number; season: number; round: string; leg: string; rule: string | null; state_text: string }
 
 export interface QualifyLeg { match_id: number; home: string; away: string; kickoff: string; score: string | null }
 
@@ -371,3 +375,28 @@ export interface CoverageSeason {
 export interface CoverageStep { step: string; done: boolean; state: string; how: string }
 export interface CoverageDetail { row: CoverageRow; seasons: CoverageSeason[]; checklist: CoverageStep[] }
 
+// Knockout and tournament tracker (§16.10; D94)
+export interface KnockoutLeg {
+  match_id: number; kind: string; kickoff: string; status: string; home: string; away: string;
+  home_id: number; away_id: number; score: string | null; linked: boolean;
+  forecast: Headline | null; no_forecast: string | null;
+}
+export interface KnockoutTie {
+  key: string; competition_id: number; season: number; round: string;
+  a: string; b: string; a_id: number; b_id: number; rule: string | null;
+  state: string; state_text: string; aggregate: number[] | null; away_goals: number[] | null;
+  winner: string | null; how: string | null; legs: KnockoutLeg[];
+  qualify: Qualify | null; qualify_sides?: string[] | null; going_through: string | null;
+}
+export interface KnockoutRound {
+  season: number; round: string; first: string; last: string; ties: number; decided: number;
+  open: boolean; rule: string | null; items: KnockoutTie[];
+}
+export interface KnockoutCompetition {
+  competition_id: number; name: string; country: string; kind: string; tier: string; season: number;
+  rounds: KnockoutRound[]; note: string | null;
+}
+export interface KnockoutList {
+  generated_at: string; competitions: KnockoutCompetition[]; tournaments: TournamentEntry[];
+  not_available: Unavailable[];
+}

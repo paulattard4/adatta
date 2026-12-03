@@ -503,3 +503,19 @@ details.edge-strip > summary h3 { display: inline; }
 .cdot-missing { background: var(--missing); }
 .cdot-not-modelled { background: transparent; border: 1px solid var(--not-modelled); }
 
+/* Knockout tracker (D94) */
+.ko-round { margin: 12px 0 4px; }
+.ko-round h4, .ko-round > summary { margin: 0 0 8px; font-weight: normal; }
+.ko-round > summary { cursor: pointer; }
+.ko-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 10px; }
+.ko-card { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; min-width: 0; }
+.ko-card.ko-focus { border-color: var(--accent); }
+.ko-head { font-size: 14px; margin-bottom: 6px; }
+.ko-state { margin-bottom: 6px; }
+.ko-state .tag { white-space: normal; display: inline-block; }
+.ko-legs { width: 100%; }
+.ko-legs td { vertical-align: top; }
+.ko-fc { display: inline-flex; gap: 8px; white-space: nowrap; }
+.ko-qualify { margin-top: 8px; }
+.ko-qualify .qualify-path { max-width: 100%; }
+.tie-strip { margin-top: 6px; }

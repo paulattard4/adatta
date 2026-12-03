@@ -2004,3 +2004,106 @@ carry little information per player, as the dev fits' large k said.
   are in the record, not the rates).
 - `birth_date` is missing for many players in `player`; the age is then not shown.
 - Local Docker needed no `.env` passing: the mounted repo's `.env` is read by the settings.
+
+## Competition coverage (spec §16.7 "Competition management and coverage map", the spec's §16.6 view; wave 2; D92, approved 2026-12-03)
+
+Owner, 2026-12-03: "Approve D92": (1) (a) all 79 grouped, (2) (a) read-only, (3) (a) bridges shown.
+
+Owner, 2026-12-03: "ok proceed" (the last wave 2 view, after D91).
+
+**Job (§16.1):** onboard and monitor competitions, for the operator. The spec asks for an
+onboarding checklist per competition (adapter configuration, detected capability flags as
+a confirm-or-override list, initial prior, refit tier, bundle), and a competition ×
+capability grid (lineups, player stats, xG, corners, cards, half split) with coverage ratios
+and last-audited dates, refit freshness, bundle membership and Q_league support status
+(bridged or reputation-dominated), showing where continental or international data would
+add the most calibration value.
+
+**What exists (surveyed 2026-12-03).**
+- **79 competitions** in `competition`: 13 top flights, 13 second tiers, 14 third tiers,
+  17 cups (domestic and UEFA) and 22 national-team competitions. Each comes from a config
+  file that says why it is loaded: `competitions.yml` (the five bundles, their cups, UEFA),
+  `c2_competitions.yml`, `tier3_competitions.yml`, `national_competitions.yml`,
+  `calendar_competitions.yml` (fixture calendar only).
+- **The capability table** (`competition_source_capability`, §3.4): 7,698 rows for 67
+  competitions, audited 2026-11-05 to 2026-11-27, with status (available / partial /
+  absent / unknown) and coverage ratio per competition, season and capability. 12
+  competitions have no audit row.
+- **What serves each competition:** the champion for the five bundles, Phase 1a point fits
+  for the eight C2 top flights (D54), the national model for national teams, Stage B for
+  cups where a tie is forecast; the half split and cards where they passed. Refit freshness
+  per model is on the operations page.
+- **Q_league is not in production:** C1 (strength across leagues) failed its dev gate
+  (D45). Bridging data does exist: matches where a league's clubs meet other leagues' clubs
+  (UEFA competitions), stored for every season.
+
+### Acceptance test (stated before building)
+
+1. **The grid is the table.** Every cell (competition × season × capability) shows the
+   status and coverage ratio of the open row of `competition_source_capability`, with its
+   last-audited date; a competition-season with no row shows "not audited", never a guess.
+   Unit-tested on a synthetic table: a closed (superseded) row is never shown.
+2. **One source per answer.** Config membership comes from the config files the capture
+   and backfill already load; the serving model and its latest refit from the same lookups
+   the match and operations pages use. No second list is kept.
+3. **What is stored, counted.** Per competition and season: matches, finished matches,
+   results, and the share of finished matches with stored lineups, team statistics,
+   xG, odds snapshots and referee, from the database. These are counts of stored rows, set
+   beside the audit's coverage of the provider.
+4. **Q_league status, said honestly.** "Not in the production model (C1 failed, D45)"
+   for every league, and beside it the bridge count: matches the league's clubs played
+   against clubs of other leagues in the last three seasons (UEFA competitions). A league
+   with few bridges is labelled where continental data would add the most.
+5. **Read-only.** No override or audit is triggered from the page (no API-Football
+   requests); each checklist step shows its state and the command that changes it.
+6. **Fast:** the grid answers in under 2 seconds (one grouped query per source, cached).
+
+### Owner choices (D92)
+
+1. **Competitions shown.**
+   - (a) All 79, grouped by why they are loaded (bundles, C2, third tiers, cups, UEFA,
+     national, calendar only) **(recommended)**.
+   - (b) Only the modelled ones.
+2. **Overrides.**
+   - (a) Read-only: the checklist shows each step's state and the command or config line
+     that changes it; overrides stay in the config files and the audit **(recommended)**.
+     A write path (with the audit log of §16.7) is a later item.
+   - (b) An override form now: needs a write API, a new table and an audit log.
+3. **Q_league bridges.**
+   - (a) Show the bridge count per league with C1's status **(recommended)**.
+   - (b) State C1's status only.
+
+### Built 2026-12-03
+
+`adatta/api/coverage.py` (config membership, the open capability rows, stored counts,
+bridges, the serving model; cached hourly), `/api/coverage` and `/api/coverage/{id}`; the
+odds count is read in `adatta/api/market.py` (`matches_priced`, counts only) and reached
+through `views.market_counts`, so odds stay in the one module the rule allows;
+`web/app/coverage/` (overview and detail), `web/components/Coverage.tsx`, the "Coverage" nav
+link; `tests/test_coverage.py` (4).
+
+**As built, on 2026-12-03's data.** 79 competitions in eight groups: five bundles (10),
+domestic cups (5), UEFA (3), C2 top flights (8), C2 second tiers (8, from
+`config/c2_history.yml`, which the survey above missed), third tiers (14), national teams
+(22), calendar only (9). Every competition sits in a config file. 12 have never been
+audited: the three UEFA competitions and the calendar-only cups and super cups. Bridges over
+the seasons 2024, 2025 and 2026 (the current one to date) for the top flights run from 50 (Danish Superliga) to 208 (Premier League); every
+top flight is above the "bridged" mark of 30, every second and third tier has none. The
+overview answers in about 4 s on first load, then in 0.02 s; a detail in 0.01 s.
+
+**Acceptance, as built.**
+1. The grid shows only open rows (`valid_to` NULL); "not audited" where none (test, with a
+   superseded row underneath).
+2. Membership from the config files capture and backfill load (a test checks every
+   `*competitions.yml` and `c2_history.yml` is a group); the serving model and refit from
+   `ops.champions`, the operations page's own lookup.
+3. Stored counts per season from the database: matches, finished, results, team
+   statistics, xG, matches with a stored price, referee and lineups seen live, and whether
+   player appearances are stored (R2). **Narrowed:** referees and lineups are counted only
+   where the live capture stored them (from November 2026); past referees come from the
+   stored fixture-list payloads and past lineups from the match details in R2, which the
+   page says and does not count.
+4. Q_league: C1's failure (D45) on every league, the bridge count beside it (test).
+5. Read-only: every checklist step names the command or config line that changes it; no
+   request is made.
+6. Under 2 seconds after the first load (4 s cold, one grouped query per source).

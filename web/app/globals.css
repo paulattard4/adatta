@@ -488,3 +488,18 @@ details.edge-strip > summary h3 { display: inline; }
 .weight-bar { display: inline-block; width: 56px; height: 6px; border-radius: 3px; background: var(--panel-2); border: 1px solid var(--line); overflow: hidden; }
 .weight-bar > span { display: block; height: 100%; background: var(--accent); }
 
+/* Competition coverage (D92) */
+.cov-table td.c, .cov-table th.c { text-align: center; }
+.cov-cell { display: inline-block; min-width: 30px; padding: 1px 4px; border-radius: 3px; font-size: 11px; border: 1px solid var(--line); color: var(--dim); text-align: center; }
+.cov-available { border-color: rgba(60, 207, 145, .55); color: var(--ok); }
+.cov-partial { border-color: rgba(229, 184, 75, .55); color: var(--limited); }
+.cov-absent { border-color: rgba(239, 91, 91, .45); color: var(--missing); opacity: .8; }
+.cov-unknown { border-style: dashed; }
+.cov-not-audited { border-style: dotted; opacity: .6; }
+.cov-legend { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+.cdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--dim); vertical-align: middle; }
+.cdot-ok { background: var(--ok); }
+.cdot-stale { background: var(--stale); }
+.cdot-missing { background: var(--missing); }
+.cdot-not-modelled { background: transparent; border: 1px solid var(--not-modelled); }
+

@@ -349,3 +349,23 @@ export interface PlayerProfile {
 }
 export interface PlayerListRow { player_id: number; name: string; team_id: number | null; team: string | null; competition: string | null; season: number | null; apps: number; minutes: number; line: string | null }
 export interface PlayerList { q: string; players: PlayerListRow[]; note: string }
+
+// Competition coverage (D92)
+export interface CoverageCell { status: string; ratio: number | null; audited_at: string | null }
+export interface CoverageCap { capability: string; label: string; cell: CoverageCell }
+export interface CoverageBridge { matches: number; seasons: number[]; label: string; q_league: string }
+export interface CoverageChampion { area: string; bundle: string; model: string; champion_since: string | null; refit_as_of: string | null; refit_status: string | null; refit_age_days: number | null }
+export interface CoverageRow {
+  competition_id: number; league_id: string; name: string; country: string; tier: string; level: string; is_national: boolean;
+  group: string; config: string | null; seasons: number[]; audited_seasons: number[]; last_audited: string | null;
+  latest_audited_season: number | null; latest: CoverageCap[]; matches: number; finished: number;
+  bundle: string | null; serves: string; champion: CoverageChampion | null; bridge: CoverageBridge | null;
+}
+export interface CoverageList { generated_at: string; rows: CoverageRow[]; groups: { name: string; about: string }[]; capabilities: string[]; never: string[]; bridged_min: number }
+export interface CoverageSeason {
+  year: number; cells: CoverageCap[]; matches: number; finished: number; results: number; team_stats: number;
+  xg: number; odds: number; referee: number; lineups: number; appearances: boolean;
+}
+export interface CoverageStep { step: string; done: boolean; state: string; how: string }
+export interface CoverageDetail { row: CoverageRow; seasons: CoverageSeason[]; checklist: CoverageStep[] }
+

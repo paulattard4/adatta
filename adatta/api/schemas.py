@@ -1178,3 +1178,89 @@ class PlayerList(BaseModel):
     q: str
     players: list[PlayerListRow]
     note: str
+
+
+# ---------------------------------------------------------------- competition coverage (D92)
+
+
+class CoverageCell(BaseModel):
+    status: str  # available / partial / absent / unknown / not audited
+    ratio: float | None
+    audited_at: datetime | None
+
+
+class CoverageCap(BaseModel):
+    capability: str
+    label: str
+    cell: CoverageCell
+
+
+class CoverageBridge(BaseModel):
+    matches: int  # UEFA matches against clubs of another league over `seasons`
+    seasons: list[int]
+    label: str  # bridged / thin / none
+    q_league: str
+
+
+class CoverageRow(BaseModel):
+    competition_id: int
+    league_id: str
+    name: str
+    country: str
+    tier: str
+    level: str
+    is_national: bool
+    group: str
+    config: str | None
+    seasons: list[int]
+    audited_seasons: list[int]
+    last_audited: datetime | None
+    latest_audited_season: int | None
+    latest: list[CoverageCap]
+    matches: int
+    finished: int
+    bundle: str | None
+    serves: str
+    champion: OpsChampion | None
+    bridge: CoverageBridge | None
+
+
+class CoverageGroup(BaseModel):
+    name: str
+    about: str
+
+
+class CoverageList(BaseModel):
+    generated_at: datetime
+    rows: list[CoverageRow]
+    groups: list[CoverageGroup]
+    capabilities: list[str]
+    never: list[str]  # capabilities the provider offers nowhere
+    bridged_min: int
+
+
+class CoverageSeason(BaseModel):
+    year: int
+    cells: list[CoverageCap]
+    matches: int
+    finished: int
+    results: int
+    team_stats: int
+    xg: int
+    odds: int
+    referee: int  # seen in a live fixture snapshot (from 2026-11); history is in R2
+    lineups: int  # live lineup snapshots (from 2026-11)
+    appearances: bool  # player appearances stored in R2 for this season
+
+
+class CoverageStep(BaseModel):
+    step: str
+    done: bool
+    state: str
+    how: str
+
+
+class CoverageDetail(BaseModel):
+    row: CoverageRow
+    seasons: list[CoverageSeason]
+    checklist: list[CoverageStep]

@@ -2084,3 +2084,11 @@ def edge_strip(session: Session, view: sc.MatchView, now: datetime) -> sc.EdgeSt
                         edge=x.edge, close_p=x.close_p, clv=x.clv, won=x.won)
         for x in sels
     ])  # fmt: skip
+
+
+def market_counts(session: Session) -> dict[tuple[int, int], int]:
+    """D92: matches with a stored price per (competition_id, season year), for the coverage
+    page. Odds stay in adatta/api/market.py; this returns counts only."""
+    from adatta.api.market import matches_priced
+
+    return matches_priced(session)

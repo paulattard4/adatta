@@ -1,0 +1,354 @@
+"""Competition coverage (spec §16.7, the §16.6 view; D92): per competition the onboarding
+checklist, the capability grid from `competition_source_capability` (§3.4), what is stored,
+the serving model and its refit, and Q_league status with the bridge count. All 79 stored
+competitions, grouped by the config file that loads them. Read-only; 0 API-Football
+requests (an audit is a command, shown, never run from here)."""
+
+from __future__ import annotations
+
+import time
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from adatta.adapters.normalize import FINISHED
+from adatta.api import schemas as sc
+from adatta.api import views
+from adatta.config import Competition, load_competitions
+from adatta.db import models
+
+REFRESH_S = 3600
+CAPS = ("has_lineups", "has_player_match_stats", "has_shot_stats", "has_xg", "has_corners_data",
+        "has_cards_data", "has_half_split_stats", "has_referee_history",
+        "has_substitution_timestamps")  # fmt: skip
+CAP_LABEL = {"has_lineups": "Lineups", "has_player_match_stats": "Player stats",
+             "has_shot_stats": "Shots", "has_xg": "xG", "has_corners_data": "Corners",
+             "has_cards_data": "Cards", "has_half_split_stats": "Half split",
+             "has_referee_history": "Referee",
+             "has_substitution_timestamps": "Sub times"}  # fmt: skip
+NEVER = ("has_attendance_data", "has_event_coordinates", "has_physical_load_data")
+UEFA_REFS = ("2", "3", "848")  # Champions League, Europa League, Conference League
+BRIDGE_SEASONS = 3
+BRIDGED_MIN = 30  # matches against other leagues' clubs over BRIDGE_SEASONS: "bridged"
+Q_LEAGUE = ("Not in the production model: C1 (strength across leagues) failed its dev gate "
+            "(D45). The bridge count is the data such a term would learn from.")  # fmt: skip
+# the config files that load competitions, with the group each one is (in display order)
+GROUPS: tuple[tuple[str, str, str], ...] = (
+    ("config/competitions.yml", "Five bundles", "the five leagues' top two divisions"),
+    ("config/competitions.yml", "Domestic cups", "the five countries' cups"),
+    ("config/competitions.yml", "UEFA", "UEFA club competitions"),
+    ("config/c2_competitions.yml", "C2 top flights", "eight further top flights"),
+    ("config/c2_history.yml", "C2 second tiers", "history for the C2 bundles"),
+    ("config/tier3_competitions.yml", "Third tiers", "history for cup ties"),
+    ("config/national_competitions.yml", "National teams", "senior national-team competitions"),
+    ("config/calendar_competitions.yml", "Calendar only", "fixture calendars for congestion"),
+)
+NOT_SERVED = {
+    "C2 second tiers": "Not forecast: history in its C2 bundle, so a promoted club arrives "
+                       "with its record (D49).",
+    "UEFA": "Not modelled: UEFA competitions wait for Stage C (docs/BEYOND_LEAGUES_PLAN.md).",
+    "Third tiers": "Not modelled: stored as history for cup ties (Stage A).",
+    "Calendar only": "Never modelled: loaded for the fixture calendar only (congestion, §6.2).",
+    "Not in a config": "Not modelled, and no config file loads it now.",
+}  # fmt: skip
+
+
+def group_of(c: Competition, file: str) -> str:
+    if file == "config/competitions.yml":
+        if c.country == "Europe":
+            return "UEFA"
+        return "Domestic cups" if str(c.tier) == "cup" else "Five bundles"
+    return next(g for f, g, _ in GROUPS if f == file)
+
+
+def configs(root: Path = Path(".")) -> dict[str, tuple[str, str, Competition]]:
+    """Provider league id -> (group, config file, its row), from the files capture and
+    backfill load. The first file that lists an id wins (GROUPS order)."""
+    out: dict[str, tuple[str, str, Competition]] = {}
+    for file in dict.fromkeys(f for f, _, _ in GROUPS):
+        p = root / file
+        if not p.exists():
+            continue
+        for c in load_competitions(p):
+            out.setdefault(str(c.league_id), (group_of(c, file), file, c))
+    return out
+
+
+# ------------------------------------------------------------------------------- queries
+
+
+def capability_rows(session: Session) -> list[tuple[int, int, str, str, float | None, datetime]]:
+    """Open rows only (valid_to NULL): (competition_id, season year, capability, status,
+    ratio, last audited)."""
+    K, S = models.CompetitionSourceCapability, models.Season
+    return [(int(c), int(y), str(cap), str(st), r, a) for c, y, cap, st, r, a in session.execute(
+        select(K.competition_id, S.year, K.capability, K.status, K.coverage_ratio,
+               K.last_audited_at)
+        .join(S, S.season_id == K.season_id).where(K.valid_to.is_(None))).all()]  # fmt: skip
+
+
+def stored_counts(session: Session) -> dict[tuple[int, int], dict[str, int]]:
+    """(competition_id, season year) -> counts of stored rows."""
+    M, S, R = models.Match, models.Season, models.MatchResult
+    T, F = models.TeamMatchStat, models.FixtureSnapshot
+    out: dict[tuple[int, int], dict[str, int]] = defaultdict(lambda: defaultdict(int))
+    base = select(S.competition_id, S.year).join(M, M.season_id == S.season_id)
+    for c, y, n, fin in session.execute(
+        base.add_columns(func.count(M.match_id),
+                         func.count(M.match_id).filter(M.status.in_(FINISHED)))
+        .group_by(S.competition_id, S.year)):  # fmt: skip
+        out[(c, y)]["matches"], out[(c, y)]["finished"] = int(n), int(fin)
+    queries = {
+        "results": select(R.match_id).where(R.superseded_at.is_(None)),
+        "team_stats": select(T.match_id).where(T.superseded_at.is_(None)),
+        "xg": select(T.match_id).where(T.superseded_at.is_(None), T.xg.is_not(None)),
+        "referee": select(F.match_id).where(F.referee.is_not(None)),
+        "lineups": select(models.LineupSnapshot.match_id),
+    }
+    for key, q in queries.items():
+        ids = q.distinct().subquery()
+        for c, y, n in session.execute(
+            select(S.competition_id, S.year, func.count(ids.c.match_id))
+            .join(M, M.season_id == S.season_id).join(ids, ids.c.match_id == M.match_id)
+            .group_by(S.competition_id, S.year)):  # fmt: skip
+            out[(c, y)][key] = int(n)
+    for cs, n in views.market_counts(session).items():  # counts only, read in market.py
+        out[cs]["odds"] = n
+    return {k: dict(v) for k, v in out.items()}
+
+
+def bridges(session: Session) -> tuple[dict[int, int], list[int]]:
+    """competition_id -> UEFA matches its clubs played against clubs of another league in
+    the last BRIDGE_SEASONS seasons with UEFA matches. A club's league in a season is the
+    domestic league (tier 1-3) where it played most matches."""
+    M, S, C = models.Match, models.Season, models.Competition
+    league = (select(S.year, S.competition_id, M.home_team_id, M.away_team_id)
+              .join(M, M.season_id == S.season_id).join(C, C.competition_id == S.competition_id)
+              .where(C.tier.in_(("1", "2", "3")), C.is_national.is_(False)))  # fmt: skip
+    n: Counter[tuple[int, int, int]] = Counter()
+    for y, comp, h, a in session.execute(league):
+        n[(int(y), int(h), int(comp))] += 1
+        n[(int(y), int(a), int(comp))] += 1
+    home: dict[tuple[int, int], tuple[int, int]] = {}
+    for (y, t, comp), k in n.items():
+        if k > home.get((y, t), (0, 0))[0]:
+            home[(y, t)] = (k, comp)
+    uefa = session.execute(
+        select(S.year, M.home_team_id, M.away_team_id).join(M, M.season_id == S.season_id)
+        .join(C, C.competition_id == S.competition_id).where(C.source_ref.in_(UEFA_REFS))
+    ).all()  # fmt: skip
+    years = sorted({int(y) for y, _, _ in uefa})[-BRIDGE_SEASONS:]
+    out: Counter[int] = Counter()
+    for y, h, a in uefa:
+        if int(y) not in years:
+            continue
+        lh, la = home.get((int(y), int(h))), home.get((int(y), int(a)))
+        if lh and la and lh[1] != la[1]:
+            out[lh[1]] += 1
+            out[la[1]] += 1
+    return dict(out), years
+
+
+# ------------------------------------------------------------------------------- the view
+
+
+@dataclass(frozen=True)
+class Comp:
+    """A competition row as plain values (cached across requests and sessions)."""
+
+    competition_id: int
+    source_ref: str
+    name: str
+    country: str
+    tier: str
+    level: str
+    is_national: bool
+
+
+@dataclass
+class Coverage:
+    ctx: views.Context
+    root: Path = Path(".")
+    _at: float = 0.0
+    _data: dict[str, Any] = field(default_factory=dict)
+
+    def data(self, session: Session, now: datetime) -> dict[str, Any]:
+        if not self._data or time.monotonic() - self._at > REFRESH_S:
+            self._data = _gather(session, self, now)
+            self._at = time.monotonic()
+        return self._data
+
+
+def _gather(session: Session, cov: Coverage, now: datetime) -> dict[str, Any]:
+    from adatta.api import ops
+    from adatta.eval import c2
+    from adatta.sim import player_profile as pp
+
+    C = models.Competition
+    comps = [Comp(*r) for r in session.execute(
+        select(C.competition_id, C.source_ref, C.name, C.country, C.tier, C.level, C.is_national)
+        .order_by(C.country, C.tier, C.name)).all()]  # fmt: skip
+    caps: dict[tuple[int, int], dict[str, tuple[str, float | None, datetime]]] = defaultdict(dict)
+    for c, y, cap, st, r, a in capability_rows(session):
+        caps[(c, y)][cap] = (st, r, a)
+    champs = {(r.area, r.bundle): r for r in ops.champions(session, cov.ctx, now)}
+    try:
+        appearances = set(pp.groups(cov.ctx.store))
+    except Exception:  # a store without a listing: say unknown rather than fail the page
+        appearances = set()
+    br, years = bridges(session)
+    return {
+        "comps": comps,
+        "caps": caps,
+        "stored": stored_counts(session),
+        "configs": configs(cov.root),
+        "champs": champs,
+        "c2": c2.load_config().bundles,
+        "appearances": appearances,
+        "bridges": br,
+        "bridge_years": years,
+    }
+
+
+def _serving(c: Comp, group: str, d: dict[str, Any], bundles: dict[str, list[int]],
+             ) -> tuple[str | None, sc.OpsChampion | None, str]:  # fmt: skip
+    """(bundle, the champion row, what serves it)."""
+    ref = int(c.source_ref) if c.source_ref.isdigit() else -1
+    for b, ids in bundles.items():
+        if ref in ids:
+            ch = d["champs"].get(("five", b))
+            return b, ch, f"The champion ({ch.model if ch else 'none'}), Phase 1b, with intervals."
+    for b, ids in d["c2"].items():
+        if ref in [int(x) for x in ids[1:]]:
+            return b, None, NOT_SERVED["C2 second tiers"]
+        if ref == int(ids[0]):
+            ch = d["champs"].get(("C2", b))
+            return b, ch, (f"Phase 1a point fits ({ch.model}): the full model was not proven "
+                           "better here (D54)." if ch and ch.model != "not served"
+                           else "Not served yet.")  # fmt: skip
+    if group == "National teams":
+        ch = d["champs"].get(("national", "national"))
+        return "national", ch, f"The national model ({ch.model if ch else 'none'})."
+    if group == "Domestic cups":
+        tops = {comp.country: b for b, ids in bundles.items() for comp in d["comps"]
+                if comp.source_ref == str(ids[0])}  # fmt: skip
+        cup = tops.get(c.country)
+        if cup:
+            ch = d["champs"].get(("five", cup))
+            return cup, ch, (f"The {cup} champion, for ties between two of the bundle's teams; "
+                           "other ties are not forecast.")  # fmt: skip
+    return None, None, NOT_SERVED.get(group, "Not modelled.")
+
+
+def _utc(t: datetime) -> datetime:
+    return t.astimezone(UTC) if t.tzinfo else t.replace(tzinfo=UTC)
+
+
+def _cell(v: tuple[str, float | None, datetime] | None) -> sc.CoverageCell:
+    if v is None:
+        return sc.CoverageCell(status="not audited", ratio=None, audited_at=None)
+    st, r, a = v
+    return sc.CoverageCell(status=st, ratio=r, audited_at=_utc(a))
+
+
+def _bridge(c: Comp, d: dict[str, Any]) -> sc.CoverageBridge | None:
+    if c.is_national or c.tier not in ("1", "2", "3"):
+        return None
+    n = int(d["bridges"].get(c.competition_id, 0))
+    label = "bridged" if n >= BRIDGED_MIN else "thin" if n else "none"
+    return sc.CoverageBridge(matches=n, seasons=d["bridge_years"], label=label, q_league=Q_LEAGUE)
+
+
+def _row(c: Comp, d: dict[str, Any], bundles: dict[str, list[int]]
+         ) -> sc.CoverageRow:  # fmt: skip
+    conf = d["configs"].get(c.source_ref)
+    group = conf[0] if conf else "Not in a config"
+    bundle, ch, serves = _serving(c, group, d, bundles)
+    years = sorted({y for (cid, y) in d["stored"] if cid == c.competition_id})
+    audited = sorted({y for (cid, y) in d["caps"] if cid == c.competition_id})
+    last = audited[-1] if audited else None
+    latest = d["caps"].get((c.competition_id, last), {}) if last is not None else {}
+    when = [v[2] for (cid, _), xs in d["caps"].items() if cid == c.competition_id
+            for v in xs.values()]  # fmt: skip
+    st = [d["stored"].get((c.competition_id, y), {}) for y in years]
+    return sc.CoverageRow(
+        competition_id=c.competition_id, league_id=c.source_ref, name=c.name, country=c.country,
+        tier=c.tier, level=c.level, is_national=c.is_national, group=group,
+        config=conf[1] if conf else None, seasons=years, audited_seasons=audited,
+        last_audited=_utc(max(when)) if when else None,
+        latest_audited_season=last, latest=[_cap(k, latest.get(k)) for k in CAPS],
+        matches=sum(x.get("matches", 0) for x in st),
+        finished=sum(x.get("finished", 0) for x in st),
+        bundle=bundle, serves=serves, champion=ch, bridge=_bridge(c, d),
+    )  # fmt: skip
+
+
+def _cap(k: str, v: tuple[str, float | None, datetime] | None) -> sc.CoverageCap:
+    return sc.CoverageCap(capability=k, label=CAP_LABEL[k], cell=_cell(v))
+
+
+def overview(session: Session, cov: Coverage, now: datetime) -> sc.CoverageList:
+    d = cov.data(session, now)
+    rows = [_row(c, d, cov.ctx.bundles) for c in d["comps"]]
+    order = {g: i for i, (_, g, _) in enumerate(GROUPS)}
+    rows.sort(key=lambda r: (order.get(r.group, 99), r.country, str(r.tier), r.name))
+    return sc.CoverageList(
+        generated_at=now, rows=rows,
+        groups=[sc.CoverageGroup(name=g, about=a) for _, g, a in GROUPS],
+        capabilities=[CAP_LABEL[k] for k in CAPS],
+        never=[k.removeprefix("has_").replace("_", " ") for k in NEVER],
+        bridged_min=BRIDGED_MIN,
+    )  # fmt: skip
+
+
+def detail(session: Session, cov: Coverage, now: datetime,
+           competition_id: int) -> sc.CoverageDetail | None:  # fmt: skip
+    d = cov.data(session, now)
+    c = next((x for x in d["comps"] if x.competition_id == competition_id), None)
+    if c is None:
+        return None
+    row = _row(c, d, cov.ctx.bundles)
+    years = sorted(set(row.seasons) | set(row.audited_seasons), reverse=True)
+    seasons = []
+    for y in years:
+        s = d["stored"].get((competition_id, y), {})
+        seasons.append(sc.CoverageSeason(
+            year=y, cells=[_cap(k, d["caps"].get((competition_id, y), {}).get(k)) for k in CAPS],
+            matches=s.get("matches", 0), finished=s.get("finished", 0),
+            results=s.get("results", 0), team_stats=s.get("team_stats", 0), xg=s.get("xg", 0),
+            odds=s.get("odds", 0), referee=s.get("referee", 0), lineups=s.get("lineups", 0),
+            appearances=(c.source_ref, y) in d["appearances"],
+        ))  # fmt: skip
+    return sc.CoverageDetail(row=row, seasons=seasons, checklist=_checklist(row))
+
+
+def _checklist(r: sc.CoverageRow) -> list[sc.CoverageStep]:
+    cfg = r.config or "no config file"
+    audit = (f"{len(r.audited_seasons)} of {len(r.seasons)} stored seasons audited, last on "
+             f"{r.last_audited:%Y-%m-%d}" if r.last_audited else "Never audited")  # fmt: skip
+    served = r.champion is not None and r.champion.model != "not served"
+    return [
+        sc.CoverageStep(step="Adapter configuration", done=r.config is not None,
+                        state=f"{cfg}, provider league {r.league_id}",
+                        how=f"edit {cfg}" if r.config else "add a row to a config file"),
+        sc.CoverageStep(step="Capability audit", done=bool(r.audited_seasons), state=audit,
+                        how=f"uv run adatta audit --config {cfg} (about 4 requests per "
+                            "competition-season)"),
+        sc.CoverageStep(step="Capability flags", done=bool(r.audited_seasons),
+                        state="as detected by the audit (above); declared flags only seed it",
+                        how="a different status comes from a new audit, never an edit"),
+        sc.CoverageStep(step="Initial prior", done=served,
+                        state=f"the serving model's ({r.champion.model})" if served and
+                        r.champion else "none: not modelled",
+                        how="set in the model's spec"),
+        sc.CoverageStep(step="Refit tier", done=served,
+                        state="weekly (D11)" if served
+                        else "none", how="config/evaluation.yml and the serve workflows"),
+        sc.CoverageStep(step="Bundle", done=r.bundle is not None, state=r.bundle or "none",
+                        how="config/evaluation.yml (five), config/c2_bundles.yml (C2)"),
+    ]  # fmt: skip

@@ -218,6 +218,23 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
             raise HTTPException(404, "no such player")
         return out
 
+    from adatta.api import coverage as cv
+
+    coverage_cache = cv.Coverage(ctx)
+
+    @app.get("/api/coverage", response_model=sc.CoverageList)
+    def coverage(db: Db) -> sc.CoverageList:
+        """Every stored competition: config, capability audit, serving model, bridges (D92)."""
+        return cv.overview(db, coverage_cache, clock())
+
+    @app.get("/api/coverage/{competition_id}", response_model=sc.CoverageDetail)
+    def coverage_one(db: Db, competition_id: Annotated[int, Path(ge=1)]) -> sc.CoverageDetail:
+        """One competition: checklist, capability grid by season, stored counts (D92)."""
+        out = cv.detail(db, coverage_cache, clock(), competition_id)
+        if out is None:
+            raise HTTPException(404, "no such competition")
+        return out
+
     @app.get("/api/live", response_model=sc.LiveList)
     def live(db: Db, markets: Annotated[str | None, Query(pattern=GROUP)] = None) -> sc.LiveList:
         return views.live(db, ctx, clock(), live_feed, markets)

@@ -265,3 +265,15 @@ def summary_rows(session: Session, ids: list[int],
         for r in session.execute(q):
             out.append((r[0], r[1], r[2], r[3], _utc(r[4]), *r[5:]))
     return out
+
+
+def matches_priced(session: Session) -> dict[tuple[int, int], int]:
+    """(competition_id, season year) -> matches with at least one stored price summary: a
+    count for the coverage page (D92), never a price."""
+    from sqlalchemy import func
+
+    M, S, X = models.Match, models.Season, models.OddsSummary
+    return {(int(c), int(y)): int(n) for c, y, n in session.execute(
+        select(S.competition_id, S.year, func.count(func.distinct(X.match_id)))
+        .join(M, M.season_id == S.season_id).join(X, X.match_id == M.match_id)
+        .group_by(S.competition_id, S.year)).all()}  # fmt: skip

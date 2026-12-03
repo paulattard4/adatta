@@ -5,12 +5,14 @@ import { ConfidencePanel } from "@/components/Confidence";
 import { Heatmap } from "@/components/Heatmap";
 import { LIVE_REFRESH_MS, score } from "@/components/Live";
 import { MatchNav } from "@/components/MatchNav";
+import { OverrideDrawer } from "@/components/Overrides";
 import { GoingThrough } from "@/components/GoingThrough";
 import { ProbCell } from "@/components/Prob";
 import { SquadPanel } from "@/components/Squad";
 import { Waterfall } from "@/components/Waterfall";
 import { useJson, useNow } from "@/lib/fetch";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 
 /** A side's name, linked to its team profile (D89; the page says when a team has none). */
 function TeamName({ id, name }: { id?: number | null; name: string }) {
@@ -182,6 +184,8 @@ export default function MatchPage() {
   const started = v ? new Date(v.header.kickoff).getTime() <= now : false;
   const live = useJson<LiveList>(started ? "/api/live" : null, LIVE_REFRESH_MS);
   const inPlay = live.data?.matches.find((m) => String(m.match_id) === id) ?? null;
+  const [ovOpen, setOvOpen] = useState(false);
+  useEffect(() => { if (window.location.hash === "#overrides") setOvOpen(true); }, []);
   if (error) return <div className="panel error">Could not load match {id}: {error}</div>;
   if (!v) return <div className="panel dim">Loading match…</div>;
   const h = v.header;
@@ -222,8 +226,11 @@ export default function MatchPage() {
             <Link href={`/knockouts?competition=${v.tie.competition_id}&season=${v.tie.season}&round=${encodeURIComponent(v.tie.round)}#tie-${v.tie.key}`} className="team-link">Tie card</Link>
           </div>
         )}
-        <button className="override" disabled title="Override drawer comes with the §8.5 override mechanisms">Override…</button>
+        <button className="override" aria-expanded={ovOpen} aria-controls="overrides" onClick={() => setOvOpen((o) => !o)}
+          title="Change one thing about this match and see the forecast with and without it (D95)">{ovOpen ? "Close overrides" : "Override…"}</button>
       </section>
+
+      {ovOpen && <OverrideDrawer matchId={h.match_id} />}
 
       {v.market && last && !h.result && (
         <section className="panel">

@@ -38,9 +38,8 @@ UNAVAILABLE = [
                    reason="The lineup offset failed on dev (D40); scorer forecasts (P3-e) are "
                           "not shown before their live verdict."),
     sc.Unavailable(panel="Knockout", reason="Only regular-season fixtures are projected so far."),
-    sc.Unavailable(panel="Override",
-                   reason="The override drawer comes with the §8.5 override mechanisms."),
 ]  # fmt: skip
+# D95: the override drawer (adatta/api/overrides.py) replaced the "Override" entry
 
 
 def _utc(t: datetime) -> datetime:
@@ -670,6 +669,14 @@ def fixture_list(session: Session, ctx: Context, now: datetime, start: datetime 
                                                  team_level),
              *c2.groups(session, ctx, now, start, end, competition_id, team_level)]  # fmt: skip
     order = sorted(every, key=lambda g: competition_order(g.country, g.tier, g.name))
+    from adatta.sim import overrides as ov
+
+    # D95: a badge where an override is in force; the headline stays the model's
+    badged = ov.matches_with_active(session, [f.match_id for g in groups.values()
+                                              for f in g.fixtures], now)  # fmt: skip
+    for g in groups.values():
+        for f in g.fixtures:
+            f.overridden = f.match_id in badged
     lines = _market_lines(session, {f.match_id: f.kickoff for g in order for f in g.fixtures
                                     if f.headline is not None},
                           now)  # fmt: skip

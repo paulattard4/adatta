@@ -2363,3 +2363,198 @@ for domestic cups until the D63 gate passes and its own serving acceptance follo
    odds test covers it). Checked at 375 px: cards stack, no horizontal scroll.
 6. The overview takes 3.4 s fresh and 5 ms from the cache; a collapsed round 1.2 s; the
    match page about 0.6 s more for the strip (it loads one competition's season).
+
+## Override interface (§16.3, the spec's §16.4 view, with the §8.5 mechanisms; D95, approved 2026-12-03)
+
+Owner, 2026-12-03: "Approve D95": (1) (a) a new override_projection table, (2) (a) the model
+stays the headline, (3) (a) attack, defence, total goals and neutral venue, (4) (a) C1
+bundle leagues and their A1 cup ties.
+
+Owner, 2026-12-03: "proceed" (after wave 2 closed with D94: the last spec view of waves 1
+and 2 not built).
+
+**Job:** change one thing about an upcoming match and see the forecast with and without it.
+§16.4 asks for a drawer on one scheduled match covering both §8.5 mechanisms (structural
+edits, and parametric scale factors). The override applies to that match only, the match is
+re-simulated immediately, and the who, when, what and why are logged. The log is also a
+diagnostic: a term overridden in one direction again and again points at model bias, which
+§16.12 (wave 3) mines. §8.5 rules:
+- applied at simulation time only;
+- posterior draws and source data are never modified, so with and without are always
+  reconstructable;
+- precedence is explicit override > inferred value;
+- fully logged and fully reversible.
+
+**What exists (surveyed 2026-12-03).**
+- **Tables:** `override_parametric` (match, team or player, attribute, additive or
+  multiplicative, value, applied_at, applied_by, note, revoked_at) and
+  `override_structural` (match, entity type, entity, field, JSON value, who, when, why,
+  revoked_at), from migration 0005. Both are empty; nothing reads or writes them.
+- **Manifest:** every projection run stores `override_set_hash`, today the hash of "no
+  overrides" (`serve.NO_OVERRIDES`).
+- **Hook:** `serve.fixture_matrices(extra_offset=...)` already adds per-(match, draw) terms
+  to log lambda_home and log lambda_away (P3-j's shadow uses it). A parametric override is
+  exactly such a term, so the stored draws are untouched.
+- **What the served model has to act on:**
+  - **C1 bundles (Phase 1b):** attack, defence, home advantage (league + team), the
+    strength walk, rho and draw inflation.
+  - **Not served:** lineup terms (D40, the lineup offset failed on dev; P3-j is a shadow)
+    and referee, weather and venue covariates (Phase 2 closed without a promotion, D37).
+  - **Neutral venues:** cup ties already handle these, through `neutral.venue_roles`.
+  - **C2 leagues:** Phase 1a point fits (no draws). **National teams:** their own draws
+    (`national_serve`).
+- **Who reads `market_projection`:**
+  - the fixture list, the match page, the played view, the bets page and the edge test;
+  - drift and trend monitoring;
+  - the half-split and C2 evaluations;
+  - Discord pages.
+  None of them filters on `override_set_hash`.
+- **API:** bound to 127.0.0.1 with no sign-in. `app.py` says it must not be exposed until
+  auth (§17.1) is in front of it. This step adds the first write endpoints.
+
+### Acceptance test (stated before building)
+
+1. **Nothing changes without an override.** With no active override, every stored
+   projection, the edge test's inputs, the played view and the monitors are identical
+   (byte-equal rows) before and after this step. With overrides present, all those readers
+   still see only the model's forecasts. Tested on a world with overrides on half its
+   matches.
+2. **The arithmetic is §8.1's.**
+   - **Overridden forecast:** the served refit's draws with the override's log-space term
+     added through `extra_offset`. The test recomputes this independently to 1e-12.
+   - **Override terms:**
+     - attack ±x on the team's own log lambda;
+     - defence ±x on the opponent's log lambda;
+     - a multiplicative factor m enters as log m;
+     - "neutral venue" removes that match's home-advantage draws.
+   - **Nothing else changes:** the stored refit blob's hash and the match's
+     `market_projection` rows do not change.
+   - **Revoking:** every override revoked gives back the model's forecast exactly.
+3. **Logged and reversible:**
+   - adding and revoking each write a row with who, when, what and why;
+   - revoking sets `revoked_at` and nothing is deleted;
+   - the overridden forecast's manifest carries the active set's hash and the refit it used.
+4. **No leakage, no training use.**
+   - Overrides lock at kickoff: adding or revoking after it is refused.
+   - An overridden forecast uses only overrides applied before its time.
+   - Nothing under `adatta/model`, `adatta/eval` or `adatta/edge`, and no backtest or refit,
+     imports the override module (an AST check like D94's).
+5. **Refused with a reason, never approximated (principle 8):**
+   - a term the served model doesn't have, e.g. a player's minutes, a lineup slot, a
+     referee or the weather;
+   - a match with no served forecast;
+   - a value outside the bounds: additive ±0.5 on log lambda; multiplicative 0.5-2.0.
+
+   The drawer lists the fields the spec names and says, for each one, why it is not
+   available yet.
+6. **Shown honestly.**
+   - The match page shows the model's forecast and the overridden one side by side. Both
+     have their 90% intervals, plus the change in each 1X2 selection and the override list.
+   - A badge appears on the fixture list.
+   - The drawer works at phone width (390 px).
+   - Re-simulating one match takes under 2 seconds.
+
+**Not a model change:** no gate, holdout or live window is read. An override is an
+operator's input, not a challenger. Its with/without pairs are kept for §16.12's review
+(wave 3), which judges them per match only by the change in proper score.
+
+### Owner choices (D95)
+
+1. **Where an overridden forecast is stored.**
+   - (a) A new table, `override_projection` (forward-only migration), keyed by match and
+     override-set hash, with its own manifest. `market_projection` stays the model's record,
+     so none of its readers can pick an overridden row up by mistake **(recommended)**.
+   - (b) In `market_projection`, as a projection run with a non-empty `override_set_hash`.
+     Every current reader must then filter on that hash: about a dozen modules, the edge test among them,
+     whose window opens on 7 December.
+2. **What the pages show as the forecast.**
+   - (a) The model's forecast stays the headline everywhere (fixture list, bets, edge,
+     Discord). The overridden one sits beside it on the match page, and the fixture list
+     shows an "overridden" badge **(recommended)**.
+   - (b) The overridden forecast becomes the match page's headline, with a "model only"
+     toggle. The other pages keep the model's.
+3. **Which mechanisms now.**
+   - (a) **Parametric:** team attack, team defence and total goals (multiplicative on both
+     lambdas). **Structural:** only "neutral venue", the one structural field the served
+     model reads. The other spec fields are listed as not available, with the reason
+     (no lineup, referee or weather term is served) **(recommended)**.
+   - (b) As (a), and also log the other structural fields (availability, formation, lineup
+     slot, referee, weather, competition_eligible, call-up status) marked "no effect on
+     the served forecast", as diagnostics for §16.12.
+4. **Which competitions.**
+   - (a) C1 bundle leagues and their A1 cup ties: the Phase 1b draws, with intervals
+     **(recommended)**. C2 and national matches are listed as not available yet.
+   - (b) Also C2 (point fits, no interval) and national matches (their own draws), through
+     their own serving paths.
+
+**Defaults stated, not choices:**
+- `applied_by` is the operator name from `.env` (`ADATTA_OPERATOR`, default "owner").
+- An override applies to its match only.
+- An override made before a later milestone or refit is carried onto that milestone's
+  overridden forecast.
+- The write endpoints are refused unless the request comes from 127.0.0.1.
+
+### Built 2026-12-03
+
+- **Tables (migration 0023, to be run by the owner before the push):**
+  - `override_event`: the audit log, one row per add and per revoke, with who, when and
+    why.
+  - `override_projection`: the overridden forecast, keyed by match, base projection run,
+    milestone and override-set hash, with the refit used, the git commit, the override ids,
+    the log-space term per side, and every re-simulated selection with its interval.
+  - Both append-only. `market_projection` is untouched.
+- **`adatta/sim/overrides.py`:** validation, the active set at a time, the set hash, and the
+  terms on log λ:
+  - attack: the team's own rate;
+  - defence: the goals the team concedes, i.e. the opponent's rate;
+  - total goals: both rates;
+  - neutral venue: removes the match's league and team home-advantage draws;
+  - re-simulation: through `serve.fixture_matrices(extra_offset=)`.
+  Refused with a reason: player overrides, unknown attributes or fields, values out of
+  bounds (factor 0.5–2.0, additive ±0.5), a team not in the match, and total goals not
+  stored against the home side.
+- **`adatta/api/overrides.py`:**
+  - finds the base: the latest stored milestone, its refit, and the kickoff as known then;
+  - re-simulates only if the model's own forecast recomputes from those draws to 1e-9;
+  - adds and revokes, both locked at kickoff;
+  - builds the panel;
+  - `refresh_all`: the capture tick's step, after the bundle projections (`cli._projector`).
+    It carries active overrides onto each new milestone and touches `override_projection`
+    only when an override is active.
+- **API:**
+  - `GET /api/matches/{id}/overrides`, on the read-only engine.
+  - `POST /api/matches/{id}/overrides` and `POST .../{kind}/{override_id}/revoke`:
+    - a writable session of their own; every other endpoint stays read-only;
+    - refused (403) unless from 127.0.0.1 with the `x-adatta-override` header and, when
+      the browser sends an Origin, the dashboard's own;
+    - refusals answer 422 with the reason.
+  - `applied_by` comes from `ADATTA_OPERATOR` (default "owner").
+- **Fixture list:** an "overridden" tag where an override is in force. The headline stays
+  the model's.
+- **Match page:**
+  - The strip's "Override…" button opens the drawer, which also opens from `#overrides`.
+  - The drawer shows:
+    - the model's forecast beside the overridden one (1X2, O/U 2.5 and BTTS), each with
+      its 90% interval and the change in points;
+    - the override term per side;
+    - the overrides in force, each with its own revoke and reason;
+    - the full log;
+    - the fields not available yet, with the reasons.
+  - Half-time markets are not re-simulated; the drawer says so.
+  - The "Override" not-available entry is gone for C1 matches. C2 and national matches
+    say they come later.
+- **Tests:** `tests/test_overrides.py`, 7 tests:
+  - draws plus the term, recomputed independently to 1e-12. The stored rows, the refit
+    blobs and the match page are unchanged.
+  - revoking everything gives the model back exactly, and the log rows are written.
+  - the lock at kickoff, and that overrides applied later are not used.
+  - refusals, with nothing logged.
+  - the tick carries overrides onto T-7d.
+  - no model, evaluation, edge, monitor or capture code reads overrides.
+  - HTTP: the header, the origin, 422, 404, the badge and the revoke.
+- **Checked in the browser** against a throwaway copy of the stack on a synthetic
+  database, so no test override reached production:
+  - apply, re-simulate, neutral venue, revoke and the log;
+  - phone width: the comparison table scrolls inside its panel.
+  - The badge was checked in the API only: the fixture page starts at today, after the
+    synthetic fixture.

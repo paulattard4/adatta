@@ -1,15 +1,19 @@
-"""Dashboard API: read-only FastAPI over Postgres and the stored refit draws.
+"""Dashboard API: FastAPI over Postgres and the stored refit draws, read-only except the
+override drawer's two write endpoints (D95).
 
     uv run python -m adatta.api            # http://127.0.0.1:8000, local only
 
 Local only for now (owner decision 2026-11-11): it binds to 127.0.0.1 and has no sign-in,
-so it must not be exposed until auth (§17.1) is in front of it."""
+so it must not be exposed until auth (§17.1) is in front of it. Every read uses the
+read-only engine; only the override writes get a writable session, and only from this
+machine, with the drawer's header and, when the browser sends one, the dashboard's origin
+(a page on another site cannot post to it)."""
 
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Path, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Path, Query, Request
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -27,13 +31,21 @@ def readonly_engine(url: str) -> Engine:
     return create_engine(url, pool_pre_ping=True, execution_options=opts)
 
 
+# D95: who may write overrides: this machine, through the dashboard (Next proxies /api)
+LOCAL_CLIENTS = {"127.0.0.1", "::1", "testclient"}
+LOCAL_ORIGINS = {"http://127.0.0.1:3000", "http://localhost:3000"}
+WRITE_HEADER = "x-adatta-override"
+
 MILESTONE = "^(initial|T-7d|T-24h|T-60m|close)$"  # Decision at (D80)
 GROUP = "^(goals|half|score|result|team)$"  # the market switcher's groups (D81)
 
 
 def create_app(sessions: Callable[[], Session], ctx: views.Context,
                clock: Callable[[], datetime] = lambda: datetime.now(UTC),
-               live_feed: LiveFeed | None = None) -> FastAPI:  # fmt: skip
+               live_feed: LiveFeed | None = None,
+               writer: Callable[[], Session] | None = None, operator: str = "owner",
+               git_commit: str = "unknown") -> FastAPI:  # fmt: skip
+    """`writer`: the writable sessions of the override endpoints (D95); `sessions` if None."""
     app = FastAPI(title="adatta dashboard API", docs_url=None, redoc_url=None)
 
     def session() -> Iterator[Session]:
@@ -264,6 +276,59 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
     def live(db: Db, markets: Annotated[str | None, Query(pattern=GROUP)] = None) -> sc.LiveList:
         return views.live(db, ctx, clock(), live_feed, markets)
 
+    from adatta.api import overrides as aov
+    from adatta.sim import overrides as ov
+
+    def writable() -> Iterator[Session]:
+        s = (writer or sessions)()
+        try:
+            yield s
+        finally:
+            s.rollback()
+            s.close()
+
+    Wdb = Annotated[Session, Depends(writable)]
+
+    def local_write(request: Request,
+                    x_adatta_override: Annotated[str | None, Header()] = None) -> None:  # fmt: skip
+        host = request.client.host if request.client else None
+        origin = request.headers.get("origin")
+        if host not in LOCAL_CLIENTS or x_adatta_override != "1" or (
+                origin is not None and origin not in LOCAL_ORIGINS):  # fmt: skip
+            raise HTTPException(403, "overrides are written from the local dashboard only")
+
+    Local = Annotated[None, Depends(local_write)]
+
+    @app.get("/api/matches/{match_id}/overrides", response_model=sc.OverridePanel)
+    def override_panel(db: Db, match_id: int) -> sc.OverridePanel:
+        return aov.panel(db, ctx, match_id, clock())
+
+    @app.post("/api/matches/{match_id}/overrides", response_model=sc.OverridePanel)
+    def override_add(db: Wdb, _: Local, match_id: int, body: sc.OverrideIn) -> sc.OverridePanel:
+        now = clock()
+        try:
+            aov.add(db, ctx, match_id, body, now, operator, git_commit)
+        except ov.Refused as e:
+            raise HTTPException(422, str(e)) from None
+        db.commit()
+        return aov.panel(db, ctx, match_id, now)
+
+    @app.post("/api/matches/{match_id}/overrides/{kind}/{override_id}/revoke",
+              response_model=sc.OverridePanel)  # fmt: skip
+    def override_revoke(db: Wdb, _: Local, match_id: int,
+                        kind: Annotated[str, Path(pattern="^(parametric|structural)$")],
+                        override_id: int, body: sc.RevokeIn) -> sc.OverridePanel:  # fmt: skip
+        now = clock()
+        try:
+            aov.revoke(db, ctx, match_id, kind, override_id, body.why, now, operator,
+                       git_commit)  # fmt: skip
+        except ov.Refused as e:
+            raise HTTPException(422, str(e)) from None
+        except KeyError:
+            raise HTTPException(404, "no such override on this match") from None
+        db.commit()
+        return aov.panel(db, ctx, match_id, now)
+
     return app
 
 
@@ -283,4 +348,10 @@ def production_app() -> FastAPI:
     quota = QuotaPlanner(settings.api_football_daily_limit, settings.api_football_per_minute_limit)
     client = ApiFootballClient(settings, ctx.store, quota)
     feed = LiveFeed(client.live_fixtures) if settings.live_feed != "off" else None
-    return create_app(factory, ctx, live_feed=feed)
+    from adatta.eval.baseline import _git_sha
+
+    # D95: the override endpoints' writable sessions; every other endpoint stays read-only
+    writer = sessionmaker(create_engine(settings.database_url, pool_pre_ping=True),
+                          expire_on_commit=False)  # fmt: skip
+    return create_app(factory, ctx, live_feed=feed, writer=writer,
+                      operator=settings.adatta_operator, git_commit=_git_sha())  # fmt: skip

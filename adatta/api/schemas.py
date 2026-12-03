@@ -6,7 +6,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 Status = Literal["ok", "limited", "stale", "missing", "not_modelled"]
 
@@ -119,6 +119,7 @@ class FixtureRow(BaseModel):
     no_projection_reason: str | None
     confidence: list[Component]
     market: MarketLine | None = None  # never a model input; gap marked on the page
+    overridden: bool = False  # D95: an override is in force (the headline stays the model's)
 
 
 class CompetitionGroup(BaseModel):
@@ -1353,3 +1354,82 @@ class KnockoutList(BaseModel):
     competitions: list[KnockoutCompetition]
     tournaments: list[TournamentEntry]
     not_available: list[Unavailable]
+
+
+# --------------------------------------------------------------------------- overrides (D95)
+
+
+class OverrideIn(BaseModel):
+    """One override from the drawer (§8.5): a parametric scale factor on a team, or a
+    structural field. `why` is required: the log keeps who, when, what and why."""
+
+    kind: Literal["parametric", "structural"]
+    entity_type: str = Field(max_length=16)
+    entity_id: int | None = None
+    attribute: str | None = Field(default=None, max_length=64)  # parametric
+    mode: str | None = Field(default=None, max_length=16)  # parametric
+    field: str | None = Field(default=None, max_length=64)  # structural
+    value: bool | float
+    why: str = Field(min_length=1, max_length=500)
+
+
+class RevokeIn(BaseModel):
+    why: str = Field(min_length=1, max_length=500)
+
+
+class OverrideItem(BaseModel):
+    kind: str  # parametric / structural
+    override_id: int
+    text: str
+    applied_at: datetime
+    applied_by: str
+    why: str
+    revoked_at: datetime | None = None
+    revoked_by: str | None = None
+    revoke_why: str | None = None
+
+
+class OverrideOption(BaseModel):
+    key: str
+    label: str
+    help: str
+
+
+class OverrideCompare(BaseModel):
+    market: str
+    line: float | None
+    selection: str
+    model: Prob
+    overridden: Prob
+
+
+class OverridePanel(BaseModel):
+    """The override drawer of one match (§16.4): what can be overridden and what cannot
+    yet, the overrides in force and the full log, and the model's forecast beside the
+    overridden one. The model's forecast stays the headline everywhere (D95 choice 2)."""
+
+    match_id: int
+    available: bool  # overrides can be added or revoked now
+    reason: str | None = None  # why not
+    locked: bool = False  # kickoff has passed
+    home: str | None = None
+    away: str | None = None
+    home_id: int | None = None
+    away_id: int | None = None
+    attributes: list[OverrideOption]
+    fields: list[OverrideOption]
+    factor_min: float
+    factor_max: float
+    additive_max: float
+    not_available: list[Unavailable]
+    active: list[OverrideItem] = []
+    log: list[OverrideItem] = []  # newest first, revoked ones included
+    milestone: str | None = None  # the model's latest milestone
+    base_generated_at: datetime | None = None
+    model_run_id: int | None = None
+    overridden_milestone: str | None = None  # the milestone it was re-simulated from
+    set_hash: str | None = None
+    generated_at: datetime | None = None
+    terms: list[Term] = []
+    compare: list[OverrideCompare] = []
+    note: str | None = None

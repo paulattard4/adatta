@@ -108,6 +108,8 @@ export default function Browser() {
             <Link key={f.match_id} href={`/match/${f.match_id}`} className="fx-row fx-wide">
               <span className="num kickoff">{kickoffLocal(f.kickoff)}</span>
               <span className="teams">{f.home} <span className="dim">v</span> {f.away}
+                {f.overridden && <span className="tag fx-override" style={{ ["--c" as string]: "var(--limited)" }}
+                  title="An override is in force: the forecast shown is still the model's; the match page shows both (D95)">overridden</span>}
                 {f.market && <span className="dim market-line" title={`Bookmakers' latest prices, margin removed, averaged over ${f.market.bookmakers}: not a model input`}>
                   <span className="nw">Market <span className="num">{pct(f.market.home)}% · {pct(f.market.draw)}% · {pct(f.market.away)}%</span></span>
                   {f.market.over25 !== null && <> · <span className="nw">over 2.5 <span className="num">{pct(f.market.over25)}%</span></span></>}

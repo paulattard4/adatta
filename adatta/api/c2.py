@@ -17,6 +17,7 @@ from adatta.eval import c2, harness
 from adatta.model import c2_live
 from adatta.sim import c2_serve as cs
 from adatta.sim import derived, serve
+from adatta.sim.overrides import NOT_C1
 
 NOT_YET = "Not projected yet: the next capture tick writes it."
 UNAVAILABLE = [
@@ -27,6 +28,7 @@ UNAVAILABLE = [
     sc.Unavailable(panel="Squad", reason="The baseline model uses results only."),
     sc.Unavailable(panel="Edge",
                    reason="Edge analytics is wave 2 (§16.4); odds never feed the model."),
+    sc.Unavailable(panel="Override", reason=NOT_C1),
 ]  # fmt: skip
 
 

@@ -19,6 +19,7 @@ from adatta.model import national as nt
 from adatta.model import national_live as nl
 from adatta.sim import national_serve as ns
 from adatta.sim import serve, ties
+from adatta.sim.overrides import NOT_C1
 
 BUNDLE = ns.BUNDLE
 UNAVAILABLE = [
@@ -30,6 +31,7 @@ UNAVAILABLE = [
     sc.Unavailable(
         panel="Edge", reason="Edge analytics is wave 2 (§16.4); odds never feed the model."
     ),  # fmt: skip
+    sc.Unavailable(panel="Override", reason=NOT_C1),
 ]
 
 

@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     monitors: str = ""  # P4-b (D86): "on" sends the data-quality monitors' alerts
     monitors_drift: str = ""  # P4-c (D86): "on" adds the prediction-drift check
     monitors_trend: str = ""  # P4-d (D86): "on" adds the score-trend watch
+    adatta_operator: str = "owner"  # D95: who the override log records as applying them
 
 
 @lru_cache

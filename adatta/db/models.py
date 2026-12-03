@@ -536,6 +536,55 @@ class OverrideStructural(Base):
     __table_args__ = (Index("ix_override_struct_match", "match_id"),)
 
 
+class OverrideEvent(Base):
+    """D95 (§8.5, §16.4): the override audit log. One row per add and per revoke, with who,
+    when and why; append-only (the override tables keep only `revoked_at`)."""
+
+    __tablename__ = "override_event"
+    override_event_id: Mapped[int] = mapped_column(BigIntPk, primary_key=True,
+                                                   autoincrement=True)  # fmt: skip
+    match_id: Mapped[int] = mapped_column(ForeignKey("match.match_id"))
+    kind: Mapped[str] = mapped_column(String(16))  # parametric / structural
+    override_id: Mapped[int] = mapped_column(Integer)
+    action: Mapped[str] = mapped_column(String(8))  # add / revoke
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    who: Mapped[str] = mapped_column(String(64))
+    why: Mapped[str] = mapped_column(String(500), default="")
+    __table_args__ = (
+        CheckConstraint("kind IN ('parametric', 'structural')", name="ck_override_event_kind"),
+        CheckConstraint("action IN ('add', 'revoke')", name="ck_override_event_action"),
+        Index("ix_override_event_match", "match_id"),
+    )
+
+
+class OverrideProjection(Base):
+    """D95 (§8.5, §16.4): one match's forecast re-simulated with its active overrides from
+    the refit draws behind a stored milestone forecast (`base_projection_run_id`,
+    `milestone`). Kept apart from market_projection so no evaluation reader (edge test,
+    played view, monitors) can pick it up; append-only. `markets` holds
+    [market, line, selection, p, lo, hi] rows; `terms` the override's log-space term per
+    side as [mean, lo, hi]."""
+
+    __tablename__ = "override_projection"
+    override_projection_id: Mapped[int] = mapped_column(BigIntPk, primary_key=True,
+                                                        autoincrement=True)  # fmt: skip
+    match_id: Mapped[int] = mapped_column(ForeignKey("match.match_id"))
+    base_projection_run_id: Mapped[int] = mapped_column(
+        ForeignKey("projection_run.projection_run_id"))  # fmt: skip
+    milestone: Mapped[str] = mapped_column(String(16))
+    model_run_id: Mapped[int] = mapped_column(Integer)
+    override_set_hash: Mapped[str] = mapped_column(String(64))
+    override_ids: Mapped[dict[str, Any]] = mapped_column(JsonType)
+    generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    git_commit: Mapped[str] = mapped_column(String(64))
+    terms: Mapped[dict[str, Any]] = mapped_column(JsonType)
+    markets: Mapped[list[Any]] = mapped_column(JsonType)
+    __table_args__ = (
+        UniqueConstraint("match_id", "base_projection_run_id", "milestone", "override_set_hash"),
+        Index("ix_override_projection_match", "match_id"),
+    )
+
+
 class ModelRun(Base):
     """One fit (or backtest) of one model component, with its reproducibility manifest
     (§14.8). Experiment tracking starts as this Postgres table."""

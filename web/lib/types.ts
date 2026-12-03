@@ -39,6 +39,7 @@ export interface FixtureRow {
   match_id: number; kickoff: string; round: string | null; home: string; away: string;
   team_level: string; headline: Headline | null; no_projection_reason: string | null;
   confidence: Component[]; market?: MarketLine | null;
+  overridden?: boolean; // D95: an override is in force; the headline stays the model's
 }
 
 export interface CompetitionGroup {
@@ -399,4 +400,21 @@ export interface KnockoutCompetition {
 export interface KnockoutList {
   generated_at: string; competitions: KnockoutCompetition[]; tournaments: TournamentEntry[];
   not_available: Unavailable[];
+}
+
+// D95: the override drawer (§16.4)
+export interface OverrideItem {
+  kind: "parametric" | "structural"; override_id: number; text: string; applied_at: string; applied_by: string;
+  why: string; revoked_at: string | null; revoked_by: string | null; revoke_why: string | null;
+}
+export interface OverrideOption { key: string; label: string; help: string }
+export interface OverrideCompare { market: string; line: number | null; selection: string; model: Prob; overridden: Prob }
+export interface OverridePanel {
+  match_id: number; available: boolean; reason: string | null; locked: boolean;
+  home: string | null; away: string | null; home_id: number | null; away_id: number | null;
+  attributes: OverrideOption[]; fields: OverrideOption[]; factor_min: number; factor_max: number; additive_max: number;
+  not_available: Unavailable[]; active: OverrideItem[]; log: OverrideItem[];
+  milestone: string | null; base_generated_at: string | null; model_run_id: number | null;
+  overridden_milestone: string | null; set_hash: string | null; generated_at: string | null;
+  terms: Term[]; compare: OverrideCompare[]; note: string | null;
 }

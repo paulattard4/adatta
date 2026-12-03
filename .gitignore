@@ -11,3 +11,6 @@ data/
 dist/
 reports/phase1b/backtest/parts/
 reports/**/predictions.parquet
+
+# D90: Discord post screenshots (never committed)
+.discord/

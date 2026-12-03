@@ -1,0 +1,96 @@
+# Dashboard pages on Discord (D90; docs/DASHBOARD_TASKS.md "Dashboard pages on Discord").
+# The dashboard stays local-only: this job starts the read-only API and a production build of
+# the web app on the runner, screenshots pages at phone width (adatta.api.discord) and posts
+# them to a private channel's incoming webhook (DASHBOARD_WEBHOOK_URL).
+#  - matchday, every morning: the day's fixtures, one image per competition (no post on a
+#    day without fixtures; the web build is skipped then);
+#  - weekly, Tuesday afternoon (after the Monday refit's last retry): ops, played, edge.
+# The repo is public: logs carry counts only, and the screenshots are never uploaded as run
+# artifacts. 0 API-Football requests.
+name: discord
+on:
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: "matchday or weekly"
+        required: true
+        default: matchday
+        type: choice
+        options: [matchday, weekly]
+  schedule:
+    - cron: "0 6 * * *" # matchday
+    - cron: "0 15 * * 2" # weekly
+permissions:
+  contents: read
+concurrency:
+  group: discord
+  cancel-in-progress: false
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  STORAGE_BACKEND: r2
+  # the in-play panel is not posted; the runner's API never asks API-Football
+  LIVE_FEED: "off"
+  DASHBOARD_WEBHOOK_URL: ${{ secrets.DASHBOARD_WEBHOOK_URL }}
+  # the reader's time zone for days and kickoffs (repository variable; UTC when unset)
+  DASHBOARD_TZ: ${{ vars.DASHBOARD_TZ }}
+  KIND: ${{ inputs.kind || (github.event.schedule == '0 15 * * 2' && 'weekly') || 'matchday' }}
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --no-dev --group post
+      - name: start the API
+        run: |
+          nohup uv run --frozen --no-dev --group post python -m adatta.api > /dev/null 2>&1 &
+          for i in $(seq 1 60); do curl -fs -o /dev/null http://127.0.0.1:8000/api/ops && exit 0; sleep 3; done
+          echo "API did not start"; exit 1
+      - name: anything to post
+        id: check
+        run: uv run --frozen --no-dev --group post python -m adatta.api.discord "$KIND" --check >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.has == '1'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: build and start the web app
+        if: steps.check.outputs.has == '1'
+        working-directory: web
+        run: |
+          npm ci
+          npm run build > /dev/null
+          nohup npm run start > /dev/null 2>&1 &
+          for i in $(seq 1 60); do curl -fs -o /dev/null http://127.0.0.1:3000/ && exit 0; sleep 2; done
+          echo "web app did not start"; exit 1
+      - name: browser
+        if: steps.check.outputs.has == '1'
+        run: uv run --frozen --no-dev --group post playwright install --with-deps chromium > /dev/null
+      - name: post
+        if: steps.check.outputs.has == '1'
+        run: uv run --frozen --no-dev --group post python -m adatta.api.discord "$KIND"
+  alert:
+    # P4-a (D86): a failed run alerts through ALERT_WEBHOOK_URL with the run link
+    needs: [post]
+    if: ${{ always() && contains(needs.*.result, 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --no-dev
+      - name: alert
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          NEEDS: ${{ toJSON(needs) }}
+        run: uv run --frozen adatta alert-run discord

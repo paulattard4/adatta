@@ -23,8 +23,15 @@ export default function Browser() {
   // D81 Part 2: the market switcher, kept in the page address
   const [group, setGroup] = useState("main");
   useEffect(() => {
-    const g = new URLSearchParams(window.location.search).get("markets");
+    const sp = new URLSearchParams(window.location.search);
+    const g = sp.get("markets");
     if (g && GROUP_KEYS.includes(g)) setGroup(g);
+    // D90: the Discord posts open one day and one competition by address
+    const day = /^\d{4}-\d{2}-\d{2}$/;
+    const f = sp.get("from"), t = sp.get("to"), c = sp.get("competition");
+    if (f && day.test(f)) setFrom(f);
+    if (t && day.test(t)) setTo(t);
+    if (c && /^\d+$/.test(c)) setComp(c);
   }, []);
   const pickGroup = (g: string) => {
     setGroup(g);
@@ -81,7 +88,7 @@ export default function Browser() {
       {loading && !data && <div className="panel dim">Loading fixtures…</div>}
       {data && data.competitions.length === 0 && <div className="panel dim">No projected-bundle fixtures in this range.</div>}
       {data?.competitions.map((g) => (
-        <section key={g.competition_id} className="panel comp">
+        <section key={g.competition_id} className="panel comp" data-competition={g.competition_id}>
           <div className="comp-head">
             <h2>{g.name} <span className="dim">{g.country}</span> <span className="tier">{tierLabel(g.tier)}</span></h2>
             {g.fixtures.some((f) => f.confidence.some((c) => c.key === "model" && c.value.startsWith("baseline"))) &&

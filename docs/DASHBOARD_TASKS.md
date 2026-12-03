@@ -1772,3 +1772,104 @@ profiles, and `tests/test_team_profile.py` (5 tests).
   changes are still marked on the chart.
 - **Team links:** every match page links both sides. A team outside the five (C2, cups,
   internationals) gets a page saying profiles cover the five bundles for now.
+
+## Dashboard pages on Discord (D90, approved 2026-12-03)
+
+Owner, 2026-12-03: "Approve D90": (1) (a) matchday fixtures plus Tuesday's ops, played and
+edge pages, (2) (a) screenshots of the real pages, (3) (a) a new `DASHBOARD_WEBHOOK_URL`.
+
+Owner, 2026-12-03: "can you make dashboard pages available on discord"; then chose
+**scheduled posts** (not a bot, not hosting) for **their own use** (a private channel).
+
+**Job:** read the dashboard's main pages on a phone, in a private Discord channel, with the
+Mac switched off. The site stays local-only (owner decision 2026-11-11): nothing is hosted,
+and no link in a post points at it.
+
+**How (proposed).** A new workflow, `discord.yml`, on GitHub Actions (public repo: free
+minutes). Each run starts the read-only API and a production build of the web app on the
+runner, against Neon and R2 through the existing secrets. It opens the chosen pages in
+headless Chromium (Playwright) at phone width, screenshots them, and posts each image to a
+Discord incoming webhook with one line of text: the page, the competition or day, and when
+its numbers were made. 0 API-Football requests.
+
+### Acceptance test (stated before building)
+
+1. **What is posted is what is served.** Each image is the dashboard page itself, rendered
+   by the same API and web code at post time; nothing is drawn a second way. The text line
+   carries the latest refit's as-of and the newest milestone's time on that page.
+2. **Stale is said, never posted as current.** If the champion's latest passing refit is
+   more than 8 days old, or a matchday's fixtures have no milestone yet, the post says so
+   in place of the image (principle 8).
+3. **Pre-match only.** A matchday post is made before that day's first kickoff and shows
+   the latest milestone generated before the post; nothing is edited after kickoff.
+4. **The public log stays metrics-only.** Actions logs carry counts only (pages rendered,
+   images posted, bytes, HTTP status). Never a team, a number, a screenshot or the webhook
+   URL; screenshots are never uploaded as run artifacts.
+5. **Within Discord's limits.** At most 10 images per message and 10 MB per image; a
+   day's posts go in one thread; a 429 is retried after the `retry_after` Discord gives.
+6. **Fails visibly.** A failed run or post alerts through `ALERT_WEBHOOK_URL` (P4-a) with
+   the run link.
+7. **Free and light.** No paid service. One run takes under 10 minutes. Neon reads are a
+   few queries per page, small beside the 15-minute capture.
+8. **Tested.** Unit tests of the poster with a mocked webhook: batching, the size limit,
+   a 429 retry, the stale message, and a log line that names no team.
+
+### Owner choices (D90)
+
+1. **Pages and cadence.**
+   - (a) **Matchday morning** (06:00 UTC, on days with fixtures): that day's fixture
+     list, one image per competition, in a thread for the day. **Tuesday**, after the
+     Monday refit has passed: the operations page, last week's played page (forecasts
+     against results) and the edge page **(recommended)**.
+   - (b) As (a), plus every match page of the day (about 10 to 40 images on a weekend
+     day).
+   - (c) Tuesday only.
+2. **Format.**
+   - (a) Screenshots of the real pages at phone width (390 px), plus the one text line
+     **(recommended)**: what you see is the page, with its intervals and labels.
+   - (b) Discord text embeds built from the API's numbers: lighter, but a second
+     rendering that must be kept in step with the pages.
+3. **Channel.**
+   - (a) A new webhook for a `#dashboard` channel, added as the secret
+     `DASHBOARD_WEBHOOK_URL`, so alerts stay apart **(recommended)**. Your step: create it
+     in Discord (channel settings, Integrations, Webhooks) and add the secret.
+   - (b) The existing alert webhook.
+
+### Built 2026-12-03
+
+`adatta/api/discord.py` (plan, render, post; CLI `python -m adatta.api.discord matchday |
+weekly [--day] [--check] [--dry-run DIR]`), `.github/workflows/discord.yml` (matchday 06:00
+UTC daily, weekly Tuesday 15:00 UTC, and by hand), `tests/test_discord.py` (8 tests). The
+fixture page takes `?from=&to=&competition=` in its address, and each competition's panel
+carries `data-competition`. Playwright is in its own dependency group (`post`). Settings:
+`DASHBOARD_WEBHOOK_URL` (secret), `DASHBOARD_TZ` (repository variable, the reader's time
+zone; UTC when unset), `LIVE_FEED=off` (the runner's API never asks API-Football; the
+in-play panel is not posted).
+
+**Dry run (2026-12-03, local API and web app, in the Linux image).** Saturday 5 December:
+89 matches in 18 competitions; 20 images and 1 note (the FA Cup: no forecast, with the
+page's reason). Weekly for Tuesday 8 December: 17 images over the three pages. Every image
+was looked at.
+
+**Where the build differs from the acceptance text, and why.**
+- **Stale rule (item 2):** the page's own rule, `serve.STALE_AFTER` (9 days), not 8, so
+  a post and the page never disagree about staleness.
+- **The text line (item 1):** forecasts are named by their milestone label, which names
+  the refit they came from (for example "refit 11-30 00h (7)").
+- **Threads (item 5):** a Discord webhook can open a thread only in a forum channel. Each
+  day instead starts with a header message (the day, the match and competition counts).
+- **Phone width:** the fixture lists render at 390 px. A page whose tables scroll sideways
+  at that width (ops, played, edge) is widened just enough to show them whole, up to
+  1,200 px; the images are at twice the pixel density, so they stay sharp when zoomed.
+- **Tall panels:** cut where a row or block ends (a match is never split), at most 2,000
+  px per image and 4 images per panel. The rest of a longer panel is named in a note, not
+  posted.
+- **Local rendering:** Playwright no longer supports Chromium on macOS 13, so the local dry
+  run uses the project's Linux image (`adatta-model`, with `libatomic1`); GitHub's runners
+  need nothing extra.
+
+**Owner's steps before the first post.** (1) In Discord: create a private `#dashboard`
+channel, then Edit Channel, Integrations, Webhooks, New Webhook, Copy Webhook URL. (2) In
+the repository settings, Secrets and variables, Actions: add the secret
+`DASHBOARD_WEBHOOK_URL`, and the variable `DASHBOARD_TZ` (an IANA name). (3) Push, then
+run the workflow once by hand (Actions, discord, Run workflow).

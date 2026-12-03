@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     storage_backend: Literal["r2", "local"] = "local"
 
     alert_webhook_url: str = ""  # Slack-compatible incoming webhook; optional
+    # D90: dashboard pages posted to a private Discord channel (incoming webhook), and the
+    # time zone their days and kickoffs are shown in (an IANA name, a repository variable)
+    dashboard_webhook_url: str = ""
+    dashboard_tz: str = "UTC"
+    live_feed: str = "on"  # "off": the API never asks API-Football (the D90 runner)
     monitors: str = ""  # P4-b (D86): "on" sends the data-quality monitors' alerts
     monitors_drift: str = ""  # P4-c (D86): "on" adds the prediction-drift check
     monitors_trend: str = ""  # P4-d (D86): "on" adds the score-trend watch

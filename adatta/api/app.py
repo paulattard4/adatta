@@ -222,4 +222,5 @@ def production_app() -> FastAPI:
     factory = sessionmaker(readonly_engine(settings.database_url), expire_on_commit=False)
     quota = QuotaPlanner(settings.api_football_daily_limit, settings.api_football_per_minute_limit)
     client = ApiFootballClient(settings, ctx.store, quota)
-    return create_app(factory, ctx, live_feed=LiveFeed(client.live_fixtures))
+    feed = LiveFeed(client.live_fixtures) if settings.live_feed != "off" else None
+    return create_app(factory, ctx, live_feed=feed)

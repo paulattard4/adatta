@@ -45,6 +45,9 @@ model = [
     "numpyro>=0.22.0",
     "pymc>=6.4.0",
 ]
+post = [
+    "playwright>=1.65.3",
+]
 
 [project.scripts]
 adatta = "adatta.cli:app"

@@ -37,7 +37,9 @@ export default function TeamsPage() {
                   <tr key={t.team_id}>
                     <td className="num dim">{t.rank_strength ?? "—"}</td>
                     <td><Link href={`/teams/${t.team_id}`} className="team-link">{t.name}</Link></td>
-                    <td className="num">{t.strength.mean >= 0 ? "+" : ""}{t.strength.mean.toFixed(2)} <span className="dim">[{t.strength.lo.toFixed(2)}, {t.strength.hi.toFixed(2)}]</span></td>
+                    <td className="num">{t.strength.mean >= 0 ? "+" : ""}{t.strength.mean.toFixed(2)} {t.strength.lo != null && t.strength.hi != null
+                      ? <span className="dim">[{t.strength.lo.toFixed(2)}, {t.strength.hi.toFixed(2)}]</span>
+                      : <span className="dim small" title="Phase 1a point fit (D54): no interval">point fit</span>}</td>
                   </tr>
                 ))}
               </tbody>

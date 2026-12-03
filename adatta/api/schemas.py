@@ -955,27 +955,31 @@ class BtView(BaseModel):
 
 
 class TeamTerm(BaseModel):
-    """A team parameter at one refit: posterior mean with its interval (§16.1)."""
+    """A team parameter at one refit: posterior mean with its interval (§16.1); a point fit
+    (C2's Phase 1a, D54) has none, and says so (lo and hi None)."""
 
     mean: float
-    lo: float
-    hi: float
+    lo: float | None
+    hi: float | None
 
 
 class TeamPoint(BaseModel):
     as_of: datetime
     source: Literal["cache", "live"]
-    league_id: int
-    n_train: int
+    league_id: int | None  # None for national teams
+    n_train: int | None
     prior_dominated: bool  # fewer than 10 training matches: the prior speaks more than data
-    attack: TeamTerm
-    defence: TeamTerm
-    home: TeamTerm
-    strength: TeamTerm  # attack + defence
+    attack: TeamTerm | None  # clubs only
+    defence: TeamTerm | None
+    home: TeamTerm | None
+    strength: TeamTerm  # attack + defence; national: the strength margin s
+    openness: TeamTerm | None = None  # national: o
     rank_attack: int | None
     rank_defence: int | None
-    rank_strength: int | None
+    rank_strength: int | None  # in the league; national: in the confederation
     n_league: int | None
+    rank_world: int | None = None  # national: among all national teams
+    n_world: int | None = None
 
 
 class TeamMarker(BaseModel):
@@ -1011,8 +1015,9 @@ class TeamListRow(BaseModel):
     team_id: int
     name: str
     bundle: str
-    league_id: int
+    league_id: int | None
     league: str
+    kind: Literal["five", "c2", "national"] = "five"
     rank_strength: int | None
     n_league: int | None
     strength: TeamTerm
@@ -1032,6 +1037,7 @@ class TeamProfile(BaseModel):
     bundle: str
     league: str
     model: str
+    kind: Literal["five", "c2", "national"] = "five"  # D93
     current: TeamPoint
     trajectory: list[TeamPoint]
     markers: list[TeamMarker]

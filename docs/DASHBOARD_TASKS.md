@@ -2107,3 +2107,101 @@ overview answers in about 4 s on first load, then in 0.02 s; a detail in 0.01 s.
 5. Read-only: every checklist step names the command or config line that changes it; no
    request is made.
 6. Under 2 seconds after the first load (4 s cold, one grouped query per source).
+
+## Team profiles for C2 and national teams (§16.9; D93, approved 2026-12-03)
+
+Owner, 2026-12-03: "Approve D93": (1) (a) C2 history recomputed from 2016, (2) (a) top flights,
+(3) (a) national cached refits from 2018 plus live.
+
+Owner, 2026-12-03: "proceed" (the item left from D89 (1): "C2 and national teams as later
+items").
+
+**Job:** the D89 team profile for the eight C2 top flights' teams and the national teams,
+which today open a "no profile" page. §16.9 asks, for national teams, for the squad-offset
+history.
+
+**What exists (surveyed 2026-12-03).**
+- **C2 (D54):** Phase 1a, a deterministic Dixon-Coles point fit per bundle each Monday
+  (`adatta.model.c2_live`): attack, defence and home advantage per team, no draws, so no
+  intervals. 21 live refits stored (`serving/c2_phase1a/`), from 2026-11-23. No earlier
+  history is stored, but `c2_live.fit_as_of` is the exact refit and is deterministic, so
+  the weekly history from 2016 can be recomputed with the same code.
+- **National (Stage D v1):** strength s (the attack-defence margin) and openness o per
+  team, confederation effects, 400 draws per refit. The promoted model's (friendlies at
+  1.0) walk-forward refits are cached in R2 (`national/refits/v1c/w1_s1/`): 365 refits,
+  2018-12-31 to 2026-07-13, each with its team ids. Plus the live refits (one so far,
+  2026-11-30). National refits happen only in weeks with a servable match, so the history
+  has gaps between windows.
+- **Squad offset:** not in the production national model (v1 is team-only, from
+  results), so the spec's squad-offset history does not exist yet.
+
+### Acceptance test (stated before building)
+
+1. **The latest point is what is served.** C2: a team's attack, defence and home
+   advantage equal the parameters `c2_serve` projects from (the same stored refit), to
+   1e-12. National: strength and openness are the summaries of the served refit's draws
+   (mean and 5th / 95th percentiles), to 1e-12.
+2. **No hindsight.** Each point is one refit fitted on results observable at its date. The
+   recomputed C2 history equals the 21 stored live refits at every shared date (params to
+   1e-9), or that refit is dropped and counted; a test plants a later result and moves no
+   earlier point.
+3. **Intervals where the model has them, said where it does not.** National points carry
+   90% intervals. C2 points are labelled "point fit: no interval (D54)", and the chart
+   draws no band for them, never an invented one.
+4. **Not available, said so.** National: the squad offset (v1 is team-only). C2: the same
+   list as the five (form, Q_league, manager widening) plus the interval note. The national
+   chart notes the gaps between international windows.
+5. **Ranks:** C2 within its league; national within its confederation and overall.
+6. **Fast and metrics-only:** summaries in R2, extended by new live refits; a profile
+   answers in under 1 second after the first load.
+
+### Owner choices (D93)
+
+1. **C2 history.**
+   - (a) Recompute the weekly Phase 1a refits from 2016 with the live code (point fits,
+     no sampling; run locally), checked against the 21 stored live refits
+     **(recommended)**.
+   - (b) Live refits only (from 2026-11-23): a few points for now.
+2. **C2 teams.**
+   - (a) The top flights' teams (the ones forecast) **(recommended)**.
+   - (b) Also the second tiers' teams, fitted in the same bundle but not forecast.
+3. **National history.**
+   - (a) The promoted model's cached refits from 2018 plus the live ones, each as the
+     model saw it then **(recommended)**.
+   - (b) Live refits only (one so far).
+
+### Built 2026-12-03
+
+`adatta/sim/team_profile.py` gains `build-c2` and `build-national` (with `summarise_c2`,
+`summarise_national`, `c2_history`, `c2_check`, `merge_on`); `adatta/api/teams.py` serves the
+two new kinds (`kind` "c2" / "national") and adds newer live refits hourly, as for the five;
+the team page and chart draw no band for a point fit and show strength and openness for
+national teams; tests (3 more in `tests/test_team_profile.py`).
+
+**The histories (2026-12-03).**
+- **National:** 366 refits (365 cached walk-forward refits of the promoted model plus the
+  live one of 2026-11-30), 218 teams, from 2018-12-31; built in about 6 s.
+- **C2:** 4,207 weekly refits recomputed with `c2_live.fit_as_of` (about 4 minutes) plus
+  the 21 live refits, 340 teams, from 2016-08-15. **The check:** of the 21 live refits, 19
+  equal their recomputation to 1e-9; two differ by up to 1.9e-9 in attack (Austria
+  2026-11-23, Czechia 2026-11-30), with the same teams and training count but a different
+  training hash: a stored row (most likely a kickoff time, which moves the time weights)
+  changed after those refits ran. As acceptance 2 says, the served live refit is the one
+  kept at those dates and the recomputed one dropped and counted (`c2_check.json`).
+
+**Acceptance, as built.**
+1. C2 terms are the fit's own parameters (attack, defence, the league's home advantage;
+   the rates `dc.Params.rates` forms from them, test); national strength and openness are
+   the draws' mean and 5th / 95th percentiles (test, 1e-12).
+2. No hindsight: a result planted after the as-of moves no C2 fit (test); national points
+   are the cached walk-forward refits, each fitted on its own window.
+3. National: 90% band. C2: "point fit: no interval (D54)" on every tile and the chart, no
+   band drawn.
+4. Not available: national squad offset (v1 team-only) and separate attack / defence; C2:
+   the five's list plus the interval note.
+5. Ranks: C2 within its league; national within its confederation and overall. **Fixed
+   while building:** C2 second tiers are loaded once a summer, so a club relegated in May
+   still has a top-flight match as its last observed one; the current list and rank use
+   the top flight's current-season fixtures instead (Eredivisie 18, not 21).
+6. The list answers in about 3 s on first load; a profile in 0.6-1.0 s after the first load
+   (2.8 s for the first C2 one, which reads the table).

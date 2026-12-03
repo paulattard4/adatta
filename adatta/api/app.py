@@ -197,7 +197,7 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
         """One team's profile: trajectory, current parameters, recent results, manager."""
         out = tm.profile(db, team_cache, team_id)
         if out is None:
-            raise HTTPException(404, "no champion history for this team (the five bundles only)")
+            raise HTTPException(404, "no model history for this team")
         out.squad = pl_.squad(db, player_cache, team_id)
         return out
 

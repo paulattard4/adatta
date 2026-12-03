@@ -233,6 +233,273 @@ def live_rows(refits: Sequence[serve.Refit]) -> pl.DataFrame:
     return out.unique(["bundle", "as_of", "team_id"], keep="last")
 
 
+# ----------------------------------------------------------------- C2 and national (D93)
+
+C2_KEY = "teams/history/v1/c2.parquet"
+NATIONAL_KEY = "teams/history/v1/national.parquet"
+C2_CHECK_KEY = "teams/history/v1/c2_check.json"
+C2_FIRST = datetime(2016, 8, 15, tzinfo=UTC)  # the five's first refit Monday
+NATIONAL_CACHE = "national/refits/v1c/w1_s1"  # the promoted v1 (friendlies at 1.0)
+
+
+def team_leagues(df: pl.DataFrame, as_of: datetime, lag_hours: float
+                 ) -> dict[int, tuple[int, datetime]]:  # fmt: skip
+    """team -> (league of its last match final by as_of, that kickoff), from a bundle frame."""
+    from datetime import timedelta
+
+    seen = df.filter(pl.col("kickoff") + timedelta(hours=lag_hours) <= as_of)
+    sides = pl.concat(
+        [
+            seen.select(team="home", league="league_id", kickoff="kickoff"),
+            seen.select(team="away", league="league_id", kickoff="kickoff"),
+        ]
+    )
+    last = sides.sort("kickoff").group_by("team").agg(pl.col("league", "kickoff").last())
+    return {int(t): (int(lg), k) for t, lg, k in last.iter_rows()}
+
+
+def summarise_c2(fit: Any, leagues_of: Mapping[int, tuple[int, datetime]], source: str,
+                 model_run_id: int | None = None) -> pl.DataFrame:  # fmt: skip
+    """One row per team of a Phase 1a point fit: the terms the fit projects with (attack,
+    defence: higher concedes less; home: the league's), no interval (D54)."""
+    from datetime import timedelta
+
+    p, rows = fit.params, []
+    for i, t in enumerate(fit.team_ids):
+        lg, last = leagues_of.get(int(t), (int(fit.leagues[0]), fit.as_of))
+        li = fit.leagues.index(lg)
+        att, dfn = float(p.attack[i]), float(p.defence[i])
+        terms = {"attack": att, "defence": dfn, "home": float(p.home_league[li]),
+                 "strength": att + dfn}  # fmt: skip
+        row: dict[str, Any] = {
+            "bundle": fit.bundle, "as_of": fit.as_of, "source": source,
+            "model_run_id": model_run_id, "team_id": int(t), "league_id": int(lg),
+            "n_train": int(fit.counts[i]),
+            "active": bool(fit.as_of - last <= timedelta(weeks=RECENT_STEPS)),
+        }  # fmt: skip
+        for k, x in terms.items():
+            row[k], row[f"{k}_lo"], row[f"{k}_hi"] = x, None, None
+        rows.append(row)
+    return _ranked(pl.DataFrame(rows, schema_overrides={f"{k}_{e}": pl.Float64 for k in TERMS
+                                                         for e in ("lo", "hi")}))  # fmt: skip
+
+
+def _ranked(out: pl.DataFrame) -> pl.DataFrame:
+    ranked = []
+    for (_,), g in out.filter(pl.col("active")).group_by(["league_id"]):
+        ranked.append(g.select(
+            "team_id",
+            rank_attack=pl.col("attack").rank("ordinal", descending=True).cast(pl.Int32),
+            rank_defence=pl.col("defence").rank("ordinal", descending=True).cast(pl.Int32),
+            rank_strength=pl.col("strength").rank("ordinal", descending=True).cast(pl.Int32),
+            n_league=pl.lit(g.height, pl.Int32),
+        ))  # fmt: skip
+    rk = pl.concat(ranked) if ranked else pl.DataFrame(
+        schema={"team_id": pl.Int64, "rank_attack": pl.Int32, "rank_defence": pl.Int32,
+                "rank_strength": pl.Int32, "n_league": pl.Int32})  # fmt: skip
+    return out.join(rk, on="team_id", how="left")
+
+
+def c2_history(df: pl.DataFrame, leagues: list[int], bundle: str, cfg: harness.EvalConfig,
+               until: datetime) -> pl.DataFrame:  # fmt: skip
+    """The weekly Phase 1a refits of a C2 bundle recomputed with the live code
+    (`c2_live.fit_as_of`), each Monday from C2_FIRST to `until`."""
+    from datetime import timedelta
+
+    from adatta.model import c2_live
+
+    out, t = [], C2_FIRST
+    while t <= until:
+        try:
+            fit = c2_live.fit_as_of(df, leagues, cfg, t, bundle)
+        except ValueError:  # no observable match yet
+            t += timedelta(days=7)
+            continue
+        out.append(summarise_c2(fit, team_leagues(df, t, cfg.result_available_after_hours),
+                                "cache"))  # fmt: skip
+        t += timedelta(days=7)
+    return pl.concat(out) if out else pl.DataFrame()
+
+
+def c2_check(df: pl.DataFrame, leagues: list[int], bundle: str, cfg: harness.EvalConfig,
+             live: Sequence[Any]) -> dict[str, Any]:  # fmt: skip
+    """Acceptance 2: the recomputed fit equals each stored live refit (params to 1e-9)."""
+    from adatta.model import c2_live
+
+    checked, mismatched = 0, []
+    for f in live:
+        g = c2_live.fit_as_of(df, leagues, cfg, f.as_of, bundle)
+        checked += 1
+        same = (
+            np.array_equal(g.team_ids, f.team_ids)
+            and np.allclose(g.params.attack, f.params.attack, atol=1e-9, rtol=0)
+            and np.allclose(g.params.defence, f.params.defence, atol=1e-9, rtol=0)
+            and np.allclose(g.params.home_league, f.params.home_league, atol=1e-9, rtol=0)
+        )
+        if not same:
+            mismatched.append(f"{bundle} {f.as_of:%Y-%m-%d %H:%M}")
+    return {"checked": checked, "mismatched": mismatched}
+
+
+def summarise_national(post: Mapping[str, Arr], as_of: datetime, source: str,
+                       model_run_id: int | None = None) -> pl.DataFrame:  # fmt: skip
+    """One row per national team of a refit: strength s (the attack-defence margin, log
+    scale) and openness o with intervals; ranks within its confederation and overall."""
+    from adatta.model import national as nt
+
+    s, o = np.asarray(post["s_last"]), np.asarray(post["o_last"])
+    teams, conf = np.asarray(post["teams"]), np.asarray(post["team_conf"])
+    rows = []
+    for i, t in enumerate(teams):
+        row: dict[str, Any] = {
+            "as_of": as_of,
+            "source": source,
+            "model_run_id": model_run_id,
+            "team_id": int(t),
+            "confederation": nt.CONFS[int(conf[i])],
+        }
+        row["strength"], row["strength_lo"], row["strength_hi"] = _q(s[:, i])
+        row["openness"], row["openness_lo"], row["openness_hi"] = _q(o[:, i])
+        rows.append(row)
+    out = pl.DataFrame(rows)
+    return out.with_columns(
+        rank_world=pl.col("strength").rank("ordinal", descending=True).cast(pl.Int32),
+        n_world=pl.lit(out.height, pl.Int32),
+        rank_conf=pl.col("strength").rank("ordinal", descending=True).over("confederation")
+        .cast(pl.Int32),
+        n_conf=pl.len().over("confederation").cast(pl.Int32),
+    )  # fmt: skip
+
+
+def national_cached(store: RawStore) -> list[tuple[datetime, str]]:
+    client = getattr(store, "_client", None)
+    names: list[str] = []
+    if client is None:
+        root = getattr(store, "root", None)
+        if root is not None and (root / NATIONAL_CACHE).exists():
+            names = [p.name for p in (root / NATIONAL_CACHE).iterdir()]
+    else:
+        bucket = getattr(store, "_bucket")  # noqa: B009
+        pages = client.get_paginator("list_objects_v2").paginate(
+            Bucket=bucket, Prefix=NATIONAL_CACHE + "/"
+        )
+        names = [o["Key"].split("/")[-1] for p in pages for o in p.get("Contents", [])]
+    out = []
+    for n in names:
+        if n.endswith(".npz") and "_first" not in n:
+            stem = n[:-4]
+            fmt = "%Y%m%dT%H%M%S" if "T" in stem else "%Y%m%d"  # harness.stamp
+            out.append((datetime.strptime(stem, fmt).replace(tzinfo=UTC), f"{NATIONAL_CACHE}/{n}"))
+    return sorted(out)
+
+
+def national_history(store: RawStore) -> pl.DataFrame:
+    def one(item: tuple[datetime, str]) -> pl.DataFrame:
+        z = np.load(io.BytesIO(store.get(item[1])))
+        return summarise_national({k: np.asarray(z[k]) for k in z.files}, item[0], "cache")
+
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        parts = list(pool.map(one, national_cached(store)))
+    return pl.concat(parts) if parts else pl.DataFrame()
+
+
+def merge_on(cache_rows: pl.DataFrame, live_rows: pl.DataFrame,
+             keys: Sequence[str]) -> pl.DataFrame:  # fmt: skip
+    """`merge` on other keys: where both have a refit, the live one."""
+    if live_rows.height == 0:
+        return cache_rows.sort(*keys, "team_id")
+    if cache_rows.height == 0:
+        return live_rows.sort(*keys, "team_id")
+    kept = cache_rows.join(live_rows.select(*keys).unique(), on=list(keys), how="anti")
+    return pl.concat([kept, live_rows], how="diagonal_relaxed").sort(*keys, "team_id")
+
+
+def _put(store: RawStore, key: str, df: pl.DataFrame) -> None:
+    buf = io.BytesIO()
+    df.write_parquet(buf)
+    store.put(key, buf.getvalue())
+
+
+def build_c2(store: RawStore) -> dict[str, Any]:
+    from sqlalchemy import select
+
+    from adatta.db import models
+    from adatta.db.session import get_session
+    from adatta.eval import c2
+    from adatta.model import backtest as bt
+    from adatta.model import c2_live
+
+    cfg, conf = c2_live.scoring_config(), c2.load_config()
+    with get_session() as s:
+        MR = models.ModelRun
+        runs = s.scalars(select(MR).where(MR.component == c2_live.COMPONENT,
+                                          MR.window == c2_live.WINDOW, MR.status == "ok",
+                                          MR.trace_path.is_not(None))
+                         .order_by(MR.as_of, MR.model_run_id)).all()  # fmt: skip
+        live = [(r.model_run_id, c2_live.load(store, r)) for r in runs]
+        s.rollback()
+    rows, live_parts, checks = [], [], {}
+    until = datetime.now(UTC)
+    for bundle, leagues in conf.bundles.items():
+        df = bt._load(leagues)
+        rows.append(c2_history(df, leagues, bundle, cfg, until))
+        mine = [(rid, f) for rid, f in live if f.bundle == bundle]
+        checks[bundle] = c2_check(df, leagues, bundle, cfg, [f for _, f in mine])
+        for rid, f in mine:
+            live_parts.append(summarise_c2(f, team_leagues(df, f.as_of,
+                                                           cfg.result_available_after_hours),
+                                           "live", rid))  # fmt: skip
+    # acceptance 2: where a recomputed fit differs from the stored live refit, the live one
+    # (what was served) is kept and the recomputed one dropped (`merge_on`); counted here
+    bad = [m for c in checks.values() for m in c["mismatched"]]
+    table = merge_on(pl.concat(rows, how="diagonal_relaxed"),
+                     pl.concat(live_parts, how="diagonal_relaxed") if live_parts
+                     else pl.DataFrame(), ["bundle", "as_of"])  # fmt: skip
+    _put(store, C2_KEY, table)
+    summary = {"refits": table.select("bundle", "as_of").unique().height, "rows": table.height,
+               "teams": table["team_id"].n_unique(), "first": str(table["as_of"].min()),
+               "last": str(table["as_of"].max()), "live_refits": len(live),
+               "check": {"checked": sum(c["checked"] for c in checks.values()),
+                         "mismatched": bad}}  # fmt: skip
+    store.put(C2_CHECK_KEY, json.dumps(summary, indent=2).encode())
+    return summary
+
+
+def build_national(store: RawStore) -> dict[str, Any]:
+    from sqlalchemy import select
+
+    from adatta.db import models
+    from adatta.db.session import get_session
+    from adatta.model import national as nt
+    from adatta.model import national_live
+
+    cache_rows = national_history(store)
+    with get_session() as s:
+        MR = models.ModelRun
+        runs = s.scalars(select(MR).where(MR.component == nt.COMPONENT,
+                                          MR.window == national_live.WINDOW,
+                                          MR.status == "ok", MR.trace_path.is_not(None))
+                         .order_by(MR.as_of, MR.model_run_id)).all()  # fmt: skip
+        live = [
+            summarise_national(
+                national_live.load(store, r), _as_utc(r.as_of), "live", r.model_run_id
+            )
+            for r in runs
+            if r.as_of is not None
+        ]
+        s.rollback()
+    table = merge_on(cache_rows, pl.concat(live) if live else pl.DataFrame(), ["as_of"])
+    _put(store, NATIONAL_KEY, table)
+    return {
+        "refits": table["as_of"].n_unique(),
+        "rows": table.height,
+        "teams": table["team_id"].n_unique(),
+        "first": str(table["as_of"].min()),
+        "last": str(table["as_of"].max()),
+        "live_refits": len(live),
+    }
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     from adatta.adapters.storage import make_store
     from adatta.config import get_settings
@@ -242,9 +509,17 @@ def main(argv: Sequence[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="python -m adatta.sim.team_profile")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("build")
-    ap.parse_args(argv)
-    cfg = harness.load_config()
+    sub.add_parser("build-c2")
+    sub.add_parser("build-national")
+    args = ap.parse_args(argv)
     store = make_store(get_settings())
+    if args.cmd == "build-c2":
+        print(json.dumps(build_c2(store)))
+        return
+    if args.cmd == "build-national":
+        print(json.dumps(build_national(store)))
+        return
+    cfg = harness.load_config()
     spec = bt.production_spec(cfg)
     fh = bt.fit_hash(spec)
     frames = {b: bt._load(leagues, spec.xg, spec.manager) for b, leagues in cfg.bundles.items()}

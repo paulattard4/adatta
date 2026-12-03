@@ -3,6 +3,7 @@ or the refit is dropped, no hindsight, live wins over cache, ranks within a leag
 
 from __future__ import annotations
 
+import dataclasses
 from datetime import UTC, datetime, timedelta
 
 import numpy as np
@@ -114,3 +115,70 @@ def test_ranks_are_within_a_league_and_live_wins(world: tuple) -> None:  # type:
     assert merged.height == rows.height and set(merged["source"]) == {"live"}
     other = rows.with_columns(as_of=pl.lit(AS_OF - timedelta(days=7)))
     assert tp.merge(pl.concat([other, rows]), live).height == 2 * rows.height
+
+
+# ---------------------------------------------------------------- C2 and national (D93)
+
+
+def test_c2_terms_are_the_fits_and_have_no_interval(world: tuple) -> None:  # type: ignore[type-arg]
+    from adatta.model import c2_live
+
+    df, _, _ = world
+    cfg = c2_live.scoring_config()
+    fit = c2_live.fit_as_of(df, [39, 40], cfg, AS_OF, "x")
+    leagues = tp.team_leagues(df, AS_OF, cfg.result_available_after_hours)
+    rows = tp.summarise_c2(fit, leagues, "cache")
+    assert rows.height == len(fit.team_ids)
+    for r in rows.iter_rows(named=True):
+        i = int(np.flatnonzero(fit.team_ids == r["team_id"])[0])
+        li = fit.leagues.index(r["league_id"])
+        assert r["attack"] == fit.params.attack[i] and r["defence"] == fit.params.defence[i]
+        assert r["home"] == fit.params.home_league[li]
+        assert r["attack_lo"] is None and r["strength_hi"] is None  # a point fit (D54)
+    # the match's rates are exactly these terms (dc.Params.rates)
+    h, a = 0, 1
+    lam, mu = fit.params.rates(np.array([h]), np.array([a]), np.array([0]))
+    base = fit.params.mu + fit.params.mu_league[0]
+    assert np.log(lam[0]) == pytest.approx(
+        base + fit.params.home_league[0] + fit.params.attack[h] - fit.params.defence[a]
+    )
+    assert np.log(mu[0]) == pytest.approx(base + fit.params.attack[a] - fit.params.defence[h])
+
+
+def test_c2_history_has_no_hindsight_and_the_check_names_a_mismatch(world: tuple) -> None:  # type: ignore[type-arg]
+    from adatta.model import c2_live
+
+    df, _, _ = world
+    cfg = c2_live.scoring_config()
+    later = df.filter(pl.col("season") == 2019).with_columns(
+        pl.col("kickoff") + pl.duration(days=400), pl.col("match_id") + 100_000,
+        hg=pl.lit(9, pl.Int64), ag=pl.lit(0, pl.Int64))  # fmt: skip
+    a = c2_live.fit_as_of(df, [39, 40], cfg, AS_OF, "x")
+    b = c2_live.fit_as_of(pl.concat([df, later]), [39, 40], cfg, AS_OF, "x")
+    assert np.array_equal(a.params.attack, b.params.attack)
+    assert tp.c2_check(df, [39, 40], "x", cfg, [a]) == {"checked": 1, "mismatched": []}
+    off = dataclasses.replace(
+        a, params=dataclasses.replace(a.params, attack=a.params.attack + 1e-6)
+    )
+    assert tp.c2_check(df, [39, 40], "x", cfg, [off])["mismatched"] == ["x 2019-03-04 00:00"]
+
+
+def test_national_summaries_and_ranks() -> None:
+    rng = np.random.default_rng(0)
+    n, draws = 6, 400
+    post = {"s_last": rng.normal(np.arange(n) / 5, 0.1, (draws, n)),
+            "o_last": rng.normal(0, 0.1, (draws, n)), "teams": np.arange(100, 100 + n),
+            "team_conf": np.array([0, 0, 0, 1, 1, 3])}  # fmt: skip
+    got = tp.summarise_national(post, AS_OF, "cache")
+    r = got.filter(pl.col("team_id") == 102).row(0, named=True)
+    lo, hi = np.quantile(post["s_last"][:, 2], serve.INTERVAL)
+    assert (r["strength"], r["strength_lo"], r["strength_hi"]) == pytest.approx(
+        (post["s_last"][:, 2].mean(), lo, hi), abs=1e-12
+    )
+    assert r["confederation"] == "UEFA" and (r["rank_conf"], r["n_conf"]) == (1, 3)
+    assert (r["rank_world"], r["n_world"]) == (4, 6)
+    live = tp.summarise_national(post, AS_OF, "live", 5)
+    other = got.with_columns(as_of=pl.lit(AS_OF - timedelta(days=7)))
+    merged = tp.merge_on(pl.concat([other, got]), live, ["as_of"])
+    assert merged.height == 2 * n
+    assert set(merged.filter(pl.col("as_of") == AS_OF)["source"]) == {"live"}

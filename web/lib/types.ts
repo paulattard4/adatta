@@ -302,11 +302,12 @@ export type BtView = {
 
 // ------------------------------------------------------------------ team profile (D89)
 
-export type TeamTerm = { mean: number; lo: number; hi: number };
+export type TeamTerm = { mean: number; lo: number | null; hi: number | null };
 export type TeamPoint = {
-  as_of: string; source: "cache" | "live"; league_id: number; n_train: number; prior_dominated: boolean;
-  attack: TeamTerm; defence: TeamTerm; home: TeamTerm; strength: TeamTerm;
+  as_of: string; source: "cache" | "live"; league_id: number | null; n_train: number | null; prior_dominated: boolean;
+  attack: TeamTerm | null; defence: TeamTerm | null; home: TeamTerm | null; strength: TeamTerm; openness?: TeamTerm | null;
   rank_attack: number | null; rank_defence: number | null; rank_strength: number | null; n_league: number | null;
+  rank_world?: number | null; n_world?: number | null;
 };
 export type TeamMarker = { at: string; kind: "season" | "manager"; label: string };
 export type TeamResult = {
@@ -316,12 +317,13 @@ export type TeamResult = {
 export type TeamManager = { name: string | null; since: string | null; matches: number; formations: [string, number][] };
 export type TeamProfile = {
   team_id: number; name: string; country: string | null; team_level: string; bundle: string; league: string; model: string;
+  kind?: "five" | "c2" | "national";
   current: TeamPoint; trajectory: TeamPoint[]; markers: TeamMarker[]; league_names: Record<string, string>;
   recent: TeamResult[]; manager: TeamManager | null; not_available: { term: string; reason: string }[]; history_note: string;
   squad?: PlayerListRow[];
 };
 export type TeamListRow = {
-  team_id: number; name: string; bundle: string; league_id: number; league: string;
+  team_id: number; name: string; bundle: string; league_id: number | null; league: string; kind?: "five" | "c2" | "national";
   rank_strength: number | null; n_league: number | null; strength: TeamTerm; as_of: string;
 };
 export type TeamList = { teams: TeamListRow[]; scope: string };

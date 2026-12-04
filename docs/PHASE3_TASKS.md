@@ -1426,6 +1426,124 @@ Consequences:
          reported with the difference and a 95% interval from 1,000 resamples of whole
          matches. The log loss stays as stated. Both remain reported only, never part
          of (c).
+- [ ] **P3-e2 Player shots on target (D99, approved 2026-12-04).** Owner, 2026-12-04: "Approve
+      D99": (1) (a) shots on target only, (2) (a) the league's ratio, (3) (a) the scorers'
+      live window. Before that, 2026-12-04: "commit and proceed" (after asking when
+      player-specific stat projections start).
+
+      **Job:** a per-player match forecast for more statistics than P3-e's goals and
+      assists, on dev first and then judged live, like the scorers. Nothing is shown to
+      users before its live verdict.
+
+      **What exists (surveyed 2026-12-04, no score computed):**
+      - **Rates:** P3-d0 fitted per-90 rates for six statistics and passed on dev
+        (2026-11-18): goals, assists, shots on target, key passes, tackles and yellow
+        cards. "Shots" means shots on target there: the provider changed its per-player
+        `shots.total` in 2020 (P3-d0 amendment 1). Dispersion: Poisson for shots on target
+        and yellow cards at every line; negative binomial for key passes and tackles on
+        D, M and F.
+      - **Minutes:** P3-b's role minutes (lineups-known) and its pool (T-24h), as P3-e.
+      - **Team totals:** `team_match_stat.shots_on_target` for all 182,630 stored
+        team-matches. No served model forecasts team shots or team cards. The team cards
+        model (P3b-6, D74) is a live shadow that has not been judged.
+      - **Team goals:** P's weekly refits from the fit cache, as P3-e (`a215d52e759864ed`).
+      - **Markets:** the stored odds include "Home Player Shots" and "Away Player Shots"
+        (not checked whether all shots or on target), and no player cards market in the
+        payloads sampled. Reported only, never a feature (principle 1).
+
+      **Model M2 for shots on target (choice 2 sets the team link):**
+      - **Team mean:** T = E[N] · r, where E[N] is the side's expected goals under P and r
+        is shots on target per goal (choice 2), counted in closed form over the 730 days
+        final by the as-of time.
+      - **Shares:** s_i = e_i q_i / Σ_j e_j q_j over the matchday squad, with q_i P3-d0's
+        shots-on-target rate as of kickoff − 24 h (substitute multiplier on bench players),
+        as P3-e.
+      - **Player count:** Poisson(s_i · T) (P3-d0 chose Poisson for shots on target), so
+        player means sum to T exactly.
+      - **Yellow cards (if choice 1 includes them):** rate × expected minutes, e_i · q_i,
+        Poisson, with no team term, because no served model forecasts team cards. That is
+        P3-e's baseline B0 itself, so for cards there is nothing for a model to beat. They
+        are scored for calibration only (check 4) and pass or fail on it alone.
+
+      **Baselines,** as P3-e: B0 (e_i q_i, no team context), B_line (M2 with the line ×
+      league rate), B_R1 (M2 with P3-d0's R1, shrunk with c = 10 for shots on target).
+
+      ### Acceptance test (stated before building; dev seasons 2019-2023, the ten bundle leagues, league matches, lineups-known; no holdout loaded)
+
+      For shots on target, on player rows of the announced matchday squad:
+      1. M2 beats B0 on log loss of "1 or more", with the paired 95% interval excluding 0.
+      2. M2 beats B_line the same way.
+      3. M2 is no worse than B_R1 by more than 1.0% (point estimate), overall and in every
+         bundle league.
+      4. E/O between 0.95 and 1.05 overall; ECE of P(1 or more) at most 0.02 overall and
+         0.03 in each league. Yellow cards (if included) are judged on this check alone.
+      5. Consistency: summed player means equal T in every team-match, to 1e-9.
+      6. Leakage: 100 sampled player rows, nothing final after each input's as-of time
+         changes e, q, r or P's draws.
+
+      **Reported, not gating:** log loss of "2 or more" and of the count; by league, line,
+      season, starter or bench, and decile; T-24h with P3-b's projected squad; the stored
+      player-shots prices, if they turn out to be shots on target.
+
+      **Live (pre-registered, judged once):** on a dev pass, scored on 2026/27 bundle league
+      matches at lineups-known with checks 1-4 (choice 3 sets the window). Nothing is
+      shown to users before the verdict.
+
+      **Cost:** 0 API requests. Runs one at a time, never on a Monday:
+      - a quality stage for shots on target (P3-d0's refits for that statistic, about 64,
+        1-2 h);
+      - the player table;
+      - the verdict.
+
+      P is read from the fit cache, with no refits.
+
+      **Build (2026-12-04), before any run:**
+      - **Code:**
+        - `features.scorers.sot_per_goal`: r_sot per target team-match, the league's
+          shots on target over its goals (players' goals plus the opponent's own goals),
+          over team-matches with shots collected, final by kickoff − 24 h within 730 days;
+        - `features.scorers`: R1's c for shots on target (10, P3-d0's warm-up choice), and
+          a table prefix so P3-e2's tables (`features/shots/v1`) never move the scorers'
+          `latest` pointer;
+        - `adatta/eval/shots.py`: M2, B0, B_line and B_R1 (Poisson), checks 1-6, the
+          report;
+        - `adatta/model/shots.py`: the table (P3-e's player table plus r_sot), its leakage
+          check (every count, shots included, removed after the as-of time; r_sot among
+          the inputs that may not change) and the assemble stage, which refuses non-dev
+          seasons;
+        - `adatta.model.lineup quality --stat shots_on`.
+      - **CI:** `.github/workflows/shots.yml`, three stages, one at a time:
+        - quality (4 parts);
+        - table;
+        - assemble over P3-e's pmf run 44688838616: P's team goals, no refit.
+      - **Tests:** `tests/test_shots.py` (5):
+        - the ratio as of the forecast, with no ratio when nothing is final;
+        - player means summing to T, with the baselines' means;
+        - T-24h;
+        - the checks' names;
+        - the holdout refusal.
+
+      ### Owner choices (D99)
+
+      1. **Which statistics.**
+         - (a) Shots on target only: the one with a natural team link, through the goal
+           forecast **(recommended)**.
+         - (b) Shots on target and yellow cards, cards as rate × minutes judged on
+           calibration only.
+         - (c) Also key passes and tackles (negative binomial; no common market).
+      2. **The team link r (shots on target per goal).**
+         - (a) The league's ratio, counted over the 730 days final by the as-of time
+           **(recommended)**: one number per league, nothing fitted.
+         - (b) The team's own ratio shrunk to the league's, with a pseudo-count fixed on
+           warm-up (2016-2018), so a side that shoots often but finishes poorly gets more.
+      3. **The live window.**
+         - (a) The scorers': 2026/27 bundle league matches with both lineups captured
+           before kickoff and a forecast published before that (in effect from
+           11 November 2026), judged once after the season's last matchday. No
+           shots-on-target score has been computed on them **(recommended)**.
+         - (b) From the day of the dev pass to the season's end: fewer matches, and none
+           already played.
+
 - [ ] **P3-f Status-informed availability (D39: judged live).** P3-b with the injury feed:
       players the provider lists before the match as out or doubtful. Requested 2026-11-20
       (owner: "simple first then proceed with using injury feed"). The simple version (P3-b

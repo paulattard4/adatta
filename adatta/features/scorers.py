@@ -43,7 +43,8 @@ from adatta.features.referees import RESULT_LAG
 Arr = NDArray[np.float64]
 PREFIX = "features/scorers/v1"
 STATS = ("goals", "assists")
-C = {"goals": 20.0, "assists": 50.0}  # R1 pseudo-exposure in 90s, P3-d0's warm-up choice
+# R1 pseudo-exposure in 90s, P3-d0's warm-up choice (shots on target: P3-e2, D99)
+C = {"goals": 20.0, "assists": 50.0, "shots_on": 10.0}
 WINDOW = timedelta(days=730)  # as P3-d0's refits and history
 KEY = lo.KEY
 PKEY = [*KEY, "player_id"]
@@ -235,6 +236,41 @@ def shares(app: pl.DataFrame, targets: pl.DataFrame) -> pl.DataFrame:
     return pl.concat(parts).fill_nan(None)
 
 
+def sot_per_goal(app: pl.DataFrame, targets: pl.DataFrame) -> pl.DataFrame:
+    """P3-e2 (D99 choice 2 (a)): r_sot per target team-match (KEY, kickoff, league_ref), the
+    league's shots on target per goal over its team-matches final by kickoff - 24 h within
+    the 730 days before then. A team-match counts where its shots were collected (any
+    player has a shots value, P3-d0's rule); its goals are its players' goals plus the
+    opponent's own goals, as P's team goal count."""
+    tm = app.group_by("league_ref", "match_id", "team_id").agg(
+        pl.col("kickoff").first(),
+        pl.col("goals").fill_null(0).sum().alias("g"),
+        pl.col("own_goals").fill_null(0).sum().alias("og"),
+        pl.col("shots_on").fill_null(0).sum().alias("sot"),
+        (pl.col("shots_on").is_not_null() | pl.col("shots_total").is_not_null()).any()
+        .alias("ok"),
+    )  # fmt: skip
+    opp = tm.select("match_id", opp_team="team_id", og_against="og")
+    tm = tm.join(opp, on="match_id").filter(pl.col("opp_team") != pl.col("team_id")).with_columns(
+        n=pl.col("g") + pl.col("og_against"),
+    ).filter(pl.col("ok")).sort("league_ref", "kickoff")  # fmt: skip
+    cut, start = _cut(pl.col("kickoff"))
+    tg = targets.select(*KEY, "kickoff", "league_ref").with_columns(_cut=cut, _start=start)
+    parts = []
+    for (lg,), t in tg.group_by(["league_ref"]):
+        g = tm.filter(pl.col("league_ref") == lg)
+        k = g["kickoff"].dt.epoch("us").to_numpy()
+        S = np.concatenate([[0.0], np.cumsum(g["sot"].to_numpy().astype(float))])
+        N = np.concatenate([[0.0], np.cumsum(g["n"].to_numpy().astype(float))])
+        hi = np.searchsorted(k, t["_cut"].dt.epoch("us").to_numpy(), side="right")
+        lo_ = np.searchsorted(k, t["_start"].dt.epoch("us").to_numpy(), side="right")
+        sot, n = S[hi] - S[lo_], N[hi] - N[lo_]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            r = np.where(n > 0, sot / n, np.nan)
+        parts.append(t.select(KEY).with_columns(r_sot=pl.Series(r)))
+    return pl.concat(parts).fill_nan(None)
+
+
 # ------------------------------------------------------------------------------ build
 
 
@@ -319,18 +355,21 @@ def to_bytes(df: pl.DataFrame) -> bytes:
     return buf.getvalue()
 
 
-def save(store: RawStore, table: pl.DataFrame, meta: dict[str, Any], latest: bool = True) -> str:
-    """`latest` False (a live table) leaves the dev table's pointer alone."""
+def save(store: RawStore, table: pl.DataFrame, meta: dict[str, Any], latest: bool = True,
+         prefix: str = PREFIX) -> str:  # fmt: skip
+    """`latest` False (a live table) leaves the dev table's pointer alone; `prefix` keeps
+    another table's (P3-e2's) apart."""
     h = digest(table)
-    store.put(f"{PREFIX}/{h}/table.parquet", to_bytes(table))
-    store.put(f"{PREFIX}/{h}/meta.json", json.dumps({**meta, "digest": h}, default=str).encode())
+    store.put(f"{prefix}/{h}/table.parquet", to_bytes(table))
+    store.put(f"{prefix}/{h}/meta.json", json.dumps({**meta, "digest": h}, default=str).encode())
     if latest:
-        store.put(f"{PREFIX}/latest", h.encode())
+        store.put(f"{prefix}/latest", h.encode())
     return h
 
 
-def load(store: RawStore, ref: str = "latest") -> tuple[pl.DataFrame, dict[str, Any], str]:
-    h = store.get(f"{PREFIX}/latest").decode() if ref == "latest" else ref
-    table = pl.read_parquet(io.BytesIO(store.get(f"{PREFIX}/{h}/table.parquet")))
-    meta = try_get(store, f"{PREFIX}/{h}/meta.json")
+def load(store: RawStore, ref: str = "latest",
+         prefix: str = PREFIX) -> tuple[pl.DataFrame, dict[str, Any], str]:  # fmt: skip
+    h = store.get(f"{prefix}/latest").decode() if ref == "latest" else ref
+    table = pl.read_parquet(io.BytesIO(store.get(f"{prefix}/{h}/table.parquet")))
+    meta = try_get(store, f"{prefix}/{h}/meta.json")
     return table, json.loads(meta) if meta else {}, h

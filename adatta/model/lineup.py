@@ -1,7 +1,7 @@
 """P3-d: lineup offset in the likelihood vs serving-only (docs/PHASE3_TASKS.md P3-d; §7.5).
 
 CLI (CI, model group; one backtest-type run at a time):
-  quality  --upload RUN [--part i/n] [--draws 2000] [--stat goals|assists]
+  quality  --upload RUN [--part i/n] [--draws 2000] [--stat goals|assists|shots_on]
            the P3-d0 goals (or assists, P3-e) hyperparameters at the warm-up refit and
            every dev refit
            (posterior draws to R2: lineup/quality/RUN/<time>.npz)
@@ -100,8 +100,8 @@ def load_posts(store: RawStore, run: str,
 
 def run_quality(store: RawStore, run: str, part: tuple[int, int], draws: int,
                 rates_ref: str, stat: str = lo.STAT, live: bool = False) -> None:  # fmt: skip
-    """P3-d0's hyperparameters for `stat` (goals for P3-d; assists for P3-e) at the warm-up
-    refit and every dev refit, line level."""
+    """P3-d0's hyperparameters for `stat` (goals for P3-d; assists for P3-e; shots on target
+    for P3-e2) at the warm-up refit and every dev refit, line level."""
     from adatta.model import rates as mr
 
     table, _, digest = fr.load(store, rates_ref)
@@ -432,7 +432,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     q.add_argument("--part", default="0/1")
     q.add_argument("--draws", type=int, default=QUALITY_DRAWS)
     q.add_argument("--rates", default="latest")
-    q.add_argument("--stat", default=lo.STAT, choices=("goals", "assists"))
+    q.add_argument("--stat", default=lo.STAT, choices=("goals", "assists", "shots_on"))
     q.add_argument("--live", action="store_true", help="P3-e (f): the live refit grid")
     t = sub.add_parser("table")
     t.add_argument("--quality", required=True)

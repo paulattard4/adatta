@@ -279,6 +279,18 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
     from adatta.api import overrides as aov
     from adatta.sim import overrides as ov
 
+    @app.get("/api/congestion", response_model=sc.CongestionView)
+    def congestion(
+        db: Db,
+        competition_id: Annotated[int | None, Query(ge=1)] = None,
+        team_id: Annotated[int | None, Query(ge=1)] = None,
+    ) -> sc.CongestionView:
+        """Fixture congestion calendar (§16.13; D97): one served league's teams by the next
+        14 days, and the teams the density rule picks across every served league."""
+        from adatta.api import congestion as cg
+
+        return cg.congestion_view(db, ctx, clock(), competition_id, team_id)
+
     @app.get("/api/settings", response_model=sc.SettingsView)
     def settings_page(db: Db) -> sc.SettingsView:
         """Alert routing and thresholds, read-only (§16.8; D96)."""

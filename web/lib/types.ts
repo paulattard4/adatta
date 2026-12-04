@@ -438,3 +438,20 @@ export interface AuditLog {
   competitions: { value: string; label: string }[]; whos: string[];
 }
 export interface Digest { generated_at: string; since: string; posts: string[]; counts: Record<string, number> }
+
+// D97: fixture congestion calendar (§16.13)
+export interface CongestionFixture {
+  match_id: number; kickoff: string; competition_id: number; competition: string; kind: string;
+  home: boolean; opponent: string; status: string; counted: boolean;
+  rest_before_days: number | null; rest_after_days: number | null; overridable: boolean;
+}
+export interface CongestionTeam { team_id: number; name: string; country: string; cups_captured: boolean; fixtures: CongestionFixture[]; heavy: boolean }
+export interface CongestionHeavy {
+  team_id: number; team: string; competition_id: number; competition: string; rule: string; hours: number; fixtures: CongestionFixture[];
+}
+export interface CongestionLeague { competition_id: number; name: string; country: string; tier: string; teams: number; fixtures: number }
+export interface CongestionView {
+  generated_at: string; start: string; end: string; rule: string; leagues: CongestionLeague[];
+  competition_id: number | null; focus_team_id: number | null; teams: CongestionTeam[];
+  heavy: CongestionHeavy[]; not_available: Unavailable[];
+}

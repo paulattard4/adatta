@@ -2758,3 +2758,158 @@ confidence downgrades and recent override activity. §18.1 adds persistent
   thresholds, the audit log with kind and competition filters (1 of 19 for rejected and
   Eredivisie), the digest preview, the footer, and phone width (375 px, no sideways scroll).
 
+
+## Fixture congestion calendar (spec §16.13, the §16.14 view; wave 3; D97, approved 2026-12-04)
+
+Owner, 2026-12-04: "Approve D97": (1) (a) the served leagues' teams, one league at a time,
+(2) (a) the density rule, (3) (a) its own page.
+
+Owner, 2026-12-04: "proceed" (after D96: the last spec view buildable now; §16.12's
+override impact review has no played overridden match to review yet).
+
+**Job:** see which teams face a crowded run of matches before it happens. The spec asks for
+teams as rows and the next two weeks as columns, fixtures coloured by competition type, and
+a plain-language list of teams heading into heavy rotation risk, "surfacing the
+forward-looking congestion covariate as something a person can act on". The action
+available today is D95's override drawer, so each listed match links to it.
+
+**What exists (surveyed 2026-12-04).**
+- **Fixtures:** 5,623 upcoming matches stored, to June 2027. Next 14 days:
+  - 205 top-flight, 127 second-tier, 153 third-tier;
+  - 94 cup or UEFA (Champions League 18, Europa League 18, Conference League 36, FA Cup 20,
+    Coppa Italia 2);
+  - 2 national-team friendlies.
+  - 550 teams play in that time: 89 of them in more than one competition, 124 at least
+    three times, at most 4 matches.
+- **One team, one id:** fixtures from every captured competition share the provider's team
+  ids, so a club's league, cup and UEFA matches fall on one row with no matching step.
+- **Gaps in what is captured:**
+  - domestic cups and super cups are captured for the five C1 countries only (England,
+    France, Germany, Italy, Spain);
+  - the eight C2 countries' cups are not, so a C2 club's row can look emptier than its real
+    schedule;
+  - national-team call-ups of club players are not captured (27 national registrations
+    stored), so no club row can show international duty.
+- **Model:** no served forecast uses congestion.
+  - The Phase 2 context table computed days since the last match and days to the next
+    (`adatta/features/context.py`), but Phase 2 closed without a promotion (D37).
+  - The selection model behind the projected lineups (P3-b) reads rest days and the next
+    match's kind. Those lineups are shown beside the forecast, not in it (D40, D43), and
+    cover about the next 5 days of bundle matches.
+- **Postponed and cancelled:** `serve.NO_MATCH` statuses (PST, CANC, ABD, AWD, WO, TBD) have
+  no kickoff to count.
+
+### Acceptance test (stated before building)
+
+1. **Every fixture, once, in the right place.**
+   - Each stored fixture of a shown team in the next 14 days appears once, in its local
+     day's column. Postponed and cancelled fixtures are shown struck through and not
+     counted.
+   - It is coloured by kind (league, domestic cup, UEFA, national team), with a legend and
+     the competition named on hover, so colour is never the only cue.
+   - Checked against an independent listing of the same world.
+2. **Rest is computed right.**
+   - Each fixture shows the days since the team's previous match and to its next.
+   - The previous match may fall before the window: the last 14 days of played matches are
+     read for that.
+   - The test recomputes both independently, including across competitions.
+3. **The heavy list is exactly the rule's.**
+   - The teams listed are those the stated rule (choice 2) picks, recomputed independently
+     in the test.
+   - Each comes with a plain-language reason naming the matches and the gaps, e.g. "3
+     matches in 7 days: Sat (league), Tue (Champions League), Fri (league); 3 days rest
+     before Tuesday".
+   - Each listed C1 or cup match links to its match page's override drawer.
+4. **Honest about what it is.**
+   - The page says no served forecast uses congestion (D37, D40).
+   - A team whose domestic cup is not captured says so on its row.
+   - National-team call-ups are listed as not available, with the reason.
+   - No odds and no model are read; 0 API-Football requests.
+5. **Isolated:** nothing under `adatta/model`, `adatta/eval`, `adatta/edge` or `adatta/sim`
+   imports it (an AST check like D96's).
+6. **Usable.**
+   - At phone width (390 px) the grid scrolls inside its panel with the team column fixed,
+     and the page itself does not scroll sideways.
+   - The page loads in under 2 seconds (one query for the window and the 14 days before).
+
+**Not a model change:** no gate, holdout or live window is read.
+
+### Owner choices (D97)
+
+1. **Which teams are rows.**
+   - (a) The teams of the leagues the served models forecast: the five bundles' top
+     flights and second tiers, and the eight C2 top flights, picked one league at a time
+     (default: the first league with matches in the window). Plus an "every heavy team"
+     list across all of them **(recommended)**.
+   - (b) Every team with a stored fixture in the window (550 now), including third tiers
+     and UEFA opponents whose own league is not captured, so their rows are mostly empty.
+2. **The rotation-risk rule.**
+   - (a) A density rule, fixed in the code and shown on the page: 3 or more matches within
+     8 days, or two matches less than 72 hours apart (kickoff to kickoff), anywhere in the
+     next 14 days **(recommended)**.
+   - (b) As (a), with each match weighted by its competition's kind (e.g. a UEFA or late
+     cup round heavier than a league match). No served model estimates those weights, so
+     they would be chosen by hand.
+3. **Where it shows beyond its page.**
+   - (a) Its own page, `/congestion`, linked from the top bar and from each team profile
+     **(recommended)**.
+   - (b) Also a "congested" tag on fixture-list rows and a line in the daily digest. The
+     fixture list shows forecasts, so a tag there may read as if the forecast took it into
+     account.
+
+**Defaults stated, not choices:**
+- **Days:** local days in the reader's time zone, as on the other pages.
+- **Window:** the next 14 days from now, matching the spec.
+- **Projected lineups:** the selection model's expected changes from the last XI are not
+  shown on this page; they stay on the match page, where they already are.
+
+### Built 2026-12-04
+
+- **`adatta/api/congestion.py`** (read-only; no odds, no model; 0 API requests):
+  - **Rows:** the sides of each served league's latest season: the five bundles' top
+    flights and second tiers and the eight C2 top flights (18 leagues, 322 teams).
+  - **Fixtures:** each team's fixtures in the next 14 days from every stored competition,
+    in one query that also reads the 14 days before (for the first fixture's rest) and the
+    7 after (for the last one's). Each fixture carries:
+    - its kind: league, domestic cup, UEFA, national team, or other (the Club World Cup);
+    - days since the previous counted match and to the next, across competitions;
+    - whether the D95 drawer applies (the bundle leagues and their cups, not UEFA).
+
+    Postponed and cancelled (`serve.NO_MATCH`) are listed but not counted.
+  - **Heavy:** the tightest 3-match span of at most 8 days, else the shortest gap under 72
+    hours, among the window's counted matches.
+  - "Cups not captured" marks a team whose country has no captured domestic cup.
+- **API:** `GET /api/congestion` (`competition_id`, or `team_id` to open that team's league
+  with its row marked); the default is the first league in page order with matches in the
+  window. Built in about 1.5 seconds on production.
+- **Web:** `/congestion`, linked from the top bar and from each club's team profile.
+  - **Heavy weeks:** the shown league's teams, with plain-language reasons (the matches,
+    the span or gap, and the shortest rest). Every served league's list opens on click.
+    Each match links to its page, at the override drawer where it applies.
+  - **The grid:** teams by the next 14 local days. A chip per match carries a kind letter
+    and colour, the opponent and the rest before it; hover gives the competition, the time
+    and the rest after it. The team column stays fixed while the grid scrolls.
+  - **Not available:** the effect on the forecasts (none), international duty, and cups
+    outside the five C1 countries.
+- **First look at production (2026-12-04):** the rule picks 101 of the 322 teams, 96 of them
+  on "3 in 8 days". A Saturday-Tuesday-Saturday week makes 3 matches in about 7 days, so the
+  rule picks every team with a midweek round: 24 of the Championship's 24, and 20 Serie B
+  teams. For comparison, on the same window:
+  - two matches under 72 hours apart alone picks 52;
+  - "3 within 7 days" or under 72 hours picks 74;
+  - "3 within 6 days" or under 72 hours picks 52.
+- **Tests:** `tests/test_congestion.py`, 4:
+  - every fixture once against an independent query, its kind, and rest across
+    competitions (including a played match before the window and one after it);
+  - postponed not counted, the drawer flag, cups captured;
+  - the heavy list equals a brute-force rule on every team, with the boundaries on the real
+    function (exactly 8 days counts, just over does not; exactly 72 hours is not under);
+  - focus by team, the not-available entries over HTTP;
+  - nothing under model, eval, edge, sim, monitor or capture imports it, and it names no
+    odds, projection or model-run table.
+
+  Full suite: 878 passed, 13 skipped.
+- **Checked in the browser** on the local stack (production, read-only): the Premier League
+  grid and heavy list, the team link (`?team=` marks the row), and phone width (375 px, no
+  sideways scroll, team column fixed).
+

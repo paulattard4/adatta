@@ -559,3 +559,17 @@ details.edge-strip > summary h3 { display: inline; }
   .topbar { flex-wrap: wrap; row-gap: 6px; }
   .topnav { flex-wrap: wrap; margin-left: 0; row-gap: 6px; }
 }
+
+/* D97: fixture congestion calendar */
+.cg-grid { border-collapse: collapse; font-size: 11px; }
+.cg-grid th, .cg-grid td { border: 1px solid var(--line); padding: 3px 4px; vertical-align: top; min-width: 64px; }
+.cg-grid th { color: var(--dim); font-weight: 500; white-space: nowrap; }
+.cg-grid .cg-team { position: sticky; left: 0; background: var(--panel); min-width: 120px; max-width: 150px; z-index: 1; }
+.cg-grid tr.cg-focus .cg-team { box-shadow: inset 3px 0 0 var(--accent); }
+.cg-chip { display: block; border-left: 3px solid var(--c); background: var(--panel-2); border-radius: 3px; padding: 2px 4px; margin-bottom: 2px; white-space: nowrap; color: var(--text); text-decoration: none; }
+.cg-chip.cg-off { text-decoration: line-through; color: var(--dim); }
+.cg-k-league { --c: var(--dim); } .cg-k-cup { --c: var(--limited); } .cg-k-uefa { --c: var(--accent); }
+.cg-k-national { --c: var(--ok); } .cg-k-other { --c: var(--not-modelled); }
+.cg-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; margin: 6px 0; }
+.cg-legend .cg-chip { display: inline-block; }
+.cg-heavy li { margin-bottom: 6px; }

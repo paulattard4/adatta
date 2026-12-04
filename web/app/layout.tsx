@@ -11,7 +11,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <header className="topbar">
           <Link href="/" className="brand">adatta</Link>
-          <nav className="topnav"><Link href="/">Fixtures</Link><Link href="/played">Played</Link><Link href="/bets">Bets</Link><Link href="/edge">Edge</Link><Link href="/knockouts">Knockouts</Link><Link href="/ops">Ops</Link><Link href="/coverage">Coverage</Link><Link href="/teams">Teams</Link><Link href="/players">Players</Link><Link href="/backtests">Backtests</Link><Link href="/settings">Settings</Link></nav>
+          <nav className="topnav"><Link href="/">Fixtures</Link><Link href="/played">Played</Link><Link href="/bets">Bets</Link><Link href="/edge">Edge</Link><Link href="/knockouts">Knockouts</Link><Link href="/congestion">Congestion</Link><Link href="/ops">Ops</Link><Link href="/coverage">Coverage</Link><Link href="/teams">Teams</Link><Link href="/players">Players</Link><Link href="/backtests">Backtests</Link><Link href="/settings">Settings</Link></nav>
           <span className="topbar-note">local · champion projections</span>
         </header>
         <main>{children}</main>

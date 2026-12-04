@@ -1506,3 +1506,66 @@ class Digest(BaseModel):
     since: datetime
     posts: list[str]
     counts: dict[str, int]
+
+
+# ------------------------------------------------------------- fixture congestion (D97)
+
+CongestionKind = Literal["league", "domestic cup", "UEFA", "national team", "other"]
+
+
+class CongestionFixture(BaseModel):
+    match_id: int
+    kickoff: datetime
+    competition_id: int
+    competition: str
+    kind: CongestionKind
+    home: bool
+    opponent: str
+    status: str
+    counted: bool  # False: postponed or cancelled (no kickoff to count)
+    rest_before_days: float | None  # since the team's previous counted match (any competition)
+    rest_after_days: float | None  # to its next counted match
+    overridable: bool  # a C1 league or cup match: the override drawer applies (D95)
+
+
+class CongestionTeam(BaseModel):
+    team_id: int
+    name: str
+    country: str
+    cups_captured: bool  # the team's domestic cups are captured
+    fixtures: list[CongestionFixture]
+    heavy: bool
+
+
+class CongestionHeavy(BaseModel):
+    """A team the density rule picks, with the matches that trigger it."""
+
+    team_id: int
+    team: str
+    competition_id: int  # the served league it is listed under
+    competition: str
+    rule: Literal["3 in 8 days", "under 72 h"]
+    hours: float  # the span of the three matches, or the shortest gap
+    fixtures: list[CongestionFixture]  # the triggering matches, in order
+
+
+class CongestionLeague(BaseModel):
+    competition_id: int
+    name: str
+    country: str
+    tier: str
+    teams: int
+    fixtures: int  # in the window
+
+
+class CongestionView(BaseModel):
+    generated_at: datetime
+    start: datetime
+    end: datetime
+    rule: str
+    leagues: list[CongestionLeague]
+    competition_id: int | None  # the league shown
+    focus_team_id: int | None = None
+    teams: list[CongestionTeam]
+    heavy: list[CongestionHeavy]  # across every served league's teams
+    not_available: list[Unavailable]

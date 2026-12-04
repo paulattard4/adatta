@@ -45,7 +45,7 @@ export default function TeamPage() {
     <>
       <div className="filters" style={{ alignItems: "baseline" }}>
         <h2 style={{ margin: 0 }}>{p.name}</h2>
-        <span className="note">{p.league} · {p.country ?? ""} · {p.team_level} · <Link href="/teams" className="team-link">all teams</Link></span>
+        <span className="note">{p.league} · {p.country ?? ""} · {p.team_level} · <Link href="/teams" className="team-link">all teams</Link>{!national && <> · <Link href={`/congestion?team=${id}`} className="team-link">fixture congestion</Link></>}</span>
       </div>
 
       <div className="tiles">

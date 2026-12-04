@@ -74,8 +74,12 @@ jobs:
       - name: P3b-7's dev gate
         env:
           PARTS: ${{ inputs.parts }}
+          BUNDLES: ${{ inputs.bundles }}
+          SEASONS: ${{ inputs.seasons }}
         run: >-
           uv run --frozen --group model python -m adatta.model.cards_dep assemble
           --fetch ${{ github.run_id }}
           --parts "$(python3 -c 'import json,os; print(json.loads(os.environ["PARTS"])[0].split("/")[1])')"
+          --bundles "$(python3 -c 'import json,os; print(",".join(json.loads(os.environ["BUNDLES"])))')"
+          --seasons "$(python3 -c 'import json,os; print(",".join(map(str, json.loads(os.environ["SEASONS"]))))')"
           | tee -a "$GITHUB_STEP_SUMMARY"

@@ -404,14 +404,13 @@ def _parquet(df: pl.DataFrame) -> bytes:
     return buf.getvalue()
 
 
-def collect(store: Any, run: str, parts: int) -> tuple[pl.DataFrame, pl.DataFrame,
-                                                       list[dict[str, Any]]]:  # fmt: skip
-    """Every bundle x dev season x part of a run; a missing part is an error."""
-    from adatta.eval import harness
-
+def collect(store: Any, run: str, parts: int, bundles: Sequence[str],
+            seasons: Sequence[int]) -> tuple[pl.DataFrame, pl.DataFrame,
+                                             list[dict[str, Any]]]:  # fmt: skip
+    """Every bundle x season x part of a run; a missing part is an error."""
     rows, sides, diags = [], [], []
-    for b in harness.load_config().bundles:
-        for season in mc.DEV:
+    for b in bundles:
+        for season in seasons:
             for i in range(parts):
                 key = f"{PREFIX}/parts/{run}/{b}_{season}_{i}of{parts}"
                 got = mc_try_get(store, f"{key}.parquet")
@@ -423,10 +422,13 @@ def collect(store: Any, run: str, parts: int) -> tuple[pl.DataFrame, pl.DataFram
     return pl.concat(rows, how="diagonal"), pl.concat(sides, how="diagonal"), diags
 
 
-def assemble(store: Any, run: str, parts: int) -> str:
+def assemble(store: Any, run: str, parts: int, bundles: Sequence[str],
+             seasons: Sequence[int]) -> str:  # fmt: skip
     from adatta.eval import cards_dep as ecd
 
-    rows, sides, diags = collect(store, run, parts)
+    if any(s not in mc.DEV for s in seasons):
+        raise ValueError(f"seasons {seasons}: dev seasons only")
+    rows, sides, diags = collect(store, run, parts, bundles, seasons)
     v = ecd.gate(rows, diags)
     store.put(f"{PREFIX}/reports/{run}/gate.json", json.dumps(v, default=str).encode())
     store.put(f"{PREFIX}/reports/{run}/sides.parquet", _parquet(sides))
@@ -448,14 +450,17 @@ def main(argv: Sequence[str] | None = None) -> None:
     r.add_argument("--table", default="latest")
     a = sub.add_parser("assemble")
     a.add_argument("--fetch", required=True)
-    a.add_argument("--parts", type=int, default=2)
+    a.add_argument("--parts", type=int, default=3)
+    a.add_argument("--bundles", default="england,spain,italy,germany,france")
+    a.add_argument("--seasons", default="2019,2020,2021,2022,2023")
     args = p.parse_args(argv)
     store = make_store(get_settings())
     if args.cmd == "table":
         build_table(store)
         return
     if args.cmd == "assemble":
-        print(assemble(store, args.fetch, args.parts))
+        print(assemble(store, args.fetch, args.parts, args.bundles.split(","),
+                       [int(x) for x in args.seasons.split(",")]))  # fmt: skip
         return
     table, digest = load_table(store, args.table)
     i, n = (int(x) for x in args.part.split("/"))

@@ -4030,6 +4030,152 @@ nothing changed).** On the 2,344 affected matches:
   window: the trigger refit after the first round passes, is recorded within 90 min, and
   the second round's T-24h projections use it.
 
+## National squad offset: the data check (the spec's internationals v1; D98, approved 2026-12-04)
+
+Owner, 2026-12-04: "Approve D98": (1) (a) the last matchday squad, the announced lineup at
+close, (2) (a) our own club strength, unrated otherwise, (3) (a) the 70% bar.
+
+Owner, 2026-12-04: "proceed" (after D97; Phase 5's views are built).
+
+**Names.** The spec's "v1" is a squad offset: the strength of the players a nation calls up,
+from their club quality, through a `CallUp` entity snapshotted like player status (§19.3,
+this plan's Stage D list). It is **not** this plan's "D v1", which widened two priors of the
+team-only v0 and is the national model served now (promoted 2026-11-23). Here it is called
+the squad offset.
+
+**Why it may help:** the served national model rates each side from its results alone. Two
+sides with the same results look the same whether their players are at elite clubs or not,
+and a side that calls up a weakened squad looks unchanged. The squad offset is a different
+mechanism from the club lineup offset that failed on dev (D40): one term per national side
+and match, from its squad's club strength.
+
+**What exists (surveyed 2026-12-04, counts only; no outcome looked at):**
+- **National matches:** 9,365 finished matches between two senior men's sides (June 2014 to
+  18 November 2026), 10,410 with a stored detail payload.
+- **Lineups:** the provider's lineup (XI and bench) is stored for most of them, e.g. 810 of
+  975 in 2019, 1,083 of 1,182 in 2024 and 813 of 877 in 2026. Player match statistics are
+  thinner: 332 of 975 in 2019, 708 of 1,182 in 2024.
+- **Current squads:** `/players/squads` payloads are stored from 16 November 2026 (4,973),
+  so there is no history of announced call-ups. 27 national registrations are stored.
+- **Club side:** player appearances (P3-0) cover the stored club competitions. Club
+  strength exists only where a club plays in a modelled league (the five bundles, Phase 1b;
+  the eight C2 top flights, Phase 1a). Many internationals play elsewhere (MLS, the Gulf,
+  South America), and those clubs have no rating.
+- **No holdout left:** the international holdout (January 2024 to July 2026) was opened
+  once for the served model and is spent. A squad-offset model built later would be judged
+  on dev and then on a live window fixed in advance (D59), which is slow for internationals:
+  their windows are March, June, September, October and November.
+
+**This step is a data check only.** It fits no model, reads no result and no holdout, and
+makes 0 API requests. Its output is the coverage table below, as metrics only (the repo is
+public). It decides whether a squad offset is worth building, and for which confederations.
+
+### Acceptance test (stated before building)
+
+1. **The squad as known before kickoff.** For each national team-match from 2016 on, the
+   squad that choice 1 names, using only facts observable by the forecast's time: lineups
+   and appearances count from kickoff plus the result lag (as everywhere).
+2. **Each player's club as of then:** the club of their latest club appearance before that
+   time, within 365 days; older or none counts as "no recent club".
+3. **Rated or not:** a club is rated when it plays in a modelled league in that season (the
+   five bundles' top two tiers, the eight C2 top flights). Nothing is imputed for the rest
+   (principle 8).
+4. **Reported, per confederation and year (dev years 2016-2023; later years as counts
+   only):**
+   - team-matches with a usable squad;
+   - the share of starters at a rated club, its median per team-match, and the share of
+     team-matches with at least 7 of 11 starters rated;
+   - the share with no recent club;
+   - how the share varies between sides (a term that is the same for every side of a
+     confederation can't move a forecast).
+5. **Leakage:** 50 sampled team-matches re-derived by hand from the raw payloads, each
+   player's club appearance before the cut-off.
+6. **Threshold (choice 3), stated now:** a squad offset goes to a dev build for a
+   confederation only where the bar is met. The data check itself changes nothing served.
+
+### Owner choices (D98)
+
+1. **Which squad stands for the call-up before kickoff.**
+   - (a) The side's most recent national matchday squad (XI and bench) before the
+     forecast's time; at the close milestone, the announced lineup instead. This can be
+     rebuilt for every past match, so a model can be fitted and tested on dev. From now on,
+     the provider's squad lists are also snapshotted as `CallUp` rows, for later use
+     **(recommended)**.
+   - (b) The provider's announced squad list only. It is the true call-up, but it exists
+     only from 16 November 2026, so nothing could be fitted or tested for years.
+2. **What counts as club quality.**
+   - (a) Our own club strength, where the club plays in a modelled league; unrated
+     otherwise, and the offset applies only through rated players **(recommended)**.
+   - (b) Also a league-level prior for unmodelled leagues (a reputation scale). Its terms of
+     use are not reviewed yet (§18.2), and the cross-league layer failed its dev gate
+     (D45).
+3. **The bar for a dev build.**
+   - (a) Per confederation: at least 70% of dev team-matches have 7 or more of 11 starters
+     at a rated club. Which confederations clear it is not known: nothing has been counted
+     yet **(recommended)**.
+   - (b) Report the table and decide after seeing it. This is not pre-registered, so the
+     choice of confederations could follow the numbers.
+
+**Defaults stated, not choices:** no model is fitted and no result is read in this step; the
+check runs as one CI job (not a backtest, so it doesn't clash with one-backtest-at-a-time);
+youth sides stay out of the table because the served national model is senior men's (a
+modelling choice, D60).
+
+### D98 built and run (2026-12-04): below the bar in every confederation
+
+**Built:**
+- `adatta/features/squad_coverage.py` and `adatta squad-coverage`:
+  - the squad at T = kickoff − 24 h: the side's latest national XI final by then (kickoff
+    ≤ T − the 3-hour result lag), within 365 days;
+  - at close, the match's own XI as of an hour before kickoff;
+  - each starter's club: their latest club appearance final by then, within 365 days;
+  - a club is rated when it played a fixture of a modelled league (the five bundles' top
+    two tiers, the eight C2 top flights) in the 365 days before;
+  - the bar as stated, with an unusable team-match (no squad in the window) counted as
+    below.
+- 50 sampled team-matches re-derived from the raw payloads: the squad's match parsed
+  afresh, final by T, no later national match of the side final by T, and every club
+  appearance final by T.
+- **Run locally, not on CI** (the draft said one CI job): it fits nothing and took 2 min 19 s,
+  so CI stays free for capture.
+- **Missing inputs built first:** the player appearances of the 16 C2 competitions (both
+  tiers of the eight countries, 2016-2025: 156 competition-seasons, 39,678 matches,
+  1.52M rows) had never been built. Without them a player at a Danish or Dutch club would
+  have counted as having no club. `adatta appearances-build` wrote them from the stored
+  payloads (no requests).
+- `tests/test_squad_coverage.py`, 4: the club and rating lookups and their windows, the
+  squad final by the forecast time (a match 20 hours before is not), the bar's denominator,
+  and that no result is read and nothing is fitted.
+
+**Result** (senior men's team-matches 2016-2023; the bar is the share with 7 or more of 11
+starters at a rated club, at least 70%):
+
+| Confederation | Team-matches | Usable | Starters rated | Median rated | No recent club | 7+ rated | 7+ at close | Bar |
+|---|---|---|---|---|---|---|---|---|
+| UEFA | 4,295 | 4,240 | 56.5% | 7 | 17.3% | **51.0%** | 50.8% | below |
+| CONMEBOL | 868 | 868 | 48.3% | 6 | 50.0% | **41.5%** | 40.9% | below |
+| CAF | 2,568 | 2,162 | 41.3% | 4 | 50.3% | **28.1%** | 23.1% | below |
+| CONCACAF | 1,926 | 1,835 | 16.3% | 1 | 76.6% | **7.1%** | 7.1% | below |
+| AFC | 2,210 | 2,056 | 9.9% | 0 | 87.8% | **6.0%** | 6.0% | below |
+| OFC | 181 | 116 | 9.3% | 0 | 82.8% | **0.6%** | 0.6% | below |
+
+- **Leakage:** 50 of 50 clean.
+- **Later years (counts only, not in the bar):** UEFA's 7+ share rises to 61.1% in 2024,
+  57.8% in 2025 and 62.2% in 2026. CONMEBOL falls to 32-38%.
+- **Spread between sides is large where coverage exists** (UEFA sd 4.2 starters), so the
+  term would differ between sides. It is the coverage that falls short, not the
+  variation.
+- **Where the gap is:** outside UEFA, half or more of the starters have no club appearance
+  in the stored data at all, which is what a club in an uncaptured league looks like (for
+  example Brazil, Argentina, MLS, the Gulf; not broken down here). In UEFA, 17.3% have no
+  recent club and about 26% play at clubs whose matches are stored but whose league is not
+  modelled (for example third tiers, or sides seen only in UEFA or cup matches).
+
+**Outcome, per the pre-registered rule:** no confederation goes to a dev build, and nothing
+served changes. The bar is not revisited after seeing the table. The squad offset is
+buildable only once more leagues are rated. That is Phase 6 scale-out (further bundles), and
+a re-check would be stated afresh, with the same bar, after those leagues are added.
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16):** Phase 3 comes next. Stage A finishes the A1 run and A2,

@@ -1608,6 +1608,35 @@ def appearances_build(
     typer.echo(counts)
 
 
+@app.command("squad-coverage")
+def squad_coverage(
+    out: str | None = typer.Option(None, help="write the summary as JSON here (metrics only)"),
+) -> None:
+    """D98: the national squad offset's data check. How many of each national side's
+    starters play at a club we rate, as known before kickoff, per confederation and year;
+    the pre-registered bar per confederation; 50 team-matches re-derived from the raw
+    payloads. Counts only: no model, no result, no holdout; 0 API requests."""
+    import json as js
+
+    from adatta.features import squad_coverage as sq
+
+    store = make_store(get_settings())
+    with get_session() as session:
+        targets, side_matches, starters, clubs = sq.load(session, store)
+        rows = sq.coverage(targets, side_matches, starters, clubs)
+        leak = sq.leakage_sample(session, store, rows, side_matches, starters, clubs)
+    dev, years = sq.summary(rows, key="dev"), sq.summary(rows)
+    verdict = sq.verdict(rows)
+    for s in dev:
+        typer.echo(f"{s} -> {'meets' if verdict[s['conf']] else 'below'} the bar")
+    for s in years:
+        typer.echo(str(s))
+    typer.echo(f"leakage: {leak}")
+    if out is not None:
+        Path(out).write_text(js.dumps({"dev": dev, "years": years, "verdict": verdict,
+                                 "leakage": leak}, indent=1))  # fmt: skip
+
+
 @app.command("stints-build")
 def stints_build(
     league: str = typer.Option(None, help="provider league id; all when omitted"),

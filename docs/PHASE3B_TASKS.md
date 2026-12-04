@@ -1923,6 +1923,10 @@ Tick each item only when its acceptance check passes.
         - "carded" and its null rule;
         - thinning sums to E[N];
         - check 4 by D85.
+      - **P's fits:** read under hash `a215d52e759864ed`, the one P3-d and P3-e read. The
+        current spec hashes differently only because D90 added the `post` group (playwright,
+        greenlet) to `uv.lock`; no model package changed. Found by the smoke run 47380954928,
+        which stopped before any fit.
       - **Run order,** one at a time and never on a Monday:
         1. `cards_dep` dev (75 jobs, about 8-12 h of wall-clock);
         2. `player_cards` quality, table, then assemble with that run's id.

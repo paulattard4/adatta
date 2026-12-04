@@ -222,6 +222,12 @@ def outcome_cell(hg: int, ag: int, y: int) -> tuple[str, str]:
 # ------------------------------------------------------------------------------- P's matrices
 
 
+# P's dev fits as P3-d and P3-e read them. The current spec hashes differently only because
+# D90 (90adf0b) added the `post` group to uv.lock (playwright, greenlet); no model package
+# (pymc, numpyro, jax, numpy, scipy, pytensor) changed, so these are the served model's fits.
+P_FIT_HASH = "a215d52e759864ed"
+
+
 def p_matrices(bundle: str, season: int, store: Any) -> dict[int, Arr]:
     """P's posterior-mean score matrix per dev target, from P's cached weekly refits on the
     production plan (as P3-e's pmf stage reads them; a missing fit is an error, no refit)."""
@@ -236,7 +242,7 @@ def p_matrices(bundle: str, season: int, store: Any) -> dict[int, Arr]:
     plan = harness.refit_plan(df, cfg, [season], P.every_days, None, P.grid)
     mh, ma = harness.mover_codes(df, leagues)
     df = df.with_columns(mover_home=pl.Series(mh), mover_away=pl.Series(ma))
-    h = bt.fit_hash(P)
+    h = P_FIT_HASH
     out: dict[int, Arr] = {}
     for as_of, tgt, _ in plan:
         cached = mc_try_get(store, bt.cache_key(h, bundle, as_of))

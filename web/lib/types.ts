@@ -418,3 +418,23 @@ export interface OverridePanel {
   overridden_milestone: string | null; set_hash: string | null; generated_at: string | null;
   terms: Term[]; compare: OverrideCompare[]; note: string | null;
 }
+
+// D96: settings, notifications and audit (§16.8)
+export interface AlertRoute {
+  source: string; what: string; destination: string; env: string; set_here: boolean;
+  workflows: string[]; switch: string; rule: string; last_sent: string | null;
+}
+export interface Threshold { area: string; name: string; value: string; meaning: string }
+export interface SettingsView {
+  generated_at: string; footer: string; routes: AlertRoute[]; thresholds: Threshold[];
+  digest: string; notes: Unavailable[];
+}
+export interface AuditEntry {
+  at: string; kind: string; who: string; what: string; competition_id: number | null;
+  competition: string | null; why: string; match_id: number | null; ref: string | null;
+}
+export interface AuditLog {
+  generated_at: string; entries: AuditEntry[]; total: number; kinds: string[];
+  competitions: { value: string; label: string }[]; whos: string[];
+}
+export interface Digest { generated_at: string; since: string; posts: string[]; counts: Record<string, number> }

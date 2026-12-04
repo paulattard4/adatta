@@ -87,6 +87,7 @@ def test_match_view_reproduces_the_published_milestone(tmp_path: Path) -> None:
     assert [d.side for d in v.decomposition] == ["home", "away"]
     assert "Player projections" in {u.panel for u in v.unavailable}
     assert "Override" not in {u.panel for u in v.unavailable}  # the drawer (D95) replaced it
+    assert "Knockout" not in {u.panel for u in v.unavailable}  # cup ties are forecast (D96)
     assert "Edge" not in {u.panel for u in v.unavailable}  # the edge strip (D80) replaced it
     assert v.squad is not None  # the squad panel replaced the "Squad and lineup" entry
 

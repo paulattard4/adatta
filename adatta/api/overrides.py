@@ -224,7 +224,7 @@ def revoke(session: Session, ctx: views.Context, match_id: int, kind: str, overr
 # --------------------------------------------------------------------------- the panel
 
 
-def _text(o: Any, names: dict[int, str]) -> str:
+def describe(o: Any, names: dict[int, str]) -> str:
     if isinstance(o, models.OverrideParametric):
         team = names.get(o.entity_id, str(o.entity_id))
         what = {ov.ATTACK: f"{team} goals scored", ov.DEFENCE: f"{team} goals conceded",
@@ -247,7 +247,7 @@ def _items(session: Session, match_id: int, names: dict[int, str]) -> list[sc.Ov
         for o in session.scalars(select(T).where(T.match_id == match_id)).all():
             r = rev.get((kind, o.override_id))
             out.append(sc.OverrideItem(
-                kind=kind, override_id=o.override_id, text=_text(o, names),
+                kind=kind, override_id=o.override_id, text=describe(o, names),
                 applied_at=_utc(o.applied_at), applied_by=o.applied_by,
                 why=o.note if kind == ov.PARAMETRIC else o.why,
                 revoked_at=_utc(o.revoked_at) if o.revoked_at else None,

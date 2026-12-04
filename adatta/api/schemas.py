@@ -1433,3 +1433,76 @@ class OverridePanel(BaseModel):
     terms: list[Term] = []
     compare: list[OverrideCompare] = []
     note: str | None = None
+
+
+# ------------------------------------------------------- settings, notifications, audit (D96)
+
+
+class AlertRoute(BaseModel):
+    """One alert source and where it goes; the webhook's URL never leaves the server."""
+
+    source: str
+    what: str
+    destination: Literal["alert webhook", "dashboard webhook"]
+    env: str  # the variable holding the webhook (a repository secret in Actions)
+    set_here: bool  # set in this machine's .env
+    workflows: list[str]  # the workflows that pass that secret for this source
+    switch: str  # what turns it on
+    rule: str  # when it fires and how often it repeats
+    last_sent: datetime | None = None  # the latest such alert in capture_log, where logged
+
+
+class Threshold(BaseModel):
+    """A threshold as the code uses it (`name` is module.CONSTANT)."""
+
+    area: str
+    name: str
+    value: str
+    meaning: str
+
+
+class SettingsView(BaseModel):
+    generated_at: datetime
+    footer: str
+    routes: list[AlertRoute]
+    thresholds: list[Threshold]
+    digest: str  # when and where the daily digest is posted
+    notes: list[Unavailable]
+
+
+AuditKind = Literal["override added", "override revoked", "promoted", "rejected", "retired"]
+
+
+class AuditEntry(BaseModel):
+    at: datetime
+    kind: AuditKind
+    who: str
+    what: str
+    competition_id: int | None
+    competition: str | None
+    why: str
+    match_id: int | None = None  # an override's match (linked)
+    ref: str | None = None  # a promotion's decision or judging run
+
+
+class AuditOption(BaseModel):
+    value: str
+    label: str
+
+
+class AuditLog(BaseModel):
+    generated_at: datetime
+    entries: list[AuditEntry]
+    total: int  # before the filters
+    kinds: list[str]
+    competitions: list[AuditOption]
+    whos: list[str]
+
+
+class Digest(BaseModel):
+    """The daily digest (D96): the posts in order, each at most 2,000 characters."""
+
+    generated_at: datetime
+    since: datetime
+    posts: list[str]
+    counts: dict[str, int]

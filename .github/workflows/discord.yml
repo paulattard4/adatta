@@ -4,7 +4,9 @@
 # them to a private channel's incoming webhook (DASHBOARD_WEBHOOK_URL).
 #  - matchday, every morning: the day's fixtures, one image per competition (no post on a
 #    day without fixtures; the web build is skipped then);
-#  - weekly, Tuesday afternoon (after the Monday refit's last retry): ops, played, edge.
+#  - weekly, Tuesday afternoon (after the Monday refit's last retry): ops, played, edge;
+#  - digest (D96), in every matchday run before the images, fixtures or not: a short text of
+#    override activity, confidence downgrades and the edge test's counts.
 # The repo is public: logs carry counts only, and the screenshots are never uploaded as run
 # artifacts. 0 API-Football requests.
 name: discord
@@ -53,6 +55,9 @@ jobs:
           nohup uv run --frozen --no-dev --group post python -m adatta.api > /dev/null 2>&1 &
           for i in $(seq 1 60); do curl -fs -o /dev/null http://127.0.0.1:8000/api/ops && exit 0; sleep 3; done
           echo "API did not start"; exit 1
+      - name: daily digest (D96)
+        if: env.KIND == 'matchday'
+        run: uv run --frozen --no-dev --group post python -m adatta.api.discord digest
       - name: anything to post
         id: check
         run: uv run --frozen --no-dev --group post python -m adatta.api.discord "$KIND" --check >> "$GITHUB_OUTPUT"

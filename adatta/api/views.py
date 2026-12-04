@@ -37,9 +37,9 @@ UNAVAILABLE = [
     sc.Unavailable(panel="Player projections",
                    reason="The lineup offset failed on dev (D40); scorer forecasts (P3-e) are "
                           "not shown before their live verdict."),
-    sc.Unavailable(panel="Knockout", reason="Only regular-season fixtures are projected so far."),
 ]  # fmt: skip
-# D95: the override drawer (adatta/api/overrides.py) replaced the "Override" entry
+# D95: the override drawer (adatta/api/overrides.py) replaced the "Override" entry; D96
+# dropped "Knockout": cup ties are forecast (Stage A) and have their tie strip (D94)
 
 
 def _utc(t: datetime) -> datetime:
@@ -1909,6 +1909,11 @@ def _edge_test(inp: EdgeInputs, store: Any, now: datetime) -> sc.EdgeTest:
         window_from=g.window_from, window_to=g.window_to, opens_after=g.opens_after,
         selections=pr["selections"], matches=pr["matches"], status=status, checks=checks,
     )  # fmt: skip
+
+
+def edge_test_status(session: Session, ctx: Context, now: datetime) -> sc.EdgeTest:
+    """The edge test's status alone, counts only until read (D96's daily digest)."""
+    return _edge_test(edge_inputs(session, ctx, now), ctx.store, now)
 
 
 def edge(session: Session, ctx: Context, now: datetime, milestone: str = "T-24h",

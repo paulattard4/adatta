@@ -279,6 +279,38 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
     from adatta.api import overrides as aov
     from adatta.sim import overrides as ov
 
+    @app.get("/api/settings", response_model=sc.SettingsView)
+    def settings_page(db: Db) -> sc.SettingsView:
+        """Alert routing and thresholds, read-only (§16.8; D96)."""
+        from adatta.api import settings as st
+        from adatta.config import get_settings
+
+        cfg = get_settings()
+        return st.settings_view(db, clock(), bool(cfg.alert_webhook_url),
+                                bool(cfg.dashboard_webhook_url))  # fmt: skip
+
+    @app.get("/api/audit", response_model=sc.AuditLog)
+    def audit_log(
+        db: Db,
+        kind: Annotated[str | None, Query(max_length=32)] = None,
+        competition_id: Annotated[int | None, Query(ge=1)] = None,
+        who: Annotated[str | None, Query(max_length=64)] = None,
+        start: datetime | None = None,
+        end: datetime | None = None,
+    ) -> sc.AuditLog:
+        """Override adds and revokes and promotion decisions, newest first (D96)."""
+        from adatta.api import settings as st
+
+        return st.audit(db, clock(), kind, competition_id, who, start, end)
+
+    @app.get("/api/digest", response_model=sc.Digest)
+    def digest(db: Db) -> sc.Digest:
+        """The daily digest as of now (D96); posted by `adatta.api.discord digest`."""
+        from adatta.api import settings as st
+        from adatta.config import get_settings
+
+        return st.digest(db, ctx, clock(), get_settings().dashboard_tz or "UTC")
+
     def writable() -> Iterator[Session]:
         s = (writer or sessions)()
         try:

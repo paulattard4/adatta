@@ -2558,3 +2558,203 @@ operator's input, not a challenger. Its with/without pairs are kept for §16.12'
   - phone width: the comparison table scrolls inside its panel.
   - The badge was checked in the API only: the fixture page starts at today, after the
     synthetic fixture.
+
+## Settings, notifications and audit (spec §16.8, the §16.7 view; wave 1, minimal; D96, approved 2026-12-04)
+
+Owner, 2026-12-04: "Approve D96": (1) (a) overrides and promotions, (2) (a) read-only,
+(3) (a) the dashboard Discord channel, (4) (a) counts only until the edge test is read.
+
+Owner, 2026-12-04: "proceed" (after D95: the last wave 1 view not built).
+
+**Job:** one place for the operator to see what the system will tell them, where it goes,
+and what has been decided by hand. The spec asks for four things: alert routing and
+severity thresholds; a consolidated, filterable audit log of overrides and promotions;
+minimal authentication for a small known group; and a daily digest of notable edge,
+confidence downgrades and recent override activity. §18.1 adds persistent
+"informational projections, not betting advice" language in the footer.
+
+**What exists (surveyed 2026-12-04).**
+- **No footer.** No page carries §18.1's wording. The top bar says "local · read-only ·
+  champion projections", and "read-only" stopped being true with D95's override drawer.
+- **Alerts:**
+  - capture, serve, national, C2, shadow and monitor problems go through
+    `capture.alert.send` to `ALERT_WEBHOOK_URL`;
+  - they are deduplicated per scope for a day (`capture.jobs._alert_once`, keyed on the
+    text before the first colon);
+  - workflow failures go through `adatta alert-run`;
+  - the thresholds are constants in the code (e.g. the drift monitor's `ABS_P`, the
+    trend monitor's `MIN_ALERT_N`), each pre-registered with its monitor (D86);
+  - the operations page (P4-f) already shows the last days' alert feed.
+  Nothing shows which alert goes where, or the thresholds, in one place.
+- **Overrides:** `override_event`, one row per add and per revoke with who, when, what and
+  why (D95). Empty in production so far.
+- **Promotions:** `model_run` rows whose status is champion, rejected or retired
+  (19 today: 10 champion, 9 rejected, 0 retired), each with its decision in the
+  manifest. A status is written when its run is judged. No separate status-change
+  history is kept, so a promotion's time is its run's `created_at`. The owner's words
+  are in this file and `docs/DECISIONS.md`, not in the database.
+- **Digest:** none. D90 posts screenshots of dashboard pages to a private Discord
+  channel (`DASHBOARD_WEBHOOK_URL`): matchday at 06:00 UTC daily, and a weekly set on
+  Tuesdays.
+- **Edge:** the edge test's window opens on 7 December and is read once after 2 March
+  2027. Until then the edge page shows counts only.
+- **Confidence:** §13.2's components per match (model, history, capability,
+  lineup, cross-league, stability, freshness), each ok / limited / stale / missing.
+  The statuses a digest can call "downgraded" are reconstructable as of any time:
+  - freshness: refit age against `serve.STALE_AFTER`;
+  - stability: the serving refit's gates;
+  - capability: `competition_source_capability` rows close and reopen with timestamps.
+- **Authentication:** none. The API binds 127.0.0.1 and the site is local-only (owner,
+  2026-11-11).
+- **Stale entry:** the match page's "Not available yet" list still says "Knockout:
+  only regular-season fixtures are projected so far" (`views.py`, `UNAVAILABLE`).
+  Cup ties have been forecast since Stage A and have had their tie strip since D94.
+
+### Acceptance test (stated before building)
+
+1. **The footer is on every page.**
+   - It reads "Informational projections, not betting advice." on every route of the
+     web app, and it is in the layout, so no page can leave it out.
+   - It stays readable at phone width (390 px) without covering content.
+   - The digest ends with the same sentence.
+   - The top bar no longer says "read-only".
+2. **The audit log is complete and filters correctly.**
+   - Every `override_event` row and every champion, rejected or retired `model_run`
+     appears exactly once, newest first. Each entry has its time, its kind (override
+     added, override revoked, promoted, rejected, retired), who, what (match or model,
+     competition), why, and a link to the match page or the decision.
+   - Filters by kind, competition, who and date range give the same rows as an
+     independent filter in the test, on a world with both kinds of entry.
+   - No odds are read.
+3. **Routing and thresholds are shown from one source.**
+   - Each alert source shows its destination as "alert webhook" or "dashboard webhook",
+     with "set" or "not set". The URL is never shown or sent to the browser.
+   - Each source also shows its deduplication rule and its thresholds.
+   - The test imports the constants the monitors use and compares them with the page's
+     values, so the page cannot drift from the code.
+4. **The digest is honest and leaks nothing.**
+   - It is built from the database as of its time; a rerun as of the same time gives
+     the same text.
+   - **Overrides:** those added or revoked in the last 24 hours, and those active on
+     matches in the next 7 days.
+   - **Confidence downgrades:** competitions whose freshness, stability or capability
+     status got worse in the last 24 hours, and the upcoming matches affected. Each
+     downgrade is recomputed as of both ends of the window.
+   - **Edge:** what choice 4 says. Until the edge test is read, the test checks that the
+     text holds no EV, CLV or selection figure.
+   - **Limits:** at most 2,000 characters per post (split otherwise). The Actions log
+     carries counts only. 0 API-Football requests. A dry run writes the text to a local
+     file.
+   - **Quiet days:** a day with nothing to report still posts one line saying so. A
+     missing post then means a broken workflow, not a quiet day.
+5. **Nothing downstream reads it.** Nothing under `adatta/model`, `adatta/eval` or
+   `adatta/edge` imports the settings, audit or digest code (an AST check like D94's).
+   Odds stay in `adatta/api/market.py`, imported only by `views.py`.
+6. **The stale Knockout entry is gone.** The match page no longer lists it, and the
+   test that checks the unavailable list says so.
+
+**Not a model change:** no gate, holdout or live window is read.
+
+### Owner choices (D96)
+
+1. **What the audit log covers.**
+   - (a) Overrides (added, revoked) and promotions (champion, rejected, retired), as the
+     spec says **(recommended)**. Alerts stay on the operations page.
+   - (b) Also refit gate failures and alerts, so everything that happened is in one list
+     (it repeats the operations page's feed).
+2. **Alert routing and thresholds.**
+   - (a) Shown read-only. Changes are still made in `.env` and the code, where each
+     threshold was pre-registered with its monitor (D86) **(recommended)**.
+   - (b) Editable from the page: a new settings table, write endpoints behind D95's
+     local-only guards, and the monitors read their thresholds from the database.
+     Thresholds could then move without a commit.
+3. **Where the daily digest goes.**
+   - (a) A short text post on the dashboard Discord channel, in the 06:00 UTC matchday
+     run, before that day's page images **(recommended)**.
+   - (b) On the alert webhook, beside the capture alerts.
+   - (c) No post yet: the digest is a panel on the settings page only.
+4. **"Notable edge" in the digest before the edge test is read.**
+   - (a) Counts only until the test is read after 2 March 2027: how many upcoming
+     selections are priced above the model's fair odds, and the test's progress (as
+     the edge page shows). Per-selection edge appears only if the test passes
+     **(recommended)**.
+   - (b) The selections with the largest expected value now, as the bets page lists
+     them, marked "edge not proven". The digest would then act as a "has edge" filter
+     before the test allows one.
+
+**Defaults stated, not choices:**
+- **Authentication:** stays out of scope. The site is local-only and the API binds
+  127.0.0.1. The settings page says so, and that sign-in comes with any hosting step
+  (§17.1).
+- **Problem-gambling link:** §18.1 asks for one only "if the product becomes public".
+  The footer leaves it out while the site is local, and the settings page says so.
+- **Page:** `/settings`, linked from the top bar, built at phone width like the others.
+
+### Built 2026-12-04
+
+- **Footer (§18.1):** "Informational projections, not betting advice." in the root layout
+  (`web/lib/site.ts`, the same text as `adatta.api.settings.FOOTER`), so every page has it.
+  The top bar now says "local · champion projections" (D95's drawer writes, so "read-only"
+  was wrong). At phone width the top bar wraps: with the Settings link its eleven links had
+  widened every page to 789 px.
+- **`adatta/api/settings.py`** (read-only, 0 API requests):
+  - **Routing:** five sources (the capture tick, the monitors, workflow failures, dashboard
+    pages, the digest), each with its webhook named by variable, "set here" from this
+    machine's `.env`, and the workflows that pass that secret, read from
+    `.github/workflows`. The URL is never sent. Last sent is the latest deduplicated alert
+    in `capture_log` where one is logged. Actions secrets and variables cannot be read from
+    here, and the page says so.
+  - **Thresholds:** 13 constants read from their modules (serve, capture jobs, data
+    quality, shapes, drift, trend, quota).
+  - **Audit log:** override adds and revokes from `override_event` (with the override's
+    text, match, competition, who and why) and the `model_run` decisions (19 in production:
+    10 promoted, 9 rejected). Who is "owner" for a run carrying a decision (D54),
+    "holdout gate" for a run judged by its holdout, "not recorded" otherwise. Filters: kind,
+    competition, who, from and to.
+  - **Digest:** as of one time.
+    - Overrides added or revoked in the last 24 hours, and the matches in the next 7 days
+      with one in force.
+    - Downgrades: freshness and stability per served area (the five bundles, the eight C2
+      bundles, national teams) from refits made and as of by each end of the window, and
+      source capability per competition from the capability rows valid then. Only where
+      matches in the next 7 days are affected.
+    - Edge: the test's status and counts, plus how many of the next 24 hours' priced main
+      selections have EV above 0 at the bookmakers' average odds. Selections are listed
+      only once the test has passed; a failed test says no selection is called edge.
+    - A quiet day says "Nothing to report on overrides or confidence in the last 24 h."
+    - Posts of whole lines, at most 2,000 characters each, ending with the footer.
+  - `views.edge_test_status`: the edge test's status alone, through `views` (odds stay in
+    `market.py`, imported by `views.py` only).
+- **API:** `GET /api/settings`, `GET /api/audit` (kind, competition_id, who, start, end),
+  `GET /api/digest`.
+- **Discord:** `python -m adatta.api.discord digest [--dry-run DIR]` fetches `/api/digest`
+  and posts each text; the log gets counts only. `discord.yml` runs it in every matchday
+  run, before the "anything to post" check, so it posts on days without fixtures too.
+- **Web:** `/settings` (routing, thresholds, digest preview on click, the audit log with its
+  filters, what is not here), linked from the top bar.
+- **Stale entry:** "Knockout" is gone from the match page's "Not available yet" list.
+- **First digest on production (read-only run, 2026-12-04):** nothing to report on
+  overrides or confidence; edge test not started (window 7 Dec 2026 to 28 Feb 2027, read
+  once after 2 Mar 2027). Built in about 23 seconds, mostly the edge test's inputs and the
+  fixture list.
+- **Tests:** `tests/test_settings.py`, 10:
+  - the footer is in the only layout, and matches the API's text;
+  - the audit log lists every event and decision once, newest first, and every filter
+    combination equals an independent filter;
+  - thresholds equal the constants, the workflows are read right, and no webhook URL reaches
+    a response;
+  - downgrades recomputed at both ends (stale refit, failed refit, capability);
+  - the digest reruns to the same text; before the read the edge line has no percentage and
+    no team; failed and passed states;
+  - a quiet day still posts;
+  - splitting on lines;
+  - text posts and counts-only logging;
+  - nothing under model, eval, edge, sim, monitor or capture imports it, and it names no
+    odds table.
+
+  `tests/test_dashboard_api.py` also asserts that "Knockout" is not listed. Full suite:
+  874 passed, 13 skipped.
+- **Checked in the browser** on the local stack (production, read-only): routing,
+  thresholds, the audit log with kind and competition filters (1 of 19 for rejected and
+  Eredivisie), the digest preview, the footer, and phone width (375 px, no sideways scroll).
+

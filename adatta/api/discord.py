@@ -10,11 +10,14 @@ phone width and posts screenshots of their panels to a private channel's incomin
   line saying so in place of its image (principle 8).
 - weekly (Tuesday): the operations page, last week's played page and the edge page, one
   image per panel (filters left out).
+- digest (D96): the daily digest's text (`/api/digest`: override activity, confidence
+  downgrades, the edge test's counts), posted in the matchday run before its images.
 
 The repo is public, so its Actions logs are too: they carry counts only, never a team, a
 number, an image or the webhook. 0 API-Football requests.
 
     uv run --group post python -m adatta.api.discord matchday [--day 2026-12-05] [--dry-run DIR]
+    uv run --group post python -m adatta.api.discord digest [--dry-run DIR]
 """
 
 from __future__ import annotations
@@ -272,6 +275,33 @@ def post(url: str, header: str, done: Sequence[Posted], http: httpx.Client | Non
     return counts
 
 
+def post_texts(url: str, texts: Sequence[str], http: httpx.Client | None = None,
+               sleep: Callable[[float], None] = time.sleep) -> dict[str, int]:  # fmt: skip
+    """One message per text (each already at most TEXT_LIMIT). Returns counts."""
+    client = http or httpx.Client(timeout=60)
+    for t in texts:
+        _send(client, url, sleep, json={"content": t[:TEXT_LIMIT],
+                                        "allowed_mentions": {"parse": []}})  # fmt: skip
+    return {"posts": len(texts), "chars": sum(len(t) for t in texts)}
+
+
+def digest(a: argparse.Namespace, settings: Settings) -> int:
+    """The daily digest (D96): built by the API, posted as text; the log gets counts."""
+    r = httpx.get(f"{a.api}/api/digest", timeout=WAIT / 1000)
+    r.raise_for_status()
+    posts = [str(x) for x in r.json()["posts"]]
+    if a.dry_run is not None:
+        a.dry_run.mkdir(parents=True, exist_ok=True)
+        (a.dry_run / "digest.txt").write_text("\n\n".join(posts) + "\n")
+        log("digest", {"posts": len(posts), "posted": 0})
+        return 0
+    if not settings.dashboard_webhook_url:
+        print("discord: DASHBOARD_WEBHOOK_URL is not set", file=sys.stderr)
+        return 1
+    log("digest", post_texts(settings.dashboard_webhook_url, posts))
+    return 0
+
+
 def log(kind: str, counts: dict[str, int]) -> None:
     """The one line the public log gets: counts only."""
     print(f"discord {kind}: " + ", ".join(f"{k} {v}" for k, v in counts.items()))
@@ -293,7 +323,7 @@ def plan(kind: str, day: date, tz: str, now: datetime,
 
 def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m adatta.api.discord")
-    ap.add_argument("kind", choices=["matchday", "weekly"])
+    ap.add_argument("kind", choices=["matchday", "weekly", "digest"])
     ap.add_argument("--day", type=date.fromisoformat, default=None)
     ap.add_argument(
         "--check",
@@ -310,6 +340,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     a = ap.parse_args(argv)
     settings = Settings()
+    if a.kind == "digest":
+        return digest(a, settings)
     tz = settings.dashboard_tz or "UTC"
     now = datetime.now(UTC)
     day = a.day or now.astimezone(ZoneInfo(tz)).date()

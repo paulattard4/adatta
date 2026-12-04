@@ -362,7 +362,7 @@ def assemble(store: RawStore, table_ref: str, final: bool) -> str:
                "read once, with --final, after the season's last matchday (D99).")  # fmt: skip
     elif f"q_{eh.STAT}_start" in table.columns:  # P3-e2 (D99): live checks 1-4, read once
         sh = pl.concat([eh.score(table, pm, h) for h in eh.HORIZONS])
-        vs = eh.verdict(sh, eh.consistency(table, pm), bool(meta.get("leakage_ok")))
+        vs = eh.verdict(sh, eh.consistency(table, pm), bool(meta.get("leakage_ok")), d85=True)
         live_pass = eh.live_passed(vs)
         md_s = eh.markdown(sh, vs, {**meta, "table": digest})
         md_s = md_s.replace("# P3-e2 shots on target — dev",

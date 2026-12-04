@@ -45,6 +45,12 @@ GROUPS: tuple[tuple[str, str, str], ...] = (
     ("config/c2_competitions.yml", "C2 top flights", "eight further top flights"),
     ("config/c2_history.yml", "C2 second tiers", "history for the C2 bundles"),
     ("config/tier3_competitions.yml", "Third tiers", "history for cup ties"),
+    (
+        "config/p6a_competitions.yml",
+        "Phase 6 wave A",
+        "League Two, Malta's two tiers and nine further top flights (D102)",
+    ),
+    ("config/p6a_history.yml", "Phase 6 wave A second tiers", "history for wave A's bundles"),
     ("config/national_competitions.yml", "National teams", "senior national-team competitions"),
     ("config/calendar_competitions.yml", "Calendar only", "fixture calendars for congestion"),
 )

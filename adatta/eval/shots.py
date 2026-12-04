@@ -108,8 +108,10 @@ class Verdict:
     checks: list[dict[str, Any]]
 
 
-def verdict(scored: pl.DataFrame, gap: float, leakage_ok: bool) -> Verdict:
-    """D99's checks 1-6 at lineups-known."""
+def verdict(scored: pl.DataFrame, gap: float, leakage_ok: bool, d85: bool = False) -> Verdict:
+    """D99's checks 1-6 at lineups-known. With `d85` (the live verdict, amended 2026-12-04,
+    owner: "Apply D85"), check 4 is D85's `calibration_check` of P(1 or more) against B_R1;
+    E/O and the ECE are then reported ("r ...") and decide nothing."""
     s = scored.filter(pl.col("horizon") == "lk")
     cs: list[dict[str, Any]] = []
     for i, base in ((1, "B0"), (2, "B_line")):
@@ -125,17 +127,38 @@ def verdict(scored: pl.DataFrame, gap: float, leakage_ok: bool) -> Verdict:
         cs.append({"check": f"3 league {lg['league_ref']} vs B_R1 (at most +1.0%)",
                    "value": lg["rel"], "pass": lg["rel"] <= es.SEGMENT_MAX})  # fmt: skip
     m = s.filter(pl.col("model") == "M2")
+    tag = "r" if d85 else "4"
+    if d85:
+        c = calibration(s)
+        cs.append({"check": "4 calibration (D85) vs B_R1: slope", "value": c.slope,
+                   "lo": c.slope_lo, "hi": c.slope_hi, "pass": c.spread_ok and c.level_ok,
+                   "bias": c.bias, "slope_b_r1": c.slope_comparator})  # fmt: skip
     e = float(es.eo(m)["eo"][0])
-    cs.append({"check": "4 E/O", "value": e, "pass": es.EO_BAND[0] <= e <= es.EO_BAND[1]})
+    cs.append({"check": f"{tag} E/O", "value": e,
+               "pass": d85 or es.EO_BAND[0] <= e <= es.EO_BAND[1]})  # fmt: skip
     ec = float(es.ece(m)["ece"][0])
-    cs.append({"check": "4 ECE of P(1 or more)", "value": ec, "pass": ec <= es.ECE_MAX})
+    cs.append({"check": f"{tag} ECE of P(1 or more)", "value": ec,
+               "pass": d85 or ec <= es.ECE_MAX})  # fmt: skip
     worst = es.ece(m, ["league_ref"]).sort("ece", descending=True).row(0, named=True)
-    cs.append({"check": f"4 worst league ECE ({worst['league_ref']})", "value": worst["ece"],
-               "pass": worst["ece"] <= es.ECE_LEAGUE_MAX})  # fmt: skip
+    ok = d85 or worst["ece"] <= es.ECE_LEAGUE_MAX
+    cs.append({"check": f"{tag} worst league ECE ({worst['league_ref']})",
+               "value": worst["ece"], "pass": ok})  # fmt: skip
     cs.append({"check": "5 consistency, largest gap", "value": gap,
                "pass": gap <= es.CONSISTENCY_TOL})  # fmt: skip
     cs.append({"check": "6 leakage", "value": float(leakage_ok), "pass": leakage_ok})
     return Verdict(all(c["pass"] for c in cs), cs)
+
+
+def calibration(s: pl.DataFrame) -> Any:
+    """D85's check of M2's P(1 or more) against B_R1's on the same rows (lineups-known)."""
+    from adatta.eval import calibration as cal
+
+    keys = ["match_id", "team_id", "player_id"]
+    w = s.filter(pl.col("model").is_in(["M2", "B_R1"])).pivot(
+        on="model", index=keys, values="p1"
+    ).drop_nulls().join(s.filter(pl.col("model") == "M2").select(*keys, "y"), on=keys)  # fmt: skip
+    y = (w["y"].to_numpy() >= 1).astype(np.float64)
+    return cal.calibration_check(w["M2"].to_numpy(), w["B_R1"].to_numpy(), y)
 
 
 def live_passed(v: Verdict) -> bool:

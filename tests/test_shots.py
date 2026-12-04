@@ -106,6 +106,23 @@ def test_allocation_sums_to_the_team_and_models_differ_only_in_weights() -> None
     assert s24.filter(pl.col("team_id") == 2)["mean"].sum() == pytest.approx(1.5)
 
 
+def _big(n: int = 40) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """`_table()` repeated over n team-matches, with outcomes that vary across them (so a
+    recalibration fit is identified)."""
+    table, pmfs = _table()
+    big = pl.concat([table.with_columns(
+        match_id=pl.lit(i),
+        y_shots_on=pl.when(pl.col("player_id") == 1).then(pl.lit(i % 2))
+        .when(pl.col("player_id") == 2).then(pl.lit(int(i % 3 == 0)))
+        .when(pl.col("player_id") == 3).then(pl.lit(int(i % 5 == 0)))
+        .otherwise(pl.col("y_shots_on")),
+        e_lk=pl.when((pl.col("player_id") == 3) & (pl.col("team_id") == 1))
+        .then(pl.lit(0.1 + 0.01 * i)).otherwise(pl.col("e_lk")),
+    ) for i in range(1, n)])  # fmt: skip
+    pm = pl.concat([pmfs.with_columns(match_id=pl.lit(i)) for i in range(1, n)])
+    return big, pm
+
+
 def test_verdict_names_every_check() -> None:
     table, pmfs = _table()
     big = pl.concat([table.with_columns(match_id=pl.lit(i)) for i in range(1, 40)])
@@ -132,9 +149,8 @@ def test_live_reads_shots_only_once_and_judges_checks_1_to_4(tmp_path: object) -
     from adatta.adapters.storage import LocalStore
     from adatta.model import scorers_live as sl
 
-    table, pmfs = _table()
-    big = pl.concat([table.with_columns(match_id=pl.lit(i)) for i in range(1, 40)])
-    pm = pl.concat([pmfs.with_columns(match_id=pl.lit(i)) for i in range(1, 40)])
+    table, _ = _table()
+    big, pm = _big()
     big = big.with_columns(
         q_goals_start=pl.col("q_shots_on_start") / 4, q_goals_sub=pl.col("q_shots_on_sub") / 4,
         q_assists_start=pl.col("q_shots_on_start") / 6,
@@ -160,3 +176,15 @@ def test_live_reads_shots_only_once_and_judges_checks_1_to_4(tmp_path: object) -
     assert eh.live_passed(v)
     v.checks.append({"check": "3 d", "pass": False})
     assert not eh.live_passed(v)
+
+
+def test_the_live_verdict_judges_calibration_by_d85() -> None:
+    big, pm = _big()
+    s = eh.score(big, pm, "lk")
+    v = eh.verdict(s, eh.consistency(big, pm), leakage_ok=True, d85=True)
+    names = [c["check"] for c in v.checks]
+    assert "4 calibration (D85) vs B_R1: slope" in names
+    # E/O and ECE are reported only: they never decide the live verdict
+    assert {"r E/O", "r ECE of P(1 or more)"} <= set(names)
+    assert all(c["pass"] for c in v.checks if c["check"].startswith("r "))
+    assert not any(c["check"].startswith("4 E/O") for c in v.checks)

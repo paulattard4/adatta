@@ -1,0 +1,90 @@
+# P3b-9 (docs/PHASE3B_TASKS.md, D100): player cards allocated from the team's card count (C2's
+# side distributions from a cards_dep run), against B0, B_line and B_R1 on the dev seasons.
+# Manual dispatch only, one stage per run:
+#   quality  the P3-d0 yellow-card hyperparameters at the warm-up refit and every dev refit
+#   table    the player table (features/player_cards/v1, outcome "carded") and its leakage check
+#   assemble D100's checks 1-6 (check 4 by D85) over a cards_dep run's side distributions
+# The repo is public: logs and artifacts carry metrics only; rows go to R2. Holdout seasons
+# are refused. One backtest-type run at a time, never on a Monday.
+name: player_cards
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: "quality | table | assemble"
+        required: true
+      quality_parts:
+        description: "quality: JSON list of parts (i/n)"
+        default: '["0/4","1/4","2/4","3/4"]'
+      quality_run:
+        description: "table: the yellow quality run id"
+        default: ""
+      export:
+        description: "table: the selection report id holding the P3-d export"
+        default: "44406512773"
+      cards_run:
+        description: "assemble: the cards_dep run id"
+        default: ""
+      table:
+        description: "assemble: player table digest (latest = the newest stored)"
+        default: "latest"
+permissions:
+  contents: read
+concurrency:
+  group: player_cards
+  cancel-in-progress: false
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  STORAGE_BACKEND: r2
+jobs:
+  quality:
+    if: ${{ inputs.stage == 'quality' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.quality_parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: yellow-card hyperparameters
+        run: >-
+          uv run --frozen --group model python -m adatta.model.lineup quality --stat yellow
+          --upload ${{ github.run_id }} --part ${{ matrix.part }}
+  table:
+    if: ${{ inputs.stage == 'table' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: player table
+        run: >-
+          uv run --frozen --group model python -m adatta.model.player_cards table
+          --quality ${{ inputs.quality_run }} --export ${{ inputs.export }}
+  assemble:
+    if: ${{ inputs.stage == 'assemble' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: assemble
+        run: >-
+          uv run --frozen --group model python -m adatta.model.player_cards assemble
+          --cards ${{ inputs.cards_run }} --table ${{ inputs.table }}
+          | tee -a "$GITHUB_STEP_SUMMARY"

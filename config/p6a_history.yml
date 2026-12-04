@@ -1,0 +1,19 @@
+# Phase 6 wave A second tiers (D102): history only, so a promoted club arrives with its last
+# season complete. Backfilled, refreshed each summer; not captured live, never forecast (as
+# config/c2_history.yml).
+#   uv run adatta audit --config config/p6a_history.yml
+#   uv run adatta backfill-run --config config/p6a_history.yml
+# league_id values verified against /leagues on 2026-12-04. Greece's second tier is the
+# Football League (198) until 2018 and Super League 2 (494) from 2019, when Super League 2
+# was created and the Football League became the third tier.
+competitions:
+  - {name: Challenge League,    country: Switzerland, league_id: 208, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Football League,     country: Greece,      league_id: 198, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018]}
+  - {name: Super League 2,      country: Greece,      league_id: 494, level: senior, tier: 2, priority: 9, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: 2. Division,         country: Cyprus,      league_id: 319, level: senior, tier: 2, priority: 9, seasons: [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: 1. Division,         country: Norway,      league_id: 104, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Superettan,          country: Sweden,      league_id: 114, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: First NL,            country: Croatia,     league_id: 211, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: 2. SNL,              country: Slovenia,    league_id: 374, level: senior, tier: 2, priority: 9, seasons: [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Liga II,             country: Romania,     league_id: 284, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Prva Liga,           country: Serbia,      league_id: 287, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}

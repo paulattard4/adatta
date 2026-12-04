@@ -44,7 +44,7 @@ Arr = NDArray[np.float64]
 PREFIX = "features/scorers/v1"
 STATS = ("goals", "assists")
 # R1 pseudo-exposure in 90s, P3-d0's warm-up choice (shots on target: P3-e2, D99)
-C = {"goals": 20.0, "assists": 50.0, "shots_on": 10.0}
+C = {"goals": 20.0, "assists": 50.0, "shots_on": 10.0, "yellow": 50.0}  # yellow: P3b-9
 WINDOW = timedelta(days=730)  # as P3-d0's refits and history
 KEY = lo.KEY
 PKEY = [*KEY, "player_id"]

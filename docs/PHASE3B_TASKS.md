@@ -1815,3 +1815,128 @@ Tick each item only when its acceptance check passes.
         +0.0088], no skill, as on dev.
       **P3b-8 fails and stays failed** (GATE_POLICY, no re-judging): C2 serves no half
       markets. A further attempt needs its own decision and a window not yet read.
+
+- [ ] **P3b-9 Cards: player cards from the team cards model, with P3b-7 on the same dev
+      run (D100, approved 2026-12-04).** Owner, 2026-12-04: "Approve all three": (1) (a)
+      carded, (2) (a) P3b-7 on the same rerun, (3) (a) shown only if O6 and the player check
+      both pass. Before that: "proceed with player yellow cards (cards in general)".
+
+      **Where cards stand (surveyed 2026-12-04):**
+      - **Team cards (P3b-3, C2):** CMP team counts with referee strictness. Window (i)
+        failed narrowly on 29 Nov. The model is in a live shadow (D74 revised): 388 rows on
+        240 matches since 30 Nov, 5 live refits with their draws stored. The live window
+        (O6) is read once after 2027-06-15, with at least 1,500 matches. Nothing is
+        served before then.
+      - **Goals and cards (P3b-7, D79):** approved on 30 Nov, never built. It was to follow
+        the corners dev result, and corners then closed (D83).
+      - **Player rates:** P3-d0's yellow-card rate passed on dev (vs R0 −1.48%; Poisson at
+        every line; R1's c = 50). The provider also has per-player red cards.
+      - **What's missing for player cards:** the cards dev run stored per-match scores and
+        team over/under probabilities, not each team's card distribution. The cards fits
+        weren't cached. So a player allocation needs one rerun of C2's dev refits (783,
+        about 25 jobs of 2-3 h) that also stores each side's distribution. P3b-7's C3
+        needs a cards-sized dev run too. **One run can serve both**, saving a second
+        multi-day CI run.
+
+      **Model M3 (player cards), mirroring P3-e's goals:**
+      - **Team count:** N, the side's total cards (yellow plus red, the provider's team
+        count, as C2 models it), with C2's team distribution averaged over draws, as of
+        the forecast.
+      - **Shares:** s_i = e_i q_i / Σ_j e_j q_j over the matchday squad. q_i is P3-d0's
+        yellow rate as of kickoff − 24 h; the line-level goalkeeper term is kept (P3-d0
+        gives goalkeepers a player term for yellows).
+      - **Player:** P(i shown at least one card) = 1 − E_N[(1 − s_i)^N]: binomial thinning,
+        as P3-e. So summed player means equal E[N] exactly.
+      - **Outcome:** the player's yellow plus red cards in the provider's player statistics.
+        The headline is "carded" (one or more): the common market, which counts either
+        colour.
+      - **Baselines:** B0 (e_i q_i, Poisson, no team or referee context), B_line,
+        B_R1 (c = 50), as P3-e.
+
+      ### Acceptance test (stated before building; dev seasons 2019-2023, the ten bundle leagues, league matches, lineups-known; no holdout loaded)
+
+      **P3b-9 (player cards), on player rows of the announced matchday squad:**
+      1. M3 beats B0 on log loss of "carded", with the paired 95% interval excluding 0.
+      2. M3 beats B_line the same way.
+      3. M3 is no worse than B_R1 by more than 1.0% (point estimate), overall and in every
+         bundle league.
+      4. E/O between 0.95 and 1.05; ECE of P(carded) at most 0.02 overall, 0.03 per
+         league. *Amended 2026-12-04, before any build or score (owner: "Apply D85"): D85
+         applies to this acceptance. Check 4 becomes `calibration_check`
+         (slope and level) for P(carded) against B_R1, with E/O and ECE reported.*
+      5. Consistency: summed player means equal each side's E[N] under C2, to 1e-9.
+      6. Leakage: 100 sampled rows; nothing final after the as-of time changes e, q, or
+         C2's distribution.
+
+      Reported, not gating:
+      - T-24h with P3-b's pool;
+      - by line (goalkeepers apart), starter or bench, and referee known or pool;
+      - the share of cards that are reds.
+
+      **P3b-7:** unchanged as approved (D79: own margin, proven better, a validated record
+      only). It is built on the same run: C3's four parameters fitted beside C2 at each
+      refit.
+
+      **Live:**
+      - **The rule:** player cards are judged once, after 2027-06-15, on O6's matches
+        (2026/27 bundle league matches from the first shadow row), with checks 1-4. C2's
+        team distribution is recomputed as of each forecast from the stored live refits,
+        as an as-of batch like the scorers'. Nothing is shown before then.
+      - **They follow the team model:** player cards are served only if O6 passes too.
+        Their team count is C2's, and C2 isn't served before O6.
+      - **Multiple testing:** O6, P3b-7's C3 if put forward, and player cards then share
+        the 2026/27 window. D70's family rule applies, so each uses 97.5%.
+
+      **Cost:** 0 API requests.
+      - **The rerun:** C2's dev refits writing team distributions, plus C3 (about 25 jobs of
+        2-3 h, one backtest at a time, never on a Monday).
+      - **Then:** P3-d0's yellow quality refits (about 66, under an hour, as for shots), the
+        player table and the verdict.
+
+      **Build (2026-12-04), before any run:**
+      - **The rerun** (`adatta/model/cards_dep.py`, workflow `cards_dep`):
+        - **Input:** P3b-3's cards table with each side's own 90' margin (`with_margin`;
+          rows without a 90' score dropped), built locally as `features/cards_dep/v1`.
+          `features.cards` and the live shadow are untouched.
+        - **Per 28-day dev refit:** C2 as on dev (`model.cards.fit`, D73's redo inline),
+          and C3 = C2 + `delta_gs` (`build_c3`) with its PPC and prior sensitivity (δ
+          priors halved and doubled). C3 failing after the redo falls back to C2 there.
+        - **Side card distributions** of C2 at T-60m and T-24h, per match and team (P3b-9's
+          input).
+        - **At T-60m, per match:** C2's and C3's total-cards scores, the six cells of
+          1X2 × cards O/U 4.5 for C3 (mixed over P's cached score matrix by home-margin
+          class) and for the independence product, and the goals O/U 2.5 × cards cells.
+      - **P3b-7's gate:** `adatta/eval/cards_dep.py`, checks 2-5 and the 97% refit rule;
+        check 1 is `tests/test_cards_dep.py`.
+      - **Player cards** (`adatta/model/player_cards.py`, `adatta/eval/player_cards.py`,
+        workflow `player_cards`):
+        - P3-d0's yellow rate refits (`lineup quality --stat yellow`) and P3-e's table;
+        - the outcome "carded" is the provider's player yellows plus reds, null where the
+          team-match has no statistics block;
+        - binomial thinning of C2's side distribution;
+        - checks 1-6, check 4 by D85.
+      - **Tests:** `tests/test_cards_dep.py` (4) and `tests/test_player_cards.py` (3):
+        - buckets and margins;
+        - δ = 0 gives C2's marginal to 1e-9 and the independence cells to 1e-12;
+        - the cells sum back to P's 1X2;
+        - game state moves the cells and leaves P's 1X2 alone;
+        - "carded" and its null rule;
+        - thinning sums to E[N];
+        - check 4 by D85.
+      - **Run order,** one at a time and never on a Monday:
+        1. `cards_dep` dev (75 jobs, about 8-12 h of wall-clock);
+        2. `player_cards` quality, table, then assemble with that run's id.
+
+      ### Owner choices (D100)
+
+      1. **The outcome player cards are judged on.**
+         - (a) Carded, yellow or red, which is the common market **(recommended)**.
+         - (b) Yellow cards only, matching P3-d0's rate exactly. Reds are left to
+           discipline.
+      2. **Run P3b-7 on the same rerun.**
+         - (a) Yes: one cards-sized run for both **(recommended)**.
+         - (b) No: player cards only. P3b-7 waits for its own run.
+      3. **When player cards can be shown.**
+         - (a) Only if both O6 (the team model) and the player check pass at the same
+           season-end read **(recommended)**.
+         - (b) Judged on their own, shown with the team count labelled as unserved.

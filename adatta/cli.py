@@ -400,6 +400,7 @@ CAPTURE_FILES = (
     "config/national_competitions.yml",
     "config/tier3_competitions.yml",
     "config/c2_competitions.yml",
+    "config/p6a_competitions.yml",  # Phase 6 wave A (D102): 12 leagues, no forecasts yet
 )
 
 

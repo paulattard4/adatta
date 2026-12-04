@@ -4176,6 +4176,133 @@ served changes. The bar is not revisited after seeing the table. The squad offse
 buildable only once more leagues are rated. That is Phase 6 scale-out (further bundles), and
 a re-check would be stated afresh, with the same bar, after those leagues are added.
 
+## Phase 6 scale-out: scope (D102, approved 2026-12-04)
+
+Owner, 2026-12-04: "Approve all three": (1) (a) all 35 countries, (2) (a) own bundles, (3) (a)
+C2-level capture, (4) (a) waves.
+
+Owner, 2026-12-04: "phase 6 scoping (tier 3s and tier 4 for England, Malta tier 1 and 2,
+along with any other suggested league - ideally every league with a team participating in
+a european main competition)".
+
+**Why now.** D98 showed the national squad offset can't be built until more of the players'
+clubs are rated: outside UEFA, half or more of national starters play in leagues we don't
+capture. More rated leagues also widen what the dashboard forecasts, and the UEFA ties the
+cup models see.
+
+**The set (surveyed 2026-12-04, from stored UEFA fixtures; counts only).**
+- **European main competitions** (the league phases of the Champions League, Europa League
+  and Conference League): 108 teams in 2026/27, 71 of them from leagues we already model
+  (the five bundles and the eight C2 countries).
+- **35 countries we don't model** had at least one league-phase team in 2024/25-2026/27:
+
+  | Team-seasons | Countries |
+  |---|---|
+  | 8 | Switzerland, Greece, Cyprus, Norway |
+  | 5 | Sweden, Croatia |
+  | 4 | Slovenia, Romania, Serbia |
+  | 2-3 | Ukraine, Poland, Armenia, Bulgaria, Slovakia, Hungary, Finland, Bosnia, Kazakhstan, Ireland, Israel, Latvia, Iceland, Azerbaijan, Gibraltar |
+  | 1 | Moldova, Northern Ireland, Wales, Malta, Kosovo, North Macedonia, Lithuania, Georgia, Albania, Belarus, Andorra |
+
+  Ten clubs have no stored domestic match or venue and are placed by club name: AEK Athens
+  and OFI (Greece), Lech Poznań and Jagiellonia (Poland), Levski Sofia (Bulgaria), Hapoel
+  Beer Sheva (Israel), Sabah (Azerbaijan), Inter Club d'Escaldes (Andorra), Dinamo Minsk
+  (Belarus), Dynamo Kyiv (Ukraine). BK Häcken (Sweden) is the same.
+- **Malta** is in the set: a league-phase team in 2025/26.
+- **Lower English tiers:** League One (tier 3) is captured as a calendar only; League Two
+  (tier 4) isn't stored.
+- **Other third tiers:** France, Germany, Italy (three groups) and Spain are captured as
+  calendars only (`config/tier3_competitions.yml`), not modelled.
+
+**Quota (measured 2026-12-04, last 14 days).**
+- **Usage:** 1,400-2,400 API-Football requests a day against the Pro plan's ~7,500 (the
+  upgrade trigger, ~70%, is ~5,250). Odds are two thirds of it.
+- **Per league per day:** a five-bundle league 28-35; a C2 league 14-19; a calendar-only
+  competition about 6.
+- **Estimate for this scope:** the 35 countries' top flights and second tiers (about 70
+  leagues) at C2-level capture is about 1,000-1,300 a day. England's League One and League
+  Two, Malta's two tiers and the other third tiers add about 300-400. Total about
+  2,700-4,100 a day, 36-55%, under the trigger. These are estimates from current per-league
+  costs; the quota planner is the check.
+- **Backfill (one-off):** 2016/17 onwards. At about 15 requests per league-season (the fixture
+  list plus detail payloads of about 20 matches each), roughly 80 leagues × 10 seasons ≈
+  12,000 requests. That is spread over a week or more under the planner, below the trigger.
+  Odds have no history to backfill: they start on the day capture starts.
+
+**How new leagues are modelled (stated, the C2 route).**
+- **Phase 1a** Dixon-Coles per bundle (top flight plus its feeder, fitted jointly), served
+  as point fits like the eight C2 leagues (D54). Phase 1b failed all eight C2 holdouts, so
+  1a is the expected route.
+- **Gate:** each league's own locked holdout (2024/25-2025/26, never opened), against its
+  base rate, as C2's gate. A league that fails isn't served.
+- **Capability audit first** for every competition (principle 8): what the provider has
+  (lineups, statistics, xG, odds). Small leagues may be results-only, which Phase 1a is
+  anyway.
+- **Afterwards,** D98's check runs again with the same bar, stated afresh.
+
+### Owner choices (D102)
+
+1. **Which countries.**
+   - (a) All 35 with a league-phase team in 2024/25-2026/27, top flight and second tier
+     each **(recommended)**: it covers the clubs national squads draw on and the UEFA ties.
+   - (b) Only 2026/27's 26 countries, plus Malta.
+   - (c) A smaller first set, for example the 9 countries with 4 or more team-seasons, then
+     the rest.
+2. **England tiers 3-4 and the other third tiers.**
+   - (a) As their own bundles on the C2 route: England's League One and League Two fitted
+     jointly; each other country's third tier alone. The served five bundles are untouched
+     **(recommended)**.
+   - (b) Extend the five bundles downward (top flight, tier 2, tier 3, and for England tier
+     4). That changes the served model's fits, so it would need re-gating and a new
+     promotion.
+3. **What to capture for the new leagues from the start.**
+   - (a) C2-level: calendar, results, detail payloads, status, squads and odds
+     **(recommended)**. Odds can't be backfilled, so leaving them out loses the edge history.
+   - (b) Calendar, results and details only until each league's model passes. This saves
+     about 10 requests a day per league.
+4. **Order.**
+   - (a) Waves, each audited, backfilled and gated before the next **(recommended)**:
+     - wave A: England's League One and League Two, and Malta's two tiers (the owner's
+       named leagues), with the 9 countries of 4 or more team-seasons;
+     - wave B: the other 26 countries;
+     - wave C: the other third tiers.
+   - (b) Everything at once: about 80 leagues of backfill and gating in one go.
+
+**Defaults stated, not choices:**
+- Each league's provider id is resolved from `/leagues` for its country at build time (one
+  request per country), never typed in.
+- Youth: no restriction (D60). These are senior leagues.
+- Each wave's quota use is checked on the operations page before the next starts.
+
+### Phase 6 wave A, step 1 (load): acceptance (stated 2026-12-04 before the audit and backfill)
+
+**Leagues (21 new):**
+- **Live and history** (`config/p6a_competitions.yml`): England's League Two (tier 4);
+  Malta's Premier League and Challenge League; the top flights of Switzerland, Greece,
+  Cyprus, Norway, Sweden, Croatia, Slovenia, Romania and Serbia. England's League One
+  is already captured (tier 3 file).
+- **History only** (`config/p6a_history.yml`): those nine countries' second tiers. Greece's
+  is the Football League (198) to 2018 and Super League 2 (494) from 2019.
+
+**Ids verified (a), done before this acceptance:** 11 `/leagues?country=` requests on
+2026-12-04, payloads kept. Every id's name, country and 2016-2025 seasons match, except
+Cyprus and Slovenia (from 2018, left as a gap) and Greece's tier-2 change (above).
+
+**Checks (as C2 step 1):**
+- (b) `adatta audit` on both files fills the capability table (about 600 requests).
+- (c) `adatta backfill-run` loads every listed season with detail for finished matches.
+  None fail, and `backfill-report` shows them complete (about 3,000 requests, spread under
+  the quota planner).
+- (d) No side effects: the ten bundle leagues' `load_matches` is unchanged (same rows and
+  hash before and after); `evaluation.yml` and `c2_bundles.yml` are untouched.
+- (e) The live file joins `CAPTURE_FILES` and is captured from the next tick. No forecasts:
+  projection covers the served bundles only.
+- (f) After a week, the daily request count is checked against the estimate: wave A adds
+  about 200-300 a day, total under 45%.
+
+**Then step 2,** with its own acceptance as C2 step 2: the bundles' league rules and dev
+gate, then each league's own holdout against its base rate.
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16):** Phase 3 comes next. Stage A finishes the A1 run and A2,

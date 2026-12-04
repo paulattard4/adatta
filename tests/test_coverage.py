@@ -107,7 +107,7 @@ def test_stored_counts_count_rows() -> None:
 def test_every_loading_config_is_a_group() -> None:
     files = {f for f, _, _ in cv.GROUPS}
     loaded = {p.as_posix() for p in Path("config").glob("*competitions.yml")} | {
-        "config/c2_history.yml"}  # fmt: skip
+        "config/c2_history.yml", "config/p6a_history.yml"}  # fmt: skip
     assert loaded <= files
     got = cv.configs()
     assert got["39"][0] == "Five bundles" and got["2"][0] == "UEFA"

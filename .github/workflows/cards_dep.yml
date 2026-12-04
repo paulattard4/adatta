@@ -1,0 +1,81 @@
+# P3b-9 / P3b-7 (docs/PHASE3B_TASKS.md, D100, D79): one cards dev rerun for both. Manual
+# dispatch only:
+#   dev   one job per bundle x dev season x part: C2 (P3b-3's model, D73's one redo inline)
+#         writing each side's card distribution at T-60m and T-24h (P3b-9's input), and C3
+#         (C2 + the own-margin game state) with its prior sensitivity, mixed over P's cached
+#         score matrix at T-60m (P3b-7); then P3b-7's dev gate
+# The input table is built beforehand, locally (python -m adatta.model.cards_dep table): P3b-3's
+# cards table with each side's own 90' margin, named by its digest. The repo is public: logs
+# carry metrics only; per-match rows go to R2 (cards_dep/...). Holdout seasons are refused.
+# One backtest-type run at a time (backtest, gate, holdout, timing, cups, selection, rates,
+# lineup, scorers, shots, cards, cards_dep), never on a Monday: two runs together fill the
+# account's 20 job slots and starve the capture.
+name: cards_dep
+on:
+  workflow_dispatch:
+    inputs:
+      table:
+        description: "cards_dep table digest (features/cards_dep/v1; latest = newest)"
+        default: "latest"
+      bundles:
+        description: "JSON list of bundles"
+        default: '["england","spain","italy","germany","france"]'
+      seasons:
+        description: "JSON list of dev seasons"
+        default: "[2019,2020,2021,2022,2023]"
+      parts:
+        description: "JSON list of parts i/n (n the same in all)"
+        default: '["0/3","1/3","2/3"]'
+permissions:
+  contents: read
+concurrency:
+  group: cards_dep
+  cancel-in-progress: false
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  STORAGE_BACKEND: r2
+jobs:
+  dev:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        bundle: ${{ fromJSON(inputs.bundles) }}
+        season: ${{ fromJSON(inputs.seasons) }}
+        part: ${{ fromJSON(inputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: C2 and C3, fit and score
+        run: >-
+          uv run --frozen --group model python -m adatta.model.cards_dep run
+          --bundle ${{ matrix.bundle }} --season ${{ matrix.season }} --part ${{ matrix.part }}
+          --upload ${{ github.run_id }} --table ${{ inputs.table }}
+  assemble:
+    needs: dev
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: P3b-7's dev gate
+        env:
+          PARTS: ${{ inputs.parts }}
+        run: >-
+          uv run --frozen --group model python -m adatta.model.cards_dep assemble
+          --fetch ${{ github.run_id }}
+          --parts "$(python3 -c 'import json,os; print(json.loads(os.environ["PARTS"])[0].split("/")[1])')"
+          | tee -a "$GITHUB_STEP_SUMMARY"

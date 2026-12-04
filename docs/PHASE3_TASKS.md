@@ -1565,6 +1565,20 @@ Consequences:
           on target at every line on warm-up.
         - **Under-18 rows:** 0 flagged.
 
+      **Raised 2026-12-04 after the dev result: D85 not applied. Amendment approved
+      2026-12-04 (owner: "Apply D85").** D99 was drafted on 2026-12-04, after D85 (approved
+      2026-12-01). For acceptances drafted after that date, D85 replaces gating on the ECE
+      with `calibration_check` (slope and level against the comparator; ECE reported only),
+      and check 4 used ECE thresholds. Disclosed, not silently changed:
+      - **On dev (reported, the dev verdict is not revisited):** D85's check on the stored
+        rows (lineups-known, P(1 or more)). M2's slope is 0.967 [0.961, 0.974] and its bias
+        +0.0035 (se 0.0004). Spread passes (inside [0.85, 1.15]) and level passes (within
+        B_R1's |bias| + 0.005, and B0's), against both B_R1 (slope 0.881) and B0
+        (slope 0.974). ECE 0.0050 against B_R1's 0.0123.
+      - **For the live verdict (before any live score):** check 4 is D85's
+        `calibration_check` against B_R1 for P(1 or more). E/O and ECE are reported only
+        (`eval.shots.verdict(..., d85=True)`, used by `scorers_live assemble`).
+
       **Live verdict, built 2026-12-04 (not run).** Scored once after the last matchday of the
       2026/27 bundle league seasons, on the scorers' targets (choice 3 (a)), with checks
       1-4. Nothing is shown to users before the verdict.
@@ -2673,3 +2687,72 @@ Consequences:
         - (b) **Build Q's live shadow** (as P3-j's: about 1.1× P's refit time each week,
           0 API requests), judged at season end. P3-j's gate then reads at 97.5% under
           D70, recorded as D70's rule applied, not as an edit of its config.
+
+- [ ] **P3-l Lineup cohesion at lineups-known (§20.2 backlog B.2; D101, approved 2026-12-04).**
+      Owner, 2026-12-04: "Approve all three": (1) (a) B.2, (2) (a) the previous XI's overlap.
+      Before that: "proceed with ... experiment backlog".
+
+      **Why B.2.** Of the §20.2 backlog, it is the only item with verified data that no
+      earlier step has tested:
+
+      | Item | Status |
+      |---|---|
+      | B.6 kickoff time | Tested as Phase 2's G6 (kickoff hour, horseshoe): shrunk to 0 |
+      | B.9 new-signing ramp | Tested inside P3-d0: the new-club multipliers came out −0.08 to +0.05 on the log scale |
+      | B.4 style-matchup | Its main effect (G7 style) passed dev and was rejected on the locked holdout (D36, D37) |
+      | B.1 WOWY | Overlaps P3-i0's defensive player rating (closed, D44) |
+      | B.3 workload, B.7 attendance | No data |
+      | B.5 contracts | Waits for the licensing review |
+      | B.8 forward congestion | The spec puts it in the rotation prior (P3-b already reads it), not on λ |
+
+      **What it is.** How settled a side's XI is: the share of its announced starters who
+      also started its previous league match. It differs from the failed lineup offset
+      (D40, D44): that asked whether better players raise λ. This asks whether a
+      disrupted XI (rotation, injuries, a new manager's changes) plays below its rating.
+      It is known only once lineups are announced, so it can only move the close
+      milestone.
+
+      **Model.** The served Phase 1b model plus one term at the close milestone (no term
+      before lineups):
+      - log λ_own += β_att · (c_own − c̄);
+      - log λ_opp += β_def · (c_own − c̄);
+      - c is the side's cohesion and c̄ the league's mean over the fit window;
+      - β_att and β_def ~ Normal(0, 0.2) (§6.1), fitted jointly in each refit;
+      - the training rows use their own announced XIs (lineup data 99.65% of bundle
+        matches, register 3c.1).
+
+      ### Acceptance test (stated before building)
+
+      - **Dev:** the walk-forward on 2019-2023, the ten bundle leagues, at the close
+        milestone (lineups-known), against the served Phase 1b model on the same matches.
+      - **Gate:** D18's, at that milestone. 1X2 log loss and RPS each better with the
+        paired 95% interval excluding 0, no bundle league worse by more than 1.0%, and the
+        inference gates passed in every refit. D59's non-inferiority route is not used:
+        a new term has to show a gain. *Amended 2026-12-04, before any build or score (owner:
+        "Apply D85"): GATE_POLICY's safeguard 2 (D85) is added. Each 1X2
+        outcome passes `calibration_check` against the served model.*
+      - **Reported:** β_att and β_def with intervals; the effect by cohesion band (for
+        example a side changing 5 or more starters); and promoted sides early in a season.
+      - **Leakage:** 50 sampled targets; a side's cohesion uses only lineups announced by
+        then.
+      - **Live (only on a dev pass), fixed in advance:** the next half-season of bundle
+        league matches with both lineups captured before kickoff, read once at its end. The
+        locked holdout is spent (Phase 1b and Phase 2 opened it).
+      - **On a dev fail:** B.2 closes, and the backlog has nothing left that is buildable
+        and untested.
+
+      **Cost:** 0 API requests. One team-model walk-forward on dev with new fits, Phase 2-sized
+      (about 50 refit jobs), one backtest at a time, never on a Monday.
+
+      ### Owner choices (D101)
+
+      1. **Which backlog item.**
+         - (a) B.2 lineup cohesion **(recommended)**: the only untested one with data.
+         - (b) B.4 style-matchup interaction: style's main effect already failed its
+           holdout.
+         - (c) None: record the backlog's status and close it for now.
+      2. **How cohesion is measured.**
+         - (a) The share of starters who started the side's previous league match
+           **(recommended)**: simple and known at lineup time.
+         - (b) The mean overlap with the previous three league XIs: smoother, and slower to
+           react to a one-off rotation.

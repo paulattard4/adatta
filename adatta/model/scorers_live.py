@@ -9,11 +9,13 @@ continued through the live season (CI runs, `--live`); o and alpha as on dev. Ho
 load as history only and are never targets.
 
 CLI (CI; one backtest-type run at a time):
-  table    --goals Q1 --assists Q2 --minutes RUN --rates DIGEST
+  table    --goals Q1 --assists Q2 --minutes RUN --rates DIGEST [--shots Q3]
            the live player table, P's distributions and the leakage check, to R2
-           (scorers/live/<digest>/...)
+           (scorers/live/<digest>/...). With --shots (a `--live --stat shots_on` quality
+           run), also P3-e2's shots on target and r_sot (D99)
   assemble --table DIGEST [--final]
-           (e)1-5 on the live targets; metrics only to stdout. The market comparison is
+           (e)1-5 on the live targets, and P3-e2's checks 1-4 when the table carries shots
+           on target; metrics only to stdout. The market comparison is
            downstream, in adatta.edge.scorers (principle 1: no odds in model code)
 The repo is public: logs carry metrics, never data.
 """
@@ -39,6 +41,7 @@ from adatta.config import get_settings
 from adatta.db import models
 from adatta.eval import rates as er
 from adatta.eval import scorers as es
+from adatta.eval import shots as eh
 from adatta.eval.selection import LIVE_FROM, WARMUP
 from adatta.features import appearances as ap
 from adatta.features import rates as fr
@@ -239,11 +242,16 @@ def live_leakage(app: pl.DataFrame, hist: pl.DataFrame, export: pl.DataFrame,
                  ) -> dict[str, Any]:  # fmt: skip
     """As the dev check (model.scorers.leakage_check), with the live squad: rebuild a sampled
     row's team-match from data final by the as-of time; no input column may change."""
+    from adatta.model import shots as mh
     from adatta.model.scorers import LEAK_COLS
 
+    shots = mh.STAT in posts
+    cols = (*LEAK_COLS, *mh.LEAK_COLS) if shots else LEAK_COLS
     rows = table.filter(pl.col("in_squad"))
     sample = rows.sample(min(n, rows.height), seed=SEED)
-    counts = ["minutes", "goals", "own_goals", "assists", "pen_scored", "minutes_provider"]
+    counts = ["minutes", "goals", "own_goals", "assists", "pen_scored", "minutes_provider",
+              "shots_on", "shots_total"]  # fmt: skip
+    counts = [c for c in counts if c in app.columns]
     changed = 0
     for r in sample.iter_rows(named=True):
         cut = r["kickoff"] - fr.HORIZON - RESULT_LAG
@@ -258,20 +266,22 @@ def live_leakage(app: pl.DataFrame, hist: pl.DataFrame, export: pl.DataFrame,
         key = pl.DataFrame({"match_id": [r["match_id"]], "team_id": [r["team_id"]]})
         tg = targets.join(key, on=KEY).select(*KEY, "kickoff", "league_ref", "season")
         re_ = fs.build(a, h, posts, leagues, ex, tg, None, squad.join(key, on=KEY))
+        if shots:
+            re_ = re_.join(fs.sot_per_goal(a, tg), on=KEY, how="left")
         re_ = re_.filter(pl.col("player_id") == r["player_id"])
         if re_.is_empty():
             changed += 1
             continue
         x = re_.row(0, named=True)
         same = all(abs((x[c] if x[c] is not None else -1.0) - (r[c] if r[c] is not None else -1.0))
-                   < 1e-9 for c in LEAK_COLS)  # fmt: skip
+                   < 1e-9 for c in cols)  # fmt: skip
         changed += 0 if same else 1
     return {"leakage_sampled": sample.height, "leakage_changed": changed,
             "leakage_ok": changed == 0}  # fmt: skip
 
 
 def build_table(store: RawStore, goals_run: str, assists_run: str, minutes_run: str,
-                rates_ref: str) -> str:  # fmt: skip
+                rates_ref: str, shots_run: str | None = None) -> str:  # fmt: skip
     from adatta.db.session import get_session
     from adatta.eval import harness
     from adatta.model import lineup as ml
@@ -294,10 +304,14 @@ def build_table(store: RawStore, goals_run: str, assists_run: str, minutes_run: 
     times = ml.quality_times(mr._frame(hist, er.Design(leagues)), live=True)
     posts = {"goals": ml.load_posts(store, goals_run, times),
              "assists": ml.load_posts(store, assists_run, times)}  # fmt: skip
+    if shots_run:  # P3-e2 (D99): shots on target, judged with the scorers' window
+        posts["shots_on"] = ml.load_posts(store, shots_run, times)
     t0 = time.monotonic()
     tg = targets.select(*KEY, "kickoff", "league_ref", "season")
     birth = birth_dates(squad["player_id"].unique().to_list())
     table = fs.build(app, hist, posts, leagues, export, tg, birth, squad)
+    if shots_run:
+        table = table.join(fs.sot_per_goal(app, tg), on=KEY, how="left")
     print(f"live player table: {table.height} rows, {tg.height} team-matches, "
           f"{targets['match_id'].n_unique()} matches in {time.monotonic() - t0:.0f} s; "
           f"snapshot players unknown to the player table {unknown}", flush=True)  # fmt: skip
@@ -308,7 +322,8 @@ def build_table(store: RawStore, goals_run: str, assists_run: str, minutes_run: 
           f"{pstats['incoherent']} (max diff {pstats['max_diff']:.1e}), refit after the "
           f"forecast {pstats['refit_after']}", flush=True)  # fmt: skip
     meta = {"rates": rates_digest, "quality_goals": goals_run, "quality_assists": assists_run,
-            "minutes": minutes_run, "live_from": cfg.live_from_season, "last_season": last,
+            "quality_shots_on": shots_run, "minutes": minutes_run,
+            "live_from": cfg.live_from_season, "last_season": last,
             "snapshot_unknown": unknown, "pmf": pstats, **leak,
             "built_at": datetime.now(UTC).isoformat()}  # fmt: skip
     h = fs.save(store, table, meta, latest=False)
@@ -342,6 +357,22 @@ def assemble(store: RawStore, table_ref: str, final: bool) -> str:
     store.put(f"{PREFIX}/reports/{digest}/verdict.json",
               json.dumps({"final": final, "passed": v.passed, "checks": v.checks},
                          default=str).encode())  # fmt: skip
+    if f"q_{eh.STAT}_start" in table.columns and not final:
+        md += ("\n\nP3-e2 shots on target: not scored in an interim run. The live window is "
+               "read once, with --final, after the season's last matchday (D99).")  # fmt: skip
+    elif f"q_{eh.STAT}_start" in table.columns:  # P3-e2 (D99): live checks 1-4, read once
+        sh = pl.concat([eh.score(table, pm, h) for h in eh.HORIZONS])
+        vs = eh.verdict(sh, eh.consistency(table, pm), bool(meta.get("leakage_ok")))
+        live_pass = eh.live_passed(vs)
+        md_s = eh.markdown(sh, vs, {**meta, "table": digest})
+        md_s = md_s.replace("# P3-e2 shots on target — dev",
+                            f"# P3-e2 shots on target — live, {label}", 1)  # fmt: skip
+        md += (f"\n\n{md_s}\n\nP3-e2 live verdict (checks 1-4): "
+               f"{'pass' if live_pass else 'fail'}.")  # fmt: skip
+        store.put(f"{PREFIX}/reports/{digest}/scored_shots.parquet", _parquet(sh))
+        body = {"final": final, "passed": live_pass, "checks": vs.checks}
+        store.put(f"{PREFIX}/reports/{digest}/verdict_shots.json",
+                  json.dumps(body, default=str).encode())  # fmt: skip
     return md
 
 
@@ -356,13 +387,14 @@ def main(argv: Sequence[str] | None = None) -> None:
     t.add_argument("--assists", required=True, help="lineup quality run (--live, assists)")
     t.add_argument("--minutes", required=True, help="model.selection run (--live)")
     t.add_argument("--rates", required=True, help="counts table digest (build-table --live)")
+    t.add_argument("--shots", default=None, help="P3-e2: quality run (--live, shots_on)")
     a = sub.add_parser("assemble")
     a.add_argument("--table", required=True)
     a.add_argument("--final", action="store_true")
     args = p.parse_args(argv)
     store = make_store(get_settings())
     if args.cmd == "table":
-        build_table(store, args.goals, args.assists, args.minutes, args.rates)
+        build_table(store, args.goals, args.assists, args.minutes, args.rates, args.shots)
     else:
         print(assemble(store, args.table, args.final))
 

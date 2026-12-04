@@ -138,6 +138,11 @@ def verdict(scored: pl.DataFrame, gap: float, leakage_ok: bool) -> Verdict:
     return Verdict(all(c["pass"] for c in cs), cs)
 
 
+def live_passed(v: Verdict) -> bool:
+    """D99's live rule: checks 1-4 (consistency and leakage are reported with them)."""
+    return all(c["pass"] for c in v.checks if c["check"][0] in "1234")
+
+
 def markdown(scored: pl.DataFrame, v: Verdict, meta: dict[str, Any]) -> str:
     f = es._f
     lines = [f"# P3-e2 shots on target — dev, player table {meta.get('table', '?')}", "",

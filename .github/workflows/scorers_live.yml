@@ -6,10 +6,12 @@
 #             history only); prints both digests
 #   minutes   P3-b refitted on its 28-day grid continued through the live season, per bundle
 #   quality   P3-d0's hyperparameters on the live grid, one statistic per run (goals, then
-#             assists: their stored refits share a key per run)
+#             assists, then shots_on for P3-e2: their stored refits share a key per run)
 #   table     the live player table, P as served, leakage; then (adatta.edge, downstream)
 #             the anytime-scorer prices
-#   assemble  (e)1-5 on the live targets, interim unless final; then the market comparison
+#   assemble  (e)1-5 on the live targets, and P3-e2's checks 1-4 when the table carries shots
+#             on target (D99: no interim shots score; read once, with --final); then the
+#             market comparison
 # The repo is public: logs carry metrics only; rows go to R2. Holdout matches are never
 # targets. One backtest-type run at a time (backtest, gate, holdout, timing, cups, selection,
 # selection_rerun, formation, rates, lineup, scorers, scorers_live): two runs together fill
@@ -25,7 +27,7 @@ on:
         description: "the live season"
         default: "2026"
       stat:
-        description: "quality: goals | assists"
+        description: "quality: goals | assists | shots_on (P3-e2, D99)"
         default: "goals"
       rates:
         description: "quality, table: counts table digest from prep"
@@ -41,6 +43,9 @@ on:
         default: ""
       assists:
         description: "table: the assists quality run id"
+        default: ""
+      shots:
+        description: "table: the shots_on quality run id (P3-e2; empty: scorers only)"
         default: ""
       table:
         description: "assemble: live player table digest"
@@ -135,6 +140,7 @@ jobs:
           uv run --frozen --group model python -m adatta.model.scorers_live table
           --goals ${{ inputs.goals }} --assists ${{ inputs.assists }}
           --minutes ${{ inputs.minutes }} --rates ${{ inputs.rates }}
+          ${{ inputs.shots && format('--shots {0}', inputs.shots) || '' }}
           | tee table.log
       - name: anytime-scorer prices (downstream, adatta.edge; never a model input)
         run: |

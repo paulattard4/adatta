@@ -1426,9 +1426,9 @@ Consequences:
          reported with the difference and a 95% interval from 1,000 resamples of whole
          matches. The log loss stays as stated. Both remain reported only, never part
          of (c).
-- [ ] **P3-e2 Player shots on target (D99, approved 2026-12-04).** Owner, 2026-12-04: "Approve
-      D99": (1) (a) shots on target only, (2) (a) the league's ratio, (3) (a) the scorers'
-      live window. Before that, 2026-12-04: "commit and proceed" (after asking when
+- [x] **P3-e2 Player shots on target (D99, approved 2026-12-04).** *Dev pass 2026-12-04; the
+      live verdict is pending.* Owner, 2026-12-04: "Approve D99": (1) (a) shots on target
+      only, (2) (a) the league's ratio, (3) (a) the scorers' live window. Before that, 2026-12-04: "commit and proceed" (after asking when
       player-specific stat projections start).
 
       **Job:** a per-player match forecast for more statistics than P3-e's goals and
@@ -1522,6 +1522,68 @@ Consequences:
         - T-24h;
         - the checks' names;
         - the holdout refusal.
+
+      **Runs (2026-12-04, on 5ba9b34):**
+      - **Quality:** run 47360126972, 37 min, 66 refits, all pass the gates (worst R-hat
+        1.005).
+      - **Table:** run 47367096848, player table `c9219586812892dd`:
+        - 1,292,331 rows, 38,784 team-matches;
+        - leakage 0 of 100;
+        - r_sot 2.98-3.36 per league;
+        - shots collected on 99.7-100% of squad rows;
+        - role fallback 1.5-3.0%.
+      - **Verdict:** run 47368702514, over P3-e's pmf run 44688838616.
+
+      **Result 2026-12-04: pass.** Relative P(1 or more) log loss at lineups-known,
+      negative = M2 better, paired by player row; 780,104 rows, 159,486 realised shots on
+      target:
+
+      | check | value | 95% interval |
+      |---|---|---|
+      | 1 vs B0 | -0.46% | [-0.52%, -0.40%] |
+      | 2 vs B_line | -3.02% | [-3.12%, -2.93%] |
+      | 3 vs B_R1 | -0.14% | [-0.20%, -0.09%] |
+      | 3 worst league vs B_R1 | +0.08% (39) | |
+      | 4 E/O | 1.000 (leagues 0.974-1.018) | |
+      | 4 ECE, worst league | 0.0049, 0.0077 (40) | |
+      | 5 largest gap | 0.0000 | |
+      | 6 leakage | 0 of 100 | |
+
+      - **Count log loss:** vs B0 -0.41%, vs B_line -2.88%, vs B_R1 -0.18%.
+      - **Coverage:** P's distribution exists for 38,504 of 38,784 squad team-matches. One
+        team-match has no positive weight and is left out (1 shot on target).
+      - **Reported, not gating:**
+        - **T-24h** (P3-b's pool): vs B0 -0.33%, vs B_line -2.52%, vs B_R1 +0.09%
+          [+0.05%, +0.13%]. A day out, the player's own shrunk rate is slightly better, as
+          for the scorers.
+        - **By line,** vs B_R1: D -0.40%, F -0.38%, M +0.22%, and goalkeepers -22.3% (the
+          GK line rate against near-zero counts; their E/O is 1.10).
+        - **Two or more:** the Poisson count under-predicts it in the middle deciles, e.g.
+          0.0004 predicted against 0.0015 observed in decile 3, and 0.0140 against 0.0190
+          in decile 7. The top decile is close (0.207 against 0.202). If a "2 or more"
+          market is ever served, this is the known weakness. P3-d0 chose Poisson for shots
+          on target at every line on warm-up.
+        - **Under-18 rows:** 0 flagged.
+
+      **Live verdict, built 2026-12-04 (not run).** Scored once after the last matchday of the
+      2026/27 bundle league seasons, on the scorers' targets (choice 3 (a)), with checks
+      1-4. Nothing is shown to users before the verdict.
+      - **Pipeline:** P3-e's own (`scorers_live`, as-of batch), extended:
+        - `quality --live --stat shots_on` gives the live grid's shots-on-target refits;
+        - `table --shots Q3` adds them and r_sot to the live player table;
+        - the live leakage check covers their inputs, with shots counts removed after the
+          as-of time;
+        - `assemble --final` scores shots on target with `eval.shots` and writes its own
+          verdict (`verdict_shots.json`). `eval.shots.live_passed` reads checks 1-4 only;
+          consistency and leakage are reported beside them.
+      - **No interim shots score:** an interim assemble (without `--final`) says shots on
+        target are not scored there. The window is read once.
+      - **Run order at the judging date,** one at a time and never on a Monday: prep,
+        minutes, quality (goals, assists, then shots_on), table with `--shots`, then
+        assemble `--final`.
+      - **Tests:** `tests/test_shots.py` adds 1: an interim run leaves shots unscored and
+        writes no shots verdict; the final run scores them; the live rule ignores checks
+        5-6.
 
       ### Owner choices (D99)
 

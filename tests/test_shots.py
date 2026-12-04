@@ -124,3 +124,39 @@ def test_verdict_names_every_check() -> None:
 def test_holdout_seasons_are_refused() -> None:
     with pytest.raises(HoldoutRefused):
         mh.assemble(None, "run", ["england"], [2024], "latest")  # type: ignore[arg-type]
+
+
+def test_live_reads_shots_only_once_and_judges_checks_1_to_4(tmp_path: object) -> None:
+    from pathlib import Path
+
+    from adatta.adapters.storage import LocalStore
+    from adatta.model import scorers_live as sl
+
+    table, pmfs = _table()
+    big = pl.concat([table.with_columns(match_id=pl.lit(i)) for i in range(1, 40)])
+    pm = pl.concat([pmfs.with_columns(match_id=pl.lit(i)) for i in range(1, 40)])
+    big = big.with_columns(
+        q_goals_start=pl.col("q_shots_on_start") / 4, q_goals_sub=pl.col("q_shots_on_sub") / 4,
+        q_assists_start=pl.col("q_shots_on_start") / 6,
+        q_assists_sub=pl.col("q_shots_on_sub") / 6,
+        r0_goals=pl.col("r0_shots_on") / 4, r1_goals=pl.col("r1_shots_on") / 4,
+        r0_assists=pl.col("r0_shots_on") / 6, r1_assists=pl.col("r1_shots_on") / 6,
+        y_goals=pl.lit(0), y_assists=pl.lit(0), y_pen=pl.lit(0), o=pl.lit(0.03),
+        alpha=pl.lit(0.7), kickoff=pl.lit(T0),
+    )  # fmt: skip
+    store = LocalStore(Path(str(tmp_path)) / "s")
+    h = fs.save(store, big, {"leakage_ok": True}, latest=False)
+    store.put(f"{sl.PREFIX}/{h}/pmfs.parquet", sl._parquet(pm))
+    md = sl.assemble(store, h, final=False)
+    assert "not scored in an interim run" in md and "P3-e2 shots on target — live" not in md
+    assert not (Path(str(tmp_path)) / "s" / sl.PREFIX / "reports" / h /
+                "verdict_shots.json").exists()  # fmt: skip
+    md = sl.assemble(store, h, final=True)
+    assert "P3-e2 shots on target — live, FINAL live verdict" in md
+    assert "P3-e2 live verdict (checks 1-4):" in md
+    # the live rule reads checks 1-4 only
+    v = eh.Verdict(False, [{"check": "1 a", "pass": True}, {"check": "4 b", "pass": True},
+                           {"check": "5 c", "pass": False}])  # fmt: skip
+    assert eh.live_passed(v)
+    v.checks.append({"check": "3 d", "pass": False})
+    assert not eh.live_passed(v)

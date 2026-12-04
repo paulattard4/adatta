@@ -72,6 +72,7 @@ jobs:
           enable-cache: true
       - run: uv sync --frozen --group model
       - name: P3b-7's dev gate
+        shell: bash  # -eo pipefail: a failing gate is not hidden by tee
         env:
           PARTS: ${{ inputs.parts }}
           BUNDLES: ${{ inputs.bundles }}

@@ -1927,6 +1927,16 @@ Tick each item only when its acceptance check passes.
         current spec hashes differently only because D90 added the `post` group (playwright,
         greenlet) to `uv.lock`; no model package changed. Found by the smoke run 47380954928,
         which stopped before any fit.
+      - **Smoke run 47382262504 (2026-12-04):** one refit (England 2019-07-29), 26 min.
+        - C2 R-hat 1.009, C3 1.008, both passing.
+        - 90 matches, all with P's matrix.
+        - Side distributions over 0-20 cards, each summing to 1.
+        - First deltas −0.07, +0.02, 0, +0.02, −0.24.
+        - The gate run locally on those 90 matches only to check the code end to end: its
+          "fail" is the sample's width, read as nothing, and nothing was changed because of
+          it.
+        - The assemble step's `tee` hid its missing-part exit; the step now runs with
+          `pipefail`.
       - **Run order,** one at a time and never on a Monday:
         1. `cards_dep` dev (75 jobs, about 8-12 h of wall-clock);
         2. `player_cards` quality, table, then assemble with that run's id.

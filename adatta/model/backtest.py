@@ -1268,7 +1268,9 @@ def main() -> None:
         raise SystemExit("a holdout run reads the pinned snapshot only")
     key = (ho.unlock(_store(args.cache), args.holdout, spec.model_name, args.opening)
            if args.holdout else None)  # fmt: skip
-    if args.fit_hash and (spec.groups or spec != production_spec(cfg)):
+    served = production_spec(cfg)
+    if args.fit_hash and (spec.groups or replace(spec, every_days=served.every_days) != served):
+        # the served model on any refit interval: its weekly cache holds every Monday
         raise SystemExit("--fit-hash reads the served model's cached dev fits only")
     pred = run(df, leagues, args.bundle, cfg, args.season, spec, _store(args.cache),
                cache_hash=args.fit_hash or None,

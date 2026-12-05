@@ -1816,7 +1816,7 @@ Tick each item only when its acceptance check passes.
       **P3b-8 fails and stays failed** (GATE_POLICY, no re-judging): C2 serves no half
       markets. A further attempt needs its own decision and a window not yet read.
 
-- [ ] **P3b-9 Cards: player cards from the team cards model, with P3b-7 on the same dev
+- [x] **P3b-9 Cards: player cards from the team cards model, with P3b-7 on the same dev
       run (D100, approved 2026-12-04).** Owner, 2026-12-04: "Approve all three": (1) (a)
       carded, (2) (a) P3b-7 on the same rerun, (3) (a) shown only if O6 and the player check
       both pass. Before that: "proceed with player yellow cards (cards in general)".
@@ -1940,6 +1940,53 @@ Tick each item only when its acceptance check passes.
       - **Run order,** one at a time and never on a Monday:
         1. `cards_dep` dev (75 jobs, about 8-12 h of wall-clock);
         2. `player_cards` quality, table, then assemble with that run's id.
+
+      **P3b-7 dev result, 2026-12-05 (run 47388023653, 76 jobs, all success, 17:32-02:47
+      UTC): PASS.** Every check of P3b-7 (c), on 17,721 matches, all with P's forecast:
+      - **Refits:** C3 passes its gates in 261 of 261 refits (100%; 97% needed).
+      - **2. The cards marginal:** total-cards RPS vs C2 −0.22% [upper −0.17%], so better,
+        not only no worse. O/U ECE (noise floor) 3.5 0.0084 (0.0107), 4.5 0.0082 (0.0110),
+        5.5 0.0086 (0.0100).
+      - **3. Dependence:** six-cell log loss against the independence product −0.17%
+        [−0.21%, −0.13%] (stated detectable gain about ±0.15%).
+      - **4. The joint's calibration:** each cell's ECE within its noise floor + 0.005 (worst
+        A_under 0.0109 against 0.0127).
+      - **5. Segments:** every league better than independence, −0.04% (40, 62) to −0.39%
+        (135).
+      - **Reported:** goals O/U 2.5 × cards O/U 4.5 against independence −0.11%.
+      - **Mean game-state terms** (own margin ≤ −2, −1, 0, +1, ≥ +2): −0.037, +0.029, 0,
+        +0.008, −0.210. A side two or more ahead gets about 19% fewer cards; the rest are
+        near 0. That is the raw data's pattern, now conditional on each match's forecasts.
+      - **Outcome (D79 (a)):** dependence between the 1X2 and total cards is recorded as
+        validated (§20.1's precondition), with C3's joint as the way to price it.
+        Combination markets remain a later serving item, after O6.
+
+      **P3b-9 dev result, 2026-12-05: PASS.**
+      - **Runs:** yellow quality 47469628403 (66 refits, all pass, worst R-hat 1.004);
+        table 47473296510 (`d2cc3af29f49a18a`: 1,292,331 rows, leakage 0 of 100, outcomes
+        collected on every squad row, 10.4% carded); verdict 47474476128 over the cards rerun
+        47388023653.
+      - **Result:** P(carded) log loss at lineups-known, paired by player row; 718,117 rows,
+        74,055 carded:
+
+        | check | value | 95% interval |
+        |---|---|---|
+        | 1 vs B0 | −0.34% | [−0.38%, −0.30%] |
+        | 2 vs B_line | −1.48% | [−1.55%, −1.41%] |
+        | 3 vs B_R1 | −0.56% | [−0.61%, −0.50%] |
+        | 3 worst league vs B_R1 | −0.16% (39) | |
+        | 4 calibration (D85) vs B_R1 | slope 1.035 | [1.023, 1.046], spread and level pass |
+        | 5 largest gap | 0.0000 | |
+        | 6 leakage | 0 of 100 | |
+
+      - **Reported:** E/O 1.029 (leagues 0.99-1.05); ECE 0.0027.
+      - **Against the player's own rate:** unlike goals and shots on target, player cards
+        beat B_R1 clearly, in every league. The team count carries the referee and the
+        match, which a player's rate alone does not.
+      - **Next (D100 choice 3 (a)):** the live verdict is judged once after 2027-06-15 on
+        O6's 2026/27 matches with checks 1-4, as an as-of batch from the stored live cards
+        refits. Player cards are shown only if O6 (the team model) passes too. The live
+        pipeline is not built yet.
 
       ### Owner choices (D100)
 

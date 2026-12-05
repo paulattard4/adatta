@@ -20,6 +20,12 @@ Coding (fixed constants, never statistics of the data, so no scaling can leak):
   G6 kickoff     early = local hour < 14; late = local hour >= 20. Regularised horseshoe
   G7 style       (home tempo_rel + away tempo_rel) / 0.1 (null if either side is null);
                  per 0.1 of combined relative tempo since M4b (was per 1: sd ~0.09)
+  G8 cohesion    P3-l (D101): own = the side's cohesion - COHESION_CENTRE, opp = the
+                 opponent's; both on the side's own rate (beta_att on its own XI, beta_def
+                 the opponent's XI acting on the goals it concedes). Read at the close
+                 milestone only (`features.cohesion`). The centre is a fixed constant: a
+                 per-league centre would differ only by a per-league constant, which
+                 mu_league absorbs, so the test is the same
 A null input adds 0 to log lambda: the match falls back to the 1b model for that term,
 never imputed (principle 8). Priors Normal(0, 0.2) unless stated (§6.1).
 
@@ -73,10 +79,12 @@ GROUPS: dict[str, Group] = {
         Group("kickoff", "both", ("early", "late"), ("kickoff_hour_local",),
               prior="horseshoe"),
         Group("style", "both", ("tempo",), ("home_tempo_rel", "away_tempo_rel")),
+        Group("cohesion", "own", ("cohesion_own", "cohesion_opp"),
+              ("home_cohesion", "away_cohesion")),
     )
 }  # fmt: skip
 CODES = {"G1": "rest", "G2": "travel", "G3": "weather", "G4": "referee", "G5": "importance",
-         "G6": "kickoff", "G7": "style"}  # fmt: skip
+         "G6": "kickoff", "G7": "style", "G8": "cohesion"}  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -169,8 +177,18 @@ def _style(df: pl.DataFrame) -> F64:
     return _zero_nan(tempo / TEMPO_UNIT)[:, None]
 
 
+COHESION_CENTRE = 0.75  # G8: a fixed constant (see the docstring)
+
+
+def _cohesion(df: pl.DataFrame, side: str) -> F64:
+    other = "away" if side == "home" else "home"
+    own = _zero_nan(_col(df, f"{side}_cohesion") - COHESION_CENTRE)
+    opp = _zero_nan(_col(df, f"{other}_cohesion") - COHESION_CENTRE)
+    return np.column_stack([own, opp])
+
+
 _OWN: Mapping[str, Callable[[pl.DataFrame, str], F64]] = {
-    "rest": _rest, "travel": _travel, "importance": _importance,
+    "rest": _rest, "travel": _travel, "importance": _importance, "cohesion": _cohesion,
 }  # fmt: skip
 _BOTH: Mapping[str, Callable[[pl.DataFrame], F64]] = {
     "weather": _weather, "referee": _referee, "kickoff": _kickoff, "style": _style,

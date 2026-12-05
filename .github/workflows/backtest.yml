@@ -36,7 +36,10 @@ on:
         type: boolean
         default: false
       groups:
-        description: "Phase 2 context groups, comma-separated (G1-G7 or names); empty = the 1b model"
+        description: "Phase 2 context groups, comma-separated (G1-G8 or names); empty = the 1b model"
+        default: ""
+      fit_hash:
+        description: "the served model only: read its cached dev fits under this hash, never refit (P3-l reference: a215d52e759864ed)"
         default: ""
       context:
         description: "context snapshot digest for the groups (latest = the newest stored)"
@@ -72,7 +75,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: backtest-${{ inputs.structure }}-${{ inputs.shifts }}-${{ inputs.form }}-${{ inputs.xg }}-${{ inputs.manager }}-${{ inputs.prior_scale }}-${{ inputs.groups }}-${{ inputs.grid }}-${{ inputs.widen }}
+  group: backtest-${{ inputs.structure }}-${{ inputs.shifts }}-${{ inputs.form }}-${{ inputs.xg }}-${{ inputs.manager }}-${{ inputs.prior_scale }}-${{ inputs.groups }}-${{ inputs.grid }}-${{ inputs.widen }}-${{ inputs.fit_hash }}
   cancel-in-progress: false
 env:
   DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -115,6 +118,7 @@ jobs:
           --every-days ${{ inputs.every_days }} --draws ${{ inputs.draws }}
           --grid ${{ inputs.grid }}
           --upload ${{ github.run_id }}
+          ${{ inputs.fit_hash && format('--fit-hash {0}', inputs.fit_hash) || '' }}
           ${{ inputs.shifts && '--shifts' || '' }}
           ${{ inputs.form && '--form' || '' }}
           ${{ inputs.xg && '--xg' || '--no-xg' }}

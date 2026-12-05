@@ -4303,6 +4303,41 @@ Cyprus and Slovenia (from 2018, left as a gap) and Greece's tier-2 change (above
 **Then step 2,** with its own acceptance as C2 step 2: the bundles' league rules and dev
 gate, then each league's own holdout against its base rate.
 
+### Phase 6 wave A, step 1 result (2026-12-04): (a)-(e) pass; (f) is due after a week of capture
+
+- **(a) Ids:** 11 `/leagues` requests; all 21 verified (Cyprus and Slovenia from 2018;
+  Greece's tier 2 split 198 / 494).
+- **(b) Audit:** 202 league-seasons, 628 requests (reports `20261204T161000Z`,
+  `20261204T161842Z`).
+  - **Lineups:** 0.75-1.0 almost everywhere. The exceptions are Cyprus's 2. Division and
+    Malta's Challenge League (none), and Greece's Football League 2016-2018 (0.30).
+  - **Player statistics:** Norway 1.0, Sweden 0.92, Switzerland 0.69, League Two 0.69;
+    thin or none elsewhere.
+  - **xG:** 0.24 at most.
+- **(c) Backfill:** all 202 league-seasons `done` with detail. 52,157 finished matches for
+  2,801 requests (estimate about 3,000). The account's use that day reached about 4,931
+  (66%), a one-off: the backfill, not sustained use.
+- **(d) No side effects:** the five bundles' `load_matches` rows and hashes for matches
+  before 2026-12-01 are identical before and after the load (england 9,656
+  `ee8253bacd8f3737`, spain 8,732, italy 7,996, germany 6,336, france 7,251).
+  `evaluation.yml` and `c2_bundles.yml` are untouched.
+- **(e) Capture:** `config/p6a_competitions.yml` is in `CAPTURE_FILES` from b9c24d2. The
+  coverage page lists both files.
+- **Flags for step 2** (league rules; none blocks the load):
+  - **More rounds than a double round robin:**
+    - Switzerland's Super League (four rounds to 2021, then a split, 198/132);
+    - Croatia's HNL (four rounds, 180/90);
+    - Malta's Premier League 2016 (198/132);
+    - Romania's Liga II (two groups 2020-2023, 210-231 of 420-462 listed);
+    - Cyprus's 2. Division (two groups from 2022, 120 of 240);
+    - the Swiss Challenge League 2025 (198/132).
+  - **No regular-season round labels:** Greece's Super League 2 (2021-2024), Malta's
+    Premier League (2024-2025), Cyprus's 2. Division (2019).
+  - **Finished matches without a 90' score:** at most 2 per league-season (Superettan,
+    Prva Liga, Liga I and II, Malta).
+  - **A duplicate fixture:** Super League 2 2021.
+  - Step 2 needs a rule for each before any fit, as C2's did.
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16):** Phase 3 comes next. Stage A finishes the A1 run and A2,

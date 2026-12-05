@@ -2744,6 +2744,40 @@ Consequences:
       **Cost:** 0 API requests. One team-model walk-forward on dev with new fits, Phase 2-sized
       (about 50 refit jobs), one backtest at a time, never on a Monday.
 
+      **Build (2026-12-05), before any run:**
+      - `adatta/features/cohesion.py`: per team-match, the share of the announced XI that
+        started the side's previous league match. Null with no earlier league match or no
+        XI, never imputed; only lineups are read.
+      - **G8 `cohesion`** in `adatta/model/covariates.py`: columns own and opponent, centred
+        on a fixed 0.75. A per-league centre (the draft's c̄) differs only by a per-league
+        constant, which `mu_league` absorbs, so the fits and the test are the same; the
+        module's rule is fixed constants, never data statistics.
+      - **Backtest:** the `cohesion` group joins the stored appearances' cohesion into the
+        frame. Targets at a horizon other than the close milestone get no cohesion (null,
+        so 0).
+      - **Note:** `covariates.py` is part of the fit-cache hash, so the served model's dev
+        fits are named by `a215d52e759864ed`, as the cards rerun does (D90's `uv.lock`
+        change already moved the hash). Live serving keys its weekly refits by model name
+        and is unaffected.
+      - **Tests:** `tests/test_cohesion.py` (2): the share and its nulls, no later match read,
+        and G8's coding.
+      - **Gate:** `adatta/eval/cohesion.py` (`python -m adatta.eval.cohesion --challenger
+        RUN/MODEL --reference RUN/MODEL`, dev seasons only):
+        1. 1X2 log loss and RPS each better, with the interval below 0;
+        2. no bundle league worse by more than 1.0%;
+        3. every challenger refit passing R-hat, ESS and divergences;
+        4. D85's `calibration_check` for each 1X2 outcome against the reference.
+
+        Warm matches on the same grid.
+      - **The reference:** `backtest run --fit-hash a215d52e759864ed` (workflow input
+        `fit_hash`) rescores the served model from its cached dev fits and refuses to
+        refit; it is allowed for the production spec only.
+      - **Tests:** `tests/test_cohesion.py` (3), with the gate's checks and names.
+      - **Run order,** one at a time and never on a Monday, after D100's player cards:
+        1. `backtest` with `groups=G8`;
+        2. `backtest` with `fit_hash=a215d52e759864ed`;
+        3. the gate over the two runs.
+
       ### Owner choices (D101)
 
       1. **Which backlog item.**

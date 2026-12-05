@@ -373,7 +373,8 @@ def run(df: pl.DataFrame, leagues: list[int], bundle: str, cfg: harness.EvalConf
         holdout: harness.HoldoutKey | None = None,
         target_context: pl.DataFrame | None = None,
         target_horizon: timedelta = cv.HEADLINE_HORIZON,
-        part: tuple[int, int] = (0, 1)) -> pl.DataFrame:  # fmt: skip
+        part: tuple[int, int] = (0, 1), cache_hash: str | None = None,
+        ) -> pl.DataFrame:  # fmt: skip
     """Score `seasons` of one bundle on the shared refit plan. Holdout seasons raise
     HoldoutLocked (inside refit_plan) unless `holdout` is given, and then only for the
     production spec. Returns one row per target match. `limit` keeps only the first N
@@ -429,8 +430,10 @@ def run(df: pl.DataFrame, leagues: list[int], bundle: str, cfg: harness.EvalConf
                         spec.groups)  # fmt: skip
         # the 1b window is the plan's training set: same rows, all observable at as_of
         assert len(fd.hg) == len(train), "1b training window differs from the refit plan"
-        key = cache_key(bundle_hash(fit_hash(spec), bundle), bundle, as_of)
+        key = cache_key(bundle_hash(cache_hash or fit_hash(spec), bundle), bundle, as_of)
         cached = try_get(store, key)
+        if cache_hash is not None and cached is None:  # a named cache is read, never refitted
+            raise SystemExit(f"{bundle} {as_of:%Y-%m-%d} is not cached under {cache_hash}")
         if cached is not None:
             draws, diag = decode(cached)
             if chain is not None:  # the next refit starts from this one's stored state
@@ -1104,7 +1107,12 @@ def main() -> None:
         "--group",
         action="append",
         default=[],
-        help="Phase 2 context group (G1-G7 or its name); repeatable",
+        help="Phase 2 context group (G1-G8 or its name); repeatable",
+    )
+    r.add_argument(
+        "--fit-hash",
+        default="",
+        help="read the served model's cached dev fits under this hash, never refit (P3-l)",
     )
     r.add_argument(
         "--context",
@@ -1240,6 +1248,11 @@ def main() -> None:
     if spec.groups:  # training rows at kickoff - 1 h; targets at the chosen horizon
         ctx, snapshot = context_table.load(_store(args.cache), cv.HEADLINE_HORIZON, args.context)
         df = context_table.attach(df, ctx)
+        if "cohesion" in spec.groups:  # P3-l (D101): close milestone only; null elsewhere
+            from adatta.features import cohesion as ch
+
+            app = ch.load(_store(args.cache), leagues, range(2016, max(args.season) + 1))
+            df = df.join(ch.table(app, df), on="match_id", how="left")
         # the draws are keyed by the columns the groups read, over the seasons the plan uses,
         # so a rebuilt snapshot that changes nothing they read reuses the fitted draws
         used = df.filter(pl.col("season") <= max(args.season)).select(cv.input_columns(spec.groups))
@@ -1255,7 +1268,10 @@ def main() -> None:
         raise SystemExit("a holdout run reads the pinned snapshot only")
     key = (ho.unlock(_store(args.cache), args.holdout, spec.model_name, args.opening)
            if args.holdout else None)  # fmt: skip
+    if args.fit_hash and (spec.groups or spec != production_spec(cfg)):
+        raise SystemExit("--fit-hash reads the served model's cached dev fits only")
     pred = run(df, leagues, args.bundle, cfg, args.season, spec, _store(args.cache),
+               cache_hash=args.fit_hash or None,
                limit=args.limit, holdout=key, target_context=target_ctx,
                target_horizon=target_h, part=part)  # fmt: skip
     pred = pred.with_columns(

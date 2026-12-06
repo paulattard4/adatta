@@ -267,6 +267,41 @@ def record(session: Session, res: dict[str, Any], bar: dict[str, Any],
     return out
 
 
+def shadow(out: Path, now: datetime | None = None) -> dict[str, Any]:
+    """(g): the serving code path (`p6a_live`'s fit, `sim.p6a_serve.markets`) on the champion
+    leagues' 2026/27 matches played so far, as of each Monday (C2's `shadow_bundle` and
+    `shadow_verdict`, D54 (d)): milestones, markets summing to 1, truncation, and pooled 1X2
+    log loss below the base rates. Metrics only."""
+    import json
+
+    from adatta.db.session import get_session
+    from adatta.eval import c2_serve
+    from adatta.model import backtest as bt
+    from adatta.model import p6a_live
+    from adatta.sim import p6a_serve
+
+    now = now or datetime.now(UTC)
+    conf, cfg = load_config(), p6a_live.scoring_config()
+    with get_session() as s:
+        champs = set(p6a_live.champions(s))
+        s.rollback()
+    frames = []
+    for name, leagues in conf.bundles.items():
+        if leagues[0] not in champs:  # every wave A champion heads its bundle
+            continue
+        pred = c2_serve.shadow_bundle(bt._load(leagues), leagues, cfg, name, now,
+                                      markets=p6a_serve.markets)  # fmt: skip
+        frames.append(pred)
+        print(f"{name}: {pred.height // 2} matches", flush=True)
+    pred = pl.concat([f for f in frames if f.height])
+    verdict = c2_serve.shadow_verdict(pred)
+    out.mkdir(parents=True, exist_ok=True)
+    pred.write_parquet(out / "predictions.parquet")  # match level: local only, not in git
+    (out / "verdict.json").write_text(json.dumps(verdict, indent=2, default=str))
+    print("\n".join(c2_serve.shadow_lines(verdict)))
+    return verdict
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="python -m adatta.eval.p6a")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -277,10 +312,15 @@ def main() -> None:
     h = sub.add_parser("holdout", help="(f): open the p6a holdout once and judge each league")
     h.add_argument("--run-id", required=True)
     h.add_argument("--out", default="reports/p6a/holdout")
+    sh = sub.add_parser("shadow", help="(g): the serving path on 2026/27 to date, metrics only")
+    sh.add_argument("--out", default="reports/p6a/shadow")
     rc = sub.add_parser("record", help="(f): champion or rejected rows from a holdout verdict")
     rc.add_argument("--verdict", required=True)
     rc.add_argument("--bar", required=True)
     args = ap.parse_args()
+    if args.cmd == "shadow":
+        shadow(Path(args.out) / datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ"))
+        return
     if args.cmd == "record":
         import json
 

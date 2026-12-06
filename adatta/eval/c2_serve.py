@@ -95,10 +95,12 @@ def milestones_ok(kickoff: datetime, first: datetime) -> bool:
 
 
 def shadow_bundle(df: pl.DataFrame, leagues: list[int], cfg: harness.EvalConfig, bundle: str,
-                  now: datetime, season: int = LIVE_SEASON) -> pl.DataFrame:  # fmt: skip
+                  now: datetime, season: int = LIVE_SEASON,
+                  markets: Any = None) -> pl.DataFrame:  # fmt: skip
     """One row per finished top-flight match of `season` kicking off before `now`: the
     served 1X2 (Phase 1a, the serving code path), the league base rate from the same
-    training rows, and the serving checks."""
+    training rows, and the serving checks. `markets`: the serving path's markets function
+    (default C2's, `sim.c2_serve.markets`; Phase 6 wave A passes its own, D103 (g))."""
     from adatta.eval import metrics
     from adatta.model import c2_live
     from adatta.sim import c2_serve as cs
@@ -127,7 +129,7 @@ def shadow_bundle(df: pl.DataFrame, leagues: list[int], cfg: harness.EvalConfig,
         for r in week.iter_rows(named=True):
             f = serve.Fixture(r["match_id"], r["kickoff"], r["league_id"], r["home"], r["away"],
                               season)  # fmt: skip
-            probs, tail = cs.markets(fit, f, cfg.max_goals)
+            probs, tail = (markets or cs.markets)(fit, f, cfg.max_goals)
             p = np.array([probs[("1X2", None, k)] for k in serve.RESULTS])
             outcome = 0 if r["hg"] > r["ag"] else 1 if r["hg"] == r["ag"] else 2
             # first projectable 14 days ahead, from the previous Monday's refit (weekly)

@@ -4503,12 +4503,34 @@ was judged alone against its base rates:
   route for them, for example a retest on a live window as D54 (h) did for C2, would be
   its own decision.
 
-**Next, (g):** the serving check for the nine:
-- the live refit reproduces the scored predictions to 1e-9;
-- a metrics-only shadow on the 2026/27 matches played so far;
-- labelled as the baseline, with no intervals.
+**(g) Serving check, 2026-12-06: passes.**
+- **Built:**
+  - `adatta/model/p6a_live.py`: live Phase 1a refits of the bundles with a champion,
+    `phase1a_p6a` rows, component p6a. It reuses `c2_live`'s fit, storage and gates
+    unchanged, so C2's live fit key is untouched.
+  - `adatta/sim/p6a_serve.py`: the 90-minute markets the holdout judged only (no C2-derived
+    markets), and the baseline label.
+  - `eval.c2_serve.shadow_bundle` takes the markets function.
+  - `python -m adatta.eval.p6a shadow`.
+- **Reproduction:** the live refit equals one walk-forward refit's Phase 1a under wave A's
+  availability rules, to 1e-9 (`tests/test_p6a_live.py`, 3).
+- **Shadow,** the serving path on the nine leagues' 2026/27 matches played so far, as of
+  each Monday (`reports/p6a/shadow`):
+  - 1,261 matches, 34 Monday refits;
+  - pooled 1X2 log loss against the base rates −0.083 [−0.101, −0.065] (warm −0.086);
+  - every milestone written, markets summing to 1 (1.1e-16), largest tail 4.0e-10;
+  - per league (reported): every point estimate better. League One (−0.022) and the
+    Allsvenskan (−0.035) have intervals crossing 0 on this season alone.
+- **Labelled:** the baseline model, a point forecast with no interval
+  (`p6a_serve.LABEL`).
 
-Then they are served. Norway and Sweden start with their 2027 season.
+**Next:** serve the nine. That needs:
+- the Monday refit job (`serve.yml`, as C2's);
+- the projection in the capture tick (as `sim.c2_serve.run_projection`);
+- the dashboard's league groups (as `api.c2`);
+- the results-triggered refits (D78), if wanted.
+
+Norway and Sweden start with their 2027 season.
 
 ## Cross-cutting
 

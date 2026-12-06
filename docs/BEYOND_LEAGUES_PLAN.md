@@ -3930,6 +3930,13 @@ fits, no CI), dev 2019-2023, the eight top flights, warm matches, metrics in
 in cfa2e6f, live once pushed). Item 4 is read at the first C2 midweek round after that: the
 trigger refit recorded within 60 min of t and used by the next T-24h projections.
 
+**C2 item 4 passes (read 2026-12-06, read-only).** The 30 Nov-2 Dec round's triggers:
+- Turkey and Denmark at Mon 21:00 (runs 109, 110), Portugal at 23:15 (113), Czechia at
+  Wed 20:00 (114) and Scotland at 22:45 (115).
+- Each was recorded 10-55 minutes after t, within the 60.
+- Every T-24h row of a 4-7 Dec fixture made after its bundle's trigger names that refit.
+  No row made after a trigger names an older refit.
+
 **Built 2026-11-30, the internationals half (not switched on):**
 - **`adatta/model/national_live.py`:**
   - `fixtures`: the servable sides' matches in a window, played or scheduled, without
@@ -4337,6 +4344,18 @@ gate, then each league's own holdout against its base rate.
     Prva Liga, Liga I and II, Malta).
   - **A duplicate fixture:** Super League 2 2021.
   - Step 2 needs a rule for each before any fit, as C2's did.
+- **(f) early read, 2026-12-06** (not the check, which is due about 2026-12-11):
+  - capture used 1,833, 2,539 and 1,867 requests on 4-6 Dec (24-34%). The week before
+    was 1,415-2,368, and the backfill is not in these counts;
+  - jobs attributable to wave A's new leagues by match or league (lineups, initial
+    odds, squads, status; League One left out, as it was captured before) came to 335,
+    302 and 291 a day. 4 Dec includes the first initial-odds pass over every new
+    fixture;
+  - that puts wave A at the top of its 200-300 estimate, or a little over: the per-tick
+    odds job isn't split by league, so its share is not in these counts. D104's "wave A
+    measured below its estimate" came from Saturday against Saturday (+171), a coarser
+    measure. Check (f) uses the per-job count;
+  - the total is well under 45%.
 
 ### Phase 6 wave A, step 2: the bundles on dev, then their holdouts (D103, approved 2026-12-06)
 
@@ -4629,6 +4648,73 @@ A) is taken out:
 **Defaults stated, not choices:** ids from `/leagues` at build time, never typed in;
 youth: no restriction (D60), these are senior leagues; C2-level capture (D102 (3) (a));
 no money and no new service.
+
+### Phase 6 wave A: a route for the four rejected leagues (draft 2026-12-06, not approved)
+
+Owner, 2026-12-06: "yes do all" (item 4: draft a route back for the four). A draft only:
+nothing is built, and no 2026/27 score of these leagues has been computed.
+
+**Where they stand.** D103's holdout rejected four leagues, each better than its base
+rates on 1X2 but failing a secondary check:
+- League Two: OU2.5 +1.01% (limit 1.0%);
+- Malta Premier League: home calibration slope 1.151 (D85 band 1.15);
+- Malta Challenge League: OU2.5 +1.76%;
+- Switzerland: BTTS +1.17%.
+
+The holdout is spent and is not re-judged (GATE_POLICY). So **serving them on 1X2 alone
+from that holdout is not offered**: choosing the served markets after seeing which check
+failed would re-judge it under a rule picked from the result. They are captured (C2-level)
+and get no forecasts. The edge test's exclusion (D80 amendment) stays.
+
+**Remaining fixtures** (stored 2026-12-06; Malta and Switzerland publish a few rounds
+ahead, so the season totals are estimates):
+
+| League | 2026/27 played | still to play (est.) | to June 2028 (est.) | holdout n |
+|---|---|---|---|---|
+| League Two | 213 | 337 | about 890 | 1,066 |
+| Switzerland | 94 | about 140 | about 470 | 456 |
+| Malta Premier League | 89 | about 90 | about 300 | 384 |
+| Malta Challenge League | 77 | about 70 | about 260 | 341 |
+
+**Power, from the holdout's intervals** (1X2 log loss, scaled by √n): ±1.2% for League
+Two at 890, ±2.2% for Switzerland at 470, ±3.5% for Malta's two leagues at about 300 and
+260. Their holdout 1X2 gains (2.0%, 2.8%, 6.0%, 7.5%) are larger than these, so 1X2 is
+well powered. The 1.0% segment rule on OU2.5 and BTTS is a point rule, so at these sizes
+noise can fail or pass it; that is stated now, not changed later.
+
+**Defaults stated, not choices:** Phase 1a as served for the nine (D54 route, point fits,
+no intervals); the holdout's gate unchanged (D18 form against the base rates, D85
+calibration, the 1.0% segment rule on every market the nine serve); 0 API requests (the
+leagues are captured already); a register row (O14) opened on approval, before any score;
+read once.
+
+### Owner choices (draft)
+
+1. **Route.**
+   - (a) A live retest of the same model **(recommended)**: from the first Monday refit
+     after the build, forecasts are written as a shadow (stored, never shown or served),
+     and the window is judged once with the holdout's gate. On a pass the league is served
+     as the nine are.
+   - (b) A respecified challenger first, on dev (for example a league-level goals
+     dispersion term for the totals failures), then a live window. More work; chosen
+     after seeing which check failed, so it would be a new challenger with its own
+     acceptance.
+   - (c) Leave them unserved; revisit with wave C.
+2. **Window.**
+   - (a) To the end of 2027/28 (about June 2028), one reading **(recommended)**: about the
+     holdout's size in each league, as C2's retest (D54 (h)) chose two seasons.
+   - (b) To the end of 2026/27 (June 2027): 70-340 matches a league, too few for the
+     segment rule to mean much outside League Two.
+   - (c) Two looks, June 2027 and June 2028, at 97.5% each (as C2 step 5, D61).
+3. **Malta's Challenge League.**
+   - (a) Retested with the others **(recommended)**: Phase 1a uses results only, so its
+     missing lineups don't matter.
+   - (b) Left out: the smallest and least-watched of the four.
+
+**Build, after approval** (not on a Monday): a `shadow` flag in `p6a_live` and
+`p6a_serve` for the retested leagues (refits as now; projections to a shadow table the API
+and dashboard never read), a gate file written before the first shadow forecast, and the
+judge as `eval.p6a` (read-once marker).
 
 ## Cross-cutting
 

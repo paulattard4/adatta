@@ -284,8 +284,15 @@ class Chain:
         return encode(self.state)
 
     def fit(self, fd: Any, seed: int) -> tuple[dict[str, Arr], dict[str, float]]:
+        import jax
         import jax.numpy as jnp
         import pymc as pm
+
+        # PyMC's NumPyro sampler runs in 64-bit (floatX float64) but turns JAX's x64 mode on
+        # only inside pm.sample. A mass matrix made before that is float32, and NumPyro's
+        # warmup then fails on mismatched dtypes (D75's twins from 2026-12-02, whenever a
+        # job's first fit was warm; after a cold fit in the same process it worked).
+        jax.config.update("jax_enable_x64", True)
 
         from adatta.model import backtest as bt
         from adatta.model import diagnostics as dg

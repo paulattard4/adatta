@@ -14,7 +14,7 @@ Tick each item only when its acceptance check passes.
 
 ## Tasks
 
-- [ ] **P3b-1 Half split for goals (§8.2).** Drafted 2026-11-25 before building; owner,
+- [x] **P3b-1 Half split for goals (§8.2).** Drafted 2026-11-25 before building; owner,
       2026-11-25: "Approve as drafted" (D46: window (i); D47: logit-normal).
 
       **Seen so far** (metrics only, no requests, 2026-11-25; the holdout and 2026/27
@@ -1510,7 +1510,7 @@ Tick each item only when its acceptance check passes.
         D83's option (b), a model with drifting pace, would be a second design on the same
         dev window and needs its own decision.
 
-- [ ] **P3b-7 Cards and the score: validating goals-cards dependence (§11.3, §20.1;
+- [x] **P3b-7 Cards and the score: validating goals-cards dependence (§11.3, §20.1;
       improvement 7).** **Drafted 2026-11-30. Approved 2026-11-30 (owner: "Approve both", D79; own margin, proven better, record only).** Stated before building
       and before any score.
 

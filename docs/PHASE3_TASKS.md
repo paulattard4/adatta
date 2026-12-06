@@ -2076,6 +2076,10 @@ Consequences:
         - The last two weeks (the international break) gave 218 eligible team-matches
           from 132 matches. A normal week should give about 170, so about 750 by
           2026-12-24, and the window will probably run into January.
+        - **Count, 2026-12-06** (`pitch_replaced count`, no score): 308 eligible after
+          nine days, about 240 a week. At that rate about 880 by 2026-12-24, so the
+          window runs on a week at a time from then, as fixed. It probably reaches 1,000
+          in the first week of January, sooner if England's Christmas rounds count.
 
 - [ ] **P3-i Lineup offset with attack and defence, live shadow (D43). Closed (D44).** Owner, 2026-11-21:
       "any way we can have lineup projections and changes affect our match projections?",

@@ -196,22 +196,22 @@ PyMC warns R-hat > 1.01 for some team-level parameters (not yet inspected), and
 `reset_weeks` is prior-dominated (posterior 16.3 +/- 7.8 vs prior 16), which the prior-
 sensitivity check must report.
 
-- [ ] Priors as §5.1: mu_league ~ Normal(log 1.35, 0.3); sigma_attack, sigma_defence ~
+- [x] Priors as §5.1: mu_league ~ Normal(log 1.35, 0.3); sigma_attack, sigma_defence ~
       HalfNormal(0.5); sigma_home_adv ~ HalfNormal(0.3).
-- [ ] Attack and defence as non-centred Gaussian random walks per matchweek, sigma_walk ~
+- [x] Attack and defence as non-centred Gaussian random walks per matchweek, sigma_walk ~
       HalfNormal(0.15) (§5.2). The prior season's final state carries over with inflated
       variance at season transitions (soft reset, §5.3). Promoted and relegated teams carry
       over within the bundle (§10.3).
-- [ ] Hierarchical home advantage: h_team ~ Normal(h_league, sigma_home_adv). Regular season
+- [x] Hierarchical home advantage: h_team ~ Normal(h_league, sigma_home_adv). Regular season
       only, so no neutral venues yet (play-offs and cups come later, with the neutral flag).
-- [ ] Dixon-Coles rho with a weak prior, per bundle (§8.1).
+- [x] Dixon-Coles rho with a weak prior, per bundle (§8.1).
 - [x] Draws stored in R2 (§12.1); trace retention per §12.3. Superseded by the
       draw-storage decision of 2026-11-11 (section 7): 400 thinned draws as .npz; full
       traces as netCDF only for gate runs.
 
 ### 3. Diagnostics and simulation
-- [ ] `adatta/model/diagnostics.py`: every check in acceptance item 1, as a report.
-- [ ] Posterior-predictive score matrices give market probabilities with intervals; the
+- [x] `adatta/model/diagnostics.py`: every check in acceptance item 1, as a report.
+- [x] Posterior-predictive score matrices give market probabilities with intervals; the
       full-time matrix is primary and halves are binomial thinning (§8.2), deferred until
       half markets are needed.
 
@@ -884,7 +884,7 @@ Tasks:
       `tests/test_results_refits.py` (14 tests). Live check of the rule on the real
       calendar (read-only): no trigger this week (international break); recent weeks give
       e.g. England Wed 23:00 (week of 2 Nov), Spain and France Monday nights.
-- [ ] Item 3: two backtests, one at a time after the Phase 2 group runs: the production
+- [x] Item 3: two backtests, one at a time after the Phase 2 group runs: the production
       spec at `every_days` 7 on the weekly grid (fits the Mondays), then `grid` results
       with `vs` = that run (fits only the triggers).
       - Step 1 done 2026-11-13: run 43421580602 (commit 548ba33), production spec,
@@ -906,8 +906,17 @@ Tasks:
         difference 2.2e-16). "Grid identical to 1a: NO" is expected (the trigger refits are
         not on 1a's weekly grid) and only matters to a holdout verdict; the holdout stays
         weekly.
-- [ ] Set `RESULTS_REFITS=on`, then item 4 on the first midweek round. Switched on
-      2026-11-14 18:05 UTC by the project owner after item 3 passed; item 4 pending.
+- [x] Set `RESULTS_REFITS=on`, then item 4 on the first midweek round. Switched on
+      2026-11-14 18:05 UTC by the project owner after item 3 passed. **Item 4 passes
+      (read 2026-12-06, read-only):**
+      - The 30 Nov-3 Dec midweek round's trigger refits all passed: Italy as of Mon 30 Nov
+        22:45 (run 111), Spain Wed 2 Dec 23:30 (116) and England Thu 3 Dec 23:00 (118).
+        They were recorded 19, 29 and 21 minutes after t, within the 60.
+      - The weekend's T-24h projections use them: every T-24h row of a 4-7 Dec fixture
+        made after its bundle's trigger names that trigger's refit in
+        `projection_run.component_versions` (Italy 49, Spain 34, England 46). England's
+        10 rows naming the Monday refit (84) were made before the Thursday trigger, for
+        Friday kickoffs.
       - Evidence so far (2026-11-25, read-only), not yet the midweek round item 4 names:
         - Spain's trigger refit as of Fri 2026-11-20 23:00 (run 32) passed and was
           recorded at 23:18. The weekend's T-24h projections used it (e.g. projection
@@ -1227,6 +1236,28 @@ for J.
   shadow passes, as D75's choice 2 says. The shadow judges P, the served model.
 - **Tests:** `tests/test_warm_serving.py` (2): the twins inside the window only, warm from
   the previous twin, and the acceptance.
+
+**Found 2026-12-06: the twin job had failed in every serve run with a twin due.**
+- **2026-11-30 (both runs):** a database transaction idle through the fit, ended by the
+  server. Fixed in `warm_serving.twin` before this check, which is why the Monday twins
+  exist.
+- **From 2026-12-02:** NumPyro's warmup stopped on mismatched dtypes (float32 mass matrix,
+  float64 sampler) whenever a job's first fit was warm. PyMC turns on JAX's 64-bit mode
+  only inside `pm.sample`, and the warm start built its mass matrix before that. After a
+  cold fit in the same job it worked, so Italy's warm twin of 30 Nov 22:45 passed, while
+  Spain's of 2 Dec and England's of 3 Dec were never fitted. D68's dev runs always began
+  cold, so they never hit it.
+- **Fix:** `warm.Chain.fit` turns 64-bit mode on before making the mass matrix.
+  `tests/test_warm_model.py` gains a test whose fresh process fits warm first. It fails
+  with the production error without the fix and passes with it (model container).
+- **Twins stored so far:** five cold-started Monday twins of 30 Nov and one warm twin.
+  The two missed twins are fitted by the next twin job (`todo` takes every refit of the
+  window without one). They run on a later runner than their cold refit, so their timing
+  is not the like-for-like comparison check 2 describes. That is raised with the owner
+  before `assess` is run, and nothing else changes.
+- **Disclosed:** reading the stored twins to diagnose the failure showed their interim
+  figures (z_mc and 1X2 differences). The acceptance stays as registered and is applied
+  once, after 2026-12-13.
 
 ### 9. A dispersion tilt on the served score matrix (D82, approved 2026-11-30: "Approve D82"; dev check failed 2026-11-30, closed)
 

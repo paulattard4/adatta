@@ -4,8 +4,12 @@ Needs PyMC (model group, Linux / Docker, D13); skipped elsewhere."""
 
 from __future__ import annotations
 
+import subprocess
+import sys
+import textwrap
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import numpy as np
 import polars as pl
@@ -92,6 +96,36 @@ def test_a_warm_refit_follows_a_cold_one_and_a_failed_source_starts_cold() -> No
     assert d2["warm_weeks"] == -1 and d2["tune"] == 300
     agree = wm.agreement(w, c)  # warm and cold refits of the same week agree
     assert agree["z_max"] < 0.5, agree
+
+
+def test_a_warm_refit_runs_as_the_first_fit_of_a_process(tmp_path: Path) -> None:
+    """D75's twin jobs: the first fit of a fresh process is warm, from a stored state. JAX's
+    x64 mode is then still off when the mass matrix is made (the 2026-12-02 failures)."""
+    fd0, _ = _fds()
+    spec = replace(bt.RunSpec(), draws=200, chains=2, warm=True)
+    chain = wm.Chain(spec)
+    chain.fit(fd0, 7)
+    assert chain.state is not None
+    chain.state.passed = True
+    (tmp_path / "state.npz").write_bytes(chain.state_bytes())
+    code = textwrap.dedent(f"""
+        import sys
+        from dataclasses import replace
+        sys.path.insert(0, {str(Path(__file__).parent)!r})
+        from test_warm_model import _fds
+        from adatta.model import backtest as bt
+        from adatta.model import warm as wm
+        _, fd1 = _fds()
+        chain = wm.Chain(replace(bt.RunSpec(), draws=200, chains=2, warm=True))
+        chain.load(open({str(tmp_path / "state.npz")!r}, "rb").read())
+        _, d = chain.fit(fd1, 7)
+        assert d["warm_weeks"] == 1, d
+        print("warm ok")
+    """)  # fmt: skip
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                         timeout=1800)  # fmt: skip
+    assert out.returncode == 0, out.stderr[-2000:]
+    assert "warm ok" in out.stdout
 
 
 def test_stored_variances_are_on_the_samplers_scale() -> None:

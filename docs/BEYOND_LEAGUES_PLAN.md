@@ -4524,7 +4524,7 @@ was judged alone against its base rates:
 - **Labelled:** the baseline model, a point forecast with no interval
   (`p6a_serve.LABEL`).
 
-**Serving, built 2026-12-06 (not deployed yet):**
+**Serving, built 2026-12-06:**
 - **Baseline families** in `adatta/sim/c2_serve.py`: C2 (unchanged, the default
   everywhere) and Phase 6 wave A. Each has its config, champions, live refit records,
   markets and label. `run_projection`, `latest`, `api.c2.groups` and `api.c2.match_view`
@@ -4550,6 +4550,85 @@ was judged alone against its base rates:
   A league first served after this date is added there before it is served.
 
 Norway and Sweden start with their 2027 season.
+
+Deployed 2026-12-06 (76b2095). The first capture tick on it counted 109 wave A fixtures as
+`c2_no_refit`: no wave A live refit exists until the Monday serve run of 2026-12-07.
+
+### Phase 6 wave B, step 1 (load): acceptance (drafted 2026-12-06 before building; D104, approved 2026-12-06)
+
+Owner, 2026-12-06: "Yes, draft it" (wave B's decision, built after wave A's check (f)).
+
+Owner, 2026-12-06: "Approve D104": (1) (a) second tiers history only, (2) (a) all 25 at
+once, (3) (a) regional second tiers as history, top flight only where none.
+
+**When:** built only after wave A's step 1 check (f) passes (a week of capture, about
+2026-12-11), as D102 requires each wave's quota use to be checked before the next. Not on
+a Monday. Early read, not the check: Saturday 2026-12-05, the first with wave A, logged
+2,539 capture requests (33.9%), against 2,368 the Saturday before.
+
+**Countries (25).** D102's list said "the other 26"; the table gives 25 once Malta (wave
+A) is taken out:
+- 2-3 team-seasons: Ukraine, Poland, Armenia, Bulgaria, Slovakia, Hungary, Finland,
+  Bosnia, Kazakhstan, Ireland, Israel, Latvia, Iceland, Azerbaijan, Gibraltar;
+- 1: Moldova, Northern Ireland, Wales, Kosovo, North Macedonia, Lithuania, Georgia,
+  Albania, Belarus, Andorra.
+
+**Leagues (choice 1 (a)):**
+- **Live and history** (`config/p6b_competitions.yml`): the 25 top flights.
+- **History only** (`config/p6b_history.yml`): their second tiers, as wave A's, training
+  data for the top flight's bundle only.
+
+**Checks (as wave A step 1):**
+- (a) **Ids:** one `/leagues?country=` request per country (25), payloads kept. Each id's
+  name, country and 2016-2025 seasons are matched; a gap, a renamed tier or a regional
+  second tier is recorded, never guessed.
+- (b) `adatta audit` on both files fills the capability table (about 1,500 requests: wave A
+  cost 628 for 202 league-seasons).
+- (c) `adatta backfill-run` loads every listed season with detail for finished matches.
+  None fail, and `backfill-report` shows them complete. About 7,000 requests (wave A: 2,801
+  for 202 league-seasons; wave B is up to about 500), spread over three days or more under
+  the quota planner, the day's total below the ~70% trigger.
+- (d) **No side effects:** the five bundles', the eight C2 bundles' and wave A's
+  `load_matches` are unchanged (same rows and hash for matches before the build date);
+  `evaluation.yml`, `c2_bundles.yml` and `p6a_bundles.yml` are untouched.
+- (e) The live file joins `CAPTURE_FILES` and is captured from the next tick. No forecasts:
+  projection covers served leagues only.
+- (f) After a week, the daily request count is checked against the estimate: wave B adds
+  about 350-500 a day (25 leagues at C2's 14-19 each; wave A measured below its
+  estimate), total under 50%. Wave C waits for this check.
+
+**Known now, for step 2 (no score or outcome read):**
+- **Venues:** Ukraine's league has played at neutral venues since 2022, and Israeli clubs
+  have played some home matches abroad. Step 2 needs a home-advantage rule for each.
+- **Calendar-year seasons** (expected for Finland, Ireland, Iceland, Kazakhstan, Latvia,
+  Lithuania, Belarus and Georgia; confirmed by (a)): their 2024 and 2025 seasons are the
+  holdout, as Norway's and Sweden's.
+- **Small leagues** (Gibraltar, Andorra, among others) play each other three or four
+  times; their round labels are classed in step 2 as wave A's were.
+- **The edge test:** a wave B league served later is added to `exclude_leagues` before it
+  is served (the D80 amendment's rule).
+
+### Owner choices (D104)
+
+1. **Second tiers.**
+   - (a) History only, as wave A **(recommended)**: they train the top flight's bundle,
+     and none is a forecast target.
+   - (b) Live as well: about 375 more requests a day (total near 46-50%), and forecasts
+     for them later.
+2. **Order within wave B.**
+   - (a) All 25 at once **(recommended)**: the estimate fits, and the backfill is spread
+     over three days or more by the planner anyway.
+   - (b) Two halves: the 15 countries with 2-3 team-seasons first, the 10 with one after a
+     second week's check.
+3. **A second tier that is regional or absent** (expected for Wales, with northern and
+   southern second tiers; any other found in (a)).
+   - (a) Regional tiers load as history; a country with no second tier on the provider
+     is top flight only **(recommended)**.
+   - (b) Top flight only wherever the second tier isn't one national league.
+
+**Defaults stated, not choices:** ids from `/leagues` at build time, never typed in;
+youth: no restriction (D60), these are senior leagues; C2-level capture (D102 (3) (a));
+no money and no new service.
 
 ## Cross-cutting
 

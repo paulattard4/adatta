@@ -1,0 +1,841 @@
+{
+  "run_id": "local-20261206-p6a",
+  "verdicts": {
+    "41": {
+      "n": 1064,
+      "checks": [
+        {
+          "check": "1 1X2:log_loss",
+          "rel": -0.03703281614005147,
+          "lo": -0.05069938869794239,
+          "hi": -0.02336624358216054,
+          "n": 1064.0,
+          "pass": true
+        },
+        {
+          "check": "1 1X2:rps",
+          "rel": -0.06305235296214971,
+          "lo": -0.0849970163528132,
+          "hi": -0.041107689571486215,
+          "n": 1064.0,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) home",
+          "slope": 1.120485847267685,
+          "bias": -0.014711139021112318,
+          "ece": 0.028705061909729608,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) draw",
+          "slope": 0.09286712717730554,
+          "bias": 0.007302408227979285,
+          "ece": 0.03644910829772101,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) away",
+          "slope": 1.2103283320080314,
+          "bias": 0.007408730793133145,
+          "ece": 0.0261363075382583,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:log_loss",
+          "rel": -0.03703281614005147,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:rps",
+          "rel": -0.06305235296214971,
+          "pass": true
+        },
+        {
+          "check": "3 segment OU2.5:log_loss",
+          "rel": -0.005964409451901862,
+          "pass": true
+        },
+        {
+          "check": "3 segment BTTS:log_loss",
+          "rel": -0.013759587348571148,
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    "42": {
+      "n": 1066,
+      "checks": [
+        {
+          "check": "1 1X2:log_loss",
+          "rel": -0.019962040630600423,
+          "lo": -0.030872892716615405,
+          "hi": -0.009051188544585448,
+          "n": 1066.0,
+          "pass": true
+        },
+        {
+          "check": "1 1X2:rps",
+          "rel": -0.03221914930986735,
+          "lo": -0.04971555056610584,
+          "hi": -0.01472274805362886,
+          "n": 1066.0,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) home",
+          "slope": 0.9299251696125834,
+          "bias": -0.0020290902035024483,
+          "ece": 0.03358055453075288,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) draw",
+          "slope": 0.9311667909659737,
+          "bias": -0.004869570993809413,
+          "ece": 0.03395109270970474,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) away",
+          "slope": 1.2479210991247267,
+          "bias": 0.006898661197311917,
+          "ece": 0.03724765115244555,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:log_loss",
+          "rel": -0.019962040630600423,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:rps",
+          "rel": -0.03221914930986735,
+          "pass": true
+        },
+        {
+          "check": "3 segment OU2.5:log_loss",
+          "rel": 0.010053174257201383,
+          "pass": false
+        },
+        {
+          "check": "3 segment BTTS:log_loss",
+          "rel": 0.009649838836882174,
+          "pass": true
+        }
+      ],
+      "pass": false
+    },
+    "393": {
+      "n": 384,
+      "checks": [
+        {
+          "check": "1 1X2:log_loss",
+          "rel": -0.059932904320361094,
+          "lo": -0.09110031024688435,
+          "hi": -0.02876549839383784,
+          "n": 384.0,
+          "pass": true
+        },
+        {
+          "check": "1 1X2:rps",
+          "rel": -0.0997878077151223,
+          "lo": -0.14824599139744524,
+          "hi": -0.05132962403279935,
+          "n": 384.0,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) home",
+          "slope": 1.1506850360962735,
+          "bias": -0.05232689888451425,
+          "ece": 0.07690117249979216,
+          "pass": false
+        },
+        {
+          "check": "2 calibration (D85) draw",
+          "slope": 1.5112518735559721,
+          "bias": 0.0017339611090070872,
+          "ece": 0.026835311376078242,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) away",
+          "slope": 1.0519394543083187,
+          "bias": 0.05059293777550722,
+          "ece": 0.06248614471304855,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:log_loss",
+          "rel": -0.059932904320361094,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:rps",
+          "rel": -0.0997878077151223,
+          "pass": true
+        },
+        {
+          "check": "3 segment OU2.5:log_loss",
+          "rel": -0.006722509823981507,
+          "pass": true
+        },
+        {
+          "check": "3 segment BTTS:log_loss",
+          "rel": -0.0007991408084216499,
+          "pass": true
+        }
+      ],
+      "pass": false
+    },
+    "392": {
+      "n": 341,
+      "checks": [
+        {
+          "check": "1 1X2:log_loss",
+          "rel": -0.07472611096180345,
+          "lo": -0.105559410489435,
+          "hi": -0.04389281143417191,
+          "n": 341.0,
+          "pass": true
+        },
+        {
+          "check": "1 1X2:rps",
+          "rel": -0.12081950756384911,
+          "lo": -0.16934459130633886,
+          "hi": -0.07229442382135937,
+          "n": 341.0,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) home",
+          "slope": 1.0906319655452037,
+          "bias": 0.029167914986157784,
+          "ece": 0.05488007517659393,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) draw",
+          "slope": 0.8887974046687436,
+          "bias": 0.015587377264352997,
+          "ece": 0.06669246842139251,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) away",
+          "slope": 1.378463042903509,
+          "bias": -0.04475529225051089,
+          "ece": 0.0633141855603801,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:log_loss",
+          "rel": -0.07472611096180345,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:rps",
+          "rel": -0.12081950756384911,
+          "pass": true
+        },
+        {
+          "check": "3 segment OU2.5:log_loss",
+          "rel": 0.01760310897833217,
+          "pass": false
+        },
+        {
+          "check": "3 segment BTTS:log_loss",
+          "rel": -0.006651708483137364,
+          "pass": true
+        }
+      ],
+      "pass": false
+    },
+    "207": {
+      "n": 456,
+      "checks": [
+        {
+          "check": "1 1X2:log_loss",
+          "rel": -0.02758634324990227,
+          "lo": -0.049913752152552934,
+          "hi": -0.005258934347251598,
+          "n": 456.0,
+          "pass": true
+        },
+        {
+          "check": "1 1X2:rps",
+          "rel": -0.04579885491906119,
+          "lo": -0.08125900997746896,
+          "hi": -0.01033869986065342,
+          "n": 456.0,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) home",
+          "slope": 0.850235659651373,
+          "bias": 0.01846553202273371,
+          "ece": 0.04377816724726832,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) draw",
+          "slope": 0.2406071473050116,
+          "bias": -0.010437230911024109,
+          "ece": 0.0434844350149389,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) away",
+          "slope": 1.0340594266544194,
+          "bias": -0.008028301111709546,
+          "ece": 0.0670173552114576,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:log_loss",
+          "rel": -0.02758634324990227,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:rps",
+          "rel": -0.04579885491906119,
+          "pass": true
+        },
+        {
+          "check": "3 segment OU2.5:log_loss",
+          "rel": -0.002146519251575885,
+          "pass": true
+        },
+        {
+          "check": "3 segment BTTS:log_loss",
+          "rel": 0.011701970680422403,
+          "pass": false
+        }
+      ],
+      "pass": false
+    },
+    "197": {
+      "n": 472,
+      "checks": [
+        {
+          "check": "1 1X2:log_loss",
+          "rel": -0.09524822662989063,
+          "lo": -0.128626776202498,
+          "hi": -0.06186967705728324,
+          "n": 472.0,
+          "pass": true
+        },
+        {
+          "check": "1 1X2:rps",
+          "rel": -0.1493897795500825,
+          "lo": -0.20020907284311698,
+          "hi": -0.09857048625704802,
+          "n": 472.0,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) home",
+          "slope": 1.0794564440412684,
+          "bias": 0.012820826921757233,
+          "ece": 0.057804499450213695,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) draw",
+          "slope": 1.4203245975408072,
+          "bias": -0.0028488847958532126,
+          "ece": 0.04790396668347378,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) away",
+          "slope": 1.033214688836857,
+          "bias": -0.00997194212590402,
+          "ece": 0.06873874698928809,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:log_loss",
+          "rel": -0.09524822662989063,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:rps",
+          "rel": -0.1493897795500825,
+          "pass": true
+        },
+        {
+          "check": "3 segment OU2.5:log_loss",
+          "rel": -0.008534143713147906,
+          "pass": true
+        },
+        {
+          "check": "3 segment BTTS:log_loss",
+          "rel": -0.003147415137166834,
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    "318": {
+      "n": 480,
+      "checks": [
+        {
+          "check": "1 1X2:log_loss",
+          "rel": -0.11860579415473926,
+          "lo": -0.1500914721047147,
+          "hi": -0.0871201162047638,
+          "n": 480.0,
+          "pass": true
+        },
+        {
+          "check": "1 1X2:rps",
+          "rel": -0.18760555023678954,
+          "lo": -0.2357778149603602,
+          "hi": -0.13943328551321887,
+          "n": 480.0,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) home",
+          "slope": 1.2769656800911735,
+          "bias": -0.026452455343543735,
+          "ece": 0.06555768966003739,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) draw",
+          "slope": 1.0549200477243235,
+          "bias": 0.02546602175738963,
+          "ece": 0.042323370789046494,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) away",
+          "slope": 1.2565952798190199,
+          "bias": 0.0009864335861541895,
+          "ece": 0.04906810514811434,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:log_loss",
+          "rel": -0.11860579415473926,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:rps",
+          "rel": -0.18760555023678954,
+          "pass": true
+        },
+        {
+          "check": "3 segment OU2.5:log_loss",
+          "rel": -0.011714738707317452,
+          "pass": true
+        },
+        {
+          "check": "3 segment BTTS:log_loss",
+          "rel": 0.0032794669824254756,
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    "103": {
+      "n": 479,
+      "checks": [
+        {
+          "check": "1 1X2:log_loss",
+          "rel": -0.06366662842350233,
+          "lo": -0.09063382607400412,
+          "hi": -0.036699430773000544,
+          "n": 479.0,
+          "pass": true
+        },
+        {
+          "check": "1 1X2:rps",
+          "rel": -0.10488222249883045,
+          "lo": -0.14765705358634576,
+          "hi": -0.06210739141131513,
+          "n": 479.0,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) home",
+          "slope": 1.0899525202561666,
+          "bias": -0.003432545553627875,
+          "ece": 0.03149917788285664,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) draw",
+          "slope": 1.210591294983334,
+          "bias": 0.008967347300618322,
+          "ece": 0.04778945453651303,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) away",
+          "slope": 1.1702866085547838,
+          "bias": -0.005534801746990448,
+          "ece": 0.05728937579881831,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:log_loss",
+          "rel": -0.06366662842350233,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:rps",
+          "rel": -0.10488222249883045,
+          "pass": true
+        },
+        {
+          "check": "3 segment OU2.5:log_loss",
+          "rel": -0.01991113086098738,
+          "pass": true
+        },
+        {
+          "check": "3 segment BTTS:log_loss",
+          "rel": -0.019834964705817453,
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    "113": {
+      "n": 480,
+      "checks": [
+        {
+          "check": "1 1X2:log_loss",
+          "rel": -0.04314706537379549,
+          "lo": -0.06714124147827957,
+          "hi": -0.01915288926931141,
+          "n": 480.0,
+          "pass": true
+        },
+        {
+          "check": "1 1X2:rps",
+          "rel": -0.0727540100295614,
+          "lo": -0.11050519919428789,
+          "hi": -0.0350028208648349,
+          "n": 480.0,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) home",
+          "slope": 1.0885943080727996,
+          "bias": 0.012631054283171184,
+          "ece": 0.051299860547170846,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) draw",
+          "slope": 0.13988631709419116,
+          "bias": 0.020391199175462005,
+          "ece": 0.059575506748493205,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) away",
+          "slope": 0.9865467349813452,
+          "bias": -0.033022253458633244,
+          "ece": 0.08111306931990062,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:log_loss",
+          "rel": -0.04314706537379549,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:rps",
+          "rel": -0.0727540100295614,
+          "pass": true
+        },
+        {
+          "check": "3 segment OU2.5:log_loss",
+          "rel": -0.002826367557876354,
+          "pass": true
+        },
+        {
+          "check": "3 segment BTTS:log_loss",
+          "rel": 0.003609429646158758,
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    "210": {
+      "n": 360,
+      "checks": [
+        {
+          "check": "1 1X2:log_loss",
+          "rel": -0.04891673240780344,
+          "lo": -0.08224218302175726,
+          "hi": -0.015591281793849623,
+          "n": 360.0,
+          "pass": true
+        },
+        {
+          "check": "1 1X2:rps",
+          "rel": -0.07814132329133826,
+          "lo": -0.13129426994857132,
+          "hi": -0.02498837663410519,
+          "n": 360.0,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) home",
+          "slope": 0.9071898611453896,
+          "bias": -0.00830294570043516,
+          "ece": 0.07314503830813289,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) draw",
+          "slope": 1.3774356730503812,
+          "bias": -0.021205876126527856,
+          "ece": 0.06911076599446857,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) away",
+          "slope": 0.9007600398423798,
+          "bias": 0.029508821826963016,
+          "ece": 0.07476449497229173,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:log_loss",
+          "rel": -0.04891673240780344,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:rps",
+          "rel": -0.07814132329133826,
+          "pass": true
+        },
+        {
+          "check": "3 segment OU2.5:log_loss",
+          "rel": -0.024666372469475593,
+          "pass": true
+        },
+        {
+          "check": "3 segment BTTS:log_loss",
+          "rel": 0.00030377600947957285,
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    "373": {
+      "n": 341,
+      "checks": [
+        {
+          "check": "1 1X2:log_loss",
+          "rel": -0.08013064424297713,
+          "lo": -0.11809173714689436,
+          "hi": -0.0421695513390599,
+          "n": 341.0,
+          "pass": true
+        },
+        {
+          "check": "1 1X2:rps",
+          "rel": -0.130191912379612,
+          "lo": -0.18797236861354358,
+          "hi": -0.07241145614568044,
+          "n": 341.0,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) home",
+          "slope": 1.042169244962243,
+          "bias": -0.05037371742610558,
+          "ece": 0.09266185880422462,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) draw",
+          "slope": 1.6124618525269758,
+          "bias": 0.0338044974447165,
+          "ece": 0.05018508118716833,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) away",
+          "slope": 1.1132859233130896,
+          "bias": 0.01656921998138916,
+          "ece": 0.04107797294057023,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:log_loss",
+          "rel": -0.08013064424297713,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:rps",
+          "rel": -0.130191912379612,
+          "pass": true
+        },
+        {
+          "check": "3 segment OU2.5:log_loss",
+          "rel": -0.01565404917301283,
+          "pass": true
+        },
+        {
+          "check": "3 segment BTTS:log_loss",
+          "rel": 0.004804450739252887,
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    "283": {
+      "n": 630,
+      "checks": [
+        {
+          "check": "1 1X2:log_loss",
+          "rel": -0.030812875174261827,
+          "lo": -0.048793010611734654,
+          "hi": -0.012832739736789008,
+          "n": 630.0,
+          "pass": true
+        },
+        {
+          "check": "1 1X2:rps",
+          "rel": -0.053759550626253594,
+          "lo": -0.08229836316273734,
+          "hi": -0.025220738089769854,
+          "n": 630.0,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) home",
+          "slope": 1.169446272423242,
+          "bias": 0.003987343354924455,
+          "ece": 0.04278818153124745,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) draw",
+          "slope": 0.21267816825116123,
+          "bias": -0.013102564727389188,
+          "ece": 0.05420322135461207,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) away",
+          "slope": 0.9301094177991039,
+          "bias": 0.009115221372464621,
+          "ece": 0.045289779318537775,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:log_loss",
+          "rel": -0.030812875174261827,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:rps",
+          "rel": -0.053759550626253594,
+          "pass": true
+        },
+        {
+          "check": "3 segment OU2.5:log_loss",
+          "rel": 0.003622584080486142,
+          "pass": true
+        },
+        {
+          "check": "3 segment BTTS:log_loss",
+          "rel": 0.0017169353712197003,
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    "286": {
+      "n": 592,
+      "checks": [
+        {
+          "check": "1 1X2:log_loss",
+          "rel": -0.08535491636680266,
+          "lo": -0.11326059938215532,
+          "hi": -0.057449233351449976,
+          "n": 592.0,
+          "pass": true
+        },
+        {
+          "check": "1 1X2:rps",
+          "rel": -0.13120191943761314,
+          "lo": -0.17429367513695662,
+          "hi": -0.08811016373826967,
+          "n": 592.0,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) home",
+          "slope": 1.0047343129287392,
+          "bias": 0.012846205683301859,
+          "ece": 0.033591280614195994,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) draw",
+          "slope": 1.047257674723559,
+          "bias": -0.014883004660291604,
+          "ece": 0.0193501245728659,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) away",
+          "slope": 1.0791713161836523,
+          "bias": 0.002036798976989773,
+          "ece": 0.04692680084403182,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:log_loss",
+          "rel": -0.08535491636680266,
+          "pass": true
+        },
+        {
+          "check": "3 segment 1X2:rps",
+          "rel": -0.13120191943761314,
+          "pass": true
+        },
+        {
+          "check": "3 segment OU2.5:log_loss",
+          "rel": -0.017191370866610375,
+          "pass": true
+        },
+        {
+          "check": "3 segment BTTS:log_loss",
+          "rel": 0.003781110147156167,
+          "pass": true
+        }
+      ],
+      "pass": true
+    }
+  },
+  "passed": [
+    41,
+    103,
+    113,
+    197,
+    210,
+    283,
+    286,
+    318,
+    373
+  ],
+  "rejected": [
+    42,
+    207,
+    392,
+    393
+  ]
+}

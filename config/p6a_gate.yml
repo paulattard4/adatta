@@ -1,0 +1,22 @@
+# Phase 6 wave A holdout gate (D103 (f); docs/BEYOND_LEAGUES_PLAN.md "Phase 6 wave A, step 2").
+# Written before the holdout is opened. Opened once (opening "p6a"), 2024/25-2025/26, the
+# weekly plan, warm matches. Each target league is judged alone (GATE_POLICY "Per-league
+# decisions"); the pooled result is reported and decides nothing.
+#
+# A league passes when all of these hold against its base rates (harness model `base_rate`):
+#   1. Phase 1a better on 1X2 log loss and on 1X2 RPS, each paired 95% interval below 0;
+#   2. D85: each 1X2 outcome passes adatta.eval.calibration.calibration_check against the
+#      base rates (slope and level; ECE reported only);
+#   3. no segment worse than the base rates by more than 1.0% (point estimate): 1X2 log loss,
+#      1X2 RPS, OU2.5 log loss, BTTS log loss.
+# Each target league is recorded in model_run as phase1a_p6a_<league>, champion or rejected,
+# with its reasons. A rejected league is not served and the holdout is not re-judged.
+p6a_gate:
+  opening: p6a
+  model: dixon_coles
+  comparator: base_rate
+  paired_interval: 0.95
+  metrics: ["1X2:log_loss", "1X2:rps"]
+  segment_metrics: ["1X2:log_loss", "1X2:rps", "OU2.5:log_loss", "BTTS:log_loss"]
+  max_segment_rel_worse: 0.010
+  calibration: d85

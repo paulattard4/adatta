@@ -4338,6 +4338,178 @@ gate, then each league's own holdout against its base rate.
   - **A duplicate fixture:** Super League 2 2021.
   - Step 2 needs a rule for each before any fit, as C2's did.
 
+### Phase 6 wave A, step 2: the bundles on dev, then their holdouts (D103, approved 2026-12-06)
+
+Owner, 2026-12-06: "Approve D103": (1) (a) post-split phases count, (2) (a) top flights plus
+both English and both Maltese tiers, (3) (a) refresh by calendar, (4) (a) Malta classed by
+hand.
+
+Owner, 2026-12-06: "proceed" (after D101 closed).
+
+**Route, as D102 set it (C2's D54 route):** Phase 1a (results-only Dixon-Coles, fixed on the
+five before any of these leagues was loaded: half-life 365 days, team prior sd 0.5,
+`phase1a_selected`), served as point fits with no intervals and 90-minute markets only.
+Nothing about the model is chosen on these leagues. Phase 1b failed all eight C2 holdouts,
+so it is not tried here; a 1b retest would be its own later decision.
+
+**Seen so far, for this draft (read-only; structure only, no score or outcome read, so every
+holdout stays unopened):**
+- **Round labels per league** (families, 2016-2025):
+  - **Plain round robins:** England's League One and League Two (plus promotion
+    play-offs), Norway's two tiers, Sweden's two tiers, Croatia's HNL and First NL,
+    Slovenia's two tiers. Most have a few relegation play-off ties.
+  - **A split into championship and relegation phases:** Greece's Super League 1 (from
+    2019), Switzerland's Super League (from 2019), Romania's Liga I (all seasons), Serbia's
+    two tiers, Cyprus's two tiers, Romania's Liga II (promotion and relegation rounds).
+  - **Groups instead of one table:** Greece's Super League 2 (Group A / B, 2021-2024);
+    Cyprus's 2. Division (2019); Malta's Challenge League (2021).
+  - **Malta's Premier League changes format often:** a regular season to 2023; "Opening" /
+    "Closing" with second phases (2024); "First Stage" / "Second Stage" with Top 6 and Play
+    Out groups (2025-2026); plus championship deciders and play-offs.
+  - **Knockouts in most:** play-off semi-finals and finals, deciders, European play-offs.
+- **Calendar-year seasons:** Norway and Sweden play March to November, so their "2024"
+  and "2025" seasons are the holdout and 2019-2023 the dev seasons, as elsewhere. Their
+  current season (2026) has ended: live forecasts for them start with the 2027 season.
+- **Short histories:** Cyprus and Slovenia from 2018, so one warm-up season (as the
+  Czech C2 leagues).
+
+**Scope:**
+- **Bundles (11)**, each fitted jointly as for C2:
+  - England (League One 41, League Two 42);
+  - Malta (Premier League 393, Challenge League 392);
+  - Switzerland (207, 208), Greece (197, then 198 to 2018 and 494 from 2019), Cyprus
+    (318, 319), Norway (103, 104), Sweden (113, 114), Croatia (210, 211), Slovenia (373,
+    374), Romania (283, 284), Serbia (286, 287).
+- **Targets (choice 2):** the nine top flights; plus both English tiers and both Maltese
+  tiers, which the owner named.
+- **Windows:** warm-up 2016-2018, dev 2019/20-2023/24, holdout 2024/25-2025/26 under its
+  own key (opening "p6a"), as C2.
+
+**Checks:**
+- **(a) Data scope** (`config/p6a_bundles.yml`, as `c2_bundles.yml`):
+  - every round-label family seen in 2016-2025 classed as regular, league phase or
+    knockout, with a test failing on any unclassed label;
+  - a league-phase match counts only if both sides played that league-season's regular
+    season (dropping cross-tier ties by rule);
+  - knockouts, awarded, walked-over and cancelled matches excluded;
+  - finished matches without a 90' score reported as unscorable;
+  - a table per league-season of rows kept against the format.
+- **(b) No side effects:** the five's and the eight C2 bundles' `load_matches`, config
+  hashes and fit keys unchanged; `evaluation.yml`, `c2_bundles.yml` and `REGULAR_ROUND`
+  untouched. No new league gets forecasts in this step.
+- **(c) Second tiers as production sees them:** history-only tiers become training rows
+  once refreshed after their season ends (choice 3). A test checks the rule. England's and
+  Malta's tiers that are targets are captured live, so their rows are observable at the
+  result lag.
+- **(d) The Phase 1a bar on dev (D54 (b)):** over 2019/20-2023/24, warm matches, each
+  target league beats its league base rates and a league-only Poisson on 1X2 log loss. A
+  league that does not is flagged as a probable bug and goes no further.
+- **(e) Truncation:** every matrix has a tail under 1e-4 at 20 goals (D53).
+- **(f) Holdout, 2024/25-2025/26, opened once per league,** after (a)-(e) pass and with the
+  gate written to `config/p6a_gate.yml` first. Each league is judged alone (GATE_POLICY
+  "Per-league decisions"):
+  - Phase 1a against the league's base rates on 1X2 log loss and RPS, paired 95% interval
+    excluding 0 (D18 form);
+  - D85's `calibration_check` for each 1X2 outcome against the base rates;
+  - no market segment (1X2 log loss, RPS, OU2.5, BTTS) worse than the base rate by more
+    than 1.0%;
+  - each league recorded as `champion` or `rejected` in `model_run`
+    (`phase1a_p6a_<league>`).
+- **(g) Serving check** for passing leagues (D54 (a), (d), (f)):
+  - the live refit reproduces the scored predictions to 1e-9;
+  - a metrics-only shadow on 2026/27 matches played so far;
+  - labelled as the baseline model, with no intervals.
+- **(h) Reproducibility:** the usual manifest; metrics only in logs, rows in R2.
+
+**Cost:** 0 API requests (the data is loaded). Phase 1a is an L-BFGS point fit, so dev and
+each holdout are local runs in minutes; the shadow is one CI run.
+
+### Owner choices (D103)
+
+1. **Post-split phases** (championship, relegation, promotion rounds and groups).
+   - (a) They count as league matches for training and scoring, as C2 decided
+     **(recommended)**. They are round robins between the same league's sides, and leaving
+     them out would leave the spring of six countries unforecast.
+   - (b) Regular season only.
+2. **Targets.**
+   - (a) The nine top flights, plus both tiers of England and of Malta, which the owner
+     named **(recommended)**.
+   - (b) Top flights only (League One and Malta's Premier League as the "top" of their
+     bundles).
+3. **When a history-only second tier becomes training data.**
+   - (a) After its season, at the next refresh: 1 July for autumn-spring leagues, 1
+     January for the calendar-year leagues (Norway, Sweden), so production can match it
+     with one refresh a year each **(recommended)**.
+   - (b) 1 July for all, as C2: Norway's and Sweden's second tiers then lag up to seven
+     months.
+4. **Malta's Premier League, whose format changes almost every season.**
+   - (a) Classed like the rest, with its stage labels mapped by hand in the config (Opening,
+     Closing, First Stage and Second Stage groups as league phases; deciders and finals as
+     knockouts) **(recommended)**.
+   - (b) Regular-season and first-stage matches only for Malta.
+
+### Phase 6 wave A step 2 result (2026-12-06): (a)-(f) done; 9 of 13 leagues pass the holdout
+
+**Built** (`adatta/eval/p6a.py`, `config/p6a_bundles.yml`, `config/p6a_gate.yml`):
+- C2's scope rules reused with two fields, per-bundle targets and per-league refresh dates.
+  `adatta/eval/c2.py` and its config are untouched (the C2 fit key).
+- `backtest._load` reads a wave A bundle through it.
+- The holdout marker "p6a" (`eval.holdout.MARKERS`).
+- `tests/test_p6a.py` (4): the config, the refresh rule, targets and availability, and an
+  unclassed label failing.
+
+**(a) Scope,** 2016-2025, 11 bundles (`reports/p6a/scope_20261206T095014Z.csv`): 51,306
+regular-season and 4,263 post-split-phase rows kept (55,568), 65 cross-tier dropped, 14 ties,
+245 knockouts excluded, 1 without a 90' score.
+
+**(b) No side effects:** the five's rows and hashes unchanged; `c2.py`, `c2_bundles.yml` and
+`evaluation.yml` untouched; the C2 bundles load through their own branch first.
+
+**(c) Refresh:** tested (Superettan 2023 trains from 1 January 2024; the Swiss Challenge
+League's from 1 July 2024).
+
+**(d) The Phase 1a bar on dev (2019/20-2023/24, warm, weekly plan):** every target league
+beats both its base rates and a league-only Poisson on 1X2 log loss, each interval
+excluding 0. The gain over the base rate runs from −0.013 (League Two) to −0.135 (Serbia)
+per match (`reports/p6a/dev_bar/20261206T095142Z`).
+
+**(e) Truncation:** largest tail at 20 goals 6.2e-9 (limit 1e-4).
+
+**(f) Holdout, opened once** (run `local-20261206-p6a`, the gate written first). Each league
+was judged alone against its base rates:
+
+| League | n | 1X2 log loss | RPS | Verdict |
+|---|---|---|---|---|
+| England League One (41) | 1,064 | −3.70% [−5.07, −2.34] | −6.31% | champion |
+| England League Two (42) | 1,066 | −2.00% [−3.09, −0.91] | −3.22% | rejected: OU2.5 +1.01% (limit 1.0%) |
+| Malta Premier League (393) | 384 | −5.99% [−9.11, −2.88] | −9.98% | rejected: home calibration slope 1.151 (D85) |
+| Malta Challenge League (392) | 341 | −7.47% [−10.56, −4.39] | −12.08% | rejected: OU2.5 +1.76% |
+| Switzerland Super League (207) | 456 | −2.76% [−4.99, −0.53] | −4.58% | rejected: BTTS +1.17% |
+| Greece Super League 1 (197) | 472 | −9.52% [−12.86, −6.19] | −14.94% | champion |
+| Cyprus 1. Division (318) | 480 | −11.86% [−15.01, −8.71] | −18.76% | champion |
+| Eliteserien (103) | 479 | −6.37% [−9.06, −3.67] | −10.49% | champion |
+| Allsvenskan (113) | 480 | −4.31% [−6.71, −1.92] | −7.28% | champion |
+| HNL (210) | 360 | −4.89% [−8.22, −1.56] | −7.81% | champion |
+| 1. SNL (373) | 341 | −8.01% [−11.81, −4.22] | −13.02% | champion |
+| Liga I (283) | 630 | −3.08% [−4.88, −1.28] | −5.38% | champion |
+| Super Liga (286) | 592 | −8.54% [−11.33, −5.74] | −13.12% | champion |
+
+- **Every league beats its base rates on 1X2.** The four rejections are a secondary
+  market (OU2.5 or BTTS a little worse than the league's base frequency) or, for Malta's
+  Premier League, the home outcome's calibration slope just outside its band.
+- The 13 are recorded in `model_run` as `phase1a_p6a_<league>` (component `p6a`), 9
+  `champion` and 4 `rejected`, with reasons.
+- The holdout is spent and is not re-judged. The rejected four are not served. A later
+  route for them, for example a retest on a live window as D54 (h) did for C2, would be
+  its own decision.
+
+**Next, (g):** the serving check for the nine:
+- the live refit reproduces the scored predictions to 1e-9;
+- a metrics-only shadow on the 2026/27 matches played so far;
+- labelled as the baseline, with no intervals.
+
+Then they are served. Norway and Sweden start with their 2027 season.
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16):** Phase 3 comes next. Stage A finishes the A1 run and A2,

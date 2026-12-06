@@ -1,0 +1,202 @@
+# Phase 6 wave A step 2 (D103; docs/BEYOND_LEAGUES_PLAN.md "Phase 6 wave A, step 2"): the 11
+# bundles, each fitted jointly as for C2, on D54's route (Phase 1a point fits). Kept apart from
+# config/c2_bundles.yml, whose digest is part of the C2 fit cache key.
+#
+# targets: the leagues scored and, on a pass, served (D103 choice 2 (a)): each bundle's top
+# flight, and both tiers of England's and Malta's bundles, which the owner named. Other leagues
+# are training rows only, as production sees them: loaded once after their season
+# (`second_tier_available`, month-day of the year after the season's start year; D103 choice 3
+# (a): 1 January for the calendar-year leagues, Norway's and Sweden's second tiers).
+#
+# rounds: every round-label family seen 2016-2025 (the label with a trailing " - <n>" stripped),
+# classed as
+#   regular   the regular season, or a table that replaces it (Greece's Super League 2 groups,
+#             Cyprus 2019, Malta's Opening / Closing and Second Stage - Main)
+#   phase     a post-split phase between the same league's sides (D103 choice 1 (a)): counts
+#             only if both sides played that league-season's regular season, and a group of
+#             fewer than three sides is a tie, not a phase (adatta.eval.c2.scope)
+#   excluded  knockouts, finals, deciders and play-offs against another tier
+# A label not listed fails loading (tests/test_p6a.py). Malta's Premier League is classed by
+# hand (D103 choice 4 (a)).
+second_tier_available: "07-01"
+second_tier_by_league:
+  104: "01-01"   # Norway 1. Division: calendar-year seasons
+  114: "01-01"   # Superettan: calendar-year seasons
+
+bundles:
+  england_lower: [41, 42]
+  malta: [393, 392]
+  switzerland: [207, 208]
+  greece: [197, 198, 494]
+  cyprus: [318, 319]
+  norway: [103, 104]
+  sweden: [113, 114]
+  croatia: [210, 211]
+  slovenia: [373, 374]
+  romania: [283, 284]
+  serbia: [286, 287]
+
+targets:
+  england_lower: [41, 42]
+  malta: [393, 392]
+
+rounds:
+  41:   # League One
+    Regular Season: regular
+    Promotion Play-offs - Semi-finals: excluded
+    Promotion Play-offs - Final: excluded
+    Semi-finals: excluded
+    Final: excluded
+  42:   # League Two
+    Regular Season: regular
+    Promotion Play-offs - Semi-finals: excluded
+    Promotion Play-offs - Final: excluded
+    Semi-finals: excluded
+    Final: excluded
+  393:  # Malta Premier League
+    Regular Season: regular
+    Opening: regular
+    Closing: regular
+    Second Stage - Main: regular
+    Opening - 2nd Phase: phase
+    Closing - 2nd Phase: phase
+    First Stage - Top 6: phase
+    First Stage - Play Out: phase
+    Second Stage - Top 6: phase
+    Second Stage - Play Out: phase
+    Championship Round: phase
+    Relegation Round: phase
+    Championship Decider: excluded
+    Championship - Semi-finals: excluded
+    Championship - Final: excluded
+    Conference League Play-offs - Final: excluded
+    Relegation Play-offs - Finals: excluded
+    3rd place: excluded
+    Semi-finals: excluded
+    Final: excluded
+  392:  # Malta Challenge League
+    Regular Season: regular
+    1st Phase: regular
+    Group A: regular
+    Group B: regular
+    Championship Round: phase
+    Promotion Group: phase
+    Relegation Group: phase
+    Relegation Round: phase
+    Championship - Final: excluded
+    Relegation Decider: excluded
+    Final: excluded
+  207:  # Swiss Super League
+    Regular Season: regular
+    Championship Round: phase
+    Championship Group: phase
+    Relegation Round: phase
+    Relegation Group: phase
+    Final: excluded
+  208:  # Swiss Challenge League
+    Regular Season: regular
+  197:  # Greek Super League 1
+    Regular Season: regular
+    Championship Round: phase
+    Championship Group: phase
+    Relegation Round: phase
+    Relegation Group: phase
+    Conference League Group: phase
+    Conference League Play-off Group: phase
+    CL/EL Play-offs: phase   # 2016: a round robin of the league's 2nd-5th
+  198:  # Greek Football League (tier 2 to 2018)
+    Regular Season: regular
+  494:  # Greek Super League 2 (tier 2 from 2019)
+    Regular Season: regular
+    Group A: regular
+    Group B: regular
+    Championship Round: phase
+    Promotion Round: phase
+    Promotion Group: phase
+    Relegation Round: phase
+    Relegation Group: phase
+    Promotion Play-offs - Final: excluded
+    Final: excluded
+  318:  # Cyprus 1. Division
+    Regular Season: regular
+    Championship Round: phase
+    Championship Group: phase
+    Relegation Round: phase
+    Relegation Group: phase
+  319:  # Cyprus 2. Division
+    Regular Season: regular
+    Group A: regular
+    Group B: regular
+    Group Stage: phase
+    Championship Group: phase
+    Promotion Round: phase
+    Relegation Round: phase
+    Relegation Group: phase
+  103:  # Eliteserien
+    Regular Season: regular
+    Relegation Round: excluded   # play-off against the 1. Division
+    Final: excluded
+  104:  # Norway 1. Division
+    Regular Season: regular
+    Relegation Round: excluded
+    Promotion Play-offs - 1st Round: excluded
+    Promotion Play-offs - Semi-finals: excluded
+    Promotion Play-offs - Final: excluded
+    Quarter-finals: excluded
+    Semi-finals: excluded
+    Final: excluded
+  113:  # Allsvenskan
+    Regular Season: regular
+    Relegation Round: excluded   # play-off against the Superettan
+    Semi-finals: excluded
+    Final: excluded
+  114:  # Superettan
+    Regular Season: regular
+    Relegation Round: excluded
+    Final: excluded
+  210:  # HNL
+    Regular Season: regular
+  211:  # Croatia First NL
+    Regular Season: regular
+    Relegation Round: excluded
+  373:  # Slovenia 1. SNL
+    Regular Season: regular
+    Relegation Round: excluded   # play-off against the 2. SNL
+    Relegation - Final: excluded
+  374:  # Slovenia 2. SNL
+    Regular Season: regular
+    Promotion Round: phase   # 2020
+    Relegation Round: phase  # 2020
+  283:  # Romania Liga I
+    Regular Season: regular
+    Championship Round: phase
+    Championship Group: phase
+    Relegation Round: phase
+    Relegation Group: phase
+    Conference League Play-offs - 1st Round: excluded
+    Conference League Play-offs - Final: excluded
+    Relegation - Final: excluded
+    Semi-finals: excluded
+    Final: excluded
+  284:  # Romania Liga II
+    Regular Season: regular
+    Championship Group: phase
+    Promotion Round: phase
+    Relegation Round: phase
+    Relegation Group: phase
+    Relegation Play-offs: excluded
+    Final: excluded
+  286:  # Serbia Super Liga
+    Regular Season: regular
+    Championship Round: phase
+    Championship Group: phase
+    Relegation Round: phase
+    Relegation Group: phase
+  287:  # Serbia Prva Liga
+    Regular Season: regular
+    Championship Round: phase
+    Championship Group: phase
+    Relegation Round: phase
+    Relegation Group: phase
+    Promotion Play-offs - Semi-finals: excluded
+    Promotion Play-offs - Final: excluded

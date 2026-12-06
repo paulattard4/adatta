@@ -1986,7 +1986,77 @@ Tick each item only when its acceptance check passes.
       - **Next (D100 choice 3 (a)):** the live verdict is judged once after 2027-06-15 on
         O6's 2026/27 matches with checks 1-4, as an as-of batch from the stored live cards
         refits. Player cards are shown only if O6 (the team model) passes too. The live
-        pipeline is not built yet.
+        pipeline is not built yet (built 2026-12-06: "Live batch" below).
+
+      **Live batch: acceptance (stated 2026-12-06 before building; owner: "Yes, build it").**
+      Built now so that a missing input is found while the window is young: the shadow,
+      the refits' draws and the lineup snapshots can't be recreated later. A build, not a
+      test: no score, card or player statistic of the window is read.
+      - **Why a rebuild:** `cards_shadow` stores the match total, not each side's count.
+        Each side's distribution is rebuilt from the shadow row's own refit (its stored
+        draws) and referee, by the same code the shadow writes with, and checked against
+        the stored total (largest gap at most 1e-9). A row that fails is dropped and
+        counted, never repaired.
+      - **Horizons, as dev:** lineups-known from the T-60m row, the pool from the T-24h row.
+      - **(a) `inputs`, the dry run, read-only:** over O6's window so far (2026/27 regular-
+        season bundle league matches kicking off from the first shadow row, finished),
+        counts of: matches; with a T-60m and a T-24h row; rows rebuilt coherently (and the
+        largest gap); refits missing; both lineups captured before kickoff; snapshot
+        players our player table doesn't know; a stored detail with player match stats
+        (the flag only). **Passes** if every shadow row's refit loads and rebuilds within
+        1e-9. Coverage gaps are reported and raised, not failures.
+      - **(b) The gate file, `config/player_cards_live_gate.yml`, written now,** before any
+        player cards score on the window: O6's matches; read once after 2027-06-15 and only
+        if O6's own minimum (1,500 matches at T-60m) is met; checks 1-4 at lineups-known as
+        on dev, at **97.5%** (D100: O6, C3 if put forward, and player cards share the
+        window; D70's family rule); D85 unchanged. Checks 5 (consistency) and 6 (leakage)
+        need no outcome: a failure stops the run before anything is read.
+      - **(c) `table` and `judge` for June:** the live player table as the scorers' (P3-b
+        minutes and P3-d0's yellow rate continued through the live season by the
+        `scorers_live` workflow's prep, minutes and quality (stat yellow) stages), the
+        side distributions, then the judge. It refuses before the date, under the minimum
+        and after a stored verdict.
+      - **(d) Tests:** the rebuilt sides reproduce the shadow's total; the 97.5% interval;
+        the judge's refusals.
+      - **Register:** a new open row (O11).
+
+      **Live batch: built 2026-12-06; (a)-(d) pass.**
+      - **Code:** `adatta/model/player_cards_live.py` (`inputs`, `table`, `judge`),
+        `.github/workflows/player_cards_live.yml`. `sim.cards_shadow.match_pmfs` is the
+        shadow's own per-side step, now shared, so the rebuild runs the code that wrote the
+        rows. `eval.scorers.paired` and `eval.player_cards.verdict` take the interval's `z`
+        (95% by default, unchanged for every existing caller). `scorers_live.live_leakage`
+        takes the table's own input columns and counts (the scorers' defaults unchanged).
+      - **(a) Dry run, 2026-12-06 13:06 UTC** (counts only; no card, score or player
+        statistic read):
+
+        | | matches |
+        |---|---|
+        | finished regular-season window matches so far | 81 |
+        | with a T-60m row / a T-24h row | 81 / 76 |
+        | shadow rows rebuilt coherently | 157 of 157 (largest gap 8.3e-17) |
+        | refits missing / rows incoherent | 0 / 0 |
+        | both lineups captured before kickoff | 81 |
+        | stored detail with player match stats | 81 |
+        | snapshot players our player table doesn't know | 54 of 3,378 squad entries (1.6%) |
+
+        - The 5 matches without a T-24h row kicked off on 30 Nov, before the shadow's first
+          T-24h row (20:07 UTC that day): a start-up gap, not a recurring one. Their
+          lineups-known (T-60m) rows are there.
+        - The 54 unknown snapshot players are players first seen in this season's lineups;
+          the June run registers them when it rebuilds the season's appearances
+          (`scorers_live` prep), as for the scorers. Reported again then.
+      - **(b) Gate file:** `config/player_cards_live_gate.yml`, written before any player
+        cards score on the window.
+      - **(c) `table` and `judge`:** built; not run (the window opens after 2027-06-15).
+      - **(d) Tests:** `tests/test_player_cards_live.py`, 3 tests (the rebuild reproduces
+        the stored total, and a mismatched or missing refit is dropped and counted; the dry
+        run's code reads no outcome table; 97.5% is z 2.2414 and the judge refuses before
+        the date, under O6's minimum, on a failed check 5 or 6, and after a verdict).
+      - **Raised, not changed:** D100 says O6, C3 if put forward, and player cards each use
+        97.5%. O6's gate file, written before D100 and never edited, uses 95%, and D70
+        changes no gate already registered. So player cards use 97.5% here and O6 stays at
+        95%, as registered.
 
       ### Owner choices (D100)
 

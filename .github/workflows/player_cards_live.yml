@@ -1,0 +1,65 @@
+# P3b-9 / D100 live batch (docs/PHASE3B_TASKS.md "Live batch"): player cards on O6's 2026/27
+# matches, judged once after 2027-06-15 (config/player_cards_live_gate.yml). Manual dispatch
+# only, one stage per run:
+#   inputs  the read-only dry run: what is stored, in counts (no outcome read)
+#   table   the live player table and the rebuilt side distributions, checks 5 and 6. First
+#           run scorers_live's prep, minutes and quality (stat yellow) stages for its inputs
+#   judge   checks 1-4 at 97.5%, read once; refuses before the date, under O6's minimum,
+#           and after a stored verdict
+# The repo is public: logs carry counts and metrics only; rows go to R2. One backtest-type
+# run at a time: two runs together fill the account's job slots and starve the capture.
+name: player_cards_live
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: "inputs | table | judge"
+        required: true
+      quality:
+        description: "table: the yellow quality run id (scorers_live quality, stat yellow)"
+        default: ""
+      minutes:
+        description: "table: the minutes run id (scorers_live minutes)"
+        default: ""
+      rates:
+        description: "table: counts table digest (scorers_live prep)"
+        default: ""
+      table:
+        description: "judge: the live player cards table digest"
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: player_cards_live
+  cancel-in-progress: false
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  STORAGE_BACKEND: r2
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: inputs
+        if: ${{ inputs.stage == 'inputs' }}
+        run: uv run --frozen --group model python -m adatta.model.player_cards_live inputs
+      - name: table
+        if: ${{ inputs.stage == 'table' }}
+        run: >-
+          uv run --frozen --group model python -m adatta.model.player_cards_live table
+          --quality ${{ inputs.quality }} --minutes ${{ inputs.minutes }}
+          --rates ${{ inputs.rates }}
+      - name: judge
+        if: ${{ inputs.stage == 'judge' }}
+        run: >-
+          uv run --frozen --group model python -m adatta.model.player_cards_live judge
+          --table ${{ inputs.table }}

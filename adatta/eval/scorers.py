@@ -175,15 +175,16 @@ def consistency(table: pl.DataFrame, pmfs: pl.DataFrame) -> dict[str, float]:
 
 
 def paired(s: pl.DataFrame, a: str, b: str, by: str | None = None,
-           col: str = "log_loss") -> pl.DataFrame:  # fmt: skip
-    """Mean per-row difference a - b with a normal 95% interval; rel = mean / b's mean.
-    Negative favours a. `s` holds one statistic and horizon."""
+           col: str = "log_loss", z: float = 1.96) -> pl.DataFrame:  # fmt: skip
+    """Mean per-row difference a - b with a normal interval (95% by default; `z` for a
+    family's 1 - 0.05/k, D70); rel = mean / b's mean. Negative favours a. `s` holds one
+    statistic and horizon."""
     keys = ["match_id", "team_id", "player_id"] + ([by] if by else [])
     wide = s.filter(pl.col("model").is_in([a, b])).pivot(
         on="model", index=keys, values=col
     ).drop_nulls().with_columns(d=pl.col(a) - pl.col(b))  # fmt: skip
     agg = [pl.len().alias("n"), pl.col("d").mean().alias("mean"),
-           (1.96 * pl.col("d").std() / pl.len().sqrt()).alias("half"),
+           (z * pl.col("d").std() / pl.len().sqrt()).alias("half"),
            pl.col(b).mean().alias("base")]  # fmt: skip
     out = wide.group_by(by).agg(agg).sort(by) if by else wide.select(agg)
     return out.with_columns(lo=pl.col("mean") - pl.col("half"), hi=pl.col("mean") + pl.col("half"),

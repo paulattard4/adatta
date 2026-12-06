@@ -239,18 +239,22 @@ def collect_minutes(store: RawStore, run: str, bundles: Sequence[str], season: i
 def live_leakage(app: pl.DataFrame, hist: pl.DataFrame, export: pl.DataFrame,
                  posts: dict[str, Any], table: pl.DataFrame, targets: pl.DataFrame,
                  squad: pl.DataFrame, leagues: tuple[str, ...], n: int = LEAKAGE_N,
+                 cols: tuple[str, ...] | None = None, extra_counts: Sequence[str] = (),
                  ) -> dict[str, Any]:  # fmt: skip
     """As the dev check (model.scorers.leakage_check), with the live squad: rebuild a sampled
-    row's team-match from data final by the as-of time; no input column may change."""
+    row's team-match from data final by the as-of time; no input column may change. `cols`
+    and `extra_counts` let another table (P3b-9's player cards) name its own inputs and
+    the counts it blanks."""
     from adatta.model import shots as mh
     from adatta.model.scorers import LEAK_COLS
 
     shots = mh.STAT in posts
-    cols = (*LEAK_COLS, *mh.LEAK_COLS) if shots else LEAK_COLS
+    if cols is None:
+        cols = (*LEAK_COLS, *mh.LEAK_COLS) if shots else LEAK_COLS
     rows = table.filter(pl.col("in_squad"))
     sample = rows.sample(min(n, rows.height), seed=SEED)
     counts = ["minutes", "goals", "own_goals", "assists", "pen_scored", "minutes_provider",
-              "shots_on", "shots_total"]  # fmt: skip
+              "shots_on", "shots_total", *extra_counts]  # fmt: skip
     counts = [c for c in counts if c in app.columns]
     changed = 0
     for r in sample.iter_rows(named=True):

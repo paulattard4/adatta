@@ -71,9 +71,11 @@ def referees(session: Session, ids: list[int], now: datetime) -> dict[int, str]:
     return out
 
 
-def forecast(post: dict[str, Any], ix: mc.Index, clim: dict[tuple[int, bool], Any],
-             f: serve.Fixture, referee: str | None) -> dict[str, Any]:  # fmt: skip
-    """One fixture's total-cards forecast from a refit's draws, and B_clim's."""
+def match_pmfs(post: dict[str, Any], ix: mc.Index, f: serve.Fixture,
+               referee: str | None) -> tuple[Any, Any, Any]:  # fmt: skip
+    """Per draw: the joint of the two sides' counts and each side's own distribution
+    (`model.cards.match_pmfs`), checked coherent. The player cards live batch (P3b-9)
+    rebuilds each side from here, as the shadow row was written."""
     t = pl.DataFrame({"league_id": [f.league_id] * 2, "season": [f.season] * 2,
                       "team_id": [f.home, f.away], "opp_id": [f.away, f.home],
                       "is_home": [True, False], "referee": [referee] * 2},
@@ -85,6 +87,13 @@ def forecast(post: dict[str, Any], ix: mc.Index, clim: dict[tuple[int, bool], An
     eta, nu = np.log(mu), mc.row_nu(post, ix, t["league_id"].to_numpy())
     joint, ph, pa = mc.match_pmfs(eta[0], eta[1], nu[0], nu[1], post["sigma_match"])
     mc.coherent(joint, ph, pa)
+    return joint, ph, pa
+
+
+def forecast(post: dict[str, Any], ix: mc.Index, clim: dict[tuple[int, bool], Any],
+             f: serve.Fixture, referee: str | None) -> dict[str, Any]:  # fmt: skip
+    """One fixture's total-cards forecast from a refit's draws, and B_clim's."""
+    joint, _, _ = match_pmfs(post, ix, f, referee)
     tot = mc.joint_total(joint)  # (draws, 41)
     p_over = {}
     for line in LINES:

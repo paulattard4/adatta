@@ -106,16 +106,17 @@ class Verdict:
     checks: list[dict[str, Any]]
 
 
-def verdict(scored: pl.DataFrame, gap: float, leakage_ok: bool) -> Verdict:
-    """D100's checks 1-6 at lineups-known; check 4 is D85's ("r ...": reported only)."""
+def verdict(scored: pl.DataFrame, gap: float, leakage_ok: bool, z: float = 1.96) -> Verdict:
+    """D100's checks 1-6 at lineups-known; check 4 is D85's ("r ...": reported only). `z`
+    sets checks 1-3's paired interval (the live window's 97.5%, D100 / D70)."""
     s = scored.filter(pl.col("horizon") == "lk")
     cs: list[dict[str, Any]] = []
     for i, base in ((1, "B0"), (2, "B_line")):
-        r = es.paired(s, "M3", base).row(0, named=True)
+        r = es.paired(s, "M3", base, z=z).row(0, named=True)
         cs.append({"check": f"{i} M3 vs {base}, P(carded) log loss", "value": r["rel"],
                    "lo": r["lo"] / r["base"], "hi": r["hi"] / r["base"],
                    "pass": r["hi"] < 0})  # fmt: skip
-    r = es.paired(s, "M3", "B_R1").row(0, named=True)
+    r = es.paired(s, "M3", "B_R1", z=z).row(0, named=True)
     cs.append({"check": "3 M3 vs B_R1 (at most +1.0%)", "value": r["rel"],
                "lo": r["lo"] / r["base"], "hi": r["hi"] / r["base"],
                "pass": r["rel"] <= es.SEGMENT_MAX})  # fmt: skip

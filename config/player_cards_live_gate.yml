@@ -1,0 +1,28 @@
+# P3b-9 / D100 (docs/PHASE3B_TASKS.md "Live batch"): the pre-registered live window for
+# player cards. Written 2026-12-06, before any player cards score on the window; never
+# edited after it.
+#
+# Model: M3, C2's side card count (the T-60m shadow row's refit and referee, rebuilt per
+# side and checked against the stored total) allocated over the matchday squad by P3-d0's
+# yellow rate x expected minutes, binomial thinning. Outcome: carded, yellow or red (D100
+# choice 1 (a)).
+# Window: O6's matches (config/cards_live_gate.yml: 2026/27 regular-season bundle league
+# matches kicking off from the first shadow row, final) whose two lineups were captured
+# before kickoff. Read once after opens_after, and only if O6's own minimum is met.
+#
+# Gate (dev's checks 1-4 at lineups-known; D70 family with O6 and C3 if put forward, so
+# 97.5%, as D100 states):
+#   1. M3 vs B0, P(carded) log loss: paired 97.5% upper bound < 0;
+#   2. M3 vs B_line: the same;
+#   3. M3 vs B_R1: at most +1.0%, pooled and in every league;
+#   4. D85's calibration check vs B_R1 (unchanged).
+# Checks 5 (consistency) and 6 (leakage) need no outcome: if either fails the run stops
+# before anything is read. A pass serves player cards only if O6 passes too (D100 (3)).
+player_cards_live_gate:
+  season: 2026
+  opens_after: "2027-06-15"
+  o6_min_matches: 1500
+  o6_milestone: "T-60m"
+  pool_milestone: "T-24h"
+  interval: 0.975
+  checks: [1, 2, 3, 4]

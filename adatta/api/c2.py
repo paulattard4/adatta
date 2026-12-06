@@ -33,9 +33,28 @@ UNAVAILABLE = [
 
 
 def leagues(conf: c2.C2Config | None = None) -> dict[int, str]:
-    """C2 top flight -> its bundle."""
+    """Baseline league -> its bundle: the C2 top flights and Phase 6 wave A's target
+    leagues (D103; only champions are forecast, the rest say why not)."""
+    from adatta.eval import p6a
+
     conf = conf or c2.load_config()
-    return {ls[0]: b for b, ls in conf.bundles.items()}
+    out = {ls[0]: b for b, ls in conf.bundles.items()}
+    pc = p6a.load_config()
+    out |= {lg: b for b in pc.bundles for lg in pc.targets_of(b)}
+    return out
+
+
+def _family(session: Session, league: int) -> tuple[cs.Family, str]:
+    got = cs.family_of(session, league)
+    if got is not None:
+        return got
+    from adatta.eval import p6a
+
+    pc = p6a.load_config()
+    for b in pc.bundles:
+        if league in pc.targets_of(b):
+            return cs.families()[1], b
+    return cs.C2, leagues()[league]
 
 
 def _p(r: models.MarketProjection) -> sc.Prob:
@@ -48,12 +67,12 @@ def _headline(ms: str, rows: list[models.MarketProjection]) -> sc.Headline:
 
 def confidence(m: v.MatchRow, run: models.ModelRun | None, fit: c2_live.Fit | None,
                fresh: sc.Freshness, champion: models.ModelRun | None, warmup: int,
-               now: datetime,
-               caps: list[models.CompetitionSourceCapability]) -> list[sc.Component]:  # fmt: skip
+               now: datetime, caps: list[models.CompetitionSourceCapability],
+               label: str = cs.LABEL) -> list[sc.Component]:  # fmt: skip
     out = [sc.Component(key="model", label="Model", status="limited",
                         value="baseline · results only",
-                        detail=cs.LABEL.rstrip(".") + ". It uses results alone, not the "
-                               "xG or other data the source has (D54).")]  # fmt: skip
+                        detail=label.rstrip(".") + ". It uses results alone, not the "
+                               "xG or other data the source has.")]  # fmt: skip
     if fit is None or run is None:
         out.append(
             sc.Component(
@@ -93,7 +112,8 @@ def confidence(m: v.MatchRow, run: models.ModelRun | None, fit: c2_live.Fit | No
             key="stability", label="Model stability", status="ok" if ok else "limited",
             value=f"served {champion.created_at:%Y-%m-%d} · fit {'ok' if ok else 'failed'}",
             detail=f"{champion.model_name}: beats league base rates and a league-only Poisson "
-                   "on dev (D54).",
+                   "on dev" + (" and its own holdout (D103)." if "p6a" in champion.model_name
+                               else " (D54)."),
         ))  # fmt: skip
     if fresh.refit_as_of is None:
         out.append(sc.Component(key="freshness", label="Data freshness", status="missing",
@@ -128,9 +148,16 @@ def groups(
     competition_id: int | None,
     team_level: str | None,
 ) -> list[sc.CompetitionGroup]:
-    conf = c2.load_config()
-    tops = leagues(conf)
-    champs = c2_live.champions(session)
+    out: list[sc.CompetitionGroup] = []
+    for fam in cs.families():
+        out += _groups(session, ctx, now, start, end, competition_id, team_level, fam)
+    return out
+
+
+def _groups(session: Session, ctx: v.Context, now: datetime, start: datetime, end: datetime,
+            competition_id: int | None, team_level: str | None,
+            fam: cs.Family) -> list[sc.CompetitionGroup]:  # fmt: skip
+    conf, tops, champs = fam.served(session)
     if not champs:
         return []  # nothing is shown for these leagues before it is served
     M, C = models.Match, models.Competition
@@ -147,10 +174,12 @@ def groups(
     rows = [r for r in rows if r.match_id in scoped]
     proj = v._projections(session, [r.match_id for r in rows])
     caps = v._capabilities(session, {r.season_id for r in rows})
-    runs, _ = cs.latest(session, now)
+    runs, _ = cs.latest(session, now, fam)
     warmup = harness.load_config().min_warmup_matches
     out: dict[int, sc.CompetitionGroup] = {}
     for r in rows:
+        if r.league_id not in tops:
+            continue
         bundle = tops[r.league_id]
         run = runs.get(bundle)
         fresh = v._freshness(bundle, run, now)
@@ -171,16 +200,17 @@ def groups(
             headline=_headline(ms := v._latest_milestone(by_ms), by_ms[ms]) if by_ms else None,
             no_projection_reason=None if by_ms else why,
             confidence=confidence(r, run, _fit(ctx, run, _FITS), fresh,
-                                  champs.get(r.league_id), warmup, now, caps[r.season_id]),
+                                  champs.get(r.league_id), warmup, now, caps[r.season_id],
+                                  fam.label),
         ))  # fmt: skip
     return list(out.values())
 
 
 def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Header,
                now: datetime) -> sc.MatchView:  # fmt: skip
-    conf = c2.load_config()
-    bundle = leagues(conf)[m.league_id]
-    champ = c2_live.champions(session).get(m.league_id)
+    fam, bundle = _family(session, m.league_id)
+    conf = fam.config()
+    champ = fam.champions(session).get(m.league_id)
     by_ms = v._projections(session, [m.match_id]).get(m.match_id, {})
     milestones: list[sc.Milestone] = []
     for ms in v._published_order(by_ms):
@@ -197,7 +227,7 @@ def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Heade
     run = None
     if milestones and milestones[-1].model_run_id is not None:
         run = session.get(models.ModelRun, milestones[-1].model_run_id)
-    runs, _ = cs.latest(session, now)
+    runs, _ = cs.latest(session, now, fam)
     serving = runs.get(bundle)
     fresh = v._freshness(bundle, run or serving, now)
     fit = _fit(ctx, run or serving, _FITS)
@@ -228,7 +258,8 @@ def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Heade
     return sc.MatchView(
         generated_at=now, header=header, freshness=fresh,
         confidence=confidence(m, run or serving, fit, fresh, champ, warmup, now,
-                              v._capabilities(session, {m.season_id})[m.season_id]),
+                              v._capabilities(session, {m.season_id})[m.season_id],
+                              fam.label),
         milestones=milestones, matrix=matrix if coh is None or coh.coherent else None,
         decomposition=[], coherence=coh, no_projection_reason=reason, squad=None,
         unavailable=UNAVAILABLE,

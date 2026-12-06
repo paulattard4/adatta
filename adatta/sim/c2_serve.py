@@ -41,6 +41,30 @@ class Scoped:
     reason: str | None  # why it is not forecast (fixture None)
 
 
+@dataclass(frozen=True)
+class Family:
+    """A group of leagues served on the baseline model (Phase 1a point fits): C2 (D54) and
+    Phase 6 wave A (D103). Each has its scope config, its live refits (component and model
+    name), its champions, its markets and its label."""
+
+    name: str
+    component: str
+    model: str
+    config: Any  # () -> a C2Config (or subclass) with bundles and round classes
+    champions: Any  # (session) -> {league: champion model_run}
+    markets: Any  # (fit, fixture, max_goals) -> (probs, tail)
+    label: str
+    targets: Any  # (conf, bundle) -> the bundle's served leagues
+
+    def served(self, session: Session) -> tuple[Any, dict[int, str], dict[int, Any]]:
+        """(config, champion league -> bundle, champion rows)."""
+        conf = self.config()
+        champs = self.champions(session)
+        bundle_of = {lg: b for b in conf.bundles for lg in self.targets(conf, b)
+                     if lg in champs}  # fmt: skip
+        return conf, bundle_of, champs
+
+
 def _rows(session: Session, leagues: list[int], where: list[Any]) -> list[Any]:
     M, S, C = models.Match, models.Season, models.Competition
     return list(session.execute(
@@ -113,13 +137,15 @@ def upcoming(session: Session, leagues: list[int], now: datetime, conf: c2.C2Con
     return sorted(fixtures, key=lambda f: (f.kickoff, f.match_id)), problems
 
 
-def latest(session: Session, now: datetime) -> tuple[dict[str, models.ModelRun], list[str]]:
-    """The latest passing live refit per C2 bundle with as_of <= now, and problems (as
-    `serve.latest_refits`)."""
+def latest(session: Session, now: datetime, family: Family | None = None,
+           ) -> tuple[dict[str, models.ModelRun], list[str]]:  # fmt: skip
+    """The latest passing live refit per bundle of a family (C2 by default) with as_of <= now,
+    and problems (as `serve.latest_refits`)."""
+    fam = family or C2
     MR = models.ModelRun
     rows = session.scalars(
-        select(MR).where(MR.component == c2_live.COMPONENT, MR.window == c2_live.WINDOW,
-                         MR.model_name == c2_live.MODEL, MR.as_of <= now)
+        select(MR).where(MR.component == fam.component, MR.window == c2_live.WINDOW,
+                         MR.model_name == fam.model, MR.as_of <= now)
         .order_by(MR.as_of, MR.model_run_id)
     ).all()  # fmt: skip
     newest: dict[str, models.ModelRun] = {}
@@ -128,12 +154,13 @@ def latest(session: Session, now: datetime) -> tuple[dict[str, models.ModelRun],
         newest[r.manifest["bundle"]] = r
         if r.status == "ok":
             passing[r.manifest["bundle"]] = r
-    problems = [f"c2 serving {b}: refit as of {r.as_of:%Y-%m-%d} {r.status}"
+    problems = [f"{fam.name} serving {b}: refit as of {r.as_of:%Y-%m-%d} {r.status}"
                 for b, r in sorted(newest.items()) if r.status != "ok"]  # fmt: skip
     for b, r in sorted(passing.items()):
         as_of = serve._utc(r.as_of) if r.as_of else now
         if now - as_of > serve.STALE_AFTER:
-            problems.append(f"c2 serving {b}: latest passing refit is as of {as_of:%Y-%m-%d}, "
+            problems.append(f"{fam.name} serving {b}: latest passing refit is as of "
+                            f"{as_of:%Y-%m-%d}, "
                             f"older than {serve.STALE_AFTER.days} days")  # fmt: skip
     return passing, problems
 
@@ -158,21 +185,21 @@ class Report:
 
 def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
                    now: datetime | None = None, conf: c2.C2Config | None = None,
-                   loader: Any = c2_live.load) -> Report:  # fmt: skip
-    """Write the due milestone projections of every upcoming fixture of a champion C2 top
-    flight. Idempotent, as `serve.run_projection`."""
+                   loader: Any = c2_live.load, family: Family | None = None) -> Report:  # fmt: skip
+    """Write the due milestone projections of every upcoming fixture of a family's champion
+    leagues (C2 by default). Idempotent, as `serve.run_projection`."""
+    fam = family or C2
     now = now or datetime.now(UTC)
-    conf = conf or c2.load_config()
     cfg = c2_live.scoring_config()
     report = Report()
-    champs = c2_live.champions(session)
-    bundle_of = {ls[0]: b for b, ls in conf.bundles.items() if ls[0] in champs}
+    fconf, bundle_of, _ = fam.served(session)
+    conf = conf or fconf
     if not bundle_of:
         return report
     fixtures, report.problems = upcoming(session, sorted(bundle_of), now, conf)
     done = serve._done(session, [f.match_id for f in fixtures])
     due = {f.match_id: serve.due_milestones(f.kickoff, now, done[f.match_id]) for f in fixtures}
-    runs, problems = latest(session, now)
+    runs, problems = latest(session, now, fam)
     report.problems += problems
     stale = [f for f in fixtures if not due[f.match_id] and done[f.match_id]
              and bundle_of[f.league_id] in runs]  # fmt: skip
@@ -198,9 +225,9 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
             if fit.as_of > now:
                 raise ValueError(f"refit {runs[b].model_run_id} is from the future")
             fits[b] = (runs[b], fit)
-        probs, tail = markets(fits[b][1], f, cfg.max_goals)
+        probs, tail = fam.markets(fits[b][1], f, cfg.max_goals)
         if tail >= c2_live.TAIL_MAX:  # acceptance (c): never served past the truncation limit
-            report.problems.append(f"c2 serving: match {f.match_id} tail {tail:.1e} beyond "
+            report.problems.append(f"{fam.name} serving: match {f.match_id} tail {tail:.1e} beyond "
                                    f"{cfg.max_goals} goals")  # fmt: skip
             continue
         results[f.match_id] = probs
@@ -210,7 +237,7 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
         generated_at=now, as_of=now, git_commit=manifest["git_commit"],
         lockfile_hash=manifest["lockfile_hash"],
         config_hash=",".join(sorted({r.config_hash for r, _ in fits.values()})),
-        component_versions={b: {"model_run_id": r.model_run_id, "model": c2_live.MODEL,
+        component_versions={b: {"model_run_id": r.model_run_id, "model": fam.model,
                                 "as_of": fit.as_of.isoformat(), "baseline": True}
                             for b, (r, fit) in sorted(fits.items())},
         training_snapshot_hash=hashlib.sha256(
@@ -244,3 +271,36 @@ def sums_to_one(probs: dict[tuple[str, float | None, str], float]) -> float:
     for (market, line, _), p in probs.items():
         groups[(market, line)] = groups.get((market, line), 0.0) + p
     return max(abs(1.0 - s) for s in groups.values())
+
+
+def _top(conf: Any, bundle: str) -> list[int]:
+    return list(conf.bundles[bundle][:1])
+
+
+def _p6a_family() -> Family:
+    from adatta.eval import p6a
+    from adatta.model import p6a_live
+    from adatta.sim import p6a_serve
+
+    return Family(name="p6a", component=p6a_live.COMPONENT, model=p6a_live.MODEL,
+                  config=p6a.load_config, champions=p6a_live.champions,
+                  markets=p6a_serve.markets, label=p6a_serve.LABEL,
+                  targets=lambda conf, b: conf.targets_of(b))  # fmt: skip
+
+
+C2 = Family(name="c2", component=c2_live.COMPONENT, model=c2_live.MODEL, config=c2.load_config,
+            champions=c2_live.champions, markets=markets, label=LABEL, targets=_top)  # fmt: skip
+
+
+def families() -> list[Family]:
+    """Every baseline family, C2 first (its behaviour unchanged)."""
+    return [C2, _p6a_family()]
+
+
+def family_of(session: Session, league: int) -> tuple[Family, str] | None:
+    """The family and bundle serving a league, or None."""
+    for fam in families():
+        _, bundle_of, _ = fam.served(session)
+        if league in bundle_of:
+            return fam, bundle_of[league]
+    return None

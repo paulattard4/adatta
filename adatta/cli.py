@@ -230,8 +230,8 @@ def _national_projector(session: Session, settings: Any) -> Any:
 
 
 def _c2_projector(session: Session, settings: Any) -> Any:
-    """C2 step 3 (D54): the eight C2 top flights' baseline forecasts (Phase 1a) from the
-    latest passing live refit, for the leagues recorded as champion. Numpy only."""
+    """C2 step 3 (D54) and Phase 6 wave A (D103): the baseline forecasts (Phase 1a) from each
+    family's latest passing live refit, for the leagues recorded as champion. Numpy only."""
     from adatta.eval.baseline import _file_hash, _git_sha
     from adatta.model import c2_live
     from adatta.sim import c2_serve
@@ -241,7 +241,16 @@ def _c2_projector(session: Session, settings: Any) -> Any:
                 "seed": c2_live.SEED}  # fmt: skip
 
     def run(now: datetime) -> c2_serve.Report:
-        return c2_serve.run_projection(session, store, manifest, now=now)
+        """Every baseline family (C2, then Phase 6 wave A, D103), one report."""
+        out = c2_serve.Report()
+        for fam in c2_serve.families():
+            r = c2_serve.run_projection(session, store, manifest, now=now, family=fam)
+            for k, n in r.written.items():
+                out.written[k] = out.written.get(k, 0) + n
+            out.no_refit += r.no_refit
+            out.problems += r.problems
+            out.projection_run_id = r.projection_run_id or out.projection_run_id
+        return out
 
     return run
 
@@ -1125,8 +1134,11 @@ def edge_verdict() -> None:
     ctx = _edge_context()
     with get_session() as session:
         inp = views.edge_inputs(session, ctx, now, refresh=True)
+        excluded = views.edge_excluded(session, inp, g.exclude_leagues)
         session.rollback()
-    v = gate.read_once(ctx.store, inp.sels, inp.fc.get(g.milestone, []), inp.kickoffs, g, now)
+    # the 2026-12-06 amendment: the leagues first served after registration are left out
+    sels, fc = gate.population(inp.sels, inp.fc.get(g.milestone, []), excluded)
+    v = gate.read_once(ctx.store, sels, fc, inp.kickoffs, g, now)
     typer.echo(json.dumps(v, indent=1))
     typer.echo(f"edge test: {'PASS' if v['passed'] else 'FAIL'}")
 

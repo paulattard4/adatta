@@ -1881,11 +1881,23 @@ def harness_week(t: datetime) -> datetime:
     return (t - timedelta(days=t.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
 
 
-def _edge_test(inp: EdgeInputs, store: Any, now: datetime) -> sc.EdgeTest:
+def edge_excluded(session: Session, inp: EdgeInputs, leagues: tuple[int, ...]) -> set[int]:
+    """The matches of the edge test's excluded provider leagues (2026-12-06 amendment)."""
+    if not leagues:
+        return set()
+    C = models.Competition
+    comps = set(session.scalars(select(C.competition_id).where(
+        C.source_id == SOURCE_ID, C.source_ref.in_([str(x) for x in leagues]))))  # fmt: skip
+    return {mid for mid, m in inp.meta.items() if m.competition_id in comps}
+
+
+def _edge_test(inp: EdgeInputs, store: Any, now: datetime,
+               excluded: set[int] | None = None) -> sc.EdgeTest:  # fmt: skip
     from adatta.edge import gate
 
     g = gate.load()
-    pr = gate.progress(inp.sels, g, now)
+    sels, _ = gate.population(inp.sels, [], excluded or set())
+    pr = gate.progress(sels, g, now)
     v = gate.stored(store) if store is not None else None
     status = ("passed" if v and v.get("passed") else "failed" if v else
               "not started" if now < g.window_from else
@@ -1913,7 +1925,10 @@ def _edge_test(inp: EdgeInputs, store: Any, now: datetime) -> sc.EdgeTest:
 
 def edge_test_status(session: Session, ctx: Context, now: datetime) -> sc.EdgeTest:
     """The edge test's status alone, counts only until read (D96's daily digest)."""
-    return _edge_test(edge_inputs(session, ctx, now), ctx.store, now)
+    from adatta.edge import gate
+
+    inp = edge_inputs(session, ctx, now)
+    return _edge_test(inp, ctx.store, now, edge_excluded(session, inp, gate.load().exclude_leagues))
 
 
 def edge(session: Session, ctx: Context, now: datetime, milestone: str = "T-24h",
@@ -1932,6 +1947,9 @@ def edge(session: Session, ctx: Context, now: datetime, milestone: str = "T-24h"
 
     inp = edge_inputs(session, ctx, now, refresh, group)
     main = edge_inputs(session, ctx, now, refresh) if group else inp
+    from adatta.edge import gate as _gate
+
+    excluded = edge_excluded(session, main, _gate.load().exclude_leagues)
     if group:
         market_order = list(inp.names.items())
         sel_order = [(f"{n} {s}", lab) for (n, s), lab in inp.sel_names.items()]
@@ -2067,7 +2085,8 @@ def edge(session: Session, ctx: Context, now: datetime, milestone: str = "T-24h"
     return sc.EdgeView(
         generated_at=now, odds_since=inp.odds_since, milestone=milestone, source=source,
         headline=_edge_row("all", "All selections", cur, f_cur), trend=_edge_trend(cur),
-        segments=segments, ev_hist=hist, test=_edge_test(main, ctx.store, now), options=options,
+        segments=segments, ev_hist=hist, test=_edge_test(main, ctx.store, now, excluded),
+        options=options,
     )  # fmt: skip
 
 

@@ -4524,11 +4524,30 @@ was judged alone against its base rates:
 - **Labelled:** the baseline model, a point forecast with no interval
   (`p6a_serve.LABEL`).
 
-**Next:** serve the nine. That needs:
-- the Monday refit job (`serve.yml`, as C2's);
-- the projection in the capture tick (as `sim.c2_serve.run_projection`);
-- the dashboard's league groups (as `api.c2`);
-- the results-triggered refits (D78), if wanted.
+**Serving, built 2026-12-06 (not deployed yet):**
+- **Baseline families** in `adatta/sim/c2_serve.py`: C2 (unchanged, the default
+  everywhere) and Phase 6 wave A. Each has its config, champions, live refit records,
+  markets and label. `run_projection`, `latest`, `api.c2.groups` and `api.c2.match_view`
+  loop over them or pick by league.
+- **Capture tick:** the projector runs both families into one report.
+- **`serve.yml`:** the `c2` job gains a wave A step (`p6a_live refit`, Mondays only; a
+  non-Monday `as_of` is skipped). No results-triggered refits for wave A.
+- **Dashboard:** wave A's champion leagues appear as baseline groups. The model component
+  carries `p6a_serve.LABEL` and the champion's D103 record. Rejected leagues get no
+  forecasts.
+- **Tests:** `tests/test_p6a_live.py` adds 1 (C2 first and unchanged; only champions are
+  served). Full suite: 906 passed, 13 skipped.
+- **The edge test (D80):** its rule covered "every competition with a forecast", and its
+  window opens on 2026-12-07. Amended 2026-12-06, before the window opens and before any
+  CLV figure was read (owner: "Keep them out"):
+  - the population is the competitions served at registration;
+  - wave A's 13 target leagues are left out by provider id (`exclude_leagues`, resolved to
+    matches by `views.edge_excluded` and dropped by `gate.population` in the status and the
+    read-once judge);
+  - a "has edge" filter from this test does not apply to them, and they get their own
+    edge test later.
+
+  A league first served after this date is added there before it is served.
 
 Norway and Sweden start with their 2027 season.
 

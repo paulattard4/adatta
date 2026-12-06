@@ -137,6 +137,9 @@ def main() -> None:
     from adatta.model import backtest as bt
 
     cfg, conf = scoring_config(), p6a.load_config()
+    if args.as_of and datetime.strptime(args.as_of, "%Y-%m-%d").weekday() != 0:
+        print(f"--as-of {args.as_of} is not a Monday: wave A refits on Mondays only; skipped")
+        return
     as_of = (c2_live._parse_as_of(args.as_of) if args.as_of
              else harness.week_start(datetime.now(UTC)))  # fmt: skip
     store = bt._store(args.cache)

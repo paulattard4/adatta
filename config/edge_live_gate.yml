@@ -22,6 +22,13 @@
 # Power (before the window, spread and volume only): CLV sd 4.6% per selection, about 400
 # selections a week; about 4,000 over the window, 95% half-width about +-0.2%.
 # A pass adds the "has edge" filter; a fail leaves the view analytics only.
+#
+# Amended a second time, 2026-12-06, before the window opens and before any CLV figure was
+# read (owner: "Keep them out"): the population is the competitions served when the test was
+# registered. Phase 6 wave A's leagues (D103), served from 2026-12-06, are left out by their
+# provider league ids (`exclude_leagues`) and get their own edge test later; a "has edge"
+# filter from this test does not apply to them. A league first served after this date is
+# added here before it is served.
 edge_live_gate:
   milestone: "T-24h"
   markets: ["1X2", "OU", "BTTS"]
@@ -36,3 +43,6 @@ edge_live_gate:
   ece_quantile: 0.99
   boot: 2000
   seed: 20261130
+  # Phase 6 wave A's target leagues (D103), served or rejected: League One, League Two, Malta's
+  # two tiers, Switzerland, Greece, Cyprus, Norway, Sweden, Croatia, Slovenia, Romania, Serbia
+  exclude_leagues: [41, 42, 393, 392, 207, 197, 318, 103, 113, 210, 373, 283, 286]

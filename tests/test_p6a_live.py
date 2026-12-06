@@ -63,3 +63,39 @@ def test_markets_are_the_ninety_minute_ones_only() -> None:
     probs, tail = p6a_serve.markets(fit, f, cfg.max_goals)
     assert {k[0] for k in probs} <= {"1X2", "OU", "BTTS"} and tail < p6a_live.TAIL_MAX
     assert sum(probs[("1X2", None, k)] for k in serve.RESULTS) == pytest.approx(1.0, abs=1e-12)
+
+
+def test_baseline_families_keep_c2_first_and_serve_wave_a_champions_only() -> None:
+    from types import SimpleNamespace
+
+    from adatta.sim import c2_serve as cs
+
+    fams = cs.families()
+    assert [f.name for f in fams] == ["c2", "p6a"] and fams[0] is cs.C2
+    assert cs.C2.model == c2_live.MODEL and fams[1].model == p6a_live.MODEL
+    conf = p6a.load_config()
+    champs = {41: SimpleNamespace(), 197: SimpleNamespace()}  # League Two, Malta: rejected
+    fam = cs.Family(**{**fams[1].__dict__, "champions": lambda s: champs})
+    _, bundle_of, _ = fam.served(None)  # type: ignore[arg-type]
+    assert bundle_of == {41: "england_lower", 197: "greece"}
+    assert conf.targets_of("england_lower") == [41, 42]  # 42 is a target, not a champion
+
+
+def test_the_edge_test_leaves_wave_a_out() -> None:
+    from datetime import timedelta as td
+
+    from adatta.edge import clv, gate
+
+    g = gate.load()
+    assert set(g.exclude_leagues) == {lg for ls in p6a.load_config().bundles.values()
+                                      for lg in ls if lg not in (198, 494, 208, 319, 104, 114,
+                                                                 211, 374, 284, 287)}  # fmt: skip
+    k = g.window_from + td(days=1)
+    sels = [clv.Selection(match_id=m, kickoff=k, milestone=g.milestone, generated_at=k,
+                          source=g.close, market="1X2", selection="home", ours=0.5,
+                          width=None, decision_p=0.45, odds=2.1, books=5, close_p=None,
+                          close_books=0, won=None) for m in (1, 2, 3)]  # fmt: skip
+    fc = [(m, "1X2", "home", 0.5, True) for m in (1, 2, 3)]
+    keep, keep_fc = gate.population(sels, fc, {2})
+    assert [x.match_id for x in keep] == [1, 3] and [r[0] for r in keep_fc] == [1, 3]
+    assert gate.progress(keep, g, k)["matches"] == 2

@@ -58,6 +58,7 @@ class Gate:
     boot: int
     seed: int
     digest: str
+    exclude_leagues: tuple[int, ...] = ()  # provider ids left out (2026-12-06 amendment)
 
 
 def load(path: Path = GATE_FILE) -> Gate:
@@ -71,12 +72,21 @@ def load(path: Path = GATE_FILE) -> Gate:
         opens_after=_day(g["opens_after"]), level=float(g["level"]),
         ece_quantile=float(g["ece_quantile"]), boot=int(g["boot"]),
         seed=int(g["seed"]), digest=hashlib.sha256(raw).hexdigest(),
+        exclude_leagues=tuple(int(x) for x in g.get("exclude_leagues", [])),
     )  # fmt: skip
 
 
 def in_window(x: Selection, g: Gate) -> bool:
     return (x.milestone == g.milestone and x.source == g.close and x.market in g.markets
             and g.window_from <= x.kickoff < g.window_to)  # fmt: skip
+
+
+def population(sels: Sequence[Selection], fc: Sequence[stats.FcRow],
+               excluded: set[int]) -> tuple[list[Selection], list[stats.FcRow]]:  # fmt: skip
+    """The test's population: selections and forecast rows of matches not in `excluded` (the
+    matches of `Gate.exclude_leagues`, resolved by the caller)."""
+    return ([x for x in sels if x.match_id not in excluded],
+            [r for r in fc if r[0] not in excluded])  # fmt: skip
 
 
 def progress(sels: Sequence[Selection], g: Gate, now: datetime) -> dict[str, Any]:

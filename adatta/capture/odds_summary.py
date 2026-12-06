@@ -15,12 +15,20 @@ Per (market, line), the bookmakers quoting every selection of it ("whole") count
 
 from __future__ import annotations
 
+import contextlib
+import gzip
+import json
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
+
 from adatta.adapters import api_football_capture as afc
+from adatta.adapters.storage import RawStore, try_get
 from adatta.db import models
 
 SHARP = "Pinnacle"
@@ -109,3 +117,46 @@ def rows_for(odds: dict[str, Any], capture: models.OddsCapture, match_id: int,
         )
         for r in summarise(afc.parse_extra_odds(odds))
     ]
+
+
+def rebuild_market(session: Session, store: RawStore, market: str, batch: int = 200,
+                   log: Callable[[str], None] | None = None) -> dict[str, int]:  # fmt: skip
+    """Replace every stored capture's `market` rows with the ones the adapter gives today,
+    re-read from the capture's raw payload (0 API requests). For a mapping fix: the other
+    markets' rows are left as they are. Idempotent, so a second run changes nothing; a
+    capture whose payload is missing keeps its rows (counted). Commits every `batch` payloads."""
+    OC, OS = models.OddsCapture, models.OddsSummary
+    caps = session.scalars(
+        select(OC).where(OC.status == "captured", OC.storage_key.is_not(None))
+        .order_by(OC.storage_key, OC.capture_id)
+    ).all()  # fmt: skip
+    by_key: dict[str, list[models.OddsCapture]] = defaultdict(list)
+    for c in caps:
+        assert c.storage_key is not None
+        by_key[c.storage_key].append(c)
+    n = {"payloads": len(by_key), "captures": len(caps), "deleted": 0, "written": 0,
+         "missing": 0}  # fmt: skip
+    for i, (key, group) in enumerate(by_key.items(), 1):
+        raw = try_get(store, key)
+        if raw is None:
+            n["missing"] += len(group)
+            continue
+        with contextlib.suppress(OSError):  # stored gzipped or plain
+            raw = gzip.decompress(raw)
+        items = afc.odds_items(json.loads(raw))
+        ids = [c.capture_id for c in group]
+        res = session.execute(delete(OS).where(OS.capture_id.in_(ids), OS.market == market))
+        n["deleted"] += int(getattr(res, "rowcount", 0) or 0)
+        for c in group:
+            assert c.observed_at is not None
+            rows = [r for it in items
+                    for r in rows_for(it, c, c.match_id, c.snapshot_kind, c.observed_at)
+                    if r.market == market]  # fmt: skip
+            session.add_all(rows)
+            n["written"] += len(rows)
+        if i % batch == 0:
+            session.commit()
+            if log:
+                log(f"{i}/{n['payloads']} payloads, {n['deleted']} deleted, {n['written']} written")
+    session.commit()
+    return n

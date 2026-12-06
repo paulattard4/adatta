@@ -1103,6 +1103,22 @@ def odds_summary_backfill(
     )
 
 
+@app.command("odds-summary-rebuild")
+def odds_summary_rebuild(
+    market: str = typer.Option(..., help="our market name, e.g. AH"),
+) -> None:
+    """Replace one market's odds_summary rows for every stored capture, re-read from the raw
+    payloads with today's adapter (0 API requests). For a mapping fix, e.g. the Asian handicap
+    away leg (2026-12-06); deletes that market's rows first, so the owner approves each run."""
+    from adatta.capture import odds_summary
+
+    if market not in odds_summary.WHOLE and market != "SCORE":
+        raise typer.BadParameter(f"unknown market {market}")
+    with get_session() as session:
+        n = odds_summary.rebuild_market(session, make_store(get_settings()), market, log=typer.echo)
+    typer.echo(f"odds summary rebuild {market}: " + ", ".join(f"{k} {v}" for k, v in n.items()))
+
+
 REPORT_DIR = typer.Option(Path("reports/edge"), help="report folder")
 
 

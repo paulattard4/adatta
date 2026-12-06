@@ -175,8 +175,11 @@ def _extra(bet: str, value: str) -> tuple[str, float | None, str] | None:
     elif bet == "Home/Away" and value in ("Home", "Away"):  # draw no bet
         out = ("DNB", None, _SIDE[value])
     elif bet == "Asian Handicap" and head in ("Home", "Away") and line is not None:
-        # "Home L": the home side at L; "Away M": the home side's line is -M
-        out = ("AH", line if head == "Home" else -line, _SIDE[head])
+        # Both legs carry the home side's line, like "Handicap Result": "Home -1.5" and
+        # "Away -1.5" are one market (home at -1.5, away at +1.5). Seen in the stored
+        # payloads, e.g. Bet365 "Home -1.5" 6.00 / "Away -1.5" 1.12; "Away +1.5" 5.90 is the
+        # away side at -1.5. Until 2026-12-06 the away leg's sign was flipped here.
+        out = ("AH", line, _SIDE[head])
     elif bet == "Handicap Result" and head in _SIDE and line is not None:
         out = ("EH", line, _SIDE[head])  # the home side's handicap, three-way
     elif bet == "Exact Score" and ":" in value:

@@ -2688,7 +2688,7 @@ Consequences:
           0 API requests), judged at season end. P3-j's gate then reads at 97.5% under
           D70, recorded as D70's rule applied, not as an edit of its config.
 
-- [ ] **P3-l Lineup cohesion at lineups-known (§20.2 backlog B.2; D101, approved 2026-12-04).**
+- [x] **P3-l Lineup cohesion at lineups-known (§20.2 backlog B.2; D101, approved 2026-12-04).**
       Owner, 2026-12-04: "Approve all three": (1) (a) B.2, (2) (a) the previous XI's overlap.
       Before that: "proceed with ... experiment backlog".
 
@@ -2777,6 +2777,36 @@ Consequences:
         1. `backtest` with `groups=G8`;
         2. `backtest` with `fit_hash=a215d52e759864ed`;
         3. the gate over the two runs.
+
+      **Dev result, 2026-12-06: FAIL. B.2 closes (the acceptance's "on a dev fail").**
+      - **Runs:**
+        - the cohesion run 47481458156 (G8, 28-day grid, 50 jobs, all success);
+        - the reference run 47494061643, the served model read from `a215d52e759864ed`.
+          23 of 25 jobs read their fits. Germany 2022 and France 2022 each had a 28-day
+          refit date that the weekly run never fitted (a Monday with no match in the
+          following week), and the run refused to refit under the named hash, as built.
+        - Those two bundle-seasons were fitted fresh in run 47494515531, with the same
+          model under the current hash: the only changes since are D90's packages and G8,
+          which the served model does not use. The gate reads the reference from both runs,
+          the cached one first.
+      - **Gate,** 18,591 warm matches on the same grid:
+
+        | check | result | pass |
+        |---|---|---|
+        | 1 1X2 log loss vs served | −0.03% [−0.06%, +0.01%] | no |
+        | 1 1X2 RPS vs served | −0.04% [−0.10%, +0.02%] | no |
+        | 2 leagues (≤ +1.0%) | worst +0.06% (79), best −0.24% (62) | yes |
+        | 3 refits passing the inference gates | 259 of 266 (7 fail) | no |
+        | 4 D85 home / draw / away | slopes 1.022, 1.010, 1.057; bias within bounds | yes |
+
+      - **Reading:** no gain. The point estimates are about −0.03% and both intervals include
+        0. Check 3's seven refits could be redone (D73), but check 1 is decided and read.
+        A rotated or disrupted XI shows no effect beyond what the served model already
+        carries, presumably through its form and strength terms.
+      - **Outcome:** P3-l closes as failed on dev; nothing is served or shadowed. The §20.2
+        backlog has no item left that is untested and buildable on current data. B.2's other
+        measure (choice 2 (b), three previous XIs) would be a new challenger chosen after
+        this result, needing its own decision.
 
       ### Owner choices (D101)
 

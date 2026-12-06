@@ -91,21 +91,24 @@ def markdown(v: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def load_runs(store: Any, runs: list[tuple[str, str]], bundles: list[str],
+def load_runs(store: Any, runs: list[tuple[list[str], str]], bundles: list[str],
               seasons: list[int]) -> pl.DataFrame:  # fmt: skip
-    """The scored rows of each (run id, model name) for every bundle x season, from the
-    backtest's stored parts (a missing part is an error)."""
+    """The scored rows of each (run ids, model name) for every bundle x season, from the
+    backtest's stored parts: the first run holding a part is read (the reference's later
+    runs fill parts its first could not read from the cache). A missing part is an error."""
     import io
 
     from adatta.model import backtest as bt
 
     frames = []
-    for run, model in runs:
+    for ids, model in runs:
         for b in bundles:
             for s in seasons:
-                got = bt.fetch_part(store, f"{run}/{model}_{b}_{s}.parquet")
+                got = next((g for run in ids
+                            if (g := bt.fetch_part(store, f"{run}/{model}_{b}_{s}.parquet"))),
+                           None)  # fmt: skip
                 if not got:
-                    raise SystemExit(f"missing part {run}/{model}_{b}_{s}")
+                    raise SystemExit(f"missing part {model}_{b}_{s} in runs {ids}")
                 frames += [pl.read_parquet(io.BytesIO(d)) for _, d in got]
     return pl.concat(frames, how="diagonal_relaxed")
 
@@ -118,7 +121,11 @@ def main(argv: list[str] | None = None) -> None:
 
     p = argparse.ArgumentParser(prog="python -m adatta.eval.cohesion")
     p.add_argument("--challenger", required=True, help="RUN_ID/MODEL of the G8 run")
-    p.add_argument("--reference", required=True, help="RUN_ID/MODEL of the served model run")
+    p.add_argument(
+        "--reference",
+        required=True,
+        help="RUN_ID[,RUN_ID...]/MODEL of the served model run(s), first first",
+    )
     p.add_argument("--bundles", default="england,spain,italy,germany,france")
     p.add_argument("--seasons", default="2019,2020,2021,2022,2023")
     a = p.parse_args(argv)
@@ -128,7 +135,8 @@ def main(argv: list[str] | None = None) -> None:
     c_run, c_model = a.challenger.split("/", 1)
     r_run, r_model = a.reference.split("/", 1)
     store = make_store(get_settings())
-    pred = load_runs(store, [(c_run, c_model), (r_run, r_model)], a.bundles.split(","), seasons)
+    runs = [([c_run], c_model), (r_run.split(","), r_model)]
+    pred = load_runs(store, runs, a.bundles.split(","), seasons)
     print(markdown(gate(pred, c_model, r_model)))
 
 

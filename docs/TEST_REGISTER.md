@@ -15,22 +15,33 @@ different markets, use 95%.
 
 ## Running count
 
-As of 2026-11-30, from the rows below (the backfill covers the result lines recorded in
+As of 2026-12-06, from the rows below (the backfill covers the result lines recorded in
 the task docs; a test found later is added as a new row).
 
-- Tests read: 51 (55 rows: some tests were read again under an approved amendment).
-- Passed: 24; failed or rejected: 25 (the cards dev gate counted once, read three times: it passed on the third, under D73); judged market by market: 2 (rows 53-54, D81's derived markets: 16 of 26 markets pass on the bundles, 10 of 26 on C2).
-- **Expected lucky passes if every challenger had been no better:** about 1.2 (2.5%
-  one-sided × 48). That is a rough guide, since not every gate is a single interval test.
-  So about one of the 24 passes could be luck; the live windows and the floor check are
+- Tests read: 63 (68 rows: some tests were read again under an approved amendment).
+- Passed: 30; failed or rejected: 30 (the cards dev gate counted once, read three times:
+  it passed on the third, under D73); judged piece by piece: 3 (rows 53-54, D81's derived
+  markets: 16 of 26 markets pass on the bundles, 10 of 26 on C2; row 68, Phase 6 wave A's
+  holdouts: 9 of 13 leagues pass).
+- **Expected lucky passes if every challenger had been no better:** about 1.5 (2.5%
+  one-sided × 59: the 60 pass-or-fail tests less row 62, a data check that reads no
+  outcome). That is a rough guide, since not every gate is a single interval test. So
+  one or two of the 30 passes could be luck; the live windows and the floor check are
   the backstop.
-- Open, pre-registered, not yet read: 8 (O9 and O10, D82's live window, closed unread when its dev check failed, row 55). Of these, the 2026/27 live families are:
+- Open, pre-registered, not yet read: 11 (O9 and O10, D82's live window, closed unread
+  when its dev check failed, row 55; O12, the scorers' live verdict, registered
+  2026-11-20 and added here 2026-12-06). Of these, the 2026/27 live families are:
   - **1X2, lineups known:** P3-j alone, so 95% (P3-k passed dev but is not judged
     live, D76).
   - **Cup P(advance):** Stage B live alone.
   - **UEFA matches:** C1 v2 alone.
   - **The C2 leagues:** judged league by league (GATE_POLICY "Per-league decisions"),
     one family per league.
+  - **Cards on O6's window:** O6, O11 and P3b-7's C3 if put forward. D100 states 97.5%
+    for each. O11 uses 97.5%; O6's gate, written before D100 and never edited, stays at
+    95% as registered (raised in PHASE3B P3b-9, not changed).
+  - **Player markets on the scorers' window:** goals, assists (O12) and shots on target
+    (O13) are different markets, so 95% each.
 
 ## Open (pre-registered, not read)
 
@@ -43,8 +54,10 @@ the task docs; a test found later is added as a new row).
 | O5 | Stage B live, P(advance) | D63 | 2026/27 cup ties | `config/cups_live_gate.yml` | after 2027-06-15 |
 | O6 | P3b-3 cards C2, live window (shadow) | D74 revised | 2026/27 from the first shadow row, at least 1,500 matches | `config/cards_live_gate.yml` (window (i)'s checks 1, 3, 4) | after 2027-06-15, once |
 | O7 | P3-f status-informed availability | D39 | live, about seven weeks of captures | P3-f (d) | 2027-01-04 |
-| O8 | Edge test: CLV of EV > 0 selections at T-24h | D80 | kickoffs 2026-12-07 to 2027-02-28 | `config/edge_live_gate.yml` (CLV interval > 0 and both calibration checks; own family, 95%; the five outcome ECEs at 0.99 each, amended 2026-11-30 before the window) | after 2027-03-02, once |
+| O8 | Edge test: CLV of EV > 0 selections at T-24h | D80 | kickoffs 2026-12-07 to 2027-02-28 | `config/edge_live_gate.yml` (CLV interval > 0 and both calibration checks; own family, 95%; the five outcome ECEs at 0.99 each, amended 2026-11-30 before the window; population amended 2026-12-06 before the window, D103: the competitions served at registration, Phase 6 wave A's 13 target leagues left out) | after 2027-03-02, once |
 | O11 | P3b-9 player cards (M3), live window | D100 | O6's 2026/27 matches with both lineups captured before kickoff | `config/player_cards_live_gate.yml` (dev's checks 1-4 at lineups-known; family with O6 and C3 if put forward, so 97.5%, as D100 states) | after 2027-06-15, once, if O6's minimum is met |
+| O12 | P3-e scorers (M), live verdict, goals and assists separately | P3-e (f), 2026-11-20 (owner: "Approve as drafted") | 2026/27 bundle league matches with both lineups captured before kickoff (from 2026-11-07) | P3-e (e)1-5 unchanged, at lineups-known; as-of batch (`scorers_live`); interim runs reported only | after the last 2026/27 bundle league matchday, once |
+| O13 | P3-e2 shots on target (M2), live verdict | D99 | O12's targets (choice 3 (a)) | checks 1-4 at lineups-known, check 4 D85's `calibration_check` vs B_R1 (amended before any live score); `scorers_live assemble --final` | with O12, once |
 
 ## Closed (backfilled from the task docs, 2026-11-28)
 
@@ -109,7 +122,17 @@ the task docs; a test found later is added as a new row).
 | 57 | 2026-12-01 | D78 internationals results-triggered refits vs weekly (v1) | dev, 4,137 (2,344 from a trigger) | affected log loss −0.22% (diff −0.00183 [−0.00328, −0.00038]), RPS −0.34%; draw ECE +0.0106 vs +0.005 | fail (draw ECE) | BEYOND_LEAGUES D78 "Internationals dev result" |
 | 58 | 2026-12-01 | Row 57 under D84's amended draw check | as row 57 | draw ECE diff +0.0020 [−0.0083, +0.0133]; mean p_draw +0.0004; draw Brier −0.00011 | pass (amended after the result, D84) | BEYOND_LEAGUES D78 "Draw diagnostic" |
 | 59 | 2026-12-01 | P3b-4a corners shrink (D83), fit 2019-2021, check 2022-2023 and cross-fitted | dev, 6,206 (17,721 cross-fitted) | RPS vs K1 +0.02% [−0.0019, +0.0028]; cross-fitted O/U 9.5 ECE 0.0149 vs 0.0146 | fail (checks 1 and 2) | PHASE3B P3b-4a "Dev result" |
+| 60 | 2026-12-02 | P3b-8 C2 half markets (D87), dev, S0 chosen | dev, 10,437 | HT 1X2 log loss vs B_clim −4.5% [−0.0548, −0.0437]; HT/FT −0.1024; D85 HT 1X2 passes | pass | PHASE3B P3b-8 "Dev (2026-12-02)" |
+| 61 | 2026-12-02 | P3b-8 C2 half markets (D87), window (i) | 2026/27 to 2026-12-02, 863 | HT 1X2 log loss −4.1% (passes); HT draw level +0.0437 vs bound 0.0397 | fail (check 4, D85 level) | PHASE3B P3b-8 "Window (i)" |
+| 62 | 2026-12-04 | D98 national squad offset, data check (no outcome read) | dev team-matches | share with 7+ of 11 starters rated: UEFA 51.0%, CONMEBOL 41.5%, CAF 28.1%, the rest under 8%; bar 70% | fail (below the bar everywhere) | BEYOND_LEAGUES "National squad offset: the data check" |
+| 63 | 2026-12-04 | P3-e2 player shots on target (M2, D99), dev | dev, 780,104 player rows | P(1+) log loss vs B0 −0.46% [−0.52%, −0.40%], vs B_line −3.02%, vs B_R1 −0.14% [−0.20%, −0.09%] | pass | PHASE3 P3-e2 "Result 2026-12-04" |
+| 64 | 2026-12-05 | P3b-7 goals and cards dependence (C3, D79/D100), dev | dev, 17,721 | six-cell log loss vs independence −0.17% [−0.21%, −0.13%]; cards RPS vs C2 −0.22%; 261 of 261 refits | pass | PHASE3B "P3b-7 dev result" |
+| 65 | 2026-12-05 | P3b-9 player cards (M3, D100), dev | dev, 718,117 player rows | P(carded) log loss vs B0 −0.34% [−0.38%, −0.30%], vs B_line −1.48%, vs B_R1 −0.56% [−0.61%, −0.50%]; D85 slope 1.035 | pass | PHASE3B "P3b-9 dev result" |
+| 66 | 2026-12-06 | P3-l lineup cohesion (B.2, D101) vs served, dev | dev, 18,591 | 1X2 log loss −0.03% [−0.06%, +0.01%], RPS −0.04% [−0.10%, +0.02%]; 259 of 266 refits pass | fail (B.2 closes) | PHASE3 P3-l "Dev result" |
+| 67 | 2026-12-06 | Phase 6 wave A, the Phase 1a bar per league (D103 (d)) | dev 2019/20-2023/24, 13 leagues | every league beats both base rates and a league-only Poisson on 1X2 log loss, intervals excluding 0 | pass (13 of 13) | BEYOND_LEAGUES "Phase 6 wave A step 2 result" (d) |
+| 68 | 2026-12-06 | Phase 6 wave A holdouts, league by league vs base rates (D103 (f), run local-20261206-p6a) | 2024/25-2025/26, 13 leagues, 341-1,066 each | every league better on 1X2 (−2.00% to −11.86%); four rejected on OU2.5, BTTS or D85 home slope | 9 of 13 leagues pass | BEYOND_LEAGUES "Phase 6 wave A step 2 result" (f) |
 
 Rows 27 and 28, 35 and 36, and 57 and 58 are a first verdict and the later verdict under the
-amendment the owner approved; the count treats each pair as one test read twice (56 tests,
-59 rows). Rows 37 and 38 are two tests (dev, then window (i)).
+amendment the owner approved; the count treats each pair as one test read twice. Rows 45,
+47 and 49 are one test read three times. So 63 tests, 68 rows. Rows 37 and 38, and 60 and
+61, are two tests each (dev, then window (i)).

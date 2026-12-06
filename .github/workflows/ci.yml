@@ -13,10 +13,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - run: uv sync
+      # post (Playwright, adatta.api.discord) too, so mypy sees what the local hook sees
+      - run: uv sync --group post
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run mypy adatta
+      - run: uv run --group post mypy adatta
       - run: uv run pytest -q
   web:
     runs-on: ubuntu-latest

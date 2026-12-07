@@ -1403,6 +1403,127 @@ window.** `python -m adatta.eval.dispersion dev`, local; metrics in `reports/dis
   challenger built for the margin (a score-dependence or game-state term) could include
   the tilt. It would be its own design and test.
 
+### 10. A goal level that follows the season (D110, approved 2026-12-07: "Approve")
+
+**Approved 2026-12-07**, the recommended choice in each: (1) (a) goals only, 1X2 kept; (2) (a)
+the five and the eight, judged apart; (3) (a) two looks at 97.5%. Register O17.
+
+Owner, 2026-12-07: "ok check them" (whether we forecast too few goals), then "Yes, draft it".
+Written before any adjusted forecast is scored on 2026/27.
+
+**The problem (served forecasts, league matches 13 Nov to 7 Dec 2026, 458 with a price;
+cups, UEFA, internationals and the four rejected wave A leagues left out):**
+
+| | matches | over 2.5: ours | market | happened | ours − market |
+|---|---|---|---|---|---|
+| All | 458 | 52.1% | 56.2% | 56.6% | −4.1 ± 0.5 pts |
+| Full model (the five bundles) | 330 | 51.3% | 55.6% | 53.6% | −4.3 ± 0.6 |
+| Baseline (Phase 1a leagues) | 128 | 54.0% | 57.6% | 64.1% | −3.7 ± 1.0 |
+
+- We are below the market on 78% of the matches. Results alone don't settle it (happened −
+  ours: +4.5 ± 4.5 pts over all, +2.3 ± 5.3 in the five).
+- **Scoring is up this season.** Goals a match, to 7 December: the five 2.89 (2.69 and 2.70
+  in the last two full seasons), the eight C2 top flights 3.11 (2.80 and 2.78).
+- **The models notice slowly.** The production model has one `mu_league` per league over a
+  three-year window, unweighted; Phase 1a weights by a one-year half-life. On dev the same
+  lag shows when scoring jumps: over 2.5 came in 3.1 pts above an earlier 1b's forecast in
+  2023/24 (five), 4.5 above Phase 1a's in 2022/23 (the eight).
+
+**The adjustment (no refit; the fitted model is unchanged):**
+- At each refit, per league: G = goals in the league's matches of the last W days final by
+  the refit's as-of; E = the goals that refit's own current rates expect for those matches
+  (from the stored fit: `attack_last`, `defence_last`, `mu_league`, home terms).
+- The level f has prior Gamma(K, K) (mean 1) and posterior Gamma(K + G, K + E), one f drawn
+  per posterior draw (seed fixed and logged). Phase 1a, a point fit, uses the mean.
+- Each served score matrix m becomes m'(i, j) ∝ m(i, j) · f^(i + j), then the home wins,
+  the draws and the away wins are each rescaled to the total they had. **So 1X2 is
+  unchanged, draw by draw; only goals move.** On a typical match f = 1.03 adds 1.8 pts to
+  over 2.5 and 1.6 to both teams score.
+- Every other 90' market comes from m', so the markets stay coherent (§11.2).
+- *Raised (CLAUDE.md):* the spec's league baseline is one fixed term (§5.1), so this is a
+  step after the model that the spec doesn't have. Approval covers it.
+
+**Dev check (local, one backtest, not on a Monday; after D109's):**
+- **Fit:** W from {90, 180, 365} days and K from {300, 1000, 3000}, the pair with the best
+  likelihood of the observed total goals on 2019-2021, one pair for the five and one for
+  the eight. Fixed before 2022-2023 is scored.
+- **Inputs:** the five from the production weekly run's fit cache (run 43421580602), each
+  1X2 equal to the run's to 1e-9; the eight from local Phase 1a fits.
+- **Check on 2022-2023, the five and the eight apart:**
+  1. total-goals CRPS and O/U 2.5 log loss lower on the point estimate, each paired 95%
+     upper bound below +0.10%;
+  2. 1X2 equal to today's to 1e-9 on every match;
+  3. BTTS log loss no worse on the point estimate;
+  4. no league worse than 1.0% on O/U 2.5 log loss, BTTS log loss or total CRPS;
+  5. no served derived market (D81) worse than 1.0% on log loss;
+  6. leakage: for 100 sampled refits, G and E use only matches final by the as-of.
+- A group that fails closes; nothing is tuned. A group that passes goes to the live window.
+- **Not blind:** a rough trial on 2026-12-07 read all five dev seasons with these nine pairs
+  by league, by bundle and pooled (27 settings; an earlier 1b without xG, and Phase 1a on
+  the eight). By league, W 180 and K 1000: O/U 2.5 log loss −0.086% ± 0.061% (five), −0.016%
+  ± 0.058% (eight). So dev only decides whether to go live.
+
+**Live window (pre-registered, `config/goal_level_gate.yml`, written before it opens):**
+- **Matches:** warm regular-season matches (the eight: and their post-split phases) of each
+  group that passed dev, kickoffs from 2026-12-14. If the check or the gate file is late,
+  from the first Monday after both. The matches above, already seen, are never in it.
+- **Forecasts:** the served T-24h forecast against its adjustment. No shadow table: rebuilt
+  at read time from the stored refit that served each match.
+- **Gate, per group:** the dev check's 1-5 at the look's interval, plus D85's
+  `calibration_check` on over 2.5 and BTTS against today's forecast. The floor check (1X2
+  against Phase 1a) can't move and is reported.
+- **Family (D70):** no other open test promotes into the goals markets on these matches.
+- **Power** (simulated on O/U 2.5 alone, a 1.5-pt shift, so a little generous; about 1,000
+  matches to 28 February and 2,150 to the season's end for the five, 470 and 950 for the
+  eight). Chance of a pass:
+
+  | true miss on over 2.5 | five: Feb only | five: June only | five: two looks | eight: two looks |
+  |---|---|---|---|---|
+  | none | 4% | 5% | 4% | 3% |
+  | 2 pts | 32% | 59% | 52% (24% by Feb) | 26% |
+  | 3 pts | 58% | 89% | 83% (46% by Feb) | 47% |
+  | 4 pts | 80% | 98% | 97% (73% by Feb) | 71% |
+
+**Other open tests are untouched:** nothing is served before the first look, after O8's
+edge window closes (28 February). P3-j (O1), the scorers (O12, O13) and C2 step 5 (O3) read
+the fitted models, which don't change, and keep them unadjusted until they are read.
+
+**On a pass:** served for that group from the next refit (forecasts, the match page's
+recompute, the half split), f recorded in each run's `component_versions`. **On a fail:**
+nothing changes. It should remove much of the lean to unders and BTTS No; it is not
+expected to make an edge by itself.
+
+**Cost:** 0 API requests, no migration, no CI; about a day to build, an hour to check.
+
+**Owner choices (D110):**
+1. **What moves:**
+   - (a) goals only, 1X2 kept exactly (recommended: the miss is in goals, and 1X2 can't get
+     worse);
+   - (b) both sides' expected goals, so 1X2 moves too (fewer draws, which we don't
+     over-forecast);
+   - (c) a season term inside the model: the purer fix, but a full CI backtest, and it
+     changes the model that P3-j and the scorers are being judged on.
+2. **Leagues:**
+   - (a) the five and the eight, judged apart (recommended);
+   - (b) the five only.
+   Wave A's nine leagues wait: too new to judge.
+3. **When it is read:**
+   - (a) two looks, 97.5% each: after 2 March, and for a group not yet passed after 15 June
+     on the whole window (recommended: a chance to serve from March, little lost by June);
+   - (b) once, after 2 March;
+   - (c) once, after 15 June.
+
+**Built 2026-12-07, not yet run:** `adatta/sim/goal_level.py` (the level and the adjustment),
+`adatta/eval/goal_level.py` (`dev`, refused on a Monday; `read --look 1|2`, once each),
+`config/goal_level_gate.yml`, `tests/test_goal_level.py`. Details the text above leaves open:
+- E is the mean of the model's own score distribution, so it includes the draw term (D22),
+  which the rates alone leave out; each posterior draw uses its own E.
+- The choice of W and K and the dev checks are on warm matches, as live.
+- Check 5 scores correct score on D81's table (result by total goals).
+- The gate file's `groups` is empty until the dev check names each group's W and K.
+- Tried without scoring anything: 32 recently served matches (24 in Spain, 8 in the
+  Netherlands) rebuild to their stored T-24h forecasts.
+
 ## Out of scope for 1b (spec places them later)
 Global cross-league layer / Q_league (§10.1; needs continental bridging data), neutral and host
 flags (needed with play-offs and cups), attendance modifier (`has_attendance_data` is absent),

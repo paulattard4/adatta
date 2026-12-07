@@ -83,6 +83,7 @@ class Headline(BaseModel):
     over25: Prob | None = None  # P(over 2.5 goals); None where withheld (internationals)
     btts: Prob | None = None  # P(both teams score)
     extra: list[Selection] = []  # D81: the switcher's market group, when one is asked for
+    pick: Selection | None = None  # correct score: of every score, the furthest above the market
 
 
 class MarketPrice(BaseModel):

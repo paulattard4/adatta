@@ -116,7 +116,7 @@ export default function Browser() {
                   {f.market.btts !== null && <> · <span className="nw">BTTS <span className="num">{pct(f.market.btts)}%</span></span></>}</span>}
               </span>
               {f.headline && group !== "main" ? (
-                <GroupCells group={group} sels={f.headline.extra ?? []} />
+                <GroupCells group={group} sels={f.headline.extra ?? []} pick={f.headline.pick} />
               ) : f.headline ? (() => {
                 const h = f.headline;
                 const g = positiveGaps({ home: h.home.p, draw: h.draw.p, away: h.away.p }, f.market);
@@ -145,6 +145,8 @@ export default function Browser() {
         Market is the bookmakers&apos; latest price with the margin removed: it is not a model input.
         ▲ marks every selection we rate above the market (ours minus the market, in percentage points); in 1X2 that can be two.
         Goals 2.5 and BTTS show the selection above the market; without a market price they show Over 2.5 and BTTS Yes.
+        In Correct score, Top gap is the score we rate furthest above the market, out of every score to 5–5;
+        it can be one of the three likeliest, and is missing when none is above the market or none is priced yet.
         mkt @ is the bookmakers&apos; average decimal odds for that selection, margin included; hover for the best price.
         It is a comparison, not a betting signal: our probabilities have not yet been checked for calibration against the market.
       </p>

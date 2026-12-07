@@ -28,10 +28,10 @@ the task docs; a test found later is added as a new row).
   outcome). That is a rough guide, since not every gate is a single interval test. So
   one or two of the 30 passes could be luck; the live windows and the floor check are
   the backstop.
-- Open, pre-registered, not yet read: 14 (O9 and O10, D82's live window, closed unread
+- Open, pre-registered, not yet read: 15 (O9 and O10, D82's live window, closed unread
   when its dev check failed, row 55; O12, the scorers' live verdict, registered
   2026-11-20 and added here 2026-12-06; O14, D105's retest, opened 2026-12-06; O15 and
-  O16, D109 and D108, opened 2026-12-07). Of these,
+  O16, D109 and D108, opened 2026-12-07; O17, D110, opened the same day). Of these,
   the 2026/27 live families are:
   - **1X2, lineups known:** P3-j alone, so 95% (P3-k passed dev but is not judged
     live, D76).
@@ -65,6 +65,7 @@ the task docs; a test found later is added as a new row).
 | O14 | Phase 6 wave A retest of the four rejected leagues (League Two, Malta PL, Malta CL, Switzerland), Phase 1a vs base rates, live shadow | D105 | kickoffs 2026-12-07 to before 2028-07-01, forecast stored before kickoff, warm matches | `config/p6a_retest_gate.yml` (the holdout's gate, `config/p6a_gate.yml`, unchanged; each league alone, 95%) | after 2028-07-01, once (`eval.p6a retest`) |
 | O15 | Malta's two leagues, Phase 1a with no home advantage vs base rates | D109 | warm matches from the start of 2026/27, kickoffs before 2028-01-01 | `config/p6m_gate.yml` (each league alone, 97.5%: a family of two with O14, whose own gate stays at 95%); dev check first | after 2027-12-31, once (`eval.shared_grounds read`) |
 | O16 | Phase 6 wave B holdouts, 25 top flights, Phase 1a vs base rates | D108 | 2024/25-2025/26, warm matches, opening "p6b" | `config/p6b_gate.yml`, to be written before the opening (D108 (f); each league alone, 95%) | once, after wave B's data load and D108 (a)-(e) |
+| O17 | Goal level that follows the season, adjusted vs served forecast at T-24h, the five bundles and the eight C2 top flights apart | D110 | kickoffs from 2026-12-14 (or the first Monday after the dev check and the gate file), each group that passes dev | `config/goal_level_gate.yml` (route 2T form on totals with 1X2 unchanged, D85, 1.0% segments; two looks at 97.5%); dev check first | after 2027-03-02, then after 2027-06-15 for a group not yet passed |
 
 ## Closed (backfilled from the task docs, 2026-11-28)
 

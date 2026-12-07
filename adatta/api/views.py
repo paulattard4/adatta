@@ -391,10 +391,18 @@ def add_market(sels: list[sc.Selection], quotes: dict[tuple[str, float | None, s
     return out
 
 
-def group_rows(session: Session, wanted: dict[int, str], group: str
+def biggest_gap(sels: list[sc.Selection]) -> sc.Selection | None:
+    """The selection we rate furthest above the market (the bets page's rule: a tie goes to
+    our likelier one); None if none is above it."""
+    above = [(s.prob.p - s.mkt.p, s.prob.p, i) for i, s in enumerate(sels)
+             if s.mkt is not None and s.prob.p > s.mkt.p]  # fmt: skip
+    return sels[max(above)[2]] if above else None
+
+
+def group_rows(session: Session, wanted: dict[int, str], group: str, top: bool = True
                ) -> dict[int, list[sc.Selection]]:  # fmt: skip
     """{match: milestone} -> that milestone's selections of the group (one query, only the
-    group's market types)."""
+    group's market types); `top` as `group_selections`."""
     MP = models.MarketProjection
     rows: dict[int, list[models.MarketProjection]] = {}
     ids = list(wanted)
@@ -406,7 +414,7 @@ def group_rows(session: Session, wanted: dict[int, str], group: str
         ):
             if r.milestone == wanted[r.match_id]:
                 rows.setdefault(r.match_id, []).append(r)
-    return {mid: group_selections(rs, group) for mid, rs in rows.items()}
+    return {mid: group_selections(rs, group, top) for mid, rs in rows.items()}
 
 
 def _headline(ms: str, rows: list[models.MarketProjection],
@@ -688,13 +696,18 @@ def fixture_list(session: Session, ctx: Context, now: datetime, start: datetime 
                   if f.headline is not None}  # fmt: skip
         from adatta.api.market import summary_quotes
 
-        extra = group_rows(session, wanted, group)
+        # every score is read, for the biggest gap; the row still lists its likeliest few
+        extra = group_rows(session, wanted, group, top=group != "score")
         quotes = summary_quotes(session, {mid: now for mid in wanted}, markets=MARKET_GROUPS[group])
         for g in order:
             for f in g.fixtures:
                 if f.headline is not None:
                     sels, q = extra.get(f.match_id, []), quotes.get(f.match_id, {})
-                    f.headline.extra = add_market(sels, q, f.market)
+                    sels = add_market(sels, q, f.market)
+                    if group == "score":
+                        f.headline.pick = biggest_gap(sels)
+                        sels = sels[: GROUP_TOP["SCORE"]]
+                    f.headline.extra = sels
     return sc.FixtureList(generated_at=now, start=start, end=end, competitions=order)
 
 

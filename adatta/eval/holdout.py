@@ -35,6 +35,8 @@ MARKERS = {
     "p6a": "backtest/holdout/opened_p6a.json",  # Phase 6 wave A step 2 (f), D103
     "p6a_retest": "backtest/holdout/opened_p6a_retest.json",  # D105, after 2028-07-01
     "p6m": "backtest/holdout/opened_p6m.json",  # D109, after 2027-12-31
+    "goal_level_1": "backtest/holdout/opened_goal_level_1.json",  # D110, after 2027-03-02
+    "goal_level_2": "backtest/holdout/opened_goal_level_2.json",  # D110, after 2027-06-15
 }
 C2_GATE_FILE = "config/c2_gate.yml"
 C2_RETEST_GATE_FILE = "config/c2_retest_gate.yml"  # D54 (h): the 1b retest, 2026/27-2027/28

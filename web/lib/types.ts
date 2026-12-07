@@ -24,6 +24,7 @@ export interface Headline {
   milestone: string; home: Prob; draw: Prob; away: Prob;
   over25: Prob | null; btts: Prob | null; // null where withheld (internationals)
   extra?: Selection[]; // D81: the market switcher's group, when one is asked for
+  pick?: Selection | null; // correct score: of every score, the furthest above the market
 }
 
 /** The bookmakers' latest de-margined prices beside an upcoming forecast: never a model input. */

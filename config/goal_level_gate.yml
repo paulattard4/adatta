@@ -1,0 +1,49 @@
+# D110 (docs/PHASE1B_TASKS.md section 10; register O17): the pre-registered gate for a goal
+# level that follows the season, served over the fitted model with 1X2 unchanged. Written
+# 2026-12-07, before any adjusted forecast was scored on 2026/27.
+#
+# The only lines still to fill are `groups`: a group that passes the dev check is added with
+# the pair (days = W, k = K) that check chose, before the window opens; one that fails never
+# is. If that happens after 2026-12-14, window_from becomes the first Monday after it. Nothing
+# else is edited, and nothing at all once the window is open.
+#
+# The level (adatta/sim/goal_level.py): per league and refit, f ~ Gamma(K + G, K + E), G the
+# goals of the league's matches of the last W days final by the as-of, E the goals the refit
+# expects for them; the mean of f for Phase 1a (the eight), a point fit.
+#
+# Dev (`python -m adatta.eval.goal_level dev`): W and K by the likelihood of observed total
+# goals on fit_seasons, then the checks on check_seasons, warm matches, the five bundles and
+# the eight C2 top flights apart:
+#   1. total-goals CRPS and O/U 2.5 log loss lower on the point estimate, each paired upper
+#      bound below max_rel_hi;
+#   2. 1X2 equal to today's to x12_tol on every match;
+#   3. BTTS log loss no worse on the point estimate;
+#   4. no league worse than max_league_rel on any of league_metrics;
+#   5. no served derived market (D81, config/derived_markets.yml) worse than max_market_rel
+#      on log loss;
+#   6. leakage: for `leakage_refits` sampled refits, G and E use only matches final by the
+#      as-of (dev only).
+# Live (`... read --look N`): the served T-24h forecasts of 2026/27's warm league matches
+# kicking off in [window_from, to), rebuilt from the refit that served each, against their
+# adjustment: checks 1-5 at the look's interval, plus D85's calibration check on over 2.5 and
+# BTTS against today's forecast. Two looks; a group that passes the first is not read again.
+goal_level_gate:
+  decision: D110
+  register: O17
+  grid: {days: [90, 180, 365], k: [300, 1000, 3000]}
+  fit_seasons: [2019, 2020, 2021]
+  check_seasons: [2022, 2023]
+  dev_interval: 0.95
+  max_rel_hi: 0.0010
+  x12_tol: 1.0e-9
+  max_league_rel: 0.010
+  league_metrics: ["OU2.5:log_loss", "BTTS:log_loss", "total:crps"]
+  max_market_rel: 0.010
+  leakage_refits: 100
+  season: 2026
+  milestone: "T-24h"
+  window_from: "2026-12-14"
+  looks:
+    1: {to: "2027-03-01", opens_after: "2027-03-02", interval: 0.975}
+    2: {to: "2027-06-15", opens_after: "2027-06-15", interval: 0.975}
+  groups: {}

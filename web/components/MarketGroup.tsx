@@ -68,9 +68,10 @@ function cellLabel(s: Selection): string {
 /** One row's selections of a group, laid out as the main markets are: one compact cell per
  * selection in the same five columns, wrapping onto further lines. A two-way market shows one
  * cell, as Goals 2.5 and BTTS do: on a played match the side that came in, otherwise over /
- * yes / home. */
-export function GroupCells({ group, sels, result }:
-  { group: string; sels: Selection[]; result?: { home: number; away: number; ht?: [number, number] | null } | null }) {
+ * yes / home. `pick` (an upcoming match's correct scores) adds the biggest gap in its own cell. */
+export function GroupCells({ group, sels, result, pick }:
+  { group: string; sels: Selection[]; result?: { home: number; away: number; ht?: [number, number] | null } | null;
+    pick?: Selection | null }) {
   if (sels.length === 0) {
     return <span className="group-cells group-none dim" title={WHY[group]}>Not forecast for this competition</span>;
   }
@@ -81,6 +82,9 @@ export function GroupCells({ group, sels, result }:
   }
   const gapOf = (s: Selection): Gap | undefined =>
     s.mkt && s.prob.p - s.mkt.p > 0 ? { diff: s.prob.p - s.mkt.p, market: s.mkt.p } : undefined;
+  const mktOf = (s: Selection): Mkt | undefined => s.mkt
+    ? { p: s.mkt.p, price: { mean: s.mkt.mean, best: s.mkt.best }, books: s.mkt.books }
+    : undefined;
   const cells: Selection[] = [];
   for (const xs of byMarket.values()) {
     const twoWay = xs.length === 2 && !["SCORE", "HTFT"].includes(xs[0].market);
@@ -95,15 +99,17 @@ export function GroupCells({ group, sels, result }:
       {cells.map((s) => {
         const hit = result != null && cameIn(s, result.home, result.away, result.ht);
         const gap = gapOf(s);
-        const mkt: Mkt | undefined = s.mkt
-          ? { p: s.mkt.p, price: { mean: s.mkt.mean, best: s.mkt.best }, books: s.mkt.books }
-          : undefined;
         return (
           <div key={`${s.market}${s.line}${s.selection}`} className={hit ? "played-cell hit" : "played-cell"}>
-            <ProbCell prob={s.prob} label={cellLabel(s)} compact odds cameIn={hit} gap={gap} won={hit && !!gap} mkt={mkt} />
+            <ProbCell prob={s.prob} label={cellLabel(s)} compact odds cameIn={hit} gap={gap} won={hit && !!gap} mkt={mktOf(s)} />
           </div>
         );
       })}
+      {pick && (
+        <div className="played-cell pick">
+          <ProbCell prob={pick.prob} label={`Top gap ${pick.selection}`} compact odds gap={gapOf(pick)} mkt={mktOf(pick)} />
+        </div>
+      )}
     </span>
   );
 }

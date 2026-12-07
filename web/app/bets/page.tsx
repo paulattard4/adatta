@@ -123,6 +123,16 @@ const group = (bets: Bet[], key: (b: Bet) => string, order?: string[]): [string,
 };
 const band = (v: number, bands: [number, number, string][]) => bands.find(([a, z]) => v >= a && v < z)?.[2] ?? "";
 
+/** One bet a match, in the bets' own order: the biggest gap, then our higher probability. */
+function biggestGaps(bets: Bet[]): Bet[] {
+  const top = new Map<number, Bet>();
+  for (const b of bets) {
+    const t = top.get(b.match_id);
+    if (!t || b.gap > t.gap || (b.gap === t.gap && b.ours > t.ours)) top.set(b.match_id, b);
+  }
+  return bets.filter((b) => top.get(b.match_id) === b);
+}
+
 const num = (s: string) => (s.trim() === "" ? null : Number(s));
 
 export default function BetsPage() {
@@ -147,6 +157,7 @@ export default function BetsPage() {
   const [oddsMin, setOddsMin] = useState("");
   const [oddsMax, setOddsMax] = useState("");
   const [odds, setOdds] = useState<Odds>("mean");
+  const [oneEach, setOneEach] = useState(false); // each match's biggest gap only
   const [shown, setShown] = useState(PAGE);
 
   // The filters live in the page address too, so a reload, a bookmark or a shared link
@@ -161,6 +172,7 @@ export default function BetsPage() {
     setGapMin(q.get("gap_min") ?? ""); setGapMax(q.get("gap_max") ?? "");
     setOddsMin(q.get("odds_min") ?? ""); setOddsMax(q.get("odds_max") ?? "");
     setOdds(q.get("settle") === "best" ? "best" : "mean");
+    setOneEach(q.get("pick") === "biggest");
     setDecision(DECISIONS.some(([k]) => k && k === q.get("decision")) ? q.get("decision")! : "");
     const g = q.get("markets");
     setMgroup(g && GROUP_KEYS.includes(g) ? g : "main");
@@ -177,11 +189,12 @@ export default function BetsPage() {
     put("country", countries_); put("competition", leaguesSel); put("level", level); put("model", model);
     put("gap_min", gapMin); put("gap_max", gapMax); put("odds_min", oddsMin); put("odds_max", oddsMax);
     if (odds === "best") q.set("settle", "best");
+    if (oneEach) q.set("pick", "biggest");
     if (mgroup !== "main") q.set("markets", mgroup);
     const qs = q.toString();
     window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
   }, [ready, from, to, markets, selections, countries_, leaguesSel, level, model, gapMin, gapMax,
-      oddsMin, oddsMax, odds, decision, mgroup]);
+      oddsMin, oddsMax, odds, oneEach, decision, mgroup]);
 
   const all = useMemo(() => data?.bets ?? [], [data]);
   const countries = useMemo(() => [...new Set(all.map((b) => b.country))].sort(), [all]);
@@ -210,7 +223,7 @@ export default function BetsPage() {
 
   const bets = useMemo(() => {
     const gl = num(gapMin), gh = num(gapMax), ol = num(oddsMin), oh = num(oddsMax);
-    return all.filter((b) => {
+    const left = all.filter((b) => {
       const day = b.kickoff.slice(0, 10);
       const o = price(b, odds);
       return (!from || day >= from) && (!to || day <= to)
@@ -223,7 +236,8 @@ export default function BetsPage() {
         && (gl === null || 100 * b.gap >= gl) && (gh === null || 100 * b.gap <= gh)
         && (ol === null || o >= ol) && (oh === null || o <= oh);
     });
-  }, [all, from, to, markets, selections, countries_, leaguesSel, level, model, gapMin, gapMax, oddsMin, oddsMax, odds]);
+    return oneEach ? biggestGaps(left) : left;
+  }, [all, from, to, markets, selections, countries_, leaguesSel, level, model, gapMin, gapMax, oddsMin, oddsMax, odds, oneEach]);
 
   const t = useMemo(() => totals(bets, odds), [bets, odds]);
   const curve = useMemo(() => {
@@ -240,6 +254,7 @@ export default function BetsPage() {
   const reset = () => {
     setFrom(""); setTo(""); setMarkets([]); setSelections([]); setCountries([]); setLeagues([]); setLevel(""); setModel("");
     setGapMin(""); setGapMax(""); setOddsMin(""); setOddsMax(""); setShown(PAGE); setDecision(""); setMgroup("main");
+    setOneEach(false);
   };
   const switchGroup = (g: string) => { setMgroup(g); setMarkets([]); setSelections([]); setShown(PAGE); };
 
@@ -296,6 +311,14 @@ export default function BetsPage() {
             <input type="number" inputMode="decimal" min={1} step={0.1} placeholder="max" value={oddsMax} onChange={(e) => setOddsMax(e.target.value)} />
           </span>
         </label>
+        <label>Each match
+          <span className="seg seg-inline" role="group" aria-label="Bets on each match">
+            <button type="button" aria-pressed={!oneEach} onClick={() => { setOneEach(false); setShown(PAGE); }}
+                    title="Every selection we rated above the market">Every gap</button>
+            <button type="button" aria-pressed={oneEach} onClick={() => { setOneEach(true); setShown(PAGE); }}
+                    title="One bet a match: the selection with the biggest gap among those the other filters leave">Biggest gap</button>
+          </span>
+        </label>
         <label>Settle at
           <span className="seg seg-inline" role="group" aria-label="Odds to settle at">
             <button type="button" aria-pressed={odds === "mean"} onClick={() => setOdds("mean")}
@@ -325,10 +348,10 @@ export default function BetsPage() {
         <section className="panel">
           <h2>Selections above the market</h2>
           <p className="note">
-            Every selection we rated above the market (ours minus the market with its margin removed: the ▲ on the other pages)
+            {oneEach ? "One bet a match: the selection we rated furthest above the market" : "Every selection we rated above the market"} (ours minus the market with its margin removed: the ▲ on the other pages)
             at {decisionText(decision)}: 1 unit each at the bookmakers&apos; odds as quoted (never de-margined), settled on the
             90-minute score. {mgroup === "main" ? "1X2, over/under 2.5 and both teams score"
-              : <>{GROUPS.find(([k]) => k === mgroup)?.[1]}: every selection we forecast, against the bookmakers&apos; consensus
+              : <>{GROUPS.find(([k]) => k === mgroup)?.[1]}: {oneEach ? "chosen from every selection" : "every selection"} we forecast, against the bookmakers&apos; consensus
                 in the odds summary (D81); half-time markets settle on the half-time score, and draw no bet on a draw is void
                 (the stake returned)</>}; odds were first captured in November 2026, so samples are small: read the intervals.
           </p>

@@ -263,6 +263,57 @@ def test_the_bets_page_takes_a_groups_markets(tmp_path: Path) -> None:
     assert all(b.market == "DC" for b in bets)  # only priced selections are bets
 
 
+def test_an_upcoming_match_shows_the_score_furthest_above_the_market(tmp_path: Path) -> None:
+    from test_dashboard_api import NOW, ctx
+    from test_serve import AS_OF, K, World
+
+    from adatta.adapters.normalize import SOURCE_ID
+    from adatta.api import market, schemas, views
+
+    w = World(tmp_path)
+    w.refit(AS_OF)
+    mid = w.fixture(K)
+    w.tick(NOW)
+    market._HAS_SUMMARY.clear()
+
+    def head(group: str = "score") -> schemas.Headline:
+        fl = views.fixture_list(w.s, ctx(w), NOW, end=K + timedelta(days=1), group=group)
+        row = next(f for g in fl.competitions for f in g.fixtures if f.match_id == mid)
+        assert row.headline is not None
+        return row.headline
+
+    assert head().pick is None  # no price yet
+    likeliest = [s.selection for s in head().extra]
+    ours = {r.selection: r.probability for r in w.s.scalars(select(models.MarketProjection).where(
+        models.MarketProjection.match_id == mid, models.MarketProjection.market_type == "SCORE"))
+        if r.selection != "other"}  # fmt: skip
+    far = min(ours, key=lambda k: ours[k])  # nowhere near the three likeliest
+    assert len(likeliest) == 3 and far not in likeliest
+
+    def price(kind: str, at: timedelta, gaps: dict[str, float]) -> None:
+        cap = models.OddsCapture(match_id=mid, source_id=SOURCE_ID, snapshot_kind=kind,
+                                 status="captured", observed_at=NOW - at,
+                                 n_bookmakers=3)  # fmt: skip
+        w.s.add(cap)
+        w.s.flush()
+        for sel, g in gaps.items():
+            w.s.add(models.OddsSummary(
+                match_id=mid, source_id=SOURCE_ID, capture_id=cap.capture_id,
+                snapshot_kind=kind, observed_at=cap.observed_at, market="SCORE", line=None,
+                selection=sel, books=3, fair_p=ours[sel] - g, odds_mean=9.0,
+                odds_best=9.5))  # fmt: skip
+        w.s.commit()
+
+    price("T-7d", timedelta(hours=1), {k: -0.01 for k in ours})
+    assert head().pick is None  # none above the market
+    price("T-24h", timedelta(minutes=30), {likeliest[0]: ours[far] / 4, far: ours[far] / 2})
+    h = head()
+    assert h.pick is not None and h.pick.mkt is not None
+    assert h.pick.selection == far and h.pick.mkt.best == 9.5
+    assert [s.selection for s in h.extra] == likeliest  # the row's own three are unchanged
+    assert head("goals").pick is None  # correct score only
+
+
 def test_the_rebuild_replaces_one_markets_rows_from_the_raw_payloads(tmp_path: Path) -> None:
     """The 2026-12-06 repair: AH rows written with the old away-leg sign are replaced from the
     stored payloads; the other markets' rows are untouched; a second run changes nothing."""

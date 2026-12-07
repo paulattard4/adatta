@@ -472,6 +472,7 @@ details.edge-strip > summary h3 { display: inline; }
 .group-head { grid-column: span 5; }
 .group-cells { grid-column: span 5; display: grid; grid-template-columns: repeat(5, minmax(84px, 1fr)); gap: var(--row-gap); align-items: stretch; min-width: 0; }
 .group-cells.group-none { display: block; }
+.played-cell.pick { border-color: var(--accent); } /* correct score's biggest gap */
 .group-cells .prob-compact .prob-label { display: block; font-size: 10px; }
 @media (max-width: 960px) {
   .group-cells, .group-head { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }

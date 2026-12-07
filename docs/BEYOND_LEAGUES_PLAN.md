@@ -4321,6 +4321,10 @@ gate, then each league's own holdout against its base rate.
   - **Player statistics:** Norway 1.0, Sweden 0.92, Switzerland 0.69, League Two 0.69;
     thin or none elsewhere.
   - **xG:** 0.24 at most.
+  - **2026/27 added 2026-12-07:** the audit had covered 2016-2025 only, so the served
+    leagues' match pages showed "not audited". `adatta audit --season 2026` on
+    `p6a_competitions.yml` (12 leagues, 48 requests) and on League One (4 requests) filled
+    it.
 - **(c) Backfill:** all 202 league-seasons `done` with detail. 52,157 finished matches for
   2,801 requests (estimate about 3,000). The account's use that day reached about 4,931
   (66%), a one-off: the backfill, not sustained use.

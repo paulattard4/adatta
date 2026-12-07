@@ -217,3 +217,22 @@ def test_the_retest_gate_is_the_holdouts_on_the_four_leagues() -> None:
     conf = p6a.load_config()
     retested = [b for b in conf.bundles if p6a_serve.retest_leagues(conf, b, g)]
     assert retested == ["england_lower", "malta", "switzerland"]
+
+
+def test_the_confidence_panel_names_each_bundles_tiers() -> None:
+    """Every baseline bundle is a top flight and its second tier, except England's lower one
+    (League One and League Two), which the panel names as the third and fourth tiers."""
+    import yaml
+
+    from adatta.api import c2 as c2api
+    from adatta.eval import c2
+
+    files = ("config/c2_competitions.yml", "config/p6a_competitions.yml",
+             "config/p6a_history.yml", "config/tier3_competitions.yml")  # fmt: skip
+    rows = [c for f in files for c in yaml.safe_load(Path(f).read_text())["competitions"]]
+    tier = {int(c["league_id"]): int(c["tier"]) for c in rows if c.get("tier")}
+    bundles = {**c2.load_config().bundles, **p6a.load_config().bundles}
+    for b, leagues in bundles.items():
+        top = tier[leagues[0]]
+        expect = "third and fourth tiers" if top == 3 else "top flight and second tier"
+        assert top in (1, 3) and c2api.tiers(b) == expect, b

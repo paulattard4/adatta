@@ -65,6 +65,15 @@ def _headline(ms: str, rows: list[models.MarketProjection]) -> sc.Headline:
     return v._headline(ms, rows, _p)  # point forecasts (D54): no interval
 
 
+# every C2 and wave A bundle is a top flight and its second tier, except England's lower one
+TIERS_OTHER = {"england_lower": "third and fourth tiers"}
+
+
+def tiers(bundle: str) -> str:
+    """What a baseline bundle's leagues are, in words."""
+    return TIERS_OTHER.get(bundle, "top flight and second tier")
+
+
 def confidence(m: v.MatchRow, run: models.ModelRun | None, fit: c2_live.Fit | None,
                fresh: sc.Freshness, champion: models.ModelRun | None, warmup: int,
                now: datetime, caps: list[models.CompetitionSourceCapability],
@@ -89,7 +98,7 @@ def confidence(m: v.MatchRow, run: models.ModelRun | None, fit: c2_live.Fit | No
         out.append(sc.Component(
             key="history", label="Historical data strength",
             status="limited" if cold else "ok",
-            value=f"{run.manifest.get('n_train', '?')} matches, top flight and second tier",
+            value=f"{run.manifest.get('n_train', '?')} matches, {tiers(fresh.bundle)}",
             detail=(f"Cold start: {', '.join(cold)} with fewer than {warmup} matches in the "
                     "training window." if cold else
                     "Both sides have a full history in the training window."),
@@ -101,7 +110,7 @@ def confidence(m: v.MatchRow, run: models.ModelRun | None, fit: c2_live.Fit | No
     out.append(sc.Component(key="cross_league", label="Cross-league prior dependence",
                             status="not_modelled", value=f"within {fresh.bundle} bundle",
                             detail="No cross-league layer is served; both teams are rated "
-                                   "within their league's top flight + second tier.",
+                                   f"within their bundle's {tiers(fresh.bundle)}.",
                             ))  # fmt: skip
     if champion is None:
         out.append(sc.Component(key="stability", label="Model stability", status="missing",

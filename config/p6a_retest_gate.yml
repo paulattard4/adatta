@@ -1,0 +1,35 @@
+# Phase 6 wave A: the live retest of the four leagues D103's holdout rejected (D105, approved
+# 2026-12-06; docs/BEYOND_LEAGUES_PLAN.md "Phase 6 wave A: a route for the four rejected
+# leagues"; register O14). Written before the first shadow forecast and never edited.
+#
+# The same model (Phase 1a, `adatta.model.p6a_live`, the bundles' Monday refits) and the same
+# gate as the holdout (config/p6a_gate.yml), on live forecasts:
+#   - each Monday refit of a bundle with a retested league stores, once, the forecasts of that
+#     league's in-scope fixtures of the next 7 days that have not kicked off
+#     (`adatta.sim.p6a_serve.shadow`, under serving/p6a_shadow/), with the league's base rates
+#     from the same training rows. Never shown or served;
+#   - a match counts when it kicks off from `start` to before `end`, after its forecast was
+#     stored; the latest stored forecast before kickoff is used; warm matches only (both sides
+#     with at least min_warmup_matches training matches), as the holdout;
+#   - read once, after `end` (`python -m adatta.eval.p6a retest`, opening `opening`). Each
+#     league is judged alone. A league passes when all of these hold against its base rates:
+#       1. 1X2 log loss and 1X2 RPS better, each paired 95% interval below 0;
+#       2. D85 calibration of each 1X2 outcome (slope and level);
+#       3. no segment worse than the base rates by more than 1.0% (point estimate): 1X2 log
+#          loss, 1X2 RPS, OU2.5 log loss, BTTS log loss.
+#     On a pass the league is served as the nine are; on a fail it stays unserved. Counts may
+#     be read at any time (`retest-status`); scores only at the reading.
+p6a_retest:
+  decision: D105
+  register: O14
+  opening: p6a_retest
+  leagues: [42, 393, 392, 207]   # League Two, Malta Premier League, Malta Challenge League, Switzerland
+  start: "2026-12-07T00:00:00Z"
+  end: "2028-07-01T00:00:00Z"    # the end of 2027/28, one reading (D105 choice 2 (a))
+  model: dixon_coles
+  comparator: base_rate
+  paired_interval: 0.95
+  metrics: ["1X2:log_loss", "1X2:rps"]
+  segment_metrics: ["1X2:log_loss", "1X2:rps", "OU2.5:log_loss", "BTTS:log_loss"]
+  max_segment_rel_worse: 0.010
+  calibration: d85

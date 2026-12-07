@@ -302,6 +302,139 @@ def shadow(out: Path, now: datetime | None = None) -> dict[str, Any]:
     return verdict
 
 
+def _t(s: str) -> datetime:
+    return datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+def retest_rows(payloads: list[dict[str, Any]], results: pl.DataFrame, gate: dict[str, Any],
+                ) -> pl.DataFrame:  # fmt: skip
+    """D105: one row per scored match x model from the stored shadow forecasts. A match counts
+    when it was played (`results`: match_id, kickoff, hg, ag) from the gate's start to before
+    its end, after a forecast of it was stored; the latest refit's forecast stored before
+    kickoff is used."""
+    import numpy as np
+
+    from adatta.eval import metrics
+
+    start, end = _t(gate["start"]), _t(gate["end"])
+    played = {int(r["match_id"]): r for r in results.iter_rows(named=True)}
+    best: dict[int, tuple[datetime, dict[str, Any]]] = {}
+    for p in payloads:
+        as_of, written = _t(p["as_of"]), _t(p["written_at"])
+        for f in p["forecasts"]:
+            r = played.get(int(f["match_id"]))
+            if r is None or int(f["league_id"]) not in gate["leagues"]:
+                continue
+            kick = r["kickoff"]
+            if not (start <= kick < end and written < kick):
+                continue
+            if f["match_id"] not in best or as_of > best[f["match_id"]][0]:
+                best[f["match_id"]] = (as_of, f)
+    rows = []
+    for mid, (as_of, f) in sorted(best.items()):
+        r = played[mid]
+        for model in (gate["model"], gate["comparator"]):
+            mk = {k: np.asarray(v, dtype=float) for k, v in f[model].items()}
+            rows.append({
+                "match_id": mid, "league_id": int(f["league_id"]), "kickoff": r["kickoff"],
+                "as_of": as_of, "model": model, "hg": int(r["hg"]), "ag": int(r["ag"]),
+                "cold_start": bool(f["cold_start"]),
+                "p_home": float(mk["1X2"][0]), "p_draw": float(mk["1X2"][1]),
+                "p_away": float(mk["1X2"][2]), "p_over25": float(mk["OU2.5"][0]),
+                "p_btts": float(mk["BTTS"][0]),
+                **metrics.score_markets(mk, int(r["hg"]), int(r["ag"])),
+            })  # fmt: skip
+    return pl.DataFrame(rows)
+
+
+def _shadow_payloads(gate: dict[str, Any], conf: P6aConfig, store: Any,
+                     until: datetime) -> list[dict[str, Any]]:  # fmt: skip
+    """Every stored D105 shadow file of the window: each retested bundle, each Monday."""
+    import json
+
+    from adatta.adapters.storage import try_get
+    from adatta.sim import p6a_serve
+
+    out = []
+    bundles = [b for b in conf.bundles if p6a_serve.retest_leagues(conf, b, gate)]
+    t = harness.week_start(_t(gate["start"]))
+    while t < min(_t(gate["end"]), until):
+        for b in bundles:
+            raw = try_get(store, p6a_serve.shadow_key(b, t))
+            if raw is not None:
+                out.append(json.loads(raw))
+        t += timedelta(days=7)
+    return out
+
+
+def _retest_results(gate: dict[str, Any], conf: P6aConfig) -> pl.DataFrame:
+    from adatta.db.session import get_session
+    from adatta.sim import p6a_serve
+
+    lag = harness.load_config().result_available_after_hours
+    frames = []
+    with get_session() as s:
+        for b, leagues in conf.bundles.items():
+            if p6a_serve.retest_leagues(conf, b, gate):
+                df, _ = load_matches(s, leagues, lag, conf)
+                frames.append(df.select("match_id", "kickoff", "hg", "ag"))
+        s.rollback()
+    return pl.concat(frames)
+
+
+def retest_status(now: datetime | None = None) -> dict[str, Any]:
+    """D105 counts only (no score): shadow files and forecasts stored, and matches played
+    after their forecast, per league. Safe to read at any time."""
+    from adatta.adapters.storage import make_store
+    from adatta.config import get_settings
+    from adatta.sim import p6a_serve
+
+    now = now or datetime.now(UTC)
+    gate, conf = p6a_serve.retest_gate(), load_config()
+    payloads = _shadow_payloads(gate, conf, make_store(get_settings()), now)
+    rows = retest_rows(payloads, _retest_results(gate, conf), gate)
+    per: dict[str, dict[str, int]] = {}
+    for lg in gate["leagues"]:
+        stored = sum(1 for p in payloads for f in p["forecasts"] if f["league_id"] == lg)
+        one = rows.filter((pl.col("league_id") == lg) & (pl.col("model") == gate["model"])
+                          ) if rows.height else rows  # fmt: skip
+        warm = one.filter(~pl.col("cold_start")).height if one.height else 0
+        per[str(lg)] = {"forecasts_stored": stored, "played": one.height, "warm": warm}
+    return {"files": len(payloads), "end": gate["end"], "leagues": per}
+
+
+def retest(run_id: str, out: Path, now: datetime | None = None) -> dict[str, Any]:
+    """D105: the one reading of the live retest, after the window's end. Claims the
+    `p6a_retest` opening (refused if another run made it), then judges each league alone with
+    the holdout's checks (`league_verdict`) on its warm matches."""
+    import json
+
+    from adatta.adapters.storage import make_store
+    from adatta.config import get_settings
+    from adatta.eval import holdout as ho
+    from adatta.eval.baseline import _git_sha
+    from adatta.sim import p6a_serve
+
+    now = now or datetime.now(UTC)
+    gate, conf = p6a_serve.retest_gate(), load_config()
+    if now < _t(gate["end"]):
+        raise SystemExit(f"D105's window runs to {gate['end']}: read once, after it ends")
+    store = make_store(get_settings())
+    ho.claim(store, run_id, "phase1a_p6a", _git_sha(), opening=gate["opening"])
+    rows = retest_rows(_shadow_payloads(gate, conf, store, now), _retest_results(gate, conf),
+                       gate)  # fmt: skip
+    warm = rows.filter(~pl.col("cold_start"))
+    verdicts = {lg: league_verdict(warm.filter(pl.col("league_id") == lg), gate)
+                for lg in gate["leagues"]}  # fmt: skip
+    res = {"run_id": run_id, "decision": gate["decision"], "verdicts": verdicts,
+           "passed": sorted(k for k, v in verdicts.items() if v["pass"]),
+           "rejected": sorted(k for k, v in verdicts.items() if not v["pass"])}  # fmt: skip
+    out.mkdir(parents=True, exist_ok=True)
+    rows.write_parquet(out / "predictions.parquet")  # match level: local only, not in git
+    (out / "verdict.json").write_text(json.dumps(res, indent=2, default=str))
+    return res
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="python -m adatta.eval.p6a")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -317,7 +450,20 @@ def main() -> None:
     rc = sub.add_parser("record", help="(f): champion or rejected rows from a holdout verdict")
     rc.add_argument("--verdict", required=True)
     rc.add_argument("--bar", required=True)
+    rt = sub.add_parser("retest", help="D105: the one reading of the live retest (after its end)")
+    rt.add_argument("--run-id", required=True)
+    rt.add_argument("--out", default="reports/p6a/retest")
+    sub.add_parser("retest-status", help="D105: counts stored and played so far (no scores)")
     args = ap.parse_args()
+    if args.cmd == "retest-status":
+        import json
+
+        print(json.dumps(retest_status(), indent=1))
+        return
+    if args.cmd == "retest":
+        res = retest(args.run_id, Path(args.out) / args.run_id)
+        print(f"passed {res['passed']}; rejected {res['rejected']}")
+        return
     if args.cmd == "shadow":
         shadow(Path(args.out) / datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ"))
         return

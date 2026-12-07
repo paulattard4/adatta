@@ -4,6 +4,8 @@ wave A's availability rules, and only champion leagues count."""
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
 
 import numpy as np
 import polars as pl
@@ -99,3 +101,119 @@ def test_the_edge_test_leaves_wave_a_out() -> None:
     keep, keep_fc = gate.population(sels, fc, {2})
     assert [x.match_id for x in keep] == [1, 3] and [r[0] for r in keep_fc] == [1, 3]
     assert gate.progress(keep, g, k)["matches"] == 2
+
+
+def _shadow_week(n: int = 2) -> tuple[pl.DataFrame, harness.EvalConfig, list[datetime]]:
+    df, _ = _p6a_frame()
+    return df, config().model_copy(update={"max_goals": 20}), _weeks(df, config(), n)
+
+
+def _fixtures(df: pl.DataFrame) -> list[Any]:
+    from adatta.sim import serve
+
+    return [
+        serve.Fixture(
+            r["match_id"], r["kickoff"], r["league_id"], r["home"], r["away"], r["season"]
+        )
+        for r in df.filter(pl.col("target")).iter_rows(named=True)
+    ]
+
+
+def test_shadow_forecasts_are_the_holdouts_two_models_to_1e12() -> None:
+    """D105: the stored forecasts are Phase 1a's and the base rates the holdout scored, for
+    the retested leagues' fixtures of the refit's week that have not kicked off."""
+    from adatta.sim import p6a_serve
+
+    df, cfg, weeks = _shadow_week(3)
+    sel = cfg.phase1a_selected
+    for week in weeks:
+        ref = harness.walk_forward(_one_week(df, week), C2L, cfg, sel.half_life_days, [2019],
+                                   ("dixon_coles", "base_rate"), sel.team_prior_sd)  # fmt: skip
+        fit = c2_live.fit_as_of(df, C2L, cfg, week, "x")
+        rows = p6a_serve.shadow_forecasts(fit, _fixtures(df), df, cfg, [C2L[0]],
+                                          week - timedelta(seconds=1))  # fmt: skip
+        mine = ref.filter(pl.col("league_id") == C2L[0])
+        assert len(rows) == mine.height // 2 > 0
+        got = {r["match_id"]: r for r in rows}
+        for r in mine.iter_rows(named=True):
+            f = got[r["match_id"]]
+            assert f["cold_start"] == r["cold_start"]
+            p = f[r["model"]]
+            assert np.allclose([*p["1X2"], p["OU2.5"][0], p["BTTS"][0]],
+                               [r["p_home"], r["p_draw"], r["p_away"], r["p_over25"],
+                                r["p_btts"]], rtol=0, atol=1e-12)  # fmt: skip
+        later = p6a_serve.shadow_forecasts(
+            fit,
+            _fixtures(df),
+            df,
+            cfg,
+            [C2L[0]],
+            max(datetime.fromisoformat(r["kickoff"]) for r in rows),
+        )
+        assert later == []  # nothing that has kicked off
+
+
+def test_the_retest_scores_the_latest_forecast_stored_before_kickoff() -> None:
+    """D105's judge: the latest forecast stored before kickoff, inside the window only, and
+    the holdout's metrics on it."""
+    from adatta.sim import p6a_serve
+
+    df, cfg, (w1, w2) = _shadow_week(2)
+    gate: dict[str, Any] = {
+        **p6a_serve.retest_gate(),
+        "leagues": [C2L[0]],
+        "start": w1.isoformat(),
+        "end": (w2 + timedelta(days=7)).isoformat(),
+    }
+    pay: list[dict[str, Any]] = []
+    for w in (w1, w2):
+        fit = c2_live.fit_as_of(df, C2L, cfg, w, "x")
+        now = w - timedelta(seconds=1)
+        pay.append({"as_of": w.isoformat(), "written_at": now.isoformat(),
+                    "forecasts": p6a_serve.shadow_forecasts(fit, _fixtures(df), df, cfg,
+                                                            [C2L[0]], now)})  # fmt: skip
+    res = df.select("match_id", "kickoff", "hg", "ag")
+    rows = p6a.retest_rows(pay, res, gate)
+    n = sum(len(p["forecasts"]) for p in pay)
+    assert rows.height == 2 * n and set(rows["model"]) == {"dixon_coles", "base_rate"}
+    # a copy of week 2's file stored late: its matches had kicked off, so it changes nothing
+    late = {
+        **pay[1],
+        "as_of": (w2 + timedelta(days=1)).isoformat(),
+        "written_at": (w2 + timedelta(days=8)).isoformat(),
+    }
+    assert p6a.retest_rows([*pay, late], res, gate).equals(rows)
+    # a match forecast in both weeks is scored from the later refit
+    moved = {**pay[0], "forecasts": pay[0]["forecasts"] + pay[1]["forecasts"][:1]}
+    again = p6a.retest_rows([moved, pay[1]], res, gate)
+    mid = pay[1]["forecasts"][0]["match_id"]
+    assert again.filter(pl.col("match_id") == mid)["as_of"].unique().to_list() == [w2]
+    # outside the window: nothing
+    shut = {**gate, "end": w1.isoformat()}
+    assert p6a.retest_rows(pay, res, shut).height == 0
+    for m in ("1X2:log_loss", "1X2:rps", "OU2.5:log_loss", "BTTS:log_loss"):
+        assert rows[m].null_count() == 0  # every metric the gate reads
+
+
+def test_the_retest_gate_is_the_holdouts_on_the_four_leagues() -> None:
+    import yaml
+
+    from adatta.sim import p6a_serve
+
+    g = p6a_serve.retest_gate()
+    hold = yaml.safe_load(Path(p6a.GATE_FILE).read_text())["p6a_gate"]
+    for k in (
+        "model",
+        "comparator",
+        "paired_interval",
+        "metrics",
+        "segment_metrics",
+        "max_segment_rel_worse",
+        "calibration",
+    ):
+        assert g[k] == hold[k]
+    assert g["leagues"] == [42, 393, 392, 207] and g["opening"] != hold["opening"]
+    assert (g["start"], g["end"]) == ("2026-12-07T00:00:00Z", "2028-07-01T00:00:00Z")
+    conf = p6a.load_config()
+    retested = [b for b in conf.bundles if p6a_serve.retest_leagues(conf, b, g)]
+    assert retested == ["england_lower", "malta", "switzerland"]

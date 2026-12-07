@@ -5,7 +5,9 @@ stored fit, the gates), reused without changing it, so C2's live fit key is unto
 differs is the scope (`adatta.eval.p6a`, `config/p6a_bundles.yml`) and the records: refits
 are `phase1a_p6a` rows (component p6a, window live), and only the leagues recorded as
 champion at the holdout (`phase1a_p6a_<league>`, D103 (f)) are projected
-(`adatta.sim.p6a_serve`). A deterministic point fit: no draws, no intervals.
+(`adatta.sim.p6a_serve`). A deterministic point fit: no draws, no intervals. The bundles of
+the four leagues under D105's live retest are refitted too, for their shadow forecasts
+(`p6a_serve.shadow`), which are stored and never served.
 
     python -m adatta.model.p6a_live refit                       # every bundle, this Monday
     python -m adatta.model.p6a_live refit --as-of 2026-11-30 --bundle croatia
@@ -123,6 +125,17 @@ def served_bundles(session: Session, conf: p6a.P6aConfig) -> list[str]:
     return [b for b in conf.bundles if any(lg in champs for lg in conf.targets_of(b))]
 
 
+def refit_bundles(session: Session, conf: p6a.P6aConfig) -> list[str]:
+    """The served bundles, and those with a league under D105's live retest (refitted for its
+    shadow forecasts, never served), in the config's order."""
+    from adatta.sim import p6a_serve
+
+    gate = p6a_serve.retest_gate()
+    served = set(served_bundles(session, conf))
+    return [b for b in conf.bundles
+            if b in served or p6a_serve.retest_leagues(conf, b, gate)]  # fmt: skip
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="python -m adatta.model.p6a_live")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -144,8 +157,10 @@ def main() -> None:
              else harness.week_start(datetime.now(UTC)))  # fmt: skip
     store = bt._store(args.cache)
     failed, not_ready = [], []
+    from adatta.sim import p6a_serve
+
     with get_session() as s:
-        for bundle in args.bundle or served_bundles(s, conf):
+        for bundle in args.bundle or refit_bundles(s, conf):
             df = bt._load(conf.bundles[bundle])
             try:
                 row = refit(s, store, cfg, bundle, as_of, df, conf, git_commit=_git_sha())
@@ -159,6 +174,16 @@ def main() -> None:
                   f"{row.manifest['n_train']} training matches")  # fmt: skip
             if row.status != "ok":
                 failed.append(f"{bundle}: {row.manifest['gate_failures']}")
+                continue
+            try:  # D105: the retested leagues' shadow forecasts, stored once
+                n = p6a_serve.shadow(s, store, cfg, conf, bundle, row, df)
+            except Exception as exc:  # a shadow failure never stops the other bundles
+                s.rollback()
+                failed.append(f"{bundle} shadow: {type(exc).__name__}: {exc}")
+                continue
+            s.rollback()
+            if n is not None:
+                print(f"{bundle} shadow (D105): {n} forecasts stored")
     if failed:
         raise SystemExit(f"wave A Phase 1a refits failed: {failed}")
     if not_ready and args.as_of:

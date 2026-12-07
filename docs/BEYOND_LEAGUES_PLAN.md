@@ -4649,7 +4649,7 @@ A) is taken out:
 youth: no restriction (D60), these are senior leagues; C2-level capture (D102 (3) (a));
 no money and no new service.
 
-### Phase 6 wave A: a route for the four rejected leagues (draft 2026-12-06, not approved)
+### Phase 6 wave A: a route for the four rejected leagues (draft 2026-12-06; D105, approved 2026-12-06)
 
 Owner, 2026-12-06: "yes do all" (item 4: draft a route back for the four). A draft only:
 nothing is built, and no 2026/27 score of these leagues has been computed.
@@ -4715,6 +4715,38 @@ read once.
 `p6a_serve` for the retested leagues (refits as now; projections to a shadow table the API
 and dashboard never read), a gate file written before the first shadow forecast, and the
 judge as `eval.p6a` (read-once marker).
+
+**Approved 2026-12-06 (D105).** Owner: "proceed with recommendations": (1) (a) the live
+retest, (2) (a) to June 2028, one reading, (3) (a) Malta's Challenge League included.
+Register O14, opened before any score.
+
+**Built 2026-12-06** (a Sunday):
+- **Gate:** `config/p6a_retest_gate.yml`, written before the first shadow forecast. The
+  holdout's checks and limits unchanged (a test holds them equal to `config/p6a_gate.yml`),
+  the four leagues, kickoffs from 2026-12-07 to before 2028-07-01, opening `p6a_retest`.
+- **Refits:** `p6a_live refit` now also refits the bundles with a retested league
+  (`refit_bundles`): Malta and Switzerland are new; England's lower bundle is refitted
+  already for League One. Same model, same rows (`phase1a_p6a`, window live).
+- **Shadow forecasts** (`p6a_serve.shadow`), after each passing refit, once per bundle and
+  Monday: the retested leagues' in-scope fixtures of the refit's week that have not kicked
+  off, with Phase 1a's markets (the holdout's `metrics.markets` on the same matrix) and the
+  league base rates from the same training rows. Stored under `serving/p6a_shadow/` (R2),
+  never written to `market_projection`, so the API and dashboard can't show them. This
+  replaces the draft's "shadow table": a write-once file per refit is enough and touches no
+  schema. A fixture added to a week after its file was written is not forecast; stated now.
+- **Judge** (`python -m adatta.eval.p6a retest`, after 2028-07-01): per played match, the
+  latest forecast stored before kickoff; warm matches; `league_verdict` per league, as the
+  holdout. It claims the opening first and refuses before the window's end.
+  `retest-status` gives counts only (stored, played, warm), never a score.
+- **Tests** (`tests/test_p6a_live.py`, 3): the stored forecasts equal the holdout's two
+  models from `harness.walk_forward` to 1e-12, with its cold-start flag; the judge uses the
+  latest forecast stored before kickoff and only inside the window; the gate equals the
+  holdout's on the four leagues.
+- **Dry run** (as of 2026-11-30, outside the window, counts only, nothing stored): all three
+  bundles pass the refit gates; that week's fixtures League Two 13, Malta PL 6, Malta CL 8,
+  Switzerland 6; one cold start; tail mass at most 2e-13.
+- **0 API requests.** The first shadow forecasts come from the first Monday refit after this
+  is deployed.
 
 ## Cross-cutting
 

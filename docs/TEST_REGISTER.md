@@ -28,9 +28,10 @@ the task docs; a test found later is added as a new row).
   outcome). That is a rough guide, since not every gate is a single interval test. So
   one or two of the 30 passes could be luck; the live windows and the floor check are
   the backstop.
-- Open, pre-registered, not yet read: 11 (O9 and O10, D82's live window, closed unread
+- Open, pre-registered, not yet read: 12 (O9 and O10, D82's live window, closed unread
   when its dev check failed, row 55; O12, the scorers' live verdict, registered
-  2026-11-20 and added here 2026-12-06). Of these, the 2026/27 live families are:
+  2026-11-20 and added here 2026-12-06; O14, D105's retest, opened 2026-12-06). Of these,
+  the 2026/27 live families are:
   - **1X2, lineups known:** P3-j alone, so 95% (P3-k passed dev but is not judged
     live, D76).
   - **Cup P(advance):** Stage B live alone.
@@ -42,6 +43,8 @@ the task docs; a test found later is added as a new row).
     95% as registered (raised in PHASE3B P3b-9, not changed).
   - **Player markets on the scorers' window:** goals, assists (O12) and shots on target
     (O13) are different markets, so 95% each.
+  - **Phase 6 wave A's four rejected leagues (O14):** judged league by league, as the
+    holdout, one family per league, so 95% each; one reading.
 
 ## Open (pre-registered, not read)
 
@@ -58,6 +61,7 @@ the task docs; a test found later is added as a new row).
 | O11 | P3b-9 player cards (M3), live window | D100 | O6's 2026/27 matches with both lineups captured before kickoff | `config/player_cards_live_gate.yml` (dev's checks 1-4 at lineups-known; family with O6 and C3 if put forward, so 97.5%, as D100 states) | after 2027-06-15, once, if O6's minimum is met |
 | O12 | P3-e scorers (M), live verdict, goals and assists separately | P3-e (f), 2026-11-20 (owner: "Approve as drafted") | 2026/27 bundle league matches with both lineups captured before kickoff (from 2026-11-07) | P3-e (e)1-5 unchanged, at lineups-known; as-of batch (`scorers_live`); interim runs reported only | after the last 2026/27 bundle league matchday, once |
 | O13 | P3-e2 shots on target (M2), live verdict | D99 | O12's targets (choice 3 (a)) | checks 1-4 at lineups-known, check 4 D85's `calibration_check` vs B_R1 (amended before any live score); `scorers_live assemble --final` | with O12, once |
+| O14 | Phase 6 wave A retest of the four rejected leagues (League Two, Malta PL, Malta CL, Switzerland), Phase 1a vs base rates, live shadow | D105 | kickoffs 2026-12-07 to before 2028-07-01, forecast stored before kickoff, warm matches | `config/p6a_retest_gate.yml` (the holdout's gate, `config/p6a_gate.yml`, unchanged; each league alone, 95%) | after 2028-07-01, once (`eval.p6a retest`) |
 
 ## Closed (backfilled from the task docs, 2026-11-28)
 

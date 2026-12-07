@@ -77,3 +77,14 @@ def test_the_acceptance() -> None:
     assert not ws.assess([_r(True, dp=0.006)], [True])["passed"]
     assert not ws.assess([_r(True, ws_=400.0)], [True])["checks"]["faster"]
     assert not ws.assess([], [])["passed"]
+
+
+def test_a_late_twin_counts_in_agreement_but_not_in_speed() -> None:
+    """D106: a twin fitted in a later serve run than its refit is left out of the speed
+    median and reported apart; it still counts in the agreement checks."""
+    late = {**_r(True, ws_=100.0), "late": True}
+    res = ws.assess([_r(True), late], [True, True])
+    assert res["warm_twins"] == 1 and res["speedup"] == pytest.approx(1 - 300 / 450)
+    assert res["late_twins"] == [[100.0, 450.0]]
+    assert not ws.assess([_r(True), {**late, "max_p_diff": 0.006}], [True, True])["passed"]
+    assert not ws.assess([late], [True])["checks"]["faster"]  # no on-time warm twin

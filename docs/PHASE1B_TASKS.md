@@ -1255,6 +1255,11 @@ for J.
   window without one). They run on a later runner than their cold refit, so their timing
   is not the like-for-like comparison check 2 describes. That is raised with the owner
   before `assess` is run, and nothing else changes.
+- **D106 (approved 2026-12-06, owner: "proceed with recommendations"; before either was
+  fitted):** a twin fitted more than 24 h after its refit was recorded is marked `late`.
+  Late twins count in the agreement checks (z_mc, 1X2 differences) and the gates, and are
+  left out of check 2's speed median, where they are reported apart (`late_twins`). Test:
+  `test_a_late_twin_counts_in_agreement_but_not_in_speed`.
 - **Disclosed:** reading the stored twins to diagnose the failure showed their interim
   figures (z_mc and 1X2 differences). The acceptance stays as registered and is applied
   once, after 2026-12-13.

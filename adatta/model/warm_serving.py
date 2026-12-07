@@ -13,7 +13,9 @@ never served. Per twin, stored under PREFIX (JSON, metrics only):
 `assess` applies D75's acceptance over the shadow's twins: every largest z_mc at most 5
 and mean z_mc^2 at most 1.5, every 1X2 difference at most MAX_P_DIFF, the twins passing the
 gates at least as often as the served refits, and the median warm twin at least 25%
-quicker than its cold refit (warm twins only, cold-started twins reported). On a pass,
+quicker than its cold refit (warm twins only, cold-started twins reported). A twin fitted in
+a later serve run than its refit (`late`: more than LATE_AFTER after the refit was recorded,
+D106) counts in every check but the speed one, where it is reported apart. On a pass,
 serving switches to warm in a later change (J's refits get their own warm adapter then:
 J's model is `lineup_strength`, not `team_strength`); on a fail nothing changes.
 
@@ -42,6 +44,7 @@ PREFIX = "serving/warm_shadow"
 SHADOW_FROM = datetime(2026, 11, 30, tzinfo=UTC)  # D75: two weeks from the first Monday
 SHADOW_DAYS = 14
 MAX_GAP_DAYS = 14
+LATE_AFTER = timedelta(hours=24)  # D106: a twin this long after its refit ran in a later job
 MAX_Z_MC, MAX_MEAN_Z2, MAX_P_DIFF, MIN_SPEEDUP = 5.0, 1.5, 0.005, 0.25
 
 
@@ -101,6 +104,7 @@ def twin(session: Session, store: RawStore, cfg: harness.EvalConfig, bundle: str
     as_of = _utc(row.as_of)  # type: ignore[arg-type]
     prev_as_of = _utc(prev.as_of) if prev is not None and prev.as_of is not None else None
     trace_path, run_id = row.trace_path, row.model_run_id
+    recorded = _utc(row.created_at)
     fd = ts.prepare(df, cfg.bundles[bundle], as_of, cfg.lookback_days,
                     cfg.result_available_after_hours)  # fmt: skip
     session.commit()
@@ -122,6 +126,7 @@ def twin(session: Session, store: RawStore, cfg: harness.EvalConfig, bundle: str
            "warm_gates_ok": warm.gates_ok(diag),
            "cold_fit_s": float(meta.get("diag", {}).get("fit_s", np.nan)),
            "warm_fit_s": float(diag["fit_s"]), **agree,
+           "late": datetime.now(UTC) - recorded > LATE_AFTER,
            "mean_z_mc_sq": agree["z_mc_sq_sum"] / max(agree["n_params"], 1.0),
            "max_p_diff": max_p_diff(cold, hot, fd_s, fx, cfg.max_goals, walk),
            "fixtures": len(fx)}  # fmt: skip
@@ -133,7 +138,8 @@ def assess(results: list[dict[str, Any]], cold_gates_ok: list[bool]) -> dict[str
     """D75's acceptance over the shadow's twins."""
     if not results:
         return {"passed": False, "reason": "no twins"}
-    hot = [r for r in results if r["warm"]]
+    hot = [r for r in results if r["warm"] and not r.get("late", False)]  # D106
+    late = [r for r in results if r.get("late", False)]
     z = max(r["z_mc_max"] for r in results)
     z2 = sum(r["z_mc_sq_sum"] for r in results) / max(sum(r["n_params"] for r in results), 1)
     dp = max(r["max_p_diff"] for r in results)
@@ -145,7 +151,9 @@ def assess(results: list[dict[str, Any]], cold_gates_ok: list[bool]) -> dict[str
     checks = {"z_mc": z <= MAX_Z_MC, "mean_z_mc_sq": z2 <= MAX_MEAN_Z2,
               "1X2": dp <= MAX_P_DIFF, "gates": g_w >= g_c,
               "faster": bool(np.isfinite(speed)) and speed >= MIN_SPEEDUP}  # fmt: skip
-    return {"twins": len(results), "warm_twins": len(hot), "max_z_mc": z, "mean_z_mc_sq": z2,
+    late_s = [[r["warm_fit_s"], r["cold_fit_s"]] for r in late]  # reported, not judged
+    return {"twins": len(results), "warm_twins": len(hot), "late_twins": late_s,
+            "max_z_mc": z, "mean_z_mc_sq": z2,
             "max_p_diff": dp, "gates": [g_w, g_c], "median_s": [t_w, t_c], "speedup": speed,
             "checks": checks, "passed": all(checks.values())}  # fmt: skip
 

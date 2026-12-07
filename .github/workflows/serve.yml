@@ -175,7 +175,8 @@ jobs:
           uv run --frozen --group model python -m adatta.model.c2_refits refit
           ${AS_OF:+--as-of "$AS_OF"}
       - name: Phase 6 wave A Phase 1a refits (D103)
-        # the bundles with a champion league, this Monday 00:00 UTC; seconds each
+        # the bundles with a champion league or a D105 retested one (whose shadow forecasts
+        # are stored once, never served), this Monday 00:00 UTC; seconds each
         env:
           AS_OF: ${{ inputs.as_of }}
         run: >-

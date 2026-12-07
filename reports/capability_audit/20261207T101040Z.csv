@@ -1,0 +1,193 @@
+league_id,competition,season,n_finished,capability,declared,n_sampled,n_with,coverage_ratio,status,mismatch
+42,League Two,2026,213,has_lineups,true,40,40,1.0,available,false
+42,League Two,2026,213,has_player_match_stats,true,40,40,1.0,available,false
+42,League Two,2026,213,has_shot_stats,true,40,40,1.0,available,false
+42,League Two,2026,213,has_xg,,40,37,0.925,partial,false
+42,League Two,2026,213,has_corners_data,true,40,40,1.0,available,false
+42,League Two,2026,213,has_cards_data,true,40,40,1.0,available,false
+42,League Two,2026,213,has_half_split_stats,,40,40,1.0,available,false
+42,League Two,2026,213,has_substitution_timestamps,true,40,40,1.0,available,false
+42,League Two,2026,213,has_referee_history,,40,29,0.725,partial,false
+42,League Two,2026,213,has_event_coordinates,,40,0,0.0,absent,false
+42,League Two,2026,213,has_physical_load_data,,40,0,0.0,absent,false
+42,League Two,2026,213,has_attendance_data,,40,0,0.0,absent,false
+42,League Two,2026,213,supports_lineup_strength_adjustment,,0,0,,unknown,false
+42,League Two,2026,213,supports_player_goal_props,,0,0,,unknown,false
+42,League Two,2026,213,supports_player_shot_props,,0,0,,unknown,false
+42,League Two,2026,213,supports_player_discipline_props,,0,0,,unknown,false
+103,Eliteserien,2026,232,has_lineups,true,40,40,1.0,available,false
+103,Eliteserien,2026,232,has_player_match_stats,true,40,40,1.0,available,false
+103,Eliteserien,2026,232,has_shot_stats,true,40,40,1.0,available,false
+103,Eliteserien,2026,232,has_xg,,40,40,1.0,available,false
+103,Eliteserien,2026,232,has_corners_data,true,40,40,1.0,available,false
+103,Eliteserien,2026,232,has_cards_data,true,40,40,1.0,available,false
+103,Eliteserien,2026,232,has_half_split_stats,,40,40,1.0,available,false
+103,Eliteserien,2026,232,has_substitution_timestamps,true,40,40,1.0,available,false
+103,Eliteserien,2026,232,has_referee_history,,40,40,1.0,available,false
+103,Eliteserien,2026,232,has_event_coordinates,,40,0,0.0,absent,false
+103,Eliteserien,2026,232,has_physical_load_data,,40,0,0.0,absent,false
+103,Eliteserien,2026,232,has_attendance_data,,40,0,0.0,absent,false
+103,Eliteserien,2026,232,supports_lineup_strength_adjustment,,0,0,,unknown,false
+103,Eliteserien,2026,232,supports_player_goal_props,,0,0,,unknown,false
+103,Eliteserien,2026,232,supports_player_shot_props,,0,0,,unknown,false
+103,Eliteserien,2026,232,supports_player_discipline_props,,0,0,,unknown,false
+113,Allsvenskan,2026,244,has_lineups,true,40,40,1.0,available,false
+113,Allsvenskan,2026,244,has_player_match_stats,true,40,40,1.0,available,false
+113,Allsvenskan,2026,244,has_shot_stats,true,40,40,1.0,available,false
+113,Allsvenskan,2026,244,has_xg,,40,28,0.7,partial,false
+113,Allsvenskan,2026,244,has_corners_data,true,40,40,1.0,available,false
+113,Allsvenskan,2026,244,has_cards_data,true,40,40,1.0,available,false
+113,Allsvenskan,2026,244,has_half_split_stats,,40,40,1.0,available,false
+113,Allsvenskan,2026,244,has_substitution_timestamps,true,40,40,1.0,available,false
+113,Allsvenskan,2026,244,has_referee_history,,40,40,1.0,available,false
+113,Allsvenskan,2026,244,has_event_coordinates,,40,0,0.0,absent,false
+113,Allsvenskan,2026,244,has_physical_load_data,,40,0,0.0,absent,false
+113,Allsvenskan,2026,244,has_attendance_data,,40,0,0.0,absent,false
+113,Allsvenskan,2026,244,supports_lineup_strength_adjustment,,0,0,,unknown,false
+113,Allsvenskan,2026,244,supports_player_goal_props,,0,0,,unknown,false
+113,Allsvenskan,2026,244,supports_player_shot_props,,0,0,,unknown,false
+113,Allsvenskan,2026,244,supports_player_discipline_props,,0,0,,unknown,false
+197,Super League 1,2026,88,has_lineups,true,40,40,1.0,available,false
+197,Super League 1,2026,88,has_player_match_stats,true,40,40,1.0,available,false
+197,Super League 1,2026,88,has_shot_stats,true,40,40,1.0,available,false
+197,Super League 1,2026,88,has_xg,,40,39,0.975,available,false
+197,Super League 1,2026,88,has_corners_data,true,40,40,1.0,available,false
+197,Super League 1,2026,88,has_cards_data,true,40,40,1.0,available,false
+197,Super League 1,2026,88,has_half_split_stats,,40,40,1.0,available,false
+197,Super League 1,2026,88,has_substitution_timestamps,true,40,40,1.0,available,false
+197,Super League 1,2026,88,has_referee_history,,40,40,1.0,available,false
+197,Super League 1,2026,88,has_event_coordinates,,40,0,0.0,absent,false
+197,Super League 1,2026,88,has_physical_load_data,,40,0,0.0,absent,false
+197,Super League 1,2026,88,has_attendance_data,,40,0,0.0,absent,false
+197,Super League 1,2026,88,supports_lineup_strength_adjustment,,0,0,,unknown,false
+197,Super League 1,2026,88,supports_player_goal_props,,0,0,,unknown,false
+197,Super League 1,2026,88,supports_player_shot_props,,0,0,,unknown,false
+197,Super League 1,2026,88,supports_player_discipline_props,,0,0,,unknown,false
+207,Super League,2026,96,has_lineups,true,40,40,1.0,available,false
+207,Super League,2026,96,has_player_match_stats,true,40,40,1.0,available,false
+207,Super League,2026,96,has_shot_stats,true,40,40,1.0,available,false
+207,Super League,2026,96,has_xg,,40,40,1.0,available,false
+207,Super League,2026,96,has_corners_data,true,40,40,1.0,available,false
+207,Super League,2026,96,has_cards_data,true,40,40,1.0,available,false
+207,Super League,2026,96,has_half_split_stats,,40,40,1.0,available,false
+207,Super League,2026,96,has_substitution_timestamps,true,40,40,1.0,available,false
+207,Super League,2026,96,has_referee_history,,40,40,1.0,available,false
+207,Super League,2026,96,has_event_coordinates,,40,0,0.0,absent,false
+207,Super League,2026,96,has_physical_load_data,,40,0,0.0,absent,false
+207,Super League,2026,96,has_attendance_data,,40,0,0.0,absent,false
+207,Super League,2026,96,supports_lineup_strength_adjustment,,0,0,,unknown,false
+207,Super League,2026,96,supports_player_goal_props,,0,0,,unknown,false
+207,Super League,2026,96,supports_player_shot_props,,0,0,,unknown,false
+207,Super League,2026,96,supports_player_discipline_props,,0,0,,unknown,false
+210,HNL,2026,77,has_lineups,true,40,40,1.0,available,false
+210,HNL,2026,77,has_player_match_stats,true,40,40,1.0,available,false
+210,HNL,2026,77,has_shot_stats,true,40,40,1.0,available,false
+210,HNL,2026,77,has_xg,,40,40,1.0,available,false
+210,HNL,2026,77,has_corners_data,true,40,40,1.0,available,false
+210,HNL,2026,77,has_cards_data,true,40,40,1.0,available,false
+210,HNL,2026,77,has_half_split_stats,,40,40,1.0,available,false
+210,HNL,2026,77,has_substitution_timestamps,true,40,39,0.975,available,false
+210,HNL,2026,77,has_referee_history,,40,40,1.0,available,false
+210,HNL,2026,77,has_event_coordinates,,40,0,0.0,absent,false
+210,HNL,2026,77,has_physical_load_data,,40,0,0.0,absent,false
+210,HNL,2026,77,has_attendance_data,,40,0,0.0,absent,false
+210,HNL,2026,77,supports_lineup_strength_adjustment,,0,0,,unknown,false
+210,HNL,2026,77,supports_player_goal_props,,0,0,,unknown,false
+210,HNL,2026,77,supports_player_shot_props,,0,0,,unknown,false
+210,HNL,2026,77,supports_player_discipline_props,,0,0,,unknown,false
+283,Liga I,2026,142,has_lineups,true,40,40,1.0,available,false
+283,Liga I,2026,142,has_player_match_stats,true,40,40,1.0,available,false
+283,Liga I,2026,142,has_shot_stats,true,40,40,1.0,available,false
+283,Liga I,2026,142,has_xg,,40,36,0.9,partial,false
+283,Liga I,2026,142,has_corners_data,true,40,40,1.0,available,false
+283,Liga I,2026,142,has_cards_data,true,40,40,1.0,available,false
+283,Liga I,2026,142,has_half_split_stats,,40,40,1.0,available,false
+283,Liga I,2026,142,has_substitution_timestamps,true,40,40,1.0,available,false
+283,Liga I,2026,142,has_referee_history,,40,40,1.0,available,false
+283,Liga I,2026,142,has_event_coordinates,,40,0,0.0,absent,false
+283,Liga I,2026,142,has_physical_load_data,,40,0,0.0,absent,false
+283,Liga I,2026,142,has_attendance_data,,40,0,0.0,absent,false
+283,Liga I,2026,142,supports_lineup_strength_adjustment,,0,0,,unknown,false
+283,Liga I,2026,142,supports_player_goal_props,,0,0,,unknown,false
+283,Liga I,2026,142,supports_player_shot_props,,0,0,,unknown,false
+283,Liga I,2026,142,supports_player_discipline_props,,0,0,,unknown,false
+286,Super Liga,2026,123,has_lineups,true,40,40,1.0,available,false
+286,Super Liga,2026,123,has_player_match_stats,true,40,40,1.0,available,false
+286,Super Liga,2026,123,has_shot_stats,true,40,40,1.0,available,false
+286,Super Liga,2026,123,has_xg,,40,33,0.825,partial,false
+286,Super Liga,2026,123,has_corners_data,true,40,40,1.0,available,false
+286,Super Liga,2026,123,has_cards_data,true,40,40,1.0,available,false
+286,Super Liga,2026,123,has_half_split_stats,,40,40,1.0,available,false
+286,Super Liga,2026,123,has_substitution_timestamps,true,40,40,1.0,available,false
+286,Super Liga,2026,123,has_referee_history,,40,40,1.0,available,false
+286,Super Liga,2026,123,has_event_coordinates,,40,0,0.0,absent,false
+286,Super Liga,2026,123,has_physical_load_data,,40,0,0.0,absent,false
+286,Super Liga,2026,123,has_attendance_data,,40,0,0.0,absent,false
+286,Super Liga,2026,123,supports_lineup_strength_adjustment,,0,0,,unknown,false
+286,Super Liga,2026,123,supports_player_goal_props,,0,0,,unknown,false
+286,Super Liga,2026,123,supports_player_shot_props,,0,0,,unknown,false
+286,Super Liga,2026,123,supports_player_discipline_props,,0,0,,unknown,false
+318,1. Division,2026,87,has_lineups,true,40,40,1.0,available,false
+318,1. Division,2026,87,has_player_match_stats,true,40,24,0.6,partial,false
+318,1. Division,2026,87,has_shot_stats,true,40,24,0.6,partial,false
+318,1. Division,2026,87,has_xg,,40,24,0.6,partial,false
+318,1. Division,2026,87,has_corners_data,true,40,24,0.6,partial,false
+318,1. Division,2026,87,has_cards_data,true,40,39,0.975,available,false
+318,1. Division,2026,87,has_half_split_stats,,40,40,1.0,available,false
+318,1. Division,2026,87,has_substitution_timestamps,true,40,40,1.0,available,false
+318,1. Division,2026,87,has_referee_history,,40,40,1.0,available,false
+318,1. Division,2026,87,has_event_coordinates,,40,0,0.0,absent,false
+318,1. Division,2026,87,has_physical_load_data,,40,0,0.0,absent,false
+318,1. Division,2026,87,has_attendance_data,,40,0,0.0,absent,false
+318,1. Division,2026,87,supports_lineup_strength_adjustment,,0,0,,unknown,false
+318,1. Division,2026,87,supports_player_goal_props,,0,0,,unknown,false
+318,1. Division,2026,87,supports_player_shot_props,,0,0,,unknown,false
+318,1. Division,2026,87,supports_player_discipline_props,,0,0,,unknown,false
+373,1. SNL,2026,90,has_lineups,true,40,39,0.975,available,false
+373,1. SNL,2026,90,has_player_match_stats,false,40,0,0.0,absent,false
+373,1. SNL,2026,90,has_shot_stats,false,40,0,0.0,absent,false
+373,1. SNL,2026,90,has_xg,,40,0,0.0,absent,false
+373,1. SNL,2026,90,has_corners_data,false,40,0,0.0,absent,false
+373,1. SNL,2026,90,has_cards_data,true,40,40,1.0,available,false
+373,1. SNL,2026,90,has_half_split_stats,,40,40,1.0,available,false
+373,1. SNL,2026,90,has_substitution_timestamps,true,40,40,1.0,available,false
+373,1. SNL,2026,90,has_referee_history,,40,40,1.0,available,false
+373,1. SNL,2026,90,has_event_coordinates,,40,0,0.0,absent,false
+373,1. SNL,2026,90,has_physical_load_data,,40,0,0.0,absent,false
+373,1. SNL,2026,90,has_attendance_data,,40,0,0.0,absent,false
+373,1. SNL,2026,90,supports_lineup_strength_adjustment,,0,0,,unknown,false
+373,1. SNL,2026,90,supports_player_goal_props,,0,0,,unknown,false
+373,1. SNL,2026,90,supports_player_shot_props,,0,0,,unknown,false
+373,1. SNL,2026,90,supports_player_discipline_props,,0,0,,unknown,false
+393,Premier League,2026,90,has_lineups,true,40,38,0.95,available,false
+393,Premier League,2026,90,has_player_match_stats,false,40,0,0.0,absent,false
+393,Premier League,2026,90,has_shot_stats,false,40,0,0.0,absent,false
+393,Premier League,2026,90,has_xg,,40,0,0.0,absent,false
+393,Premier League,2026,90,has_corners_data,false,40,0,0.0,absent,false
+393,Premier League,2026,90,has_cards_data,true,40,40,1.0,available,false
+393,Premier League,2026,90,has_half_split_stats,,40,40,1.0,available,false
+393,Premier League,2026,90,has_substitution_timestamps,true,40,40,1.0,available,false
+393,Premier League,2026,90,has_referee_history,,40,38,0.95,available,false
+393,Premier League,2026,90,has_event_coordinates,,40,0,0.0,absent,false
+393,Premier League,2026,90,has_physical_load_data,,40,0,0.0,absent,false
+393,Premier League,2026,90,has_attendance_data,,40,0,0.0,absent,false
+393,Premier League,2026,90,supports_lineup_strength_adjustment,,0,0,,unknown,false
+393,Premier League,2026,90,supports_player_goal_props,,0,0,,unknown,false
+393,Premier League,2026,90,supports_player_shot_props,,0,0,,unknown,false
+393,Premier League,2026,90,supports_player_discipline_props,,0,0,,unknown,false
+392,Challenge League,2026,80,has_lineups,false,40,0,0.0,absent,false
+392,Challenge League,2026,80,has_player_match_stats,false,40,0,0.0,absent,false
+392,Challenge League,2026,80,has_shot_stats,false,40,0,0.0,absent,false
+392,Challenge League,2026,80,has_xg,,40,0,0.0,absent,false
+392,Challenge League,2026,80,has_corners_data,false,40,0,0.0,absent,false
+392,Challenge League,2026,80,has_cards_data,true,40,6,0.15,partial,false
+392,Challenge League,2026,80,has_half_split_stats,,40,40,1.0,available,false
+392,Challenge League,2026,80,has_substitution_timestamps,true,40,0,0.0,absent,true
+392,Challenge League,2026,80,has_referee_history,,40,0,0.0,absent,false
+392,Challenge League,2026,80,has_event_coordinates,,40,0,0.0,absent,false
+392,Challenge League,2026,80,has_physical_load_data,,40,0,0.0,absent,false
+392,Challenge League,2026,80,has_attendance_data,,40,0,0.0,absent,false
+392,Challenge League,2026,80,supports_lineup_strength_adjustment,,0,0,,unknown,false
+392,Challenge League,2026,80,supports_player_goal_props,,0,0,,unknown,false
+392,Challenge League,2026,80,supports_player_shot_props,,0,0,,unknown,false
+392,Challenge League,2026,80,supports_player_discipline_props,,0,0,,unknown,false

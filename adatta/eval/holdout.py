@@ -33,6 +33,8 @@ MARKERS = {
     "c2": "backtest/holdout/opened_c2.json",  # C2 step 2 (g), D52: the eight C2 bundles
     "uefa": "backtest/holdout/opened_uefa.json",  # C2 step 4 (e), D58: UEFA between bundles
     "p6a": "backtest/holdout/opened_p6a.json",  # Phase 6 wave A step 2 (f), D103
+    "p6a_retest": "backtest/holdout/opened_p6a_retest.json",  # D105, after 2028-07-01
+    "p6m": "backtest/holdout/opened_p6m.json",  # D109, after 2027-12-31
 }
 C2_GATE_FILE = "config/c2_gate.yml"
 C2_RETEST_GATE_FILE = "config/c2_retest_gate.yml"  # D54 (h): the 1b retest, 2026/27-2027/28

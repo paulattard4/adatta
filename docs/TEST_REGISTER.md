@@ -28,9 +28,10 @@ the task docs; a test found later is added as a new row).
   outcome). That is a rough guide, since not every gate is a single interval test. So
   one or two of the 30 passes could be luck; the live windows and the floor check are
   the backstop.
-- Open, pre-registered, not yet read: 12 (O9 and O10, D82's live window, closed unread
+- Open, pre-registered, not yet read: 14 (O9 and O10, D82's live window, closed unread
   when its dev check failed, row 55; O12, the scorers' live verdict, registered
-  2026-11-20 and added here 2026-12-06; O14, D105's retest, opened 2026-12-06). Of these,
+  2026-11-20 and added here 2026-12-06; O14, D105's retest, opened 2026-12-06; O15 and
+  O16, D109 and D108, opened 2026-12-07). Of these,
   the 2026/27 live families are:
   - **1X2, lineups known:** P3-j alone, so 95% (P3-k passed dev but is not judged
     live, D76).
@@ -62,6 +63,8 @@ the task docs; a test found later is added as a new row).
 | O12 | P3-e scorers (M), live verdict, goals and assists separately | P3-e (f), 2026-11-20 (owner: "Approve as drafted") | 2026/27 bundle league matches with both lineups captured before kickoff (from 2026-11-07) | P3-e (e)1-5 unchanged, at lineups-known; as-of batch (`scorers_live`); interim runs reported only | after the last 2026/27 bundle league matchday, once |
 | O13 | P3-e2 shots on target (M2), live verdict | D99 | O12's targets (choice 3 (a)) | checks 1-4 at lineups-known, check 4 D85's `calibration_check` vs B_R1 (amended before any live score); `scorers_live assemble --final` | with O12, once |
 | O14 | Phase 6 wave A retest of the four rejected leagues (League Two, Malta PL, Malta CL, Switzerland), Phase 1a vs base rates, live shadow | D105 | kickoffs 2026-12-07 to before 2028-07-01, forecast stored before kickoff, warm matches | `config/p6a_retest_gate.yml` (the holdout's gate, `config/p6a_gate.yml`, unchanged; each league alone, 95%) | after 2028-07-01, once (`eval.p6a retest`) |
+| O15 | Malta's two leagues, Phase 1a with no home advantage vs base rates | D109 | warm matches from the start of 2026/27, kickoffs before 2028-01-01 | `config/p6m_gate.yml` (each league alone, 97.5%: a family of two with O14, whose own gate stays at 95%); dev check first | after 2027-12-31, once (`eval.shared_grounds read`) |
+| O16 | Phase 6 wave B holdouts, 25 top flights, Phase 1a vs base rates | D108 | 2024/25-2025/26, warm matches, opening "p6b" | `config/p6b_gate.yml`, to be written before the opening (D108 (f); each league alone, 95%) | once, after wave B's data load and D108 (a)-(e) |
 
 ## Closed (backfilled from the task docs, 2026-11-28)
 

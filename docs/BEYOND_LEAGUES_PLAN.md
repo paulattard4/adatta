@@ -4523,7 +4523,7 @@ was judged alone against its base rates:
 |---|---|---|---|---|
 | England League One (41) | 1,064 | −3.70% [−5.07, −2.34] | −6.31% | champion |
 | England League Two (42) | 1,066 | −2.00% [−3.09, −0.91] | −3.22% | rejected: OU2.5 +1.01% (limit 1.0%) |
-| Malta Premier League (393) | 384 | −5.99% [−9.11, −2.88] | −9.98% | rejected: home calibration slope 1.151 (D85) |
+| Malta Premier League (393) | 384 | −5.99% [−9.11, −2.88] | −9.98% | rejected: home calibration level, bias −5.2 points (D85) |
 | Malta Challenge League (392) | 341 | −7.47% [−10.56, −4.39] | −12.08% | rejected: OU2.5 +1.76% |
 | Switzerland Super League (207) | 456 | −2.76% [−4.99, −0.53] | −4.58% | rejected: BTTS +1.17% |
 | Greece Super League 1 (197) | 472 | −9.52% [−12.86, −6.19] | −14.94% | champion |
@@ -4537,7 +4537,9 @@ was judged alone against its base rates:
 
 - **Every league beats its base rates on 1X2.** The four rejections are a secondary
   market (OU2.5 or BTTS a little worse than the league's base frequency) or, for Malta's
-  Premier League, the home outcome's calibration slope just outside its band.
+  Premier League, the home outcome's calibration level: 34.9% forecast against 40.1% actual,
+  over the 4.9-point limit. (Corrected 2026-12-07: first written as the slope, 1.151, which
+  passes, as its interval includes 1. The verdict is unchanged.)
 - The 13 are recorded in `model_run` as `phase1a_p6a_<league>` (component `p6a`), 9
   `champion` and 4 `rejected`, with reasons.
 - The holdout is spent and is not re-judged. The rejected four are not served. A later
@@ -4671,6 +4673,111 @@ A) is taken out:
 youth: no restriction (D60), these are senior leagues; C2-level capture (D102 (3) (a));
 no money and no new service.
 
+### Phase 6 wave B, step 2: the bundles on dev, then their holdouts (drafted 2026-12-07 before building; D108, approved 2026-12-07)
+
+Owner, 2026-12-07: "yes draft it", then "Approve both" (D108 and D109): (1) (a) market by
+market, (2) (a) a live shadow retest to 1 July 2028, (3) (a) the shared-stadium rule. No wave
+B match is loaded yet (step 1 waits for wave A's check (f)).
+
+**When:** after step 1's checks (a)-(e) pass. Step 1's check (f), the week's quota, gates
+wave C, not this step: it costs 0 API requests. Not on a Monday, and no other backtest
+running.
+
+**Route, as wave A (D103):** Phase 1a (results-only Dixon-Coles, half-life 365 days, team
+prior sd 0.5, `phase1a_selected`), a point fit with no intervals and 90-minute markets only.
+Nothing about the model is chosen on these leagues.
+
+**Scope:**
+- **Bundles (25):** each country's top flight, fitted jointly with its second tier where step
+  1 loaded one (a regional second tier as its own league in the bundle).
+- **Targets:** the 25 top flights (D104: second tiers are history only).
+- **Windows:** warm-up 2016-2018, dev 2019/20-2023/24, holdout 2024/25-2025/26 under its own
+  key (opening "p6b"). Calendar-year leagues: the 2024 and 2025 seasons.
+
+**What wave A taught (its results are closed and stay as they are).** Three of its four
+rejections were one market, over/under 2.5 or both teams to score, landing just over the 1.0%
+limit, in leagues that beat their base rates on 1X2. The limit is on the point estimate, so a
+small league can break it by chance. Simulated from wave A's dev rows (warm, 13 leagues, seed
+20261207, 4,000 draws a cell): the chance that the limit rejects a league.
+
+| Holdout matches | Both markets truly equal to the base rate: wave A's rule | same: only if credibly worse | One market truly 3% worse: wave A's rule | same: only if credibly worse |
+|---|---|---|---|---|
+| 200 | 42% | 4% | 86% | 35% |
+| 300 | 36% | 4% | 91% | 51% |
+| 400 | 31% | 4% | 93% | 61% |
+| 500 | 28% | 5% | 95% | 70% |
+
+So wave A's rule would turn away about a third of sound small leagues, and the softer rule
+would let through half the bad markets. Choice 1 is about this. It is settled before any wave
+B score exists, and it does not reach back to wave A's four.
+
+**Detectable gain** (1X2 log loss against the base rates, 80% power, from wave A's median
+per-match spread): 6.0% at 200 matches, 4.9% at 300, 4.2% at 400, 3.8% at 500. Wave A's 13
+holdout gains ran from 2.0% to 11.9%, median 6.0%. A typical league is therefore detectable
+at 200 matches or more; a small, evenly matched one may fail for lack of matches.
+
+**Checks:**
+- **(a) Data scope** (`config/p6b_bundles.yml`), as D103 (a): every round-label family
+  2016-2025 classed, an unclassed label failing a test; post-split phases count between the
+  league-season's own sides; knockouts, awarded, walked-over and cancelled matches out; a
+  table of rows kept per league-season.
+- **(b) Enough matches** (counts only, before any score): a target needs one season before
+  its first scored dev season, two scored dev seasons, and 150 warm holdout matches. One that
+  falls short is left out of the opening and treated as choice 2 says.
+- **(c) No side effects:** the five's, C2's and wave A's `load_matches`, config hashes and fit
+  keys unchanged. Wave B's code is a new module: `adatta/eval/p6a.py` and its config are part
+  of wave A's live fit key, in use by D105's window, so they are not edited.
+- **(d) Second tiers as production sees them:** training rows from 1 July after their season,
+  or 1 January for the calendar-year leagues, with a test.
+- **(e) Dev bar:** over 2019/20-2023/24, warm matches, each target beats its base rates and a
+  league-only Poisson on 1X2 log loss. One that does not is a probable bug and goes no
+  further. Every matrix's tail at 20 goals is under 1e-4.
+- **(f) Holdout, opened once,** with the gate written to `config/p6b_gate.yml` first. Each
+  league is judged alone at 95%; the pooled result is reported and decides nothing.
+  - 1X2 log loss and RPS against the base rates, each paired 95% interval below 0.
+  - D85's `calibration_check` on each 1X2 outcome.
+  - Over/under and both teams to score: as choice 1 decides.
+  - Recorded in `model_run` as `phase1a_p6b_<league>`, champion or rejected, with reasons.
+- **(g) Serving check** for passing leagues: the live refit reproduces the scored predictions
+  to 1e-9; a metrics-only shadow on matches played since the holdout; the baseline label.
+  Budget: the capture tick stays inside its 15 minutes, and the dashboard fixture list's load
+  time is measured before and after (about 14 s on the local API on 2026-12-07, so a slower
+  one is fixed before these leagues are added to it).
+- **(h) Edge test:** every wave B target joins `exclude_leagues` in
+  `config/edge_live_gate.yml` before it is served (the D80 amendment's rule).
+- **(i) Reproducibility:** the usual manifest; metrics only in logs; one register row, opened
+  on approval. Expected lucky passes if no league were better than its base rates: about 0.6
+  of 25.
+
+**Cost:** 0 API requests, no money. Local runs in minutes. The Monday refit of 25 more point
+fits adds two to three minutes (wave A's 11 took one).
+
+### Owner choices (D108)
+
+1. **Over/under and both teams to score.**
+   - (a) Market by market **(recommended)**: the 1X2 checks decide whether a league is served.
+     Its over/under lines are served only if OU2.5 is no more than 1.0% worse than the base
+     rate, and both teams to score likewise. The 1.0% limit still covers everything shown,
+     and a chance miss costs one market, not the league. Differs from wave A's gate.
+   - (b) Wave A's rule unchanged: one market over the limit rejects the league.
+   - (c) Reject the league only if a market is over 1.0% worse and its 95% interval is above
+     0: few chance rejections, but it lets through bad markets too often.
+2. **A league that fails the holdout, or has too few matches.**
+   - (a) A live shadow retest with the same gate, from the first Monday refit after the
+     verdict to 1 July 2028, read once with wave A's four **(recommended)**: set now, so no
+     rule is picked from a result. Not for a league that fails the dev bar.
+   - (b) Unserved; decide later.
+3. **Home advantage** (revised 2026-12-07 after the owner's point about Malta, D109).
+   - (a) One rule for shared stadiums, none for Ukraine or Israel **(recommended)**. A league
+     gets no home advantage if, over 2019-2023, at least half its matches were at a ground the
+     away side also uses as home (at least two of its listed home matches that season). It
+     needs a venue listed on 80% of matches, and it is read from venues before any score. The
+     gap is wide: Malta's leagues are at 89% and 97%, the next highest of 62 at 8%. Every
+     other league keeps its fitted home advantage, which follows displaced clubs through the
+     365-day half-life. Applies only if D109's dev check passes.
+   - (b) Every league's home advantage fitted, as wave A.
+   - (c) As (a), with Ukraine and Israel left out of the targets.
+
 ### Phase 6 wave A: a route for the four rejected leagues (draft 2026-12-06; D105, approved 2026-12-06)
 
 Owner, 2026-12-06: "yes do all" (item 4: draft a route back for the four). A draft only:
@@ -4679,7 +4786,8 @@ nothing is built, and no 2026/27 score of these leagues has been computed.
 **Where they stand.** D103's holdout rejected four leagues, each better than its base
 rates on 1X2 but failing a secondary check:
 - League Two: OU2.5 +1.01% (limit 1.0%);
-- Malta Premier League: home calibration slope 1.151 (D85 band 1.15);
+- Malta Premier League: home calibration level, bias −5.2 points (limit 4.9; corrected
+  2026-12-07, first written as the slope);
 - Malta Challenge League: OU2.5 +1.76%;
 - Switzerland: BTTS +1.17%.
 
@@ -4770,6 +4878,89 @@ Register O14, opened before any score.
 - **0 API requests.** The first shadow forecasts come from the first Monday refit after this
   is deployed.
 
+### Leagues that share stadiums: no home advantage, tested on Malta (drafted 2026-12-07 before building; D109, approved 2026-12-07)
+
+Owner, 2026-12-07: "for malta we don't really have home stadiums, there are about 3 or 4
+stadiums shared by the whole league", then "Yes, draft it", then "Approve both": (1) (a) the
+window ends 31 December 2027.
+
+**Why.** Phase 1a fits one home advantage per league, mostly from the last year or so. In
+Malta the listed home side is mostly a label:
+- **Stadiums** (venue names only, 2016-2025): the share of matches played at a ground the
+  away side also uses as home (at least two of its listed home matches that season) is 89% in
+  the Premier League and 97% in the Challenge League. Of the 62 leagues stored, the next
+  highest is Cyprus's 1. Division at 8%.
+- **Results** (2016-2025, seasons already read): home and away wins are 38.6% and 37.2% in
+  the Premier League (goal difference +0.02, se 0.05), 38.6% and 38.7% in the Challenge
+  League (+0.01, se 0.05).
+- **The failure:** the Premier League's holdout forecast the listed home side at 34.9%, below
+  the away side, against 40.1% actual. That fits a home term following noise.
+- **Against it:** 2025/26 was Malta's lowest year for sharing (75%) and its home sides won
+  43%. If clubs are moving to their own grounds, zero would become wrong.
+
+**The challenger (Z):** Phase 1a as served (half-life 365 days, team prior sd 0.5), with the
+home advantage of both Maltese leagues fixed at 0. Nothing else changes. It is a new module:
+`dixon_coles.py`, `p6a_live.py` and `p6a.py` are part of live fit keys in use by D105's window.
+
+**Scope:** the Premier League (393) and Challenge League (392), fitted jointly as now. Zero
+home advantage does not address the Challenge League's own failure (over/under 2.5).
+
+**Windows not used:** the 2024/25-2025/26 holdout is spent and Z is not scored on it. The
+provider has no Maltese season before 2016.
+
+**Checks:**
+- **(a) Build:** Z's fit equals the fit of the same matches each entered both ways round at
+  half weight, to 1e-6; its 1X2 is unchanged but mirrored when home and away swap; wave A's
+  and C2's fit keys are unchanged.
+- **(b) Dev, 2019/20-2023/24, warm matches** (decides go or stop):
+  - Z beats each league's base rates on 1X2 log loss, the interval below 0;
+  - over both leagues together, Z's 1X2 log loss is no worse than Phase 1a's (point
+    estimate).
+- **(c) The test window, read once:** every match from the start of 2026/27 to the end choice
+  1 sets. Each is forecast as of its Monday from what was known then (`walk_forward`, as the
+  holdouts), so the matches already played count too: no 2026/27 score has been computed for
+  these leagues. The code, config and gate (`config/p6m_gate.yml`) are committed before the
+  window is read.
+- **(d) Gate,** each league alone, against its base rates on warm matches: 1X2 log loss and
+  RPS with the interval below 0; D85 calibration on each 1X2 outcome; over/under and both
+  teams to score as D108 choice 1 decides.
+- **(e) Family:** D105's retest (O14) covers the same leagues and part of the window, so Z
+  uses 97.5% intervals in (d)'s first check. O14's gate, never edited, stays at 95%.
+- **(f) Stadium sharing** is reported for each season of the window. Below 50%, the premise
+  has gone and Z is not served, whatever its scores.
+
+**On a pass:** the league is served as wave A's nine are. **On a fail:** it stays hidden and
+O14 still stands. If both pass, the first to pass stays.
+
+**Cost:** 0 API requests, no money; local runs in minutes, not on a Monday. A register row
+(O15) opened on approval.
+
+**Built 2026-12-07** (a Monday, so nothing is scored; the dev check runs from 2026-12-08):
+- `adatta/eval/shared_grounds.py`: Z's fit, the dev check, the stadium measure and the
+  read-once verdict. `harness.walk_forward` takes an optional fit; its default is unchanged.
+- **Gate:** `config/p6m_gate.yml`. Two details it fixes: (f)'s sharing is pooled over the
+  window's matches with a venue, and the window is the 2026 and 2027 seasons' matches kicking
+  off before 2028-01-01.
+- **(a):** `tests/test_shared_grounds.py` (10). Both fits agree to 1e-6 when run to tight
+  convergence. `dixon_coles.py`, `c2_live.py`, `p6a_live.py`, `p6a.py` and their configs are
+  untouched, so every live fit key is unchanged.
+- **Found on the way:** D105's read-once marker (`p6a_retest`) was missing from
+  `holdout.MARKERS`, so its 2028 reading would have stopped with an error. Added, with a test.
+
+### Owner choices (D109)
+
+1. **When the window is read.** Match counts are estimates. "Chance" is of passing the 1X2 log
+   loss check at 97.5%, if Z gains what Phase 1a did on the holdout (6.0% and 7.5%); the gain
+   detectable at 80% power is beside it.
+
+   | Window ends | Premier League | Challenge League |
+   |---|---|---|
+   | (a) 31 December 2027 **(recommended)** | 270 matches, 82%, 5.8% | 225 matches, 95%, 6.0% |
+   | (b) 30 June 2027 | 180 matches, 63%, 7.2% | 150 matches, 82%, 7.3% |
+   | (c) 30 June 2028, with O14 | 390 matches, 94%, 4.9% | 337 matches, 99%, 4.9% |
+
+   (b) could put Malta on the dashboard six months sooner, but a fail spends Z.
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16; done):** Phase 3 came next. Stage A finished the A1 run and A2,
@@ -4796,7 +4987,9 @@ Register O14, opened before any score.
 **What's left (2026-12-07), in order:**
 1. Wave A's check (f): a week's quota by the per-job count, about 2026-12-11.
 2. Wave B step 1 (D104, approved), if (f) passes; not on a Monday.
-3. Wave B step 2 (bundles on dev, then holdouts): its acceptance is still to be drafted.
+3. Wave B step 2 (bundles on dev, then holdouts): D108, approved. D109 (no home
+   advantage where stadiums are shared, tested on Malta) is approved too; its dev check comes
+   first, from 2026-12-08.
 4. Wave C (the other third tiers), after wave B's own check (f): still to be drafted.
 5. D98's squad-offset check again, same bar, stated afresh, once those leagues are rated.
 

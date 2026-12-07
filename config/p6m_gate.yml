@@ -1,0 +1,29 @@
+# D109: Malta's two leagues with no home advantage (docs/BEYOND_LEAGUES_PLAN.md "Leagues that
+# share stadiums"; register O15). Written 2026-12-07, before any score of the challenger, and
+# never edited.
+#
+# The challenger: Phase 1a with the home term of both leagues fixed at 0
+# (adatta/eval/shared_grounds.py), forecast as of each Monday by harness.walk_forward. Window:
+# the warm matches of `seasons` kicking off before `end`, read once, after `end`
+# (`python -m adatta.eval.shared_grounds read`, opening `opening`). Each league is judged alone
+# against its base rates. It passes when both hold:
+#   1. 1X2 log loss and RPS better, each paired interval at `paired_interval` below 0 (97.5%:
+#      a family of two with O14, D70);
+#   2. D85 calibration of each 1X2 outcome (slope and level).
+# A goals market is served only if its point estimate is no more than max_market_rel_worse
+# worse than the base rates' (D108 choice 1 (a), market by market). Nothing is served if, over
+# the window's matches with a venue, fewer than min_shared were at a ground the away side also
+# uses as home that season.
+p6m_gate:
+  decision: D109
+  register: O15
+  opening: p6m
+  bundle: malta
+  leagues: [393, 392]
+  seasons: [2026, 2027]
+  end: "2028-01-01T00:00:00Z"
+  paired_interval: 0.975
+  metrics: ["1X2:log_loss", "1X2:rps"]
+  market_metrics: ["OU2.5:log_loss", "BTTS:log_loss"]
+  max_market_rel_worse: 0.010
+  min_shared: 0.50

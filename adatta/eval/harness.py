@@ -14,6 +14,7 @@ Models scored on the same harness:
 from __future__ import annotations
 
 import bisect
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -35,6 +36,7 @@ from adatta.model import dixon_coles as dc
 Arr = NDArray[np.float64]
 DAY = 86_400.0
 MODELS = ("dixon_coles", "league_poisson", "base_rate")
+Fitter = Callable[[dc.MatchData, Arr | None], tuple[dc.Params, Arr]]
 
 
 class HoldoutLocked(RuntimeError):
@@ -487,10 +489,12 @@ def walk_forward(
     holdout: HoldoutKey | None = None,
     grid: str = "weekly",
     keep_matrix: bool = False,
+    fit: Fitter | None = None,
 ) -> pl.DataFrame:  # fmt: skip
     """Predict and score every match of `seasons` in `df` (one bundle). Returns one row per
     match x model. `grid` "results" adds the results triggers (D33, D78) to the weekly plan.
-    `keep_matrix` adds Dixon-Coles' score matrix, flattened (D81's derived markets)."""
+    `keep_matrix` adds Dixon-Coles' score matrix, flattened (D81's derived markets).
+    `fit` replaces `dixon_coles.fit` (D109)."""
     plan = refit_plan(df, cfg, seasons, cfg.refit_every_days, holdout, grid)
     league_idx = {lid: i for i, lid in enumerate(leagues)}
     kick = np.array([t.timestamp() for t in df["kickoff"].to_list()]) / DAY
@@ -530,7 +534,7 @@ def walk_forward(
                 mover_away=ma_all[train] if movers else None,
                 shift_ridge=1.0 / (2.0 * shift_sd**2) if shift_sd else 0.0,
             )  # fmt: skip
-            fitted, warm = dc.fit(data, init)
+            fitted, warm = (fit or dc.fit)(data, init)
             prev_teams = teams
         rate_h, rate_a = _league_rates(win, weights, len(leagues))
         league_att, league_def = np.zeros(len(leagues)), np.zeros(len(leagues))

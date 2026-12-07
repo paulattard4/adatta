@@ -45,6 +45,10 @@ SHADOW_FROM = datetime(2026, 11, 30, tzinfo=UTC)  # D75: two weeks from the firs
 SHADOW_DAYS = 14
 MAX_GAP_DAYS = 14
 LATE_AFTER = timedelta(hours=24)  # D106: a twin this long after its refit ran in a later job
+# D106 names these two: fitted on 2026-12-07 by code from before the `late` field, so their
+# stored records don't carry it
+LATE_TWINS = {("spain", datetime(2026, 12, 2, 23, 30, tzinfo=UTC)),
+              ("england", datetime(2026, 12, 3, 23, 0, tzinfo=UTC))}  # fmt: skip
 MAX_Z_MC, MAX_MEAN_Z2, MAX_P_DIFF, MIN_SPEEDUP = 5.0, 1.5, 0.005, 0.25
 
 
@@ -134,12 +138,20 @@ def twin(session: Session, store: RawStore, cfg: harness.EvalConfig, bundle: str
     return out
 
 
+def is_late(r: dict[str, Any]) -> bool:
+    """D106: a twin fitted in a later serve run than its refit (marked, or named)."""
+    if r.get("late", False):
+        return True
+    at = r.get("as_of")
+    return at is not None and (r.get("bundle"), _utc(datetime.fromisoformat(at))) in LATE_TWINS
+
+
 def assess(results: list[dict[str, Any]], cold_gates_ok: list[bool]) -> dict[str, Any]:
     """D75's acceptance over the shadow's twins."""
     if not results:
         return {"passed": False, "reason": "no twins"}
-    hot = [r for r in results if r["warm"] and not r.get("late", False)]  # D106
-    late = [r for r in results if r.get("late", False)]
+    hot = [r for r in results if r["warm"] and not is_late(r)]  # D106
+    late = [r for r in results if is_late(r)]
     z = max(r["z_mc_max"] for r in results)
     z2 = sum(r["z_mc_sq_sum"] for r in results) / max(sum(r["n_params"] for r in results), 1)
     dp = max(r["max_p_diff"] for r in results)

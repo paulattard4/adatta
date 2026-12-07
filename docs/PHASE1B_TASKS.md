@@ -1260,6 +1260,10 @@ for J.
   Late twins count in the agreement checks (z_mc, 1X2 differences) and the gates, and are
   left out of check 2's speed median, where they are reported apart (`late_twins`). Test:
   `test_a_late_twin_counts_in_agreement_but_not_in_speed`.
+  Both twins were fitted in the 2026-12-07 00:07 run, by code from before the `late` field,
+  so `warm_serving.LATE_TWINS` names them (test:
+  `test_the_two_twins_d106_names_are_late_without_the_field`). Reading that run's log to
+  confirm the fix showed this week's interim figures; nothing changes because of them.
 - **Disclosed:** reading the stored twins to diagnose the failure showed their interim
   figures (z_mc and 1X2 differences). The acceptance stays as registered and is applied
   once, after 2026-12-13.

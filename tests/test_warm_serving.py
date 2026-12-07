@@ -88,3 +88,13 @@ def test_a_late_twin_counts_in_agreement_but_not_in_speed() -> None:
     assert res["late_twins"] == [[100.0, 450.0]]
     assert not ws.assess([_r(True), {**late, "max_p_diff": 0.006}], [True, True])["passed"]
     assert not ws.assess([late], [True])["checks"]["faster"]  # no on-time warm twin
+
+
+def test_the_two_twins_d106_names_are_late_without_the_field() -> None:
+    """Spain's of 2 Dec and England's of 3 Dec were stored before the `late` field."""
+    spain = {**_r(True, ws_=519.0), "bundle": "spain", "as_of": "2026-12-02T23:30:00+00:00"}
+    eng = {**_r(True, ws_=994.0), "bundle": "england", "as_of": "2026-12-03T23:00:00+00:00"}
+    on_time = {**_r(True), "bundle": "spain", "as_of": "2026-12-07T00:00:00+00:00"}
+    assert ws.is_late(spain) and ws.is_late(eng) and not ws.is_late(on_time)
+    res = ws.assess([spain, eng, on_time], [True, True, True])
+    assert res["warm_twins"] == 1 and res["late_twins"] == [[519.0, 450.0], [994.0, 450.0]]

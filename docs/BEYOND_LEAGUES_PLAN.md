@@ -1,6 +1,9 @@
 # Beyond domestic leagues: cups, continental and international football
 
-Status: **agreed 2026-11-12 (D35)**. Stage 0 in progress; nothing else built yet.
+Status: **agreed 2026-11-12 (D35)**. As of 2026-12-07, Stages 0 and A-D are built, with
+their live verdicts pending (`TEST_REGISTER.md`: O3, O4, O5). Phase 6 is under way: wave A is
+loaded and serving. What's left is under "Suggested order", at the end.
+
 The end goal is forecasting domestic cups, continental club competitions and national-team
 football as well as the five league bundles. This plan orders the work, names what each
 stage needs (data, model, evaluation), and states the gate before the next stage. Every
@@ -55,8 +58,12 @@ Progress:
       (odds milestones, lineup polls, results, detail), about 650 requests that week,
       against current use of about 480 a day and a quota of about 7,500. Not modelled
       until Stage C; the projector serves bundle leagues only.
-- [ ] Check the first ticks: 2026/27 UEFA fixtures loaded, odds and lineups captured on
+- [x] Check the first ticks: 2026/27 UEFA fixtures loaded, odds and lineups captured on
       the next matchday (24-27 Nov), requests as estimated.
+      - **Checked 2026-12-07:** 54 matches on 24-27 Nov, all with odds at every milestone
+        (T-7d to close) and lineups before kickoff. All capture used 1,524-1,904 requests a
+        day (at most 25%). UEFA's share can't be split out (odds and lineup polls are logged
+        per tick, not per match), so the 650 estimate itself isn't checked.
 - [x] 2026-11-13: national-team feasibility. `config/national_competitions.yml` (22 senior
       men's competitions, `national: true`, which sets `competition.is_national`), audited
       with `adatta audit --config config/national_competitions.yml` (78 seasons, 245
@@ -71,7 +78,7 @@ Progress:
       30 days before its current season's start to 14 days after its end, otherwise one
       `/leagues` request a day. Teams of these competitions are stored with `is_national`.
       Expected cost in a window week: about 130 matches at about 12 requests each.
-- [ ] National teams: check the first window's capture (odds, lineups, requests), then the
+- [x] National teams: check the first window's capture (odds, lineups, requests), then the
       history load, then the host flag (venue country).
       - 2026-11-15, first window so far (13-15 Nov, 75 finished matches): odds and results
         on every competition (close odds 18/18 Nations League, 15/15 AFCON qualifiers, 10/11
@@ -80,6 +87,10 @@ Progress:
         Requests 1,183 and 1,220 on 13-14 Nov, against about 480-620 before. Weather errors
         were transient Open-Meteo TLS timeouts and one 429, retried on the next tick. Final
         check after the window closes (17-19 Nov).
+      - **Final check, 2026-12-07** (12-19 Nov, 209 matches): 177 have an odds record. Their
+        close odds: 162 captured, 11 with no market, 4 missed. Lineups before kickoff: 123
+        (Nations League 44, AFCON qualifiers 35, CONCACAF Nations League 23, friendlies
+        21). Requests 1,078-1,483 a day on 13-19 Nov, all capture.
       - Friendlies (league 10) include youth internationals: 546 of 942 stored friendlies
         have a U17-U21 side, and 308 of 533 `is_national` teams are youth sides, all stored
         with `team_level` senior; a few clubs that played national sides (LAFC, DC United,
@@ -296,7 +307,7 @@ Progress:
       coach named for both clubs in any season; a second run moves nothing; the tier-3
       report drops the Serie C 2016 and 2017 flags (7 left, each a real irregularity); tier
       1-2 `load_matches` unchanged (39,759 matches, same hash before and after).
-- [ ] Tier-3 live capture (owner: yes, 2026-11-15). Quota before: live capture used about
+- [x] Tier-3 live capture (owner: yes, 2026-11-15). Quota before: live capture used about
       220-900 API-Football requests a day over 5-14 Nov (the 3,000+ days were backfills),
       against 7,500. Tier 3 adds about 80 league matches a week to roughly 90, so odds and
       lineups about double: an expected 500-1,800 a day, under 25%, far from the 70%
@@ -306,6 +317,11 @@ Progress:
       calendar, availability, odds, lineups, detail and weather like any captured league,
       and no forecasts (projection covers the bundle leagues only); (c) after a week the
       daily request count is checked against the estimate, and stays under 70%.
+      **(c) checked 2026-12-07; (a)-(c) pass.** The week of 16-22 Nov: 80 matches, all with
+      results, detail and odds at T-24h, T-60m and close; weather on 68; no forecasts.
+      Lineups before kickoff on League One's 12 and the 3. Liga's 10 only; the provider
+      published none in time for the other 58 (France, Italy, Spain). All capture used
+      1,078-1,582 requests a day, inside the estimate (at most 21%).
 
 ## Stage A: domestic cup ties, 90-minute forecasts
 
@@ -894,8 +910,10 @@ asked for B, C, D and then A3, in that order, each with its own acceptance.
   to B3 run locally from them, as A2 did. Serving uses the production refits already
   running.
 
-- [ ] **Stage B on dev, 2026-11-21: B0 passes, B1 and B2 fall back, B3 fails its ECE check.
-  Raised to the owner; nothing is tuned.**
+- [x] **Stage B on dev, 2026-11-21: B0 passes, B1 and B2 fall back, B3 fails its ECE check.
+  Raised to the owner; nothing is tuned.** *(Settled: amendment 1's holdout was not promoted;
+  the 90' cup forecasts are served (2026-11-21); the unstretched P(advance) is judged live on
+  2026/27, D63. All below.)*
   - **Run:** `python -m adatta.eval.knockout run --a1 43903439721`, local, from A1's
     stored draws; metrics only.
   - **Code:**
@@ -3403,7 +3421,7 @@ owner. Nothing is tuned.
 - a `tournament.yml` workflow;
 - tests for each tiebreak path, coherence and leakage.
 
-- [ ] **D v2 built 2026-11-24, before any score.**
+- [x] **D v2 built 2026-11-24, before any score.**
   - **Code:**
     - `config/tournament_formats.yml`: 17 editions, 10 dev and 7 opened;
     - `adatta/sim/tournament.py`: formats and their validation, group tables, best thirds,
@@ -4754,8 +4772,8 @@ Register O14, opened before any score.
 
 ## Cross-cutting
 
-- **Order (D37, 2026-11-16):** Phase 3 comes next. Stage A finishes the A1 run and A2,
-  both already built; Stages B, C and D wait until after Phase 3.
+- **Order (D37, 2026-11-16; done):** Phase 3 came next. Stage A finished the A1 run and A2,
+  both already built; Stages B, C and D waited until after Phase 3.
 - **Travel (owner, 2026-11-16):** the G2 travel and altitude terms failed on domestic
   league matches (`PHASE2_TASKS.md`), where travel is part of home advantage. They are
   re-evaluated where they can matter: cup ties (lower-tier hosts, long trips across a
@@ -4765,12 +4783,27 @@ Register O14, opened before any score.
 - **Serving and refits:** results-triggered refits (D33) already work from the fixture
   list, so cup and continental midweek results are used as soon as these matches are in
   the model. The C2 top flights and internationals get the same trigger refits under D78
-  (below): C2 switched on 2026-11-30, internationals pending their dev comparison.
-- **Minors:** youth internationals stay out of scope without review (CLAUDE.md rule 10).
+  (above): C2 switched on 2026-11-30, internationals on 2026-12-01 (D84). The internationals'
+  live check (item 4) is read in the March 2027 window.
+- **Youth:** no restriction (D60, 2026-11-27). Youth internationals have no forecast because
+  the Stage D model rates the 218 senior men's sides only. Sections written before D60 that
+  cite the old rule 10 are left as the record of what was approved then.
 - **Quota:** each stage's data load goes through the quota planner; the upgrade trigger
   (about 70% sustained use) is checked before Stage 0 and again before C2.
 
 ## Suggested order
+
+**What's left (2026-12-07), in order:**
+1. Wave A's check (f): a week's quota by the per-job count, about 2026-12-11.
+2. Wave B step 1 (D104, approved), if (f) passes; not on a Monday.
+3. Wave B step 2 (bundles on dev, then holdouts): its acceptance is still to be drafted.
+4. Wave C (the other third tiers), after wave B's own check (f): still to be drafted.
+5. D98's squad-offset check again, same bar, stated afresh, once those leagues are rated.
+
+Lineup-aware cups wait for P3-j's live verdict (O1, after 2027-06-15). Still open from D v2:
+the CONCACAF Nations League rules, and the live record of served ties and tournaments.
+
+**The original order (2026-11-12), kept as the record:**
 
 1. Stage 0 data loads, alongside Phase 2.
 2. Stage A, then Stage B (they share the cup data).

@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     monitors_drift: str = ""  # P4-c (D86): "on" adds the prediction-drift check
     monitors_trend: str = ""  # P4-d (D86): "on" adds the score-trend watch
     adatta_operator: str = "owner"  # D95: who the override log records as applying them
+    backup_dir: str = "~/adatta-backups"  # spec §12.4 (docs/RECOVERY.md); outside the repo
 
 
 @lru_cache

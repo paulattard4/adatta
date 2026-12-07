@@ -5,6 +5,8 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+from collections.abc import Iterator
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -50,6 +52,12 @@ class R2Store:
     def get(self, key: str) -> bytes:
         body: bytes = self._client.get_object(Bucket=self._bucket, Key=key)["Body"].read()
         return body
+
+    def objects(self) -> Iterator[tuple[str, str, int, datetime]]:
+        """Every object's key, ETag, size and time last written."""
+        for page in self._client.get_paginator("list_objects_v2").paginate(Bucket=self._bucket):
+            for o in page.get("Contents", []):
+                yield o["Key"], o["ETag"], o["Size"], o["LastModified"]
 
 
 def make_store(settings: Settings) -> RawStore:

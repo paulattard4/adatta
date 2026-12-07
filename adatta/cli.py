@@ -1779,3 +1779,51 @@ def stats_load(workers: int = typer.Option(8, help="parallel raw-store reads")) 
     with get_session() as session:
         counts = load_team_stats(session, make_store(get_settings()), workers)
     typer.echo(counts)
+
+
+@app.command("backup")
+def backup_run() -> None:
+    """Copy the database and the raw store to BACKUP_DIR (spec §12.4; docs/RECOVERY.md).
+    Reads Neon and R2 only. Counts only."""
+    from adatta import backup
+    from adatta.adapters.storage import R2Store
+
+    s = get_settings()
+    typer.echo(backup.run(s.database_url, R2Store(s), Path(s.backup_dir).expanduser()))
+
+
+@app.command("backup-test")
+def backup_test() -> None:
+    """Prove the latest backup: every copied file against R2's checksum, and the database
+    restored into a throwaway local Postgres (Docker) and compared row for row."""
+    from adatta import backup
+    from adatta.adapters.storage import R2Store
+
+    s = get_settings()
+    root = Path(s.backup_dir).expanduser()
+    latest = backup.dumps(root)
+    if not latest:
+        raise typer.BadParameter(f"no backup in {root}; run `adatta backup` first")
+    with backup.throwaway_postgres() as url:
+        db = backup.restore(latest[-1], url)
+    files = backup.check_files(R2Store(s), root, backup.stamp_time(latest[-1].name))
+    typer.echo({"database": db, "files": files})
+    if db["differ"] or files["missing"] or files["wrong"]:
+        raise typer.Exit(1)
+
+
+@app.command("backup-restore")
+def backup_restore(
+    dump_dir: str = typer.Argument(help="a dump, e.g. ~/adatta-backups/database/<stamp>"),
+    url: str = typer.Option(
+        ..., envvar="RESTORE_DATABASE_URL", help="an EMPTY Postgres database (set the variable)"
+    ),
+    allow_remote: bool = typer.Option(False, help="the target isn't on this machine"),
+) -> None:
+    """Rebuild the database from a dump, into an empty database (docs/RECOVERY.md)."""
+    from adatta import backup
+
+    report = backup.restore(Path(dump_dir).expanduser(), url, allow_remote)
+    typer.echo(report)
+    if report["differ"]:
+        raise typer.Exit(1)

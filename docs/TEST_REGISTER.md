@@ -15,18 +15,18 @@ different markets, use 95%.
 
 ## Running count
 
-As of 2026-12-06, from the rows below (the backfill covers the result lines recorded in
+As of 2026-12-08, from the rows below (the backfill covers the result lines recorded in
 the task docs; a test found later is added as a new row).
 
-- Tests read: 63 (68 rows: some tests were read again under an approved amendment).
-- Passed: 30; failed or rejected: 30 (the cards dev gate counted once, read three times:
+- Tests read: 66 (71 rows: some tests were read again under an approved amendment).
+- Passed: 33; failed or rejected: 30 (the cards dev gate counted once, read three times:
   it passed on the third, under D73); judged piece by piece: 3 (rows 53-54, D81's derived
   markets: 16 of 26 markets pass on the bundles, 10 of 26 on C2; row 68, Phase 6 wave A's
   holdouts: 9 of 13 leagues pass).
-- **Expected lucky passes if every challenger had been no better:** about 1.5 (2.5%
-  one-sided × 59: the 60 pass-or-fail tests less row 62, a data check that reads no
+- **Expected lucky passes if every challenger had been no better:** about 1.6 (2.5%
+  one-sided × 62: the 63 pass-or-fail tests less row 62, a data check that reads no
   outcome). That is a rough guide, since not every gate is a single interval test. So
-  one or two of the 30 passes could be luck; the live windows and the floor check are
+  one or two of the 33 passes could be luck; the live windows and the floor check are
   the backstop.
 - Open, pre-registered, not yet read: 15 (O9 and O10, D82's live window, closed unread
   when its dev check failed, row 55; O12, the scorers' live verdict, registered
@@ -54,7 +54,7 @@ the task docs; a test found later is added as a new row).
 | O1 | P3-j J live shadow vs P | D65 | 2026/27 bundle leagues from the first shadow forecast | D59 route 1 or 2, `config/lineup_j_live_gate.yml` | after 2027-06-15, once |
 | O2 | P3-h2 replaced pitch vs last lineup | D64 | 2026-11-27 to the winter break, ≥ 1,000 team-matches | P3-h2 (d) | once eligible |
 | O3 | C2 step 5, eight leagues | D61 | 2026/27-2027/28 | `config/c2_league_gate.yml`, two looks at 97.5% | June 2027, June 2028 |
-| O4 | C1 v2 UEFA draw term | D62 | 2026/27 | `config/uefa_live_gate.yml` | June 2027 |
+| O4 | C1 v2 UEFA draw term | D62, window amended by D111 (2026-12-08, before any 2026/27 score) | 2026/27, then 2026/27-2027/28 | `config/uefa_live_gate.yml`, two looks at 97.5% | after 2027-06-30, then after 2028-06-30 if not passed |
 | O5 | Stage B live, P(advance) | D63 | 2026/27 cup ties | `config/cups_live_gate.yml` | after 2027-06-15 |
 | O6 | P3b-3 cards C2, live window (shadow) | D74 revised | 2026/27 from the first shadow row, at least 1,500 matches | `config/cards_live_gate.yml` (window (i)'s checks 1, 3, 4) | after 2027-06-15, once |
 | O7 | P3-f status-informed availability | D39 | live, about seven weeks of captures | P3-f (d) | 2027-01-04 |
@@ -63,9 +63,9 @@ the task docs; a test found later is added as a new row).
 | O12 | P3-e scorers (M), live verdict, goals and assists separately | P3-e (f), 2026-11-20 (owner: "Approve as drafted") | 2026/27 bundle league matches with both lineups captured before kickoff (from 2026-11-07) | P3-e (e)1-5 unchanged, at lineups-known; as-of batch (`scorers_live`); interim runs reported only | after the last 2026/27 bundle league matchday, once |
 | O13 | P3-e2 shots on target (M2), live verdict | D99 | O12's targets (choice 3 (a)) | checks 1-4 at lineups-known, check 4 D85's `calibration_check` vs B_R1 (amended before any live score); `scorers_live assemble --final` | with O12, once |
 | O14 | Phase 6 wave A retest of the four rejected leagues (League Two, Malta PL, Malta CL, Switzerland), Phase 1a vs base rates, live shadow | D105 | kickoffs 2026-12-07 to before 2028-07-01, forecast stored before kickoff, warm matches | `config/p6a_retest_gate.yml` (the holdout's gate, `config/p6a_gate.yml`, unchanged; each league alone, 95%) | after 2028-07-01, once (`eval.p6a retest`) |
-| O15 | Malta's two leagues, Phase 1a with no home advantage vs base rates | D109 | warm matches from the start of 2026/27, kickoffs before 2028-01-01 | `config/p6m_gate.yml` (each league alone, 97.5%: a family of two with O14, whose own gate stays at 95%); dev check first | after 2027-12-31, once (`eval.shared_grounds read`) |
+| O15 | Malta's two leagues, Phase 1a with no home advantage vs base rates | D109 | warm matches from the start of 2026/27, kickoffs before 2028-01-01 | `config/p6m_gate.yml` (each league alone, 97.5%: a family of two with O14, whose own gate stays at 95%); dev check passed 2026-12-08 | after 2027-12-31, once (`eval.shared_grounds read`) |
 | O16 | Phase 6 wave B holdouts, 25 top flights, Phase 1a vs base rates | D108 | 2024/25-2025/26, warm matches, opening "p6b" | `config/p6b_gate.yml`, to be written before the opening (D108 (f); each league alone, 95%) | once, after wave B's data load and D108 (a)-(e) |
-| O17 | Goal level that follows the season, adjusted vs served forecast at T-24h, the five bundles and the eight C2 top flights apart | D110 | kickoffs from 2026-12-14 (or the first Monday after the dev check and the gate file), each group that passes dev | `config/goal_level_gate.yml` (route 2T form on totals with 1X2 unchanged, D85, 1.0% segments; two looks at 97.5%); dev check first | after 2027-03-02, then after 2027-06-15 for a group not yet passed |
+| O17 | Goal level that follows the season, adjusted vs served forecast at T-24h, the five bundles and the eight C2 top flights apart | D110 | kickoffs from 2026-12-14 (or the first Monday after the dev check and the gate file), each group that passes dev | `config/goal_level_gate.yml` (route 2T form on totals with 1X2 unchanged, D85, 1.0% segments; two looks at 97.5%); dev check passed 2026-12-08, both groups | after 2027-03-02, then after 2027-06-15 for a group not yet passed |
 
 ## Closed (backfilled from the task docs, 2026-11-28)
 
@@ -139,8 +139,11 @@ the task docs; a test found later is added as a new row).
 | 66 | 2026-12-06 | P3-l lineup cohesion (B.2, D101) vs served, dev | dev, 18,591 | 1X2 log loss −0.03% [−0.06%, +0.01%], RPS −0.04% [−0.10%, +0.02%]; 259 of 266 refits pass | fail (B.2 closes) | PHASE3 P3-l "Dev result" |
 | 67 | 2026-12-06 | Phase 6 wave A, the Phase 1a bar per league (D103 (d)) | dev 2019/20-2023/24, 13 leagues | every league beats both base rates and a league-only Poisson on 1X2 log loss, intervals excluding 0 | pass (13 of 13) | BEYOND_LEAGUES "Phase 6 wave A step 2 result" (d) |
 | 68 | 2026-12-06 | Phase 6 wave A holdouts, league by league vs base rates (D103 (f), run local-20261206-p6a) | 2024/25-2025/26, 13 leagues, 341-1,066 each | every league better on 1X2 (−2.00% to −11.86%); four rejected on OU2.5, BTTS or D85 home slope | 9 of 13 leagues pass | BEYOND_LEAGUES "Phase 6 wave A step 2 result" (f) |
+| 69 | 2026-12-08 | Malta's two leagues with no home advantage (Z, D109), dev | dev 2019/20-2023/24, 1,693 | 1X2 log loss vs base rates −8.47% and −6.29% (both intervals below 0); vs Phase 1a −0.10% [−0.32%, +0.11%] | pass | BEYOND_LEAGUES "Leagues that share stadiums" (b) |
+| 70 | 2026-12-08 | Goal level that follows the season (D110), the five bundles, dev | dev 2022/23-2023/24, 7,530 | total CRPS −0.147% [−0.259%, −0.035%]; O/U 2.5 log loss −0.135% [−0.251%, −0.019%]; 1X2 unchanged | pass | PHASE1B section 10 "Dev check" |
+| 71 | 2026-12-08 | Goal level that follows the season (D110), the eight C2 top flights, dev | dev 2022/23-2023/24, 4,349 | total CRPS −0.024% [−0.045%, −0.002%]; O/U 2.5 log loss −0.034% [−0.057%, −0.012%]; 1X2 unchanged | pass | PHASE1B section 10 "Dev check" |
 
 Rows 27 and 28, 35 and 36, and 57 and 58 are a first verdict and the later verdict under the
 amendment the owner approved; the count treats each pair as one test read twice. Rows 45,
-47 and 49 are one test read three times. So 63 tests, 68 rows. Rows 37 and 38, and 60 and
+47 and 49 are one test read three times. So 66 tests, 71 rows. Rows 37 and 38, and 60 and
 61, are two tests each (dev, then window (i)).

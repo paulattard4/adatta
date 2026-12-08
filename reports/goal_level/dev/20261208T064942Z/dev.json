@@ -1,0 +1,632 @@
+{
+ "five": {
+  "chosen": {
+   "days": 365,
+   "k": 300,
+   "n": 11152,
+   "log_lik": {
+    "W90 K300": -20525.08297573203,
+    "W90 K1000": -20524.50960175646,
+    "W90 K3000": -20527.93379586167,
+    "W180 K300": -20523.938354906837,
+    "W180 K1000": -20523.70805696775,
+    "W180 K3000": -20527.002673574796,
+    "W365 K300": -20521.471275750486,
+    "W365 K1000": -20522.361440594643,
+    "W365 K3000": -20525.66256203804
+   }
+  },
+  "n": 7530,
+  "mean_f": 0.9999444651835818,
+  "f_range": [
+   0.9105454872537798,
+   1.0907190590964908
+  ],
+  "rates": {
+   "OU2.5": {
+    "level": 0.4802478485675198,
+    "today": 0.4806980241568876,
+    "happened": 0.4940239043824701
+   },
+   "BTTS": {
+    "level": 0.5017079033457208,
+    "today": 0.5021975259788619,
+    "happened": 0.5213811420982736
+   }
+  },
+  "1X2:log_loss": 1.0199668869169267,
+  "checks": [
+   {
+    "check": "1 total:crps",
+    "n": 7530,
+    "rel": -0.0014690239852001405,
+    "lo": -0.002587295344367374,
+    "hi": -0.00035075262603290707,
+    "pass": true
+   },
+   {
+    "check": "1 OU2.5:log_loss",
+    "n": 7530,
+    "rel": -0.0013542337277932875,
+    "lo": -0.002514004682246311,
+    "hi": -0.00019446277334026423,
+    "pass": true
+   },
+   {
+    "check": "2 1X2 unchanged",
+    "max_diff": 7.771561172376096e-16,
+    "pass": true
+   },
+   {
+    "check": "3 BTTS:log_loss",
+    "n": 7530,
+    "rel": -0.00030948101602654225,
+    "lo": -0.001349655499125188,
+    "hi": 0.0007306934670721034,
+    "pass": true
+   },
+   {
+    "check": "4 league 39 OU2.5:log_loss",
+    "n": 760,
+    "rel": -0.007860465682036591,
+    "pass": true
+   },
+   {
+    "check": "4 league 39 BTTS:log_loss",
+    "n": 760,
+    "rel": -0.005833753599689731,
+    "pass": true
+   },
+   {
+    "check": "4 league 39 total:crps",
+    "n": 760,
+    "rel": -0.010224198235783737,
+    "pass": true
+   },
+   {
+    "check": "4 league 40 OU2.5:log_loss",
+    "n": 1072,
+    "rel": -0.0005116126207418666,
+    "pass": true
+   },
+   {
+    "check": "4 league 40 BTTS:log_loss",
+    "n": 1072,
+    "rel": -0.0003484965256693078,
+    "pass": true
+   },
+   {
+    "check": "4 league 40 total:crps",
+    "n": 1072,
+    "rel": -0.0001490460186866633,
+    "pass": true
+   },
+   {
+    "check": "4 league 61 OU2.5:log_loss",
+    "n": 686,
+    "rel": 0.00015934884296740697,
+    "pass": true
+   },
+   {
+    "check": "4 league 61 BTTS:log_loss",
+    "n": 686,
+    "rel": -0.00047448179226896995,
+    "pass": true
+   },
+   {
+    "check": "4 league 61 total:crps",
+    "n": 686,
+    "rel": 0.00037284282866899054,
+    "pass": true
+   },
+   {
+    "check": "4 league 62 OU2.5:log_loss",
+    "n": 729,
+    "rel": -1.7237926130415082e-05,
+    "pass": true
+   },
+   {
+    "check": "4 league 62 BTTS:log_loss",
+    "n": 729,
+    "rel": -0.000447888349231528,
+    "pass": true
+   },
+   {
+    "check": "4 league 62 total:crps",
+    "n": 729,
+    "rel": 0.00011736409617417862,
+    "pass": true
+   },
+   {
+    "check": "4 league 78 OU2.5:log_loss",
+    "n": 612,
+    "rel": -0.0013871008247465229,
+    "pass": true
+   },
+   {
+    "check": "4 league 78 BTTS:log_loss",
+    "n": 612,
+    "rel": -2.719738655025544e-05,
+    "pass": true
+   },
+   {
+    "check": "4 league 78 total:crps",
+    "n": 612,
+    "rel": -0.0009516932254604455,
+    "pass": true
+   },
+   {
+    "check": "4 league 79 OU2.5:log_loss",
+    "n": 574,
+    "rel": -0.00041942409193488126,
+    "pass": true
+   },
+   {
+    "check": "4 league 79 BTTS:log_loss",
+    "n": 574,
+    "rel": 0.0003846169927241342,
+    "pass": true
+   },
+   {
+    "check": "4 league 79 total:crps",
+    "n": 574,
+    "rel": 7.026735305770545e-05,
+    "pass": true
+   },
+   {
+    "check": "4 league 135 OU2.5:log_loss",
+    "n": 760,
+    "rel": -0.009511637995914696,
+    "pass": true
+   },
+   {
+    "check": "4 league 135 BTTS:log_loss",
+    "n": 760,
+    "rel": -0.002780353743297411,
+    "pass": true
+   },
+   {
+    "check": "4 league 135 total:crps",
+    "n": 760,
+    "rel": -0.011274829343843851,
+    "pass": true
+   },
+   {
+    "check": "4 league 136 OU2.5:log_loss",
+    "n": 695,
+    "rel": 0.001295943695075041,
+    "pass": true
+   },
+   {
+    "check": "4 league 136 BTTS:log_loss",
+    "n": 695,
+    "rel": 0.0016895315383094233,
+    "pass": true
+   },
+   {
+    "check": "4 league 136 total:crps",
+    "n": 695,
+    "rel": 0.0005838513132068752,
+    "pass": true
+   },
+   {
+    "check": "4 league 140 OU2.5:log_loss",
+    "n": 760,
+    "rel": 0.0009120812000240963,
+    "pass": true
+   },
+   {
+    "check": "4 league 140 BTTS:log_loss",
+    "n": 760,
+    "rel": 0.000628641633235766,
+    "pass": true
+   },
+   {
+    "check": "4 league 140 total:crps",
+    "n": 760,
+    "rel": 0.0004990250289441427,
+    "pass": true
+   },
+   {
+    "check": "4 league 141 OU2.5:log_loss",
+    "n": 882,
+    "rel": 0.0035963223418175173,
+    "pass": true
+   },
+   {
+    "check": "4 league 141 BTTS:log_loss",
+    "n": 882,
+    "rel": 0.003893712560822793,
+    "pass": true
+   },
+   {
+    "check": "4 league 141 total:crps",
+    "n": 882,
+    "rel": 0.00641001771126021,
+    "pass": true
+   },
+   {
+    "check": "5 AH-0.5",
+    "n": 7530,
+    "rel": -8.767871437091338e-18,
+    "pass": true
+   },
+   {
+    "check": "5 AH+0.5",
+    "n": 7530,
+    "rel": -8.47095746629339e-18,
+    "pass": true
+   },
+   {
+    "check": "5 AH+1.5",
+    "n": 7530,
+    "rel": -0.0003407663071382206,
+    "pass": true
+   },
+   {
+    "check": "5 AH+2.5",
+    "n": 7530,
+    "rel": -0.0006717424867219275,
+    "pass": true
+   },
+   {
+    "check": "5 CLEANH",
+    "n": 7530,
+    "rel": -0.00012437661045480266,
+    "pass": true
+   },
+   {
+    "check": "5 DC",
+    "n": 7530,
+    "rel": -1.2769435988334741e-17,
+    "pass": true
+   },
+   {
+    "check": "5 DNB",
+    "n": 5503,
+    "rel": -1.1132092481172099e-17,
+    "pass": true
+   },
+   {
+    "check": "5 EH+1",
+    "n": 7530,
+    "rel": -0.00019709514947922194,
+    "pass": true
+   },
+   {
+    "check": "5 OU0.5",
+    "n": 7530,
+    "rel": 0.0008136812407287179,
+    "pass": true
+   },
+   {
+    "check": "5 OU4.5",
+    "n": 7530,
+    "rel": -0.0021882646856243105,
+    "pass": true
+   },
+   {
+    "check": "5 SCORE",
+    "n": 7530,
+    "rel": -0.0004644408167364548,
+    "pass": true
+   },
+   {
+    "check": "5 TTA0.5",
+    "n": 7530,
+    "rel": -0.00012437661045481042,
+    "pass": true
+   },
+   {
+    "check": "5 TTA1.5",
+    "n": 7530,
+    "rel": -0.0005057443707206801,
+    "pass": true
+   },
+   {
+    "check": "5 TTA2.5",
+    "n": 7530,
+    "rel": -0.0017719137868623008,
+    "pass": true
+   },
+   {
+    "check": "5 TTH1.5",
+    "n": 7530,
+    "rel": -4.456598802782366e-05,
+    "pass": true
+   },
+   {
+    "check": "5 TTH2.5",
+    "n": 7530,
+    "rel": -0.0012577979113484895,
+    "pass": true
+   },
+   {
+    "check": "6 leakage",
+    "refits": 100,
+    "leaks": 0,
+    "pass": true
+   }
+  ],
+  "pass": true
+ },
+ "eight": {
+  "chosen": {
+   "days": 90,
+   "k": 3000,
+   "n": 6431,
+   "log_lik": {
+    "W90 K300": -12103.690471102758,
+    "W90 K1000": -12100.360586982035,
+    "W90 K3000": -12100.160641723678,
+    "W180 K300": -12106.942825728926,
+    "W180 K1000": -12102.437652521312,
+    "W180 K3000": -12100.999882131959,
+    "W365 K300": -12101.926034441782,
+    "W365 K1000": -12100.872105655393,
+    "W365 K3000": -12100.487494092178
+   }
+  },
+  "n": 4349,
+  "mean_f": 1.0004787541230964,
+  "f_range": [
+   0.9897998850198427,
+   1.0126519304368118
+  ],
+  "rates": {
+   "OU2.5": {
+    "level": 0.5306127478687719,
+    "today": 0.5303393082597934,
+    "happened": 0.5573695102322372
+   },
+   "BTTS": {
+    "level": 0.5276343542068641,
+    "today": 0.5273882363976296,
+    "happened": 0.537824787307427
+   }
+  },
+  "1X2:log_loss": 0.9653326251875295,
+  "checks": [
+   {
+    "check": "1 total:crps",
+    "n": 4349,
+    "rel": -0.00023711309005621637,
+    "lo": -0.000454859932774977,
+    "hi": -1.9366247337455784e-05,
+    "pass": true
+   },
+   {
+    "check": "1 OU2.5:log_loss",
+    "n": 4349,
+    "rel": -0.00034142969712474386,
+    "lo": -0.0005662865813886223,
+    "hi": -0.00011657281286086531,
+    "pass": true
+   },
+   {
+    "check": "2 1X2 unchanged",
+    "max_diff": 3.3306690738754696e-16,
+    "pass": true
+   },
+   {
+    "check": "3 BTTS:log_loss",
+    "n": 4349,
+    "rel": -6.336563564600885e-05,
+    "lo": -0.00026397161212665817,
+    "hi": 0.00013724034083464047,
+    "pass": true
+   },
+   {
+    "check": "4 league 88 OU2.5:log_loss",
+    "n": 612,
+    "rel": -0.00018130237682921965,
+    "pass": true
+   },
+   {
+    "check": "4 league 88 BTTS:log_loss",
+    "n": 612,
+    "rel": 4.0016608271668675e-05,
+    "pass": true
+   },
+   {
+    "check": "4 league 88 total:crps",
+    "n": 612,
+    "rel": -0.00010211788181779196,
+    "pass": true
+   },
+   {
+    "check": "4 league 94 OU2.5:log_loss",
+    "n": 612,
+    "rel": -0.00023309384722502999,
+    "pass": true
+   },
+   {
+    "check": "4 league 94 BTTS:log_loss",
+    "n": 612,
+    "rel": -0.000279769471028689,
+    "pass": true
+   },
+   {
+    "check": "4 league 94 total:crps",
+    "n": 612,
+    "rel": -0.0002938773181599529,
+    "pass": true
+   },
+   {
+    "check": "4 league 119 OU2.5:log_loss",
+    "n": 384,
+    "rel": -0.0002273027753327143,
+    "pass": true
+   },
+   {
+    "check": "4 league 119 BTTS:log_loss",
+    "n": 384,
+    "rel": 8.049267395481353e-05,
+    "pass": true
+   },
+   {
+    "check": "4 league 119 total:crps",
+    "n": 384,
+    "rel": 5.402096555440839e-06,
+    "pass": true
+   },
+   {
+    "check": "4 league 144 OU2.5:log_loss",
+    "n": 640,
+    "rel": 0.00023082152304371964,
+    "pass": true
+   },
+   {
+    "check": "4 league 144 BTTS:log_loss",
+    "n": 640,
+    "rel": 0.00010016083402115549,
+    "pass": true
+   },
+   {
+    "check": "4 league 144 total:crps",
+    "n": 640,
+    "rel": 0.00023027084691445572,
+    "pass": true
+   },
+   {
+    "check": "4 league 179 OU2.5:log_loss",
+    "n": 456,
+    "rel": -0.0010452636550653347,
+    "pass": true
+   },
+   {
+    "check": "4 league 179 BTTS:log_loss",
+    "n": 456,
+    "rel": -0.0006662513441684187,
+    "pass": true
+   },
+   {
+    "check": "4 league 179 total:crps",
+    "n": 456,
+    "rel": -0.0011345602909200495,
+    "pass": true
+   },
+   {
+    "check": "4 league 203 OU2.5:log_loss",
+    "n": 721,
+    "rel": -0.0007497432576188384,
+    "pass": true
+   },
+   {
+    "check": "4 league 203 BTTS:log_loss",
+    "n": 721,
+    "rel": 0.0002483188713155256,
+    "pass": true
+   },
+   {
+    "check": "4 league 203 total:crps",
+    "n": 721,
+    "rel": -0.0004331929806574083,
+    "pass": true
+   },
+   {
+    "check": "4 league 218 OU2.5:log_loss",
+    "n": 384,
+    "rel": -0.000280777931758254,
+    "pass": true
+   },
+   {
+    "check": "4 league 218 BTTS:log_loss",
+    "n": 384,
+    "rel": -0.0005059550272503182,
+    "pass": true
+   },
+   {
+    "check": "4 league 218 total:crps",
+    "n": 384,
+    "rel": -0.00013283080198217548,
+    "pass": true
+   },
+   {
+    "check": "4 league 345 OU2.5:log_loss",
+    "n": 540,
+    "rel": -0.00030311098900472283,
+    "pass": true
+   },
+   {
+    "check": "4 league 345 BTTS:log_loss",
+    "n": 540,
+    "rel": 0.00018434097662522176,
+    "pass": true
+   },
+   {
+    "check": "4 league 345 total:crps",
+    "n": 540,
+    "rel": -0.00014446698077498875,
+    "pass": true
+   },
+   {
+    "check": "5 AH-1.5",
+    "n": 4349,
+    "rel": -1.7860046226105082e-05,
+    "pass": true
+   },
+   {
+    "check": "5 AH+0.5",
+    "n": 4349,
+    "rel": 9.770161739835313e-18,
+    "pass": true
+   },
+   {
+    "check": "5 AH+1.5",
+    "n": 4349,
+    "rel": -6.853974098984993e-05,
+    "pass": true
+   },
+   {
+    "check": "5 CLEANA",
+    "n": 4349,
+    "rel": -4.016803236874003e-05,
+    "pass": true
+   },
+   {
+    "check": "5 CLEANH",
+    "n": 4349,
+    "rel": -7.98931170118878e-05,
+    "pass": true
+   },
+   {
+    "check": "5 EH+1",
+    "n": 4349,
+    "rel": -1.5104675141444197e-05,
+    "pass": true
+   },
+   {
+    "check": "5 TTA0.5",
+    "n": 4349,
+    "rel": -7.989311701184125e-05,
+    "pass": true
+   },
+   {
+    "check": "5 TTH0.5",
+    "n": 4349,
+    "rel": -4.016803236873071e-05,
+    "pass": true
+   },
+   {
+    "check": "5 TTH1.5",
+    "n": 4349,
+    "rel": -9.42193034482909e-06,
+    "pass": true
+   },
+   {
+    "check": "5 TTH2.5",
+    "n": 4349,
+    "rel": -0.00019773082258935188,
+    "pass": true
+   },
+   {
+    "check": "6 leakage",
+    "refits": 100,
+    "leaks": 0,
+    "pass": true
+   }
+  ],
+  "pass": true
+ }
+}

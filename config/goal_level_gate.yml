@@ -46,4 +46,6 @@ goal_level_gate:
   looks:
     1: {to: "2027-03-01", opens_after: "2027-03-02", interval: 0.975}
     2: {to: "2027-06-15", opens_after: "2027-06-15", interval: 0.975}
-  groups: {}
+  groups:  # filled 2026-12-08 from the dev check, reports/goal_level/dev/20261208T064942Z
+    five: {days: 365, k: 300}
+    eight: {days: 90, k: 3000}

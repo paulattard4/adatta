@@ -18,14 +18,18 @@
 # Reported, not gating: the inference gates and leakage, draw calibration by competition and
 # phase, rho_U over time, the five's matches apart, tails, venues. A pass means serving UEFA
 # matches between bundle teams gets its own acceptance; a fail changes nothing.
+#
+# Amended 2026-12-08 (D111, owner-approved), before any C1 score on 2026/27 existed: one read
+# at 95% becomes two looks at 97.5%, the second on both seasons and only if the first fails.
+# Checks 1 and 2 use the look's interval; nothing else changes.
 uefa_live_gate:
-  seasons: [2026]
-  opens_after: "2027-06-30"
+  looks:
+    - {name: look1, seasons: [2026], opens_after: "2027-06-30", interval: 0.975}
+    - {name: look2, seasons: [2026, 2027], opens_after: "2028-06-30", interval: 0.975}
   rho_phases: [group_stage, league_phase, qualifying, knockout]
   rho_prior_sd: 0.1
   grid_days: 28
   max_goals: 20
-  paired_interval: 0.95
   max_competition_rel_worse: 0.010
   ece_sims: 2000
   ece_quantile: 0.95

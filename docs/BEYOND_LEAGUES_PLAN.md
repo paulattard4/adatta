@@ -2520,6 +2520,88 @@ one divergence.**
   under `config/uefa_live_gate.yml` after 2027-06-30 (D62 (a)-(b)). Dev cannot show the
   league-phase effect it was built for.
 
+### Trial European forecasts on the dashboard (drafted 2026-12-08 before building; D111, approved 2026-12-08)
+
+Owner, 2026-12-08: "what is the progress with regards to continental competitions?", then
+"Yes, draft it", then "Approve": the recommended choice in each, (1) (a) all four markets, (2)
+(a) prices shown with no gap marked, (3) (a) O4 read twice at 97.5%. Written before any
+forecast of a 2026/27 UEFA match was made or scored.
+
+**Why.** UEFA matches have no forecast because C1 failed its holdout on draws alone, and C1
+v2 is read in June 2027 at the earliest. The fixtures, odds and lineups are captured already.
+A forecast marked as unproven is more use to the owner than none.
+
+*Raised (CLAUDE.md):* D58's consequence was that UEFA matches keep showing why there is no
+forecast. This changes what is shown, not the verdict: C1 v2 is still not promoted. It sets no
+precedent for wave A's four rejected leagues.
+
+**What is shown:**
+- **Matches:** Champions, Europa and Conference League matches between clubs of two of the 13
+  bundles (64 of the 144 left to 28 January, then the knockouts). The others are listed with
+  the reason.
+- **Model:** C1 v2 exactly as O4 judges it, on D62's 28-day grid. It trains on every finished
+  match between bundle clubs, 2026/27's included; that is fitting, not scoring. Each side's
+  strength is its bundle's latest passing refit, as league matches use.
+- **Where:** the fixtures list, the match page and the knockout tracker's legs, with a "Trial"
+  badge and one line: "Not proven: this model failed its first test on draws."
+- **Until:** O4's verdict. A pass leads to a serving acceptance; a fail takes it down.
+
+**What it is kept out of:** Bets, Edge, the live record, the drift and trend monitors, the
+digest and Discord, and O8's population. No hit rate, log loss or average of these forecasts
+is computed anywhere before O4 is read, so O4 stays clean: it rebuilds its own forecasts.
+
+**How:**
+- Forecasts go to their own append-only table (`uefa_trial`, as the shadow tables of D65 and
+  D74), never `market_projection`, so no page or score that reads that table can see them.
+- A fit in CI on the 28-day grid puts C1 v2's draws in R2 with a `model_run` row; the capture
+  tick projects from them at the usual milestones.
+- **Once, before the first fit:** the side strengths C1 v2 trains on, for 2026/27's past
+  matches and the holdout refits that failed their gates. One CI run, about two hours, not on
+  a Monday and with no other backtest.
+
+**Acceptance (stated before building; build checks, not a test, so no register row):**
+1. **Same model:** the serving code gives `continental.predict`'s 1X2 to 1e-9 on 50 matches of
+   2024/25-2025/26, from stored strengths. No result is read.
+2. **Inference gates:** every fit passes R-hat, ESS and divergences, with D62's one redo. A
+   failing fit is never shown; the last passing one stands for up to 56 days.
+3. **Kept apart:** a test for each item of "What it is kept out of", and one that no module
+   that scores forecasts reads the table.
+4. **Temporal:** each row records its fit's and refits' as-of times and is written before
+   kickoff. No odds are read (principle 1).
+5. **Degrades (principle 8):** a club outside the 13, an unclassed round or a missing refit
+   gives a reason, never a filled-in forecast.
+
+**Cost:** 0 API requests, no money, one migration (a new table), about two days to build.
+**Target:** the Champions League matches of 19-20 January 2027.
+
+**Found while drafting: O4 will probably fail even if the model is good.** D62's power
+statement said checks 1-2 keep most of their margin at one season's matches. That holds for
+check 1 but not check 2: on the holdout, C1's gain over Elo was 1.3 times its interval's
+half-width, not 2-3 times. Simulated with C1's holdout gains, the chance of passing checks 1
+and 2 (check 4 can still fail):
+
+| O4 read | by June 2027 | by June 2028 |
+|---|---|---|
+| once, June 2027, 95% (as registered, about 290 matches) | 34% | |
+| twice, June 2027 and June 2028, 97.5% each (about 580) | 23% | 60% |
+| once, June 2028, 95% | | 69% |
+
+**Owner choices (D111):**
+1. **Markets:**
+   - (a) 1X2, over/under, both teams to score and correct score **(recommended)**: all marked
+     trial, and the score matrix gives them anyway;
+   - (b) 1X2 only, the one market C1's tests judge.
+2. **Bookmakers' prices beside the forecast:**
+   - (a) shown, with no gap marked **(recommended)**: useful as a reference, without pointing
+     to a bet;
+   - (b) not shown;
+   - (c) shown with the gap marked, as for league matches.
+3. **When O4 is read** (amends D62 before any 2026/27 score; the gate's checks don't change):
+   - (a) twice, June 2027 and June 2028, 97.5% each **(recommended)**: a fail in June 2027
+     would no longer be final, and the trial would stay up until the second look;
+   - (b) once, June 2027, as registered;
+   - (c) once, June 2028.
+
 
 Its own fit, not inside the club model:
 - **v0 (team only, from results):** one global strength scale with confederation effects,
@@ -4947,6 +5029,19 @@ O14 still stands. If both pass, the first to pass stays.
 - **Found on the way:** D105's read-once marker (`p6a_retest`) was missing from
   `holdout.MARKERS`, so its 2028 reading would have stopped with an error. Added, with a test.
 
+**(b) run 2026-12-08: go** (`reports/p6m/dev/20261208T064909Z/`). Warm matches, 2019/20-2023/24,
+1X2 log loss, 95% intervals:
+
+| | matches | Z vs base rates | Z vs Phase 1a |
+|---|---|---|---|
+| Premier League | 850 | −8.47% [−10.60, −6.35] | −0.00% [−0.38, +0.37] |
+| Challenge League | 843 | −6.29% [−8.44, −4.14] | −0.20% [−0.41, +0.02] |
+| Both | 1,693 | | −0.10% [−0.32, +0.11] |
+
+- Both conditions are met, so (c)'s window stands: read once, after 31 December 2027.
+- The gain over Phase 1a is not proven (the interval includes 0); (b) only asked for no worse.
+- D108 choice 3's rule (no home advantage where stadiums are shared) now applies to wave B.
+
 ### Owner choices (D109)
 
 1. **When the window is read.** Match counts are estimates. "Chance" is of passing the 1X2 log
@@ -4988,8 +5083,8 @@ O14 still stands. If both pass, the first to pass stays.
 1. Wave A's check (f): a week's quota by the per-job count, about 2026-12-11.
 2. Wave B step 1 (D104, approved), if (f) passes; not on a Monday.
 3. Wave B step 2 (bundles on dev, then holdouts): D108, approved. D109 (no home
-   advantage where stadiums are shared, tested on Malta) is approved too; its dev check comes
-   first, from 2026-12-08.
+   advantage where stadiums are shared, tested on Malta) is approved too; its dev check passed
+   2026-12-08.
 4. Wave C (the other third tiers), after wave B's own check (f): still to be drafted.
 5. D98's squad-offset check again, same bar, stated afresh, once those leagues are rated.
 

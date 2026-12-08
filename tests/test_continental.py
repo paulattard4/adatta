@@ -223,17 +223,18 @@ def test_leakage_samples_only_the_scored_seasons() -> None:
 
 
 def test_the_uefa_live_gate_keeps_the_holdout_checks() -> None:
-    """D62: C1 v2 is judged on 2026/27 by the UEFA holdout's checks 1-4, unchanged."""
+    """D62: C1 v2 is judged live by the UEFA holdout's checks 1-4; D111: two looks, 97.5%."""
     from pathlib import Path
 
     import yaml
 
     live = yaml.safe_load(Path("config/uefa_live_gate.yml").read_text())["uefa_live_gate"]
     held = ct.load_gate()
-    for k in ("grid_days", "max_goals", "paired_interval", "max_competition_rel_worse",
-              "ece_sims", "ece_quantile", "checks"):  # fmt: skip
+    for k in ("grid_days", "max_goals", "max_competition_rel_worse", "ece_sims",
+              "ece_quantile", "checks"):  # fmt: skip
         assert live[k] == held[k], k
-    assert live["seasons"] == [2026] and live["opens_after"] == "2027-06-30"
+    assert [(lk["seasons"], lk["opens_after"], lk["interval"]) for lk in live["looks"]] == [
+        ([2026], "2027-06-30", 0.975), ([2026, 2027], "2028-06-30", 0.975)]  # fmt: skip
     assert live["rho_phases"] == ["group_stage", "league_phase", "qualifying", "knockout"]
 
 

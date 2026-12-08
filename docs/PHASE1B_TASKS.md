@@ -1524,6 +1524,31 @@ expected to make an edge by itself.
 - Tried without scoring anything: 32 recently served matches (24 in Spain, 8 in the
   Netherlands) rebuild to their stored T-24h forecasts.
 
+**Dev check, 2026-12-08: both groups pass** (`reports/goal_level/dev/20261208T064942Z/`), so
+both go to the live window from 2026-12-14; the gate file's `groups` is filled.
+
+| 2022/23-2023/24, against today's forecast | the five (7,530) | the eight (4,349) |
+|---|---|---|
+| W and K, chosen on 2019-2021 | 365 days, 300 | 90 days, 3000 |
+| 1. total-goals CRPS | −0.147% [−0.259, −0.035] | −0.024% [−0.045, −0.002] |
+| 1. O/U 2.5 log loss | −0.135% [−0.251, −0.019] | −0.034% [−0.057, −0.012] |
+| 2. 1X2, largest change | 8e−16 | 3e−16 |
+| 3. BTTS log loss | −0.031% [−0.135, +0.073] | −0.006% [−0.026, +0.014] |
+| 4. worst league (limit +1.0%) | +0.64%, Segunda Division, total CRPS | +0.02%, Turkey, BTTS |
+| 5. worst derived market (limit +1.0%) | +0.08%, over 0.5 | 0.00% |
+| 6. leaks | 0 of 100 | 0 of 100 |
+| f, mean and range | 1.000, 0.91 to 1.09 | 1.000, 0.99 to 1.01 |
+
+**Reading: a pass, but it doesn't lift the average.** Over 2.5, today, adjusted, happened:
+48.1%, 48.0%, 49.4% (the five); 53.0%, 53.1%, 55.7% (the eight).
+- The likely reason: the recent matches that set f are also in the refit's training data, so
+  over many leagues the refit already expects about as many goals as were scored, and f
+  averages 1. The gain comes from moving leagues apart.
+- On the eight, f moves a typical over 2.5 by 0.6 points at most.
+- So it may close little of the 4-point gap to the market that prompted it, and the power
+  table, which assumed a 1.5-point shift, is generous, most of all for the eight. The live
+  window decides; nothing is tuned.
+
 ## Out of scope for 1b (spec places them later)
 Global cross-league layer / Q_league (§10.1; needs continental bridging data), neutral and host
 flags (needed with play-offs and cups), attendance modifier (`has_attendance_data` is absent),

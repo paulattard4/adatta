@@ -1,0 +1,64 @@
+# C1 v3 (D112, docs/BEYOND_LEAGUES_PLAN.md "A club's own European results"): the dev check
+# against C1 v2, by dispatch only. 44 walk-forward refits in parts, the prior sensitivity, then
+# the verdict, read once. Side strengths and C1 v2's scored rows are C1 v2's own dev run's.
+# The repo is public: logs carry metrics only; rows go to R2 (continental/v3/<run>/). The spent
+# UEFA holdout is never loaded.
+# One backtest-type run at a time, never on a Monday.
+name: uefa_clubs
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: uefa_clubs
+  cancel-in-progress: false
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  STORAGE_BACKEND: r2
+jobs:
+  fit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 11  # leaves the capture poller its slots
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - run: >-
+          uv run --frozen --group model python -m adatta.model.continental_v3 fit
+          --part ${{ matrix.part }}/10 --upload ${{ github.run_id }}
+  sens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - run: >-
+          uv run --frozen --group model python -m adatta.model.continental_v3 sens
+          --upload ${{ github.run_id }}
+  judge:
+    needs: [fit, sens]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: >-
+          uv run --frozen python -m adatta.model.continental_v3 judge
+          --run ${{ github.run_id }} --parts 10 | tee -a "$GITHUB_STEP_SUMMARY"

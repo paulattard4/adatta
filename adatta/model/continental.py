@@ -395,11 +395,12 @@ BUNDLE_ORDER = ("england", "spain", "italy", "germany", "france", "portugal", "n
 
 
 def fit_q(train: pl.DataFrame, with_q: bool, prior_scale: float = 1.0, seed: int = SEED,
-          rho_u: bool = False, target_accept: float = 0.9, draws: int = DRAWS
-          ) -> tuple[dict[str, Arr], dict[str, Any]]:  # fmt: skip
+          rho_u: bool = False, target_accept: float = 0.9, draws: int = DRAWS,
+          euro: Any = None) -> tuple[dict[str, Arr], dict[str, Any]]:  # fmt: skip
     """C1 (with_q) or B_own on the training matches: Poisson goals, att/def at their means.
     With `rho_u` (C1 v2, D62) the Dixon-Coles low-score term rho_U per format phase is
-    fitted too, prior Normal(the training matches' mean domestic rho, RHO_PRIOR_SD).
+    fitted too, prior Normal(the training matches' mean domestic rho, RHO_PRIOR_SD). With
+    `euro` (C1 v3, D112; `continental_v3.Euro`) each club's European offset is too.
     Returns thinned draws {c, h, Q (n, 13)[, rho_u (n, 4)]} and diagnostics (§14.5 gates,
     PPC of goals)."""
     import pymc as pm
@@ -424,6 +425,8 @@ def fit_q(train: pl.DataFrame, with_q: bool, prior_scale: float = 1.0, seed: int
             dq = q[bh] - q[ba]
         else:
             dq = 0.0
+        if euro is not None:
+            dq = dq + euro.term(pm)
         lam_t = pm.math.exp(c + hh * (1 - neu) + base_h + dq)
         mu_t = pm.math.exp(c + base_a - dq)
         pm.Poisson("hg", lam_t, observed=hg)
@@ -452,10 +455,13 @@ def fit_q(train: pl.DataFrame, with_q: bool, prior_scale: float = 1.0, seed: int
     out = {"c": flat["c"][idx], "h": flat["h"][idx], "Q": q[idx]}
     if rho_u:
         out["rho_u"] = flat["rho_u"][idx]
+    gap = out["Q"][:, bh] - out["Q"][:, ba]
+    if euro is not None:
+        out |= euro.offsets(flat, idx)
+        gap = gap + euro.gap(out["u"])
     # PPC: total goals per match, posterior predictive mean against the observed
-    lam = np.exp(out["c"][:, None] + out["h"][:, None] * (1 - neu) + base_h
-                 + (out["Q"][:, bh] - out["Q"][:, ba]))  # fmt: skip
-    mu = np.exp(out["c"][:, None] + base_a - (out["Q"][:, bh] - out["Q"][:, ba]))
+    lam = np.exp(out["c"][:, None] + out["h"][:, None] * (1 - neu) + base_h + gap)
+    mu = np.exp(out["c"][:, None] + base_a - gap)
     diag: dict[str, Any] = {c_.name: c_.value for c_ in checks}
     diag["gates_ok"] = all(c_.passed for c_ in checks)
     diag["ppc_total_pred"] = float((lam + mu).mean())
@@ -466,16 +472,17 @@ def fit_q(train: pl.DataFrame, with_q: bool, prior_scale: float = 1.0, seed: int
     return out, diag
 
 
-def fit_redo(train: pl.DataFrame, with_q: bool, rho_u: bool = False
+def fit_redo(train: pl.DataFrame, with_q: bool, rho_u: bool = False, euro: Any = None
              ) -> tuple[dict[str, Arr], dict[str, Any]]:  # fmt: skip
     """C1 v2 (D62, amended 2026-11-27 after the dev check): a refit failing its inference
     gates is redone once at REDO_TARGET_ACCEPT and REDO_DRAWS, as the side refits are; the
     redo's diagnostics stand, with diag["redone"] set."""
-    post, diag = fit_q(train, with_q, rho_u=rho_u)
+    more = {} if euro is None else {"euro": euro}
+    post, diag = fit_q(train, with_q, rho_u=rho_u, **more)
     if diag["gates_ok"]:
         return post, {**diag, "redone": False}
     post, diag = fit_q(train, with_q, rho_u=rho_u, target_accept=REDO_TARGET_ACCEPT,
-                       draws=REDO_DRAWS)  # fmt: skip
+                       draws=REDO_DRAWS, **more)  # fmt: skip
     return post, {**diag, "redone": True}
 
 

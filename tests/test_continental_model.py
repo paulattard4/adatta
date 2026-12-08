@@ -40,3 +40,43 @@ def test_the_draw_term_is_recovered_from_simulated_matches(monkeypatch: pytest.M
     for ph, v in true.items():
         assert abs(got[ph] - v) < 0.06, (ph, got[ph], v)
     assert set(diag["rho_u"]) == set(ct.PHASES)
+
+
+def test_club_offsets_are_recovered_from_simulated_matches(monkeypatch: pytest.MonkeyPatch) -> None:
+    """C1 v3 (D112): known European offsets per club and season, and their spread, come back."""
+    pytest.importorskip("pymc")
+    from adatta.model import continental_v3 as v3
+
+    monkeypatch.setattr(ct, "CHAINS", 2)
+    rng = np.random.default_rng(5)
+    clubs, seasons, per = 52, 6, 300
+    sigma, phi = 0.25, 0.85
+    u = np.empty((clubs, seasons))
+    u[:, 0] = rng.normal(0, sigma, clubs)
+    for s in range(1, seasons):
+        u[:, s] = phi * u[:, s - 1] + rng.normal(0, sigma * np.sqrt(1 - phi**2), clubs)
+    rows = []
+    for s in range(seasons):
+        for _ in range(per):
+            h, a = rng.choice(clubs, 2, replace=False)
+            while h % 13 == a % 13:
+                a = int(rng.integers(clubs))
+            d = u[h, s] - u[a, s]
+            rows.append({"home": int(h), "away": int(a), "season": 2016 + s, "neutral": False,
+                         "bundle_home": ct.BUNDLE_ORDER[h % 13],
+                         "bundle_away": ct.BUNDLE_ORDER[a % 13], "att_home": 0.0,
+                         "def_home": 0.0, "att_away": 0.0, "def_away": 0.0,
+                         "hg": int(rng.poisson(np.exp(0.45 + d))),
+                         "ag": int(rng.poisson(np.exp(0.2 - d))), "phase": "group_stage",
+                         "rho_home": [0.0]})  # fmt: skip
+    train = pl.DataFrame(rows)
+    post, diag = ct.fit_q(train, True, rho_u=True, euro=v3.Euro.of(train), draws=1000)
+    assert diag["gates_ok"], diag
+    # within a bundle, where Q cannot stand in for them
+    bundle = np.arange(clubs) % 13
+    got, true = post["u"].mean(axis=0), u
+    for x in (got, true):
+        for b in range(13):
+            x[bundle == b] -= x[bundle == b].mean(axis=0)
+    assert np.corrcoef(got[:, -1], true[:, -1])[0, 1] > 0.75
+    assert abs(post["sigma_u"].mean() - sigma) < 0.07

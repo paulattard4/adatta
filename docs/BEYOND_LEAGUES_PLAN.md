@@ -2608,6 +2608,80 @@ pages (`adatta.api.uefa`). Acceptance 3-5 are in `tests/test_uefa_trial.py`. Acc
 tested on made-up draws; the 50 matches, and acceptance 2, wait for the first fit
 (`uefa_trial`, stage bootstrap), so no real forecast is shown yet.
 
+### A club's own European results (C1 v3; drafted 2026-12-08 before building; D112, approved 2026-12-08)
+
+Owner, 2026-12-08, told that a club's own European results don't change its rating: "yes thats
+obviously very important", then "Approve": the recommended choice in each, (1) (a) season by
+season, (2) (a) C1 v3 replaces C1 v2 on a dev pass. Seen so far: fixture lists only. No C1 v3
+score exists.
+
+**Why.** C1 v2 rates a club from its domestic league alone. European matches teach it only the
+gaps between leagues, home advantage, goals and draws. A club that does better or worse in
+Europe than at home, year after year, looks the same to it.
+
+**The model change (one, nothing hand-set).** C1 v2 plus a European offset u per club and
+season, in the form Q already has: log λ_home + (u_home − u_away), log λ_away − (u_home −
+u_away).
+- **Carry-over:** u[club, season] = φ u[club, last season] + noise, so old seasons fade at a
+  rate the data set. Stationary sd σ_u ~ HalfNormal(0.15), φ ~ Beta(8, 2), non-centred.
+- **A club new to Europe** starts at 0 with σ_u's uncertainty, drawn in prediction.
+- **As of:** fitted inside each 28-day refit on matches final by then, so this season's
+  European results count from the next refit. Nothing else changes.
+- **Not in it:** matches against clubs outside the 13 bundles, which have no rating to judge
+  the result by.
+
+**Acceptance (stated before building):**
+- **(a) Dev, go or stop:** the 1,082 dev matches (2019/20-2023/24), C1 v3 against C1 v2, the
+  same 44 refits and side strengths.
+  1. D59 route 1 or 2: 1X2 log loss and RPS better on the point estimate, each paired 95%
+     upper bound under +0.10%.
+  2. No competition (CL, EL, ECL) worse by more than 1.0% on log loss.
+  3. D85's calibration check against C1 v2, each 1X2 outcome.
+  4. Inference gates on every refit, with D62's one redo. Prior sensitivity: σ_u and φ at
+     ×0.5 and ×2 of their prior's width move the estimate by under 1 posterior sd.
+  5. Leakage: 0 of 50 sampled targets change when later matches are removed.
+- **(b) Reported:** the five's matches apart; matches by how many European games the clubs
+  have played; the largest offsets; σ_u and φ.
+- **(c) The spent holdout (2024/25-2025/26) is training data only** and is not scored again.
+- **(d) Live:** choice 2. **On a dev fail,** C1 v2 stays, in O4 and on the dashboard.
+
+**Power (D59), simulated on the real fixture lists.** It depends on how much clubs differ in
+Europe from their domestic rating (σ_u, unknown; a sd of 0.10 is about 10% on each side's goals):
+
+| σ_u | expected gain, dev | dev, route 1 or 2 | gain proven on O4's two seasons (97.5%) |
+|---|---|---|---|
+| 0.05 | −0.04% | about 40% | 0% |
+| 0.10 | −0.4% | about 50% | 15% |
+| 0.15 | −1.6% | about 85% | 42% |
+| 0.20 | −3.5% | about 100% | 68% |
+
+So dev finds it if the effect is large. A small one could be missed, and a σ_u of 0.05 would
+be too small to matter. These are optimistic: φ is fixed at 0.8, C1's other error is left out,
+and 2016/17 is counted, which C1 can't train on (no strengths before 2017/18). Half of the club-sides in dev have 27 or more earlier European matches.
+
+**Cost:** 0 API requests, no money, no migration; about a day to build, then one CI run, not
+on a Monday and with no other backtest.
+
+**Next, apart from this:** travel. 267 of the 775 grounds used in UEFA matches since 2021/22
+have coordinates; the rest are located first (Open-Meteo, free), then it gets its own draft.
+
+**Owner choices (D112):**
+1. **How long European results count:**
+   - (a) season by season, fading at a rate the data set **(recommended)**;
+   - (b) one offset per club over all the years: simpler, but 2017/18 would count as much as
+     this season;
+   - (c) this season and last only: most clubs would have under 20 matches.
+2. **On a dev pass:**
+   - (a) C1 v3 replaces C1 v2 in O4 and in the trial forecasts **(recommended)**: one model,
+     one test at 97.5%, amended before any 2026/27 score. C1 v2 would then go unjudged;
+   - (b) both are judged by O4, C1 v3 at 98.75%, and the dashboard keeps C1 v2.
+
+**Built 2026-12-08, not run:** `adatta/model/continental_v3.py` and the `uefa_clubs` workflow.
+The offset is an option of `continental.fit_q`; without it the fit is unchanged. C1 v2 is not
+refitted: its stored dev forecasts are the comparator, and the 44 refit times and 1,082
+matches were checked to be the same. **Tests:** `tests/test_continental_v3.py`, and a
+sampler recovery test in `tests/test_continental_model.py`.
+
 
 Its own fit, not inside the club model:
 - **v0 (team only, from results):** one global strength scale with confederation effects,

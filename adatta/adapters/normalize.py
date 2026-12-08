@@ -34,9 +34,9 @@ def is_second_phase(label: str | None) -> bool:
 
 
 # A national side's level and gender from its name (docs/BEYOND_LEAGUES_PLAN.md, team level,
-# gender as its own field): a final U15-U23 (or U-20), a women's W before it or at the end,
-# a final B. Clubs in domestic leagues are not classified: a reserve side plays a senior
-# league.
+# gender as its own field): a final U15-U23 (or U-20) and a women's W in either order ("Canada W
+# U17", "Canada U20 W"), a final B. Clubs in domestic leagues are not classified: a reserve side
+# plays a senior league.
 _AGE = re.compile(r"\s+U-?(1[5-9]|2[0-3])$")
 _WOMEN = re.compile(r"\s+W$")
 _B_SIDE = re.compile(r"\s+B$")
@@ -44,11 +44,12 @@ _B_SIDE = re.compile(r"\s+B$")
 
 def _profile(name: str) -> tuple[str, str]:
     rest = name.strip()
+    women = _WOMEN.search(rest) is not None
+    rest = _WOMEN.sub("", rest)
     age = _AGE.search(rest)
     if age:
         rest = rest[: age.start()]
-    women = _WOMEN.search(rest) is not None
-    if women:
+        women = women or _WOMEN.search(rest) is not None
         rest = _WOMEN.sub("", rest)
     level = f"u{age.group(1)}" if age else "b" if _B_SIDE.search(rest) else "senior"
     return ("women" if women else "men"), level

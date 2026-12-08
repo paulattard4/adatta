@@ -79,11 +79,15 @@ MIN_SEGMENT = 100  # segments with fewer competitive matches are reported, not c
 LEAKAGE_N = 50
 FINISHED = ("FT", "AET", "PEN")
 
-# Competitions by provider league id (config/national_competitions.yml)
+# Competitions by provider league id (config/national_competitions.yml; the women's, D117, are
+# config/women_competitions.yml's)
 FRIENDLY = "10"
-# World Cup, Euro, Copa America, AFCON, Asian Cup, Gold Cup, Finalissima
-FINALS = {"1", "4", "9", "6", "7", "22", "913"}
-WORLD_CUP = "1"
+# the men's, then the women's friendlies, Algarve Cup and SheBelieves Cup
+FRIENDLIES = {FRIENDLY, "666", "902", "904"}
+# World Cup, Euro, Copa America, AFCON, Asian Cup, Gold Cup, Finalissima; then the women's World
+# Cup, Euro, Copa America, AFCON, Asian Cup, Gold Cup, Olympics
+FINALS = {"1", "4", "9", "6", "7", "22", "913", "8", "743", "926", "922", "897", "1057", "524"}
+WORLD_CUPS = {"1", "8"}
 # The confederation whose competition it is (the gate's segments); "world" for the World Cup,
 # the intercontinental play-offs and the Finalissima
 COMP_CONF = {
@@ -116,12 +120,14 @@ TARGET_SCHEMA: dict[str, Any] = {
 
 
 def comp_type(league_id: str) -> str:
-    return "friendly" if league_id == FRIENDLY else "finals" if league_id in FINALS else "qualifier"
+    if league_id in FRIENDLIES:
+        return "friendly"
+    return "finals" if league_id in FINALS else "qualifier"
 
 
 def elo_k(league_id: str) -> float:
     """60 World Cup finals, 50 other finals, 40 qualifiers and Nations Leagues, 20 friendlies."""
-    if league_id == WORLD_CUP:
+    if league_id in WORLD_CUPS:
         return 60.0
     return {"finals": 50.0, "qualifier": 40.0, "friendly": 20.0}[comp_type(league_id)]
 
@@ -200,17 +206,18 @@ Keep = Callable[[Any, "tuple[int | None, int | None]"], bool]
 
 
 def national_frame(session: Any, store: RawStore, keep: Keep,
-                   match_ids: Iterable[int] | None = None) -> pl.DataFrame:  # fmt: skip
-    """TARGET_SCHEMA rows for the national matches between two servable sides that `keep`
-    accepts (given the match and its 90' score, None while unplayed); hg and ag are null
-    when there is no score."""
+                   match_ids: Iterable[int] | None = None,
+                   side: dict[int, str] | None = None) -> pl.DataFrame:  # fmt: skip
+    """TARGET_SCHEMA rows for the national matches between two servable sides (`side`, team ->
+    confederation: the senior men's unless given) that `keep` accepts (given the match and its
+    90' score, None while unplayed); hg and ag are null when there is no score."""
     from sqlalchemy import select
 
     from adatta.db import models
     from adatta.features import host
 
     M, S, C, R = models.Match, models.Season, models.Competition, models.MatchResult
-    side = sides(session)
+    side = sides(session) if side is None else side
     q = (select(M.match_id, C.source_ref).join(S, S.season_id == M.season_id)
          .join(C, C.competition_id == S.competition_id).where(C.is_national))  # fmt: skip
     lg_of = {int(m_id): str(lg) for m_id, lg in session.execute(q)}
@@ -731,13 +738,16 @@ def in_window(window: Window) -> pl.Expr:
 
 
 def run_part(store: RawStore, tg: pl.DataFrame, part: tuple[int, int], friendly_weight: float,
-             window: Window = DEV) -> tuple[pl.DataFrame, list[dict[str, Any]]]:  # fmt: skip
+             window: Window = DEV, key: Callable[[datetime], str] | None = None
+             ) -> tuple[pl.DataFrame, list[dict[str, Any]]]:  # fmt: skip
+    """The refits times[i::n], each with its week's forecasts; `key` names a refit in the store
+    (the men's backtest cache unless given)."""
     times = refit_times(tg, *window)
     mine = times[part[0] :: part[1]]
     rows, diags = [], []
     for t in mine:
         tgt = tg.filter((pl.col("monday") == t) & in_window(window))
-        post, diag = cached_fit(store, tg, t, friendly_weight)
+        post, diag = cached_fit(store, tg, t, friendly_weight, key=key(t) if key else None)
         p, xg = predict(post, tgt, t, int(diag["n_months"]))
         rows.append(tgt.with_columns(
             refit=pl.lit(t), v0_home=pl.Series(p[:, 0]), v0_draw=pl.Series(p[:, 1]),
@@ -859,25 +869,27 @@ def elo_probs(tg: pl.DataFrame, scored: pl.DataFrame, elo: dict[int, float]) -> 
     return out
 
 
+def headline(post: dict[str, Arr]) -> tuple[dict[str, float], dict[str, float]]:
+    """The posterior means and sds that prior sensitivity compares."""
+    m, s = {}, {}
+    for k in ("c", "g", "h", "h_u", "conf", "sigma_w", "sigma_u", "sigma_o"):
+        v = np.asarray(post[k]).reshape(len(post[k]), -1)
+        for j in range(v.shape[1]):
+            m[f"{k}{j}"], s[f"{k}{j}"] = float(v[:, j].mean()), float(v[:, j].std())
+    return m, s
+
+
 def sensitivity(store: RawStore, tg: pl.DataFrame, t: datetime, friendly_weight: float,
                 base: dict[str, Arr]) -> dict[str, Any]:  # fmt: skip
     """Headline parameters at the last refit with every prior sd x0.5 and x2: the shift of
     each posterior mean in base posterior sds (< 1 passes, §14.5)."""
     from adatta.model import diagnostics as dg
 
-    def flat(p: dict[str, Arr]) -> tuple[dict[str, float], dict[str, float]]:
-        m, s = {}, {}
-        for k in ("c", "g", "h", "h_u", "conf", "sigma_w", "sigma_u", "sigma_o"):
-            v = np.asarray(p[k]).reshape(len(p[k]), -1)
-            for j in range(v.shape[1]):
-                m[f"{k}{j}"], s[f"{k}{j}"] = float(v[:, j].mean()), float(v[:, j].std())
-        return m, s
-
-    bm, bs = flat(base)
+    bm, bs = headline(base)
     out: dict[str, Any] = {}
     for sc in (0.5, 2.0):
         alt, _ = cached_fit(store, tg, t, friendly_weight, sc)
-        am, _ = flat(alt)
+        am, _ = headline(alt)
         chk = dg.sensitivity(bm, bs, am, f"x{sc:g}")
         out[f"x{sc:g}"] = {"passed": chk.passed, "worst": chk.value, "detail": chk.detail}
     return out

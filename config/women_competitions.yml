@@ -1,0 +1,25 @@
+# Senior women's national-team competitions (D117; docs/BEYOND_LEAGUES_PLAN.md "Women's
+# internationals"), captured as config/national_competitions.yml's are. League ids and seasons are
+# from API-Football /leagues?country=World (2026-12-08). Left out until their lineups are checked
+# (D116's rule): the East Asian and ASEAN championships and the Asian Games.
+# The friendlies include youth sides and a few clubs: shown, never forecast.
+competitions:
+  - {name: World Cup - Women, country: World, league_id: 8, level: senior, tier: national, priority: 5, national: true, seasons: [2015, 2019, 2023]}
+  - {name: World Cup - Women - Qualification Europe, country: World, league_id: 880, level: senior, tier: national, priority: 5, national: true, seasons: [2027]}
+  - {name: World Cup - Women - Qualification Concacaf, country: World, league_id: 927, level: senior, tier: national, priority: 5, national: true, seasons: [2022, 2026]}
+  - {name: UEFA Championship - Women, country: World, league_id: 743, level: senior, tier: national, priority: 5, national: true, seasons: [2021, 2025]}
+  - {name: UEFA Championship - Women - Qualification, country: World, league_id: 1083, level: senior, tier: national, priority: 5, national: true, seasons: [2025]}
+  - {name: UEFA Nations League - Women, country: World, league_id: 1040, level: senior, tier: national, priority: 5, national: true, seasons: [2023, 2025, 2027]}
+  - {name: Africa Cup of Nations - Women, country: World, league_id: 922, level: senior, tier: national, priority: 5, national: true, seasons: [2022, 2024, 2025]}
+  - {name: Asian Cup Women, country: World, league_id: 897, level: senior, tier: national, priority: 5, national: true, seasons: [2022, 2026]}
+  - {name: Asian Cup Women - Qualification, country: World, league_id: 894, level: senior, tier: national, priority: 5, national: true, seasons: [2022, 2026]}
+  - {name: Copa America Femenina, country: World, league_id: 926, level: senior, tier: national, priority: 5, national: true, seasons: [2022, 2025]}
+  - {name: CONMEBOL Nations League Women, country: World, league_id: 1206, level: senior, tier: national, priority: 5, national: true, seasons: [2025]}
+  - {name: CONCACAF Gold Cup - Women, country: World, league_id: 1057, level: senior, tier: national, priority: 5, national: true, seasons: [2024]}
+  - {name: CONCACAF Gold Cup - Qualification - Women, country: World, league_id: 1046, level: senior, tier: national, priority: 5, national: true, seasons: [2024]}
+  - {name: Olympics Women, country: World, league_id: 524, level: senior, tier: national, priority: 5, national: true, seasons: [2016, 2020, 2024]}
+  - {name: Olympics Women - Qualification Asia, country: World, league_id: 882, level: senior, tier: national, priority: 5, national: true, seasons: [2020, 2024]}
+  - {name: Olympics Women - Qualification CAF, country: World, league_id: 1047, level: senior, tier: national, priority: 5, national: true, seasons: [2024, 2028]}
+  - {name: SheBelieves Cup, country: World, league_id: 904, level: senior, tier: national, priority: 5, national: true, seasons: [2022, 2023, 2024, 2025, 2026]}
+  - {name: Algarve Cup, country: World, league_id: 902, level: senior, tier: national, priority: 5, national: true, seasons: [2021]}
+  - {name: Friendlies Women, country: World, league_id: 666, level: senior, tier: national, priority: 5, national: true, seasons: [2020, 2021, 2022, 2023, 2024, 2025, 2026]}

@@ -415,6 +415,7 @@ def _dispatcher(workflow: str, enabled: bool) -> Any:
 CAPTURE_FILES = (
     "config/competitions.yml",
     "config/national_competitions.yml",
+    "config/women_competitions.yml",  # D117: women's internationals, no forecasts yet
     "config/tier3_competitions.yml",
     "config/c2_competitions.yml",
     "config/p6a_competitions.yml",  # Phase 6 wave A (D102): 12 leagues, no forecasts yet

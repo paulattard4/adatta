@@ -17,6 +17,13 @@ def test_national_competitions_are_senior_and_flagged() -> None:
     assert not any(c.national for c in load_competitions())
 
 
+def test_womens_competitions_are_national_and_listed_once() -> None:
+    women = load_competitions("config/women_competitions.yml")
+    assert len(women) == 19 and all(c.national and c.level == "senior" for c in women)
+    men = {c.league_id for c in load_competitions("config/national_competitions.yml")}
+    assert not men & {c.league_id for c in women}
+
+
 def test_ensure_competition_sets_is_national() -> None:
     from sqlalchemy import create_engine
     from sqlalchemy.orm import Session

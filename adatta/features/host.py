@@ -49,6 +49,12 @@ def load_aliases(path: Path | str = ALIASES_PATH) -> dict[str, str]:
     return {str(k): str(v) for k, v in (raw.get("aliases") or {}).items()}
 
 
+def load_sides(path: Path | str = ALIASES_PATH) -> dict[str, str]:
+    """A national side's other names -> its men's side's name (sides with no provider country)."""
+    raw = yaml.safe_load(Path(path).read_text()) or {}
+    return {str(k): str(v) for k, v in (raw.get("sides") or {}).items()}
+
+
 def base_name(team_name: str) -> str:
     """The name without its youth, reserve or women's suffixes ("Canada W U17" -> "Canada")."""
     base, prev = team_name.strip(), ""

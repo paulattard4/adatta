@@ -52,12 +52,18 @@ GROUPS: tuple[tuple[str, str, str], ...] = (
     ),
     ("config/p6a_history.yml", "Phase 6 wave A second tiers", "history for wave A's bundles"),
     ("config/national_competitions.yml", "National teams", "senior national-team competitions"),
+    (
+        "config/women_competitions.yml",
+        "Women's national teams",
+        "women's national-team competitions",
+    ),
     ("config/calendar_competitions.yml", "Calendar only", "fixture calendars for congestion"),
 )
 NOT_SERVED = {
     "C2 second tiers": "Not forecast: history in its C2 bundle, so a promoted club arrives "
                        "with its record (D49).",
     "UEFA": "Not modelled: UEFA competitions wait for Stage C (docs/BEYOND_LEAGUES_PLAN.md).",
+    "Women's national teams": "Not forecast yet: the women's model is being tested (D117).",
     "Third tiers": "Not modelled: stored as history for cup ties (Stage A).",
     "Calendar only": "Never modelled: loaded for the fixture calendar only (congestion, §6.2).",
     "Not in a config": "Not modelled, and no config file loads it now.",

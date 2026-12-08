@@ -28,11 +28,11 @@ the task docs; a test found later is added as a new row).
   outcome). That is a rough guide, since not every gate is a single interval test. So
   one or two of the 34 passes could be luck; the live windows and the floor check are
   the backstop.
-- Open, pre-registered, not yet read: 16 (O9 and O10, D82's live window, closed unread
+- Open, pre-registered, not yet read: 18 (O9 and O10, D82's live window, closed unread
   when its dev check failed, row 55; O12, the scorers' live verdict, registered
   2026-11-20 and added here 2026-12-06; O14, D105's retest, opened 2026-12-06; O15 and
-  O16, D109 and D108, opened 2026-12-07; O17, D110, opened the same day; O18, D115, opened
-  2026-12-08). Of these,
+  O16, D109 and D108, opened 2026-12-07; O17, D110, opened the same day; O18 to O20, D115 to
+  D117, opened 2026-12-08). Of these,
   the 2026/27 live families are:
   - **1X2, lineups known:** P3-j alone, so 95% (P3-k passed dev but is not judged
     live, D76).
@@ -68,6 +68,8 @@ the task docs; a test found later is added as a new row).
 | O16 | Phase 6 wave B holdouts, 25 top flights, Phase 1a vs base rates | D108 | 2024/25-2025/26, warm matches, opening "p6b" | `config/p6b_gate.yml`, to be written before the opening (D108 (f); each league alone, 95%) | once, after wave B's data load and D108 (a)-(e) |
 | O17 | Goal level that follows the season, adjusted vs served forecast at T-24h, the five bundles and the eight C2 top flights apart | D110 | kickoffs from 2026-12-14 (or the first Monday after the dev check and the gate file), each group that passes dev | `config/goal_level_gate.yml` (route 2T form on totals with 1X2 unchanged, D85, 1.0% segments; two looks at 97.5%); dev check passed 2026-12-08, both groups | after 2027-03-02, then after 2027-06-15 for a group not yet passed |
 | O18 | Missing regulars for national teams vs the served national model | D115 | dev 2019-2023 first, go or stop; then kickoffs from 2027-03-01, the last forecast before kickoff with a lineup in | dev: D59 route 1 or 2, 1.0% segments, D85, inference, leakage (docs/BEYOND_LEAGUES_PLAN.md "National teams: missing regulars"); live: two looks at 97.5%, gate file to be written before the window | dev once, on its CI run; live after November 2027, then after November 2028 if not passed |
+| O19 | Regional cups, the served national model vs base rates | D116 | 293 matches of 2019 to July 2026, 12 cups, never scored | docs/BEYOND_LEAGUES_PLAN.md "National teams: regional cups": log loss and RPS intervals below 0, calibration slopes, within 1.0% of B_elo, leakage | once, when built (after women's internationals) |
+| O20 | Women's internationals, the national model on women's results vs B_elo | D117 | dev 2023-2024, then the locked holdout 2025-01-01 to 2026-12-07 | docs/BEYOND_LEAGUES_PLAN.md "Women's internationals": intervals below 0, 1.0% segments, ECE (and on dev inference and leakage) | dev once, on its CI run; the holdout once, on a dev pass |
 
 ## Closed (backfilled from the task docs, 2026-11-28)
 

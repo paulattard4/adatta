@@ -30,6 +30,7 @@ MARKERS = {
     "phase2": "backtest/holdout/opened_phase2.json",  # D30
     "cups": "backtest/holdout/opened_cups.json",  # Stage A/B: the cup ties, once
     "international": "backtest/holdout/opened_international.json",  # Stage D, once
+    "women": "backtest/holdout/opened_women.json",  # D117: women's internationals, once
     "c2": "backtest/holdout/opened_c2.json",  # C2 step 2 (g), D52: the eight C2 bundles
     "uefa": "backtest/holdout/opened_uefa.json",  # C2 step 4 (e), D58: UEFA between bundles
     "p6a": "backtest/holdout/opened_p6a.json",  # Phase 6 wave A step 2 (f), D103

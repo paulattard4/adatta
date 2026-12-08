@@ -4565,6 +4565,150 @@ an x it is the served model unchanged. Checked before any score:
 Choice 3 (a) is in the capture from 2027-03-01: each senior side with a match within 10 days, once
 a day, by confederation. January 2027's Asian Cup is before that date.
 
+## National teams: regional cups (D116; drafted 2026-12-08 before building, approved 2026-12-08)
+
+Owner, 2026-12-08: "why are these not covered?", then "Yes, draft it". They were put off when Stage
+D began ("later, by review") and never reviewed. Then "Approve": the recommended choice in each, (1)
+(a) the 12 cups, (2) (a) forecasts only, (3) (a) after women's internationals. Seen so far: fixture lists and lineups only (114
+API requests, payloads stored). No score was read, and none is in the database.
+
+**What there is.** The provider has about 20 senior men's regional cups, all between sides we
+already rate. How many of a side's 11 most regular starters play in them, since 2019, against the
+same sides' friendlies (which we forecast) and qualifiers:
+
+| Cup | Regulars starting | Same sides' friendlies | Their qualifiers | Team lineups | Verdict |
+|---|---|---|---|---|---|
+| China Cup (ended 2019) | 6.2 | 4.1 | 6.3 | 8 | in (history only) |
+| FIFA ASEAN Cup | 5.2 | 4.4 | 5.5 | 39 | in |
+| Baltic Cup | 5.0 | 5.1 | 6.4 | 30 | in |
+| Gulf Cup | 4.9 | 4.5 | 6.0 | 120 | in |
+| SAFF Championship (South Asia) | 4.9 | 5.2 | 5.8 | 64 | in |
+| Kirin Cup | 4.8 | 4.2 | 6.3 | 12 | in |
+| CAFA Nations Cup (Central Asia) | 4.7 | 4.7 | 5.7 | 3 | in, barely checked |
+| King's Cup | 4.3 | 3.9 | 5.9 | 24 | in |
+| ASEAN Championship (South-East Asia) | 3.9 | 4.1 | 5.5 | 188 | in |
+| FIFA Series | 3.8 | 4.1 | 6.2 | 60 | in |
+| CONCACAF Series, OFC Nations Cup (Oceania) | unknown | | | 0 | in, not checked |
+| Arab Cup | 3.8 | 4.8 | 6.1 | 140 | choice 1 |
+| East Asian Championship and its qualifiers | 2.2, 3.5 | 4.7, 4.9 | 6.3, 6.0 | 32 | out |
+| COSAFA Cup (southern Africa) | 1.6 | 3.9 | 6.1 | 166 | out |
+| African Nations Championship | 0.8 | 4.1 | 5.9 | 190 | out |
+| CECAFA Cup, Pacific Games | unknown | | | 0 | out: they include youth or non-FIFA sides |
+
+- **The rule:** a cup is in if its sides field within half a player of what they field in
+  friendlies. The others are played by what amount to different teams, so our rating would mislead.
+- **No match is listed ahead** in any of them today. The 12 cups that are in had 64 matches in
+  2024, 40 in 2025 and 134 in 2026.
+
+**What changes:** forecasts of these cups by the served national model, as friendlies (neutral or
+hosted by the stored venue). Nothing is fitted. Over/Under stays withheld.
+- **Kept out of training:** `national_frame` reads every national competition, so loading these
+  without a filter would silently change the served model, D115's stored baseline and its regulars.
+  The training targets and `features/regulars.py` get an explicit list first, with a test that
+  today's training set is unchanged. Nothing is loaded until D115's run has finished.
+
+**Acceptance (stated before building).** One reading, on the 293 matches of 2019 to July 2026 with
+a stored fit from their own week or the week before (as served). They were never in the opened
+international holdout, so this doesn't re-judge it.
+1. 1X2 log loss and RPS better than base rates (earlier internationals' home, draw and away rates
+   by host role), each paired 95% interval below 0.
+2. The ratings are not overconfident: on home wins and on away wins, the calibration slope is in
+   D85's band or its 95% interval contains 1. No comparator clause.
+3. Log loss no more than 1.0% worse than B_elo's.
+4. Leakage: 0 of 50 change when later matches are removed; every other forecast is unchanged.
+Reported by cup: too few matches to judge each. **On a fail,** none is shown.
+
+**Power, simulated on the real pairings:**
+
+| How much our strength gaps still hold in these cups | Expected gain on base rates | Passes check 1 | Passes checks 1 and 2 (about) |
+|---|---|---|---|
+| Fully | 16% | 100% | 92% |
+| 80% | 11% | 94% | 60% |
+| 60% | 5% | 38% | under 5% |
+
+**Cost:** about half a day; no money, no CI backtest (the fits are stored); 12 API requests a day.
+
+**Owner choices (D116):**
+1. **Which cups:**
+   - (a) the 12 that field friendly-strength sides **(recommended)**;
+   - (b) the Arab Cup too: the best-known, but sides are a regular weaker than in friendlies. It
+     adds 77 matches; the next edition is not listed.
+2. **Do their results also move our ratings?**
+   - (a) no, forecasts only **(recommended)**;
+   - (b) yes, if a separate 4-hour test shows that it helps.
+3. **When:**
+   - (a) after women's internationals **(recommended)**: these cups have no match listed, while the
+     Women's Nations League starts in March 2027 and the Women's World Cup is that summer;
+   - (b) now.
+
+## Women's internationals (D117; drafted 2026-12-08 before building, approved 2026-12-08)
+
+Owner, 2026-12-08: D116 approved "after women's internationals". Then "Approve": (1) (a), the holdout
+opens on a dev pass. Seen so far: fixture lists only (50
+API requests, payloads stored). No score was read, and none is in the database.
+
+**What there is.** About 3,500 finished senior matches between some 210 national sides:
+
+| | Matches | Competitive | Weekly refits |
+|---|---|---|---|
+| To the end of 2022 (first training) | about 1,050 | 620 | |
+| 2023-2024 (dev) | about 1,100 | 600 | 54 |
+| 2025 to 7 December 2026 (holdout, locked from now) | about 1,350 | 720 | 57 |
+
+- **Ahead:** 3 friendlies next week, 40 Olympic qualifiers in Africa from 27 February 2027, and 156
+  Nations League matches in Europe from 2 March. The 2027 World Cup is not listed yet.
+- **Gaps:** friendlies start in 2020, and Europe's qualifiers for the 2023 World Cup are missing.
+  Only 112 sides have 5 or more matches before 2023, so weaker sides start with wide intervals.
+- **Cleaning:** about a dozen sides have a second spelling (Czech Republic, Czechia), clubs appear
+  in friendlies, and 9 matches are listed twice.
+
+**The model:** the served men's national model, unchanged in form and priors, fitted to women's
+results alone. Each side takes its country's confederation. Invitational cups (SheBelieves, Algarve)
+count as friendlies; regional cups wait for D116's lineup check. Youth matches load with the
+friendlies and are shown without a forecast, as men's are. The men's model, its training and its
+refits don't change (a test holds that).
+
+**Acceptance (stated before building), as Stage D's:**
+- **(a) Dev, 2023-2024, against B_elo** (the same Elo, on women's results):
+  1. 1X2 log loss and RPS better over all matches, each paired 95% interval below 0.
+  2. No segment of 100 matches or more worse by over 1.0% on log loss: each confederation (both
+     sides in it), matches between confederations, competitive, friendlies.
+  3. 1X2 ECE within its noise floor on competitive matches.
+  4. Inference gates on every refit, with the national rerun rule; prior sensitivity under 1 sd.
+  5. Leakage: 0 of 50 change.
+- **(b) Holdout, on a dev pass:** checks 1, 2 and 3, opened once under its own marker.
+- **(c) Then served** as men's are: 1X2 from 14 days out, Over/Under withheld.
+- **On a dev fail** it stops, and the holdout stays closed.
+
+One change from the men's test: check 1 covers friendlies too, because they are nearly half of the
+women's matches and would be shown. The men's test judged competitive matches alone.
+
+**Power, by calculation** from the spread of the men's result. The men's model beat Elo by 4.7%
+(competitive) and 6.2% (friendlies):
+
+| Women's edge over Elo | Passes check 1 on dev |
+|---|---|
+| As large as the men's | about 100% |
+| Half | about 75% |
+| A quarter | about 25% |
+
+**Cost:** about two days to build; no money. History needs no more match requests; live adds about
+20 requests a day, plus lineups and odds around matches. Two CI runs of one to two hours, not on a
+Monday and after D115's. Loading waits for D115's run.
+
+**Owner choice (D117):**
+1. **After dev:**
+   - (a) on a pass, open the holdout straight away **(recommended)**;
+   - (b) ask first.
+
+**Built 2026-12-08, not run; no match loaded yet.** `config/women_competitions.yml` (19
+competitions, in the capture), `adatta/model/national_women.py`, `.github/workflows/women.yml`, and
+the holdout's marker "women", which opens only for a run naming a dev run that passed. Fixed on the
+way, before loading:
+- The provider writes youth women's sides as "Nigeria U20 W", which was read as senior.
+- The Euro 2022 qualifiers are stored under the finals' id; they count as qualifiers.
+- North Korea, Cape Verde and the Central African Republic each have two names; each is one side.
+
 ## Phase 6 scale-out: scope (D102, approved 2026-12-04)
 
 Owner, 2026-12-04: "Approve all three": (1) (a) all 35 countries, (2) (a) own bundles, (3) (a)

@@ -25,6 +25,8 @@ from adatta.features import team_levels as tl
         ("St. Vincent / Gren. U20", "men", "u20"),
         ("Canada W U17", "women", "u17"),
         ("Mexico W", "women", "senior"),
+        ("Nigeria U20 W", "women", "u20"),  # the women's friendlies' order
+        ("France U17\tW", "women", "u17"),
         ("England B", "men", "b"),
         ("Korea DPR U23", "men", "u23"),
         ("Rangers U17", "men", "u17"),

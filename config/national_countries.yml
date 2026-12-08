@@ -30,6 +30,14 @@ aliases:
   Macao: Macau
   Palestinian Territory: Palestine
 
+# A national side's other names, where it has no provider country to match them by (women's
+# internationals, D117): other name -> the name the men's side has.
+sides:
+  Cabo Verde: Cape Verde Islands
+  Cape Verde: Cape Verde Islands
+  Central Africa: Central African Republic
+  Korea DPR: North Korea
+
 # National sides the provider's /teams flags `national: false` although they are nations,
 # where its country is not the side's own name (team level, docs/BEYOND_LEAGUES_PLAN.md).
 # Checked by hand on 2026-11-16 (provider country "São-Tomé-e-Príncipe").

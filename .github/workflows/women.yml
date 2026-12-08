@@ -1,0 +1,95 @@
+# D117 (docs/BEYOND_LEAGUES_PLAN.md "Women's internationals"): the national model on women's
+# results against B_elo, by dispatch only, each verdict read once:
+#   dev      the 2023-2024 refits in parts, the prior sensitivity, the verdict
+#   holdout  2025 to 7 December 2026, opened once, only if the dev run named in `dev` passed
+# The repo is public: logs carry metrics only; rows and draws go to R2 (women/...).
+# One backtest-type run at a time, never on a Monday.
+name: women
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: "dev | holdout"
+        required: true
+      dev:
+        description: "holdout: the dev run id that passed"
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: women
+  cancel-in-progress: false
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  STORAGE_BACKEND: r2
+jobs:
+  claim:
+    if: ${{ inputs.stage == 'holdout' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: >-
+          uv run --frozen python -m adatta.model.national_women claim
+          --run ${{ github.run_id }} --dev ${{ inputs.dev }} --commit ${{ github.sha }}
+  refits:
+    needs: [claim]
+    if: ${{ !cancelled() && (inputs.stage == 'dev' || (inputs.stage == 'holdout' && needs.claim.result == 'success')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 14  # leaves the capture poller its slots
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - run: >-
+          uv run --frozen --group model python -m adatta.model.national_women refits
+          --part ${{ matrix.part }}/14 --upload ${{ github.run_id }}
+          ${{ inputs.stage == 'holdout' && format('--holdout {0}', github.run_id) || '' }}
+  sens:
+    if: ${{ inputs.stage == 'dev' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        scale: ["0.5", "2"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - run: >-
+          uv run --frozen --group model python -m adatta.model.national_women sens
+          --scale ${{ matrix.scale }} --upload ${{ github.run_id }}
+  judge:
+    needs: [refits, sens]
+    if: ${{ !cancelled() && needs.refits.result == 'success' && (inputs.stage == 'holdout' || needs.sens.result == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - run: >-
+          uv run --frozen --group model python -m adatta.model.national_women judge
+          --run ${{ github.run_id }} --parts 14
+          ${{ inputs.stage == 'holdout' && format('--holdout {0}', github.run_id) || '' }}
+          | tee -a "$GITHUB_STEP_SUMMARY"

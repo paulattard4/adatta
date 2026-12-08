@@ -477,7 +477,7 @@ def _priced(fx: sc.FixtureList) -> list[tuple[str, str, float, float]]:
     for g in fx.competitions:
         for f in g.fixtures:
             h, mk = f.headline, f.market
-            if h is None or mk is None:
+            if h is None or mk is None or f.trial is not None:  # D111: trials are never bets
                 continue
             ps: dict[str, float] = {"home": h.home.p, "draw": h.draw.p, "away": h.away.p}
             if h.over25 is not None:

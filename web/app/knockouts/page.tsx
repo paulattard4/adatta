@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
+import { TrialBadge } from "@/components/Badges";
 import { GoingThrough } from "@/components/GoingThrough";
 import { useJson } from "@/lib/fetch";
 import { dateLocal, interval, kickoffLocal, pct } from "@/lib/format";
@@ -25,7 +26,7 @@ function Forecast({ l }: { l: KnockoutLeg }) {
     const iv = p.lo != null && p.hi != null ? ` (90% ${interval(p.lo, p.hi)}%)` : " (point forecast, no interval)";
     return <span title={`${label} ${pct(p.p)}%${iv}; ${f.milestone} projection`}>{label[0]} <span className="num">{pct(p.p, 0)}%</span></span>;
   };
-  return <span className="small ko-fc">{cell("home", "Home")} {cell("draw", "Draw")} {cell("away", "Away")}</span>;
+  return <span className="small ko-fc">{cell("home", "Home")} {cell("draw", "Draw")} {cell("away", "Away")}{l.trial && <> <TrialBadge note={l.trial} /></>}</span>;
 }
 
 function TieCard({ t, focus, shared }: { t: KnockoutTie; focus: boolean; shared: string | null }) {

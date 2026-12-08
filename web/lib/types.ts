@@ -41,6 +41,7 @@ export interface FixtureRow {
   team_level: string; headline: Headline | null; no_projection_reason: string | null;
   confidence: Component[]; market?: MarketLine | null;
   overridden?: boolean; // D95: an override is in force; the headline stays the model's
+  trial?: string | null; // D111: an unproven model's forecast, and why (no gap is marked)
 }
 
 export interface CompetitionGroup {
@@ -65,7 +66,7 @@ export interface Header {
 export interface Result { home_goals: number; away_goals: number }
 
 export interface Milestone {
-  milestone: string; generated_at: string; projection_run_id: number;
+  milestone: string; generated_at: string; projection_run_id: number | null;
   model_run_id: number | null; refit_as_of: string | null; selections: Selection[];
 }
 
@@ -127,6 +128,7 @@ export interface MatchView {
   market?: MarketLine | null;
   edge?: EdgeStrip | null; // D80: EV and, once closed, CLV per selection
   tie?: TieStrip | null; // D94: the knockout tie this match is a leg of
+  trial?: string | null; // D111: an unproven model's forecast, and why (no edge, no gap)
 }
 
 /** D94: a knockout leg's line on the match page, linking to its tracker card. */
@@ -382,6 +384,7 @@ export interface KnockoutLeg {
   match_id: number; kind: string; kickoff: string; status: string; home: string; away: string;
   home_id: number; away_id: number; score: string | null; linked: boolean;
   forecast: Headline | null; no_forecast: string | null;
+  trial?: string | null; // D111: the forecast is an unproven model's, and why
 }
 export interface KnockoutTie {
   key: string; competition_id: number; season: number; round: string;

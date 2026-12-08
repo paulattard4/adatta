@@ -181,7 +181,7 @@ def _groups(session: Session, ctx: v.Context, now: datetime, start: datetime, en
     raw = cs._rows(session, sorted(champs), [M.match_id.in_([r.match_id for r in rows])])
     scoped = cs.scope(session, raw, conf)
     rows = [r for r in rows if r.match_id in scoped]
-    proj = v._projections(session, [r.match_id for r in rows])
+    proj = v._projections(session, [r.match_id for r in rows], v.HEADLINE_MARKETS)
     caps = v._capabilities(session, {r.season_id for r in rows})
     runs, _ = cs.latest(session, now, fam)
     warmup = harness.load_config().min_warmup_matches

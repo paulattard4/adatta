@@ -12,7 +12,7 @@ around now.
 - **Going through only where served.** National ties show the stored `Qualify` rows (the
   match page's panel). Domestic cup ties show none: B3's P(advance) on 2026/27 cup ties is
   the Stage B live window (D63), read once after 15 June 2027, and nothing here computes
-  it. UEFA matches have no served forecast at all.
+  it. UEFA ties have none; their legs show the trial forecast (D111), marked as one.
 - **Leg forecasts** are the stored 1X2 of the latest milestone (the fixture list's headline),
   or why there is none.
 """
@@ -50,9 +50,8 @@ CUP_GATE = (
     "Not served. P(advance) for domestic cup ties is the Stage B live test (D63): no "
     "score on a 2026/27 tie is computed before it is read, once, after 15 June 2027."
 )
-UEFA_NONE = ("No served forecast for UEFA matches (C1 closed, D45; the C2 step 4 live gate "
-             "reads after 30 June 2027), so no going-through probability.")  # fmt: skip
-UEFA_LEG = "No served forecast for UEFA matches (C1 closed, D45)."
+UEFA_NONE = ("Not served: the European model is on trial (D111; its test is read after 30 June "
+             "2027), so there is no going-through probability.")  # fmt: skip
 NO_RULE = "No written rule for this round: its results only, never a state the rule decides."
 NOT_AVAILABLE = [
     sc.Unavailable(panel="UEFA league phase", reason="No league-phase simulator, so no "
@@ -443,6 +442,12 @@ def cards(session: Session, ctx: v.Context, found: Sequence[Found], now: datetim
         from adatta.sim import national_serve as ns
 
         nat_why = ns.reason(session, ctx.store, nat_ids, now)
+    from adatta.api import uefa
+    from adatta.sim import uefa_trial
+
+    uefa_ids = [m.match_id for f in found if f.comp.kind == UEFA for m in f.rows]
+    trial = uefa.leg_headlines(session, uefa_ids)
+    uefa_why = uefa.leg_reasons(session, [i for i in uefa_ids if i not in trial], now)
     out = []
     for f in found:
         t, names = f.tie, {r.home_id: r.home for r in f.rows} | {r.away_id: r.away for r in f.rows}
@@ -455,14 +460,19 @@ def cards(session: Session, ctx: v.Context, found: Sequence[Found], now: datetim
                 ms = v._latest_milestone(by_ms)
                 if any(r.market_type == "1X2" for r in by_ms[ms]):
                     head = v._headline(ms, by_ms[ms], v._any_p)
+            on_trial = f.comp.kind == UEFA
+            if on_trial:  # D111
+                head = trial.get(m.match_id)
             why = None
             if head is None:
-                why = _leg_reason(f.comp.kind, m, now, cup_why, nat_why)
+                why = uefa_why.get(m.match_id) if on_trial else _leg_reason(
+                    f.comp.kind, m, now, cup_why, nat_why)  # fmt: skip
             legs.append(sc.KnockoutLeg(
                 match_id=m.match_id, kind=LEG_LABEL.get(p.kind, p.kind), kickoff=m.kickoff,
                 status=m.status, home=m.home, away=m.away, home_id=m.home_id,
                 away_id=m.away_id, score=_score(m, results.get(m.match_id)),
-                linked=f.comp.kind != UEFA, forecast=head, no_forecast=why))  # fmt: skip
+                linked=True, forecast=head, no_forecast=why,
+                trial=uefa_trial.NOTE if on_trial and head is not None else None))  # fmt: skip
         q, sides, note = None, None, None
         if not f.done:
             q, sides, note = _going_through(session, f, proj, nat_why)
@@ -481,8 +491,6 @@ def _leg_reason(kind: str, m: v.MatchRow, now: datetime, cup_why: Mapping[int, s
                 nat_why: Mapping[int, str]) -> str:  # fmt: skip
     from adatta.sim import national_serve as ns
 
-    if kind == UEFA:
-        return UEFA_LEG
     if kind == CUP and m.match_id in cup_why:
         return cup_why[m.match_id]
     played = m.status in FINISHED or m.status in IN_PLAY

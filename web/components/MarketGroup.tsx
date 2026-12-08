@@ -68,10 +68,11 @@ function cellLabel(s: Selection): string {
 /** One row's selections of a group, laid out as the main markets are: one compact cell per
  * selection in the same five columns, wrapping onto further lines. A two-way market shows one
  * cell, as Goals 2.5 and BTTS do: on a played match the side that came in, otherwise over /
- * yes / home. `pick` (an upcoming match's correct scores) adds the biggest gap in its own cell. */
-export function GroupCells({ group, sels, result, pick }:
+ * yes / home. `pick` (an upcoming match's correct scores) adds the biggest gap in its own cell.
+ * `noGap` (a trial forecast, D111) marks none. */
+export function GroupCells({ group, sels, result, pick, noGap = false }:
   { group: string; sels: Selection[]; result?: { home: number; away: number; ht?: [number, number] | null } | null;
-    pick?: Selection | null }) {
+    pick?: Selection | null; noGap?: boolean }) {
   if (sels.length === 0) {
     return <span className="group-cells group-none dim" title={WHY[group]}>Not forecast for this competition</span>;
   }
@@ -81,7 +82,7 @@ export function GroupCells({ group, sels, result, pick }:
     byMarket.set(k, [...(byMarket.get(k) ?? []), s]);
   }
   const gapOf = (s: Selection): Gap | undefined =>
-    s.mkt && s.prob.p - s.mkt.p > 0 ? { diff: s.prob.p - s.mkt.p, market: s.mkt.p } : undefined;
+    !noGap && s.mkt && s.prob.p - s.mkt.p > 0 ? { diff: s.prob.p - s.mkt.p, market: s.mkt.p } : undefined;
   const mktOf = (s: Selection): Mkt | undefined => s.mkt
     ? { p: s.mkt.p, price: { mean: s.mkt.mean, best: s.mkt.best }, books: s.mkt.books }
     : undefined;

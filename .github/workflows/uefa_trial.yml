@@ -1,0 +1,84 @@
+# D111 (docs/BEYOND_LEAGUES_PLAN.md "Trial European forecasts on the dashboard"): C1 v2's live
+# fit, on O4's 28-day grid. Draws to R2 (serving/uefa_trial/), a model_run row (component
+# uefa_trial) with the gates; the capture tick projects trial forecasts from it.
+#   fit        the grid's latest fit if it is not recorded (else exits at once); on a schedule,
+#              Tuesdays and the day after in case the results were not in yet
+#   bootstrap  once, before the first fit, by dispatch: the five bundles' side strengths the fit
+#              trains on (their past 2026/27 Mondays and the holdout refits that failed their
+#              gates), in parts, then the fit. A backtest-type run: one at a time, never on a
+#              Monday
+#   check      acceptance 1: the serving code against continental.predict, no result read
+# The repo is public: logs carry metrics only. Nothing here scores a forecast.
+name: uefa_trial
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: "fit | bootstrap | check"
+        default: "fit"
+  schedule:
+    - cron: "17 3 * * 2"
+    - cron: "17 3 * * 3"
+permissions:
+  contents: read
+concurrency:
+  group: uefa_trial
+  cancel-in-progress: false
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  STORAGE_BACKEND: r2
+jobs:
+  sides:
+    if: ${{ inputs.stage == 'bootstrap' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 10  # leaves the capture poller its slots
+      matrix:
+        bundle: [england, spain, italy, germany, france]
+        part: ["0/2", "1/2"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: side strengths (metrics only)
+        run: >
+          uv run --frozen --group model python -m adatta.model.continental_live sides
+          --bundle "${{ matrix.bundle }}" --part "${{ matrix.part }}"
+          --upload "${{ github.run_id }}"
+  run:
+    needs: sides
+    # after the bootstrap's parts, or alone (the sides job is then skipped)
+    if: ${{ !cancelled() && needs.sides.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: trial European fit (metrics only)
+        env:
+          STAGE: ${{ inputs.stage || 'fit' }}
+        run: |
+          live="uv run --frozen --group model python -m adatta.model.continental_live"
+          case "$STAGE" in
+            fit) $live fit ;;
+            bootstrap) $live fit --fetch "$GITHUB_RUN_ID" --bundles england,spain,italy,germany,france --parts 2 && $live check ;;
+            check) $live check ;;
+            *) echo "unknown stage $STAGE"; exit 1 ;;
+          esac
+      # P4-a (D86): a failed run alerts through ALERT_WEBHOOK_URL with the run link
+      - name: alert on failure
+        if: ${{ failure() }}
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: uv run --frozen adatta alert-run uefa_trial --status failure

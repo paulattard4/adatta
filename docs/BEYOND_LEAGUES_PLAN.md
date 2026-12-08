@@ -2602,6 +2602,12 @@ and 2 (check 4 can still fail):
    - (b) once, June 2027, as registered;
    - (c) once, June 2028.
 
+**Built 2026-12-08.** The fit (`adatta.model.continental_live`, the `uefa_trial` workflow), the
+forecasts (`adatta.sim.uefa_trial`, in the capture tick), the table (migration 0024) and the
+pages (`adatta.api.uefa`). Acceptance 3-5 are in `tests/test_uefa_trial.py`. Acceptance 1 is
+tested on made-up draws; the 50 matches, and acceptance 2, wait for the first fit
+(`uefa_trial`, stage bootstrap), so no real forecast is shown yet.
+
 
 Its own fit, not inside the club model:
 - **v0 (team only, from results):** one global strength scale with confederation effects,

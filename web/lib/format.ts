@@ -171,11 +171,12 @@ const TWO_WAY = {
 export type TwoWayKind = keyof typeof TWO_WAY;
 
 /** A yes/no market's cell: the selection we rate above the market (else `fallback`), its
- * label, gap and market. */
-export function twoWaySide(kind: TwoWayKind, p: Prob, market: Priced | null | undefined, fallback: "yes" | "no" = "yes") {
+ * label, gap and market. With `noGap` (a trial forecast, D111) it is always the fallback. */
+export function twoWaySide(kind: TwoWayKind, p: Prob, market: Priced | null | undefined, fallback: "yes" | "no" = "yes",
+  noGap = false) {
   const t = TWO_WAY[kind];
   const price = market?.[t.field];
-  const pick = twoWayPick(p, price, fallback);
+  const pick = twoWayPick(p, noGap ? null : price, fallback);
   const key = pick.side === "yes" ? t.keys[0] : t.keys[1];
   const mkt: Mkt | undefined = market && price != null
     ? { p: pick.side === "yes" ? price : 1 - price, price: market.prices?.[key], books: market.bookmakers } : undefined;

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { CapabilityBadge, FreshnessBadge } from "@/components/Badges";
+import { CapabilityBadge, FreshnessBadge, TrialBadge } from "@/components/Badges";
 import { ConfidenceBadge } from "@/components/Confidence";
 import { InPlay, LIVE_REFRESH_MS } from "@/components/Live";
 import { GROUP_KEYS, GROUPS, GroupCells, MarketSwitch } from "@/components/MarketGroup";
@@ -94,6 +94,7 @@ export default function Browser() {
             {g.fixtures.some((f) => f.confidence.some((c) => c.key === "model" && c.value.startsWith("baseline"))) &&
               <span className="tag" style={{ ["--c" as string]: "var(--limited)" }}
                 title="Phase 1a, results-only Dixon-Coles: the full model was not proven better in this league (D54). Point forecasts, no interval.">baseline model</span>}
+            {g.fixtures[0]?.trial && <><TrialBadge note={g.fixtures[0].trial} /><span className="dim small">{g.fixtures[0].trial}</span></>}
             <FreshnessBadge f={g.freshness} />
             <CapabilityBadge caps={g.capabilities} />
           </div>
@@ -116,17 +117,18 @@ export default function Browser() {
                   {f.market.btts !== null && <> · <span className="nw">BTTS <span className="num">{pct(f.market.btts)}%</span></span></>}</span>}
               </span>
               {f.headline && group !== "main" ? (
-                <GroupCells group={group} sels={f.headline.extra ?? []} pick={f.headline.pick} />
+                <GroupCells group={group} sels={f.headline.extra ?? []} pick={f.headline.pick} noGap={!!f.trial} />
               ) : f.headline ? (() => {
                 const h = f.headline;
-                const g = positiveGaps({ home: h.home.p, draw: h.draw.p, away: h.away.p }, f.market);
+                // D111: no gap is marked on a trial forecast
+                const g = f.trial ? {} : positiveGaps({ home: h.home.p, draw: h.draw.p, away: h.away.p }, f.market);
                 return (
                   <>
                     <ProbCell prob={h.home} label="Home" compact odds gap={g.home} mkt={mktOf(f.market, "home")} />
                     <ProbCell prob={h.draw} label="Draw" compact odds gap={g.draw} mkt={mktOf(f.market, "draw")} />
                     <ProbCell prob={h.away} label="Away" compact odds gap={g.away} mkt={mktOf(f.market, "away")} />
-                    <TwoWayCell prob={h.over25} market={f.market} kind="ou" />
-                    <TwoWayCell prob={h.btts} market={f.market} kind="btts" />
+                    <TwoWayCell prob={h.over25} market={f.market} kind="ou" noGap={!!f.trial} />
+                    <TwoWayCell prob={h.btts} market={f.market} kind="btts" noGap={!!f.trial} />
                   </>
                 );
               })() : (
@@ -140,6 +142,7 @@ export default function Browser() {
       <p className="note">
         Probabilities are posterior means with 90% credible intervals (small numbers, and the band in each bar).
         Leagues tagged baseline model show point forecasts, without an interval.
+        Competitions tagged Trial show a model that has not passed its test: no ▲ is marked, and they are in no bet, edge or record.
         The @ figure is the fair decimal price 1/p, with no margin; hover for its interval.
         Kickoffs in your local time. Each dot is one named confidence component; hover for its value.
         Market is the bookmakers&apos; latest price with the margin removed: it is not a model input.

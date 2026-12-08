@@ -173,18 +173,19 @@ def load_gate(path: str = GATE_FILE) -> dict[str, Any]:
 # ------------------------------------------------------------------------------ targets
 
 
-def targets(session: Any, bundles: dict[str, list[int]],
-            holdout: HoldoutKey | None = None) -> pl.DataFrame:  # fmt: skip
+def targets(session: Any, bundles: dict[str, list[int]], holdout: HoldoutKey | None = None,
+            also: Sequence[int] = ()) -> pl.DataFrame:  # fmt: skip
     """Finished UEFA matches of the loaded seasons (`seasons`) between two teams that each
     play a bundle league that season (league matches), with the 90' score; a swapped venue
-    swaps the sides."""
+    swaps the sides. `also` adds live seasons as training matches (D111's trial fit only:
+    `continental_live`); no scoring path passes it."""
     from sqlalchemy import select
 
     from adatta.db import models
     from adatta.features import neutral
     from adatta.sim import serve
 
-    loaded = seasons(holdout)[0]
+    loaded = (*seasons(holdout)[0], *also)
     M, S, C, R = models.Match, models.Season, models.Competition, models.MatchResult
     rows = session.execute(
         select(M, C.source_ref, S.year, R.home_goals_nt, R.away_goals_nt)
@@ -262,10 +263,8 @@ def strengths(store: RawStore, session: Any, bundle: str, part: tuple[int, int],
     Monday: cached, else fitted and cached under the league backtest's key."""
     from adatta.eval import c2, harness
     from adatta.model import backtest as bt
-    from adatta.model import team_strength as ts
 
-    cfg = harness.load_config()
-    spec = bt.production_spec(cfg)
+    spec = bt.production_spec(harness.load_config())
     every = bundles()
     leagues = every[bundle]
     tg = targets(session, every, holdout)
@@ -287,14 +286,28 @@ def strengths(store: RawStore, session: Any, bundle: str, part: tuple[int, int],
     mondays = sorted(set(sides["monday"].to_list()))[part[0] :: part[1]]
     if is_c2:
         return c2_strengths(df, leagues, bundle, sides, mondays, log)
-    h, lag = bt.fit_hash(spec), cfg.result_available_after_hours
-    fitter = bt.nuts_fitter(spec)
+    log(f"{bundle} part {part[0]}/{part[1]}: {len(mondays)} Mondays, fit hash {bt.fit_hash(spec)}")
+    return five_strengths(store, df, leagues, bundle, sides, mondays, redo, log)
+
+
+def five_strengths(store: RawStore, df: pl.DataFrame, leagues: list[int], bundle: str,
+                   sides: pl.DataFrame, mondays: list[datetime], redo: bool = False,
+                   log: Any = print) -> pl.DataFrame:  # fmt: skip
+    """Rows (match, side) of one of the five's sides from the production refit of each match's
+    Monday: cached, else fitted and cached under the league backtest's key."""
     from dataclasses import replace
 
+    from adatta.eval import harness
+    from adatta.model import backtest as bt
+    from adatta.model import team_strength as ts
+
+    cfg = harness.load_config()
+    spec = bt.production_spec(cfg)
+    h, lag = bt.fit_hash(spec), cfg.result_available_after_hours
+    fitter = bt.nuts_fitter(spec)
     redo_spec = replace(spec, target_accept=REDO_TARGET_ACCEPT, draws=REDO_DRAWS)
     h_redo = bt.fit_hash(redo_spec)
     out: list[dict[str, Any]] = []
-    log(f"{bundle} part {part[0]}/{part[1]}: {len(mondays)} Mondays, fit hash {h}")
     for i, mon in enumerate(mondays):
         fd = ts.prepare(df, leagues, mon, cfg.lookback_days, lag, spec.groups)
         key = bt.cache_key(h, bundle, mon)

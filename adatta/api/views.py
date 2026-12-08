@@ -299,12 +299,16 @@ def _cup_reasons(session: Session, ctx: Context, ids: list[int]) -> dict[int, st
                                                          match_ids=ids) if t.reason}  # fmt: skip
 
 
-def _projections(session: Session, ids: list[int]
+HEADLINE_MARKETS = ("1X2", "OU", "BTTS")  # all a list row reads (every milestone has its 1X2)
+
+
+def _projections(session: Session, ids: list[int], markets: tuple[str, ...] | None = None
                  ) -> dict[int, dict[str, list[models.MarketProjection]]]:  # fmt: skip
     MP = models.MarketProjection
     out: dict[int, dict[str, list[models.MarketProjection]]] = {}
+    only = [] if markets is None else [MP.market_type.in_(markets)]
     for i in range(0, len(ids), 500):
-        for r in session.scalars(select(MP).where(MP.match_id.in_(ids[i : i + 500]))):
+        for r in session.scalars(select(MP).where(MP.match_id.in_(ids[i : i + 500]), *only)):
             out.setdefault(r.match_id, {}).setdefault(r.milestone, []).append(r)
     return out
 
@@ -320,16 +324,20 @@ def _latest_milestone(by_ms: dict[str, list[models.MarketProjection]]) -> str:
     return _published_order(by_ms)[-1]
 
 
-def _run_behind(session: Session, rows: list[models.MarketProjection], bundle: str,
-                cache: dict[int, models.ModelRun | None]) -> models.ModelRun | None:  # fmt: skip
-    """The refit that produced a milestone's rows (its projection run's model_run_id)."""
-    pr = session.get(models.ProjectionRun, rows[0].projection_run_id)
-    mid = (pr.component_versions or {}).get(bundle, {}).get("model_run_id") if pr else None
-    if mid is None:
-        return None
-    if mid not in cache:
-        cache[mid] = session.get(models.ModelRun, mid)
-    return cache[mid]
+def _runs_behind(session: Session, written: dict[int, tuple[int, str]]
+                 ) -> dict[int, models.ModelRun]:  # fmt: skip
+    """Per match {match: (projection run id, bundle)}, the refit that produced its forecast
+    (the projection run's model_run_id for the bundle). Read together: a query a match is
+    most of the fixture list's time on a remote database."""
+    PR, MR = models.ProjectionRun, models.ModelRun
+    versions = {int(i): v or {} for i, v in session.execute(
+        select(PR.projection_run_id, PR.component_versions)
+        .where(PR.projection_run_id.in_({p for p, _ in written.values()})))}  # fmt: skip
+    ids = {m: versions.get(p, {}).get(b, {}).get("model_run_id") for m, (p, b) in written.items()}
+    runs = {r.model_run_id: r for r in session.scalars(
+        select(MR).where(MR.model_run_id.in_({i for i in ids.values() if i is not None})))
+        } if written else {}  # fmt: skip
+    return {m: runs[i] for m, i in ids.items() if i in runs}
 
 
 def _p(r: models.MarketProjection) -> sc.Prob:
@@ -631,14 +639,16 @@ def fixture_list(session: Session, ctx: Context, now: datetime, start: datetime 
             if ((r.round or "").startswith("Regular Season") or r.tier == "cup")
             and r.status not in serve.NO_MATCH
             and (team_level is None or r.team_level == team_level)]  # fmt: skip
-    proj = _projections(session, [r.match_id for r in rows])
+    proj = _projections(session, [r.match_id for r in rows], HEADLINE_MARKETS)
     cup_why = _cup_reasons(session, ctx, [r.match_id for r in rows if r.tier == "cup"])
     caps = _capabilities(session, {r.season_id for r in rows})
     runs = _serving(session, ctx, now)
     champ = _champion(session, ctx.model_name)
     lb = ctx.league_bundle
     groups: dict[int, sc.CompetitionGroup] = {}
-    behind: dict[int, models.ModelRun | None] = {}
+    behind = _runs_behind(session, {
+        r.match_id: (by_ms[_latest_milestone(by_ms)][0].projection_run_id, lb[r.league_id])
+        for r in rows if (by_ms := proj.get(r.match_id))})  # fmt: skip
     for r in rows:
         bundle = lb[r.league_id]
         run = runs.get(bundle)
@@ -657,8 +667,7 @@ def fixture_list(session: Session, ctx: Context, now: datetime, start: datetime 
                 "No passing refit for this bundle yet." if run is None else
                 "Not projected yet: the next capture tick writes it.")  # fmt: skip
         # the row's freshness is that of the refit behind its forecast (the serving one if none)
-        src = _run_behind(session, by_ms[_latest_milestone(by_ms)], bundle, behind) if by_ms \
-            else None  # fmt: skip
+        src = behind.get(r.match_id)
         row_run = src or run
         newer = run if (src and run and run.as_of and src.as_of
                         and _utc(run.as_of) > _utc(src.as_of)) else None  # fmt: skip
@@ -671,11 +680,12 @@ def fixture_list(session: Session, ctx: Context, now: datetime, start: datetime 
                                   _freshness(bundle, row_run, now), caps[r.season_id], champ,
                                   now, newer),
         ))  # fmt: skip
-    from adatta.api import c2, national
+    from adatta.api import c2, national, uefa
 
     every = [*groups.values(), *national.groups(session, ctx, now, start, end, competition_id,
                                                  team_level),
-             *c2.groups(session, ctx, now, start, end, competition_id, team_level)]  # fmt: skip
+             *c2.groups(session, ctx, now, start, end, competition_id, team_level),
+             *uefa.groups(session, ctx, now, start, end, competition_id, team_level)]  # fmt: skip
     order = sorted(every, key=lambda g: competition_order(g.country, g.tier, g.name))
     from adatta.sim import overrides as ov
 
@@ -693,19 +703,23 @@ def fixture_list(session: Session, ctx: Context, now: datetime, start: datetime 
             f.market = lines.get(f.match_id)
     if group:  # D81: the switcher's market group, from each row's own milestone
         wanted = {f.match_id: f.headline.milestone for g in order for f in g.fixtures
-                  if f.headline is not None}  # fmt: skip
+                  if f.headline is not None and f.trial is None}  # fmt: skip
+        trials = [f.match_id for g in order for f in g.fixtures
+                  if f.headline is not None and f.trial is not None]  # fmt: skip
         from adatta.api.market import summary_quotes
 
         # every score is read, for the biggest gap; the row still lists its likeliest few
         extra = group_rows(session, wanted, group, top=group != "score")
-        quotes = summary_quotes(session, {mid: now for mid in wanted}, markets=MARKET_GROUPS[group])
+        extra |= uefa.group_rows(session, trials, group)  # D111: from their own table
+        quotes = summary_quotes(session, {mid: now for mid in [*wanted, *trials]},
+                                markets=MARKET_GROUPS[group])  # fmt: skip
         for g in order:
             for f in g.fixtures:
                 if f.headline is not None:
                     sels, q = extra.get(f.match_id, []), quotes.get(f.match_id, {})
                     sels = add_market(sels, q, f.market)
                     if group == "score":
-                        f.headline.pick = biggest_gap(sels)
+                        f.headline.pick = biggest_gap(sels) if f.trial is None else None
                         sels = sels[: GROUP_TOP["SCORE"]]
                     f.headline.extra = sels
     return sc.FixtureList(generated_at=now, start=start, end=end, competitions=order)
@@ -757,7 +771,8 @@ def match_view(session: Session, ctx: Context, match_id: int, now: datetime) -> 
         view.tie = knockouts.strip(session, ctx, match_id, now)
     if view.milestones:
         view.market = _market_lines(session, {h.match_id: h.kickoff}, now).get(h.match_id)
-        view.edge = edge_strip(session, view, now)
+        if view.trial is None:  # D111: a trial forecast is kept out of the edge analysis
+            view.edge = edge_strip(session, view, now)
     return view
 
 
@@ -772,6 +787,13 @@ def _match_view(session: Session, ctx: Context, match_id: int, now: datetime) ->
         rows = _matches(session, ctx, [models.Match.match_id == match_id],
                         leagues=list(c2.leagues()))  # fmt: skip
         is_c2 = bool(rows)
+    is_uefa = False
+    if not rows:  # D111: a UEFA club match (adatta.api.uefa)
+        from adatta.sim import uefa_trial
+
+        rows = _matches(session, ctx, [models.Match.match_id == match_id],
+                        leagues=list(uefa_trial.LEAGUES))  # fmt: skip
+        is_uefa = bool(rows)
     is_national = not rows
     if is_national:  # Stage D v1: a national-team match (adatta.api.national)
         rows = _matches(session, ctx, [models.Match.match_id == match_id], national=True)
@@ -808,6 +830,10 @@ def _match_view(session: Session, ctx: Context, match_id: int, now: datetime) ->
         from adatta.api import c2
 
         return c2.match_view(session, ctx, m, header, now)
+    if is_uefa:
+        from adatta.api import uefa
+
+        return uefa.match_view(session, ctx, m, header, now)
     bundle = ctx.league_bundle[m.league_id]
     by_ms = _projections(session, [match_id]).get(match_id, {})
     runs = _serving(session, ctx, now)

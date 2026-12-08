@@ -691,6 +691,7 @@ def run_capture(
     c2: Callable[[datetime], Any] | None = None,
     lineup_j: Callable[[datetime], Any] | None = None,
     cards: Callable[[datetime], Any] | None = None,
+    uefa: Callable[[datetime], Any] | None = None,
     national_refits_due: Callable[[datetime], list[str]] | None = None,
     national_dispatch: Callable[[], None] | None = None,
     monitor: Callable[[datetime], list[str]] | None = None,
@@ -767,6 +768,12 @@ def run_capture(
                 report.actions.update({f"cards_{k}": v for k, v in cs.written.items()})
                 report.actions["cards_no_refit"] += cs.no_refit
                 report.errors += _alert_once(session, "cards_alert", cs.problems, now)
+        if uefa is not None:  # D111 (adatta.sim.uefa_trial): trial forecasts, no API requests
+            ut = step("uefa_trial", "all", lambda: uefa(now))
+            if ut is not None:
+                report.actions.update({f"uefa_trial_{k}": v for k, v in ut.written.items()})
+                report.actions["uefa_trial_no_refit"] += ut.no_refit
+                report.errors += _alert_once(session, "uefa_trial_alert", ut.problems, now)
         if monitor is not None and not _ran_recently(session, "monitor", "all", now, MONITOR_EVERY):
             # P4-b (D86): logged every run; alerted (once a day per problem) when switched on
             found = step("monitor", "all", lambda: monitor(now)) or []

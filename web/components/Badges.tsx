@@ -17,6 +17,11 @@ export function CapabilityBadge({ caps }: { caps: Capability[] }) {
   );
 }
 
+/** D111: the mark on a forecast from a model that has not passed its test. */
+export function TrialBadge({ note }: { note: string }) {
+  return <span className="tag" style={{ ["--c" as string]: "var(--limited)" }} title={note}>Trial</span>;
+}
+
 export function FreshnessBadge({ f }: { f: Freshness }) {
   if (!f.refit_as_of) return <span className="fresh s-missing">no passing refit</span>;
   return (

@@ -772,6 +772,29 @@ class CardsShadow(Base):
     __table_args__ = (UniqueConstraint("match_id", "milestone"),)
 
 
+class UefaTrial(Base):
+    """D111: a trial forecast of one UEFA match at one milestone, from C1 v2 (not promoted:
+    O4 judges it) and both sides' serving refits. Shown with a "Trial" mark only. Apart from
+    market_projection so that Bets, Edge, the live record, the monitors and every score of
+    the served forecasts can't see it; nothing that scores forecasts may read it (a test).
+    Append-only, once per match x milestone; no odds."""
+
+    __tablename__ = "uefa_trial"
+    uefa_trial_id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    match_id: Mapped[int] = mapped_column(ForeignKey("match.match_id"))
+    milestone: Mapped[str] = mapped_column(String(16))
+    generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    model_run_id: Mapped[int] = mapped_column(Integer)  # the C1 v2 fit
+    fit_as_of: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # side -> {bundle, model_run_id, as_of}: the league refit its strength came from
+    refits: Mapped[dict[str, Any]] = mapped_column(JsonType)
+    # [market, line, selection, mean, 5th, 95th] per selection
+    selections: Mapped[list[Any]] = mapped_column(JsonType)
+    # {cells: [[[mean, 5th, 95th]]], rest: [...], tail}: the score matrix as the page shows it
+    matrix: Mapped[dict[str, Any]] = mapped_column(JsonType)
+    __table_args__ = (UniqueConstraint("match_id", "milestone"),)
+
+
 class MatchCoach(Temporal, Base):
     """The coach named in a team's lineup for one match (Phase 1b, D12), parsed from the
     stored detail payload. Known from the lineup release, about an hour before kickoff; the

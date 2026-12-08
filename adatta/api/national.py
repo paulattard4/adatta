@@ -182,7 +182,7 @@ def groups(
             and (team_level is None or r.team_level == team_level)]  # fmt: skip
     if not rows:
         return []
-    proj = v._projections(session, [r.match_id for r in rows])
+    proj = v._projections(session, [r.match_id for r in rows], v.HEADLINE_MARKETS)
     why = ns.reason(session, ctx.store, [r.match_id for r in rows if r.match_id not in proj], now)
     caps = v._capabilities(session, {r.season_id for r in rows})
     run = _run(session, now)

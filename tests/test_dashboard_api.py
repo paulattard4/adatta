@@ -242,3 +242,28 @@ def test_source_capability_reports_the_data_whatever_the_model() -> None:
     c = views.capability_component([xg])
     assert c.status == "ok" and c.value == "results + xG available (99%)"
     assert "2026-11-27" in c.detail and "Model" in c.detail
+
+
+def test_the_fixture_list_does_not_query_once_a_match(tmp_path: Path) -> None:
+    """On a remote database each query costs a round trip: the list's number of queries does
+    not grow with its matches."""
+    from sqlalchemy import event
+
+    w, _, _ = published(tmp_path)
+    seen: list[str] = []
+    event.listen(w.s.get_bind(), "before_cursor_execute",
+                 lambda conn, cur, sql, params, context, many: seen.append(sql))  # fmt: skip
+
+    def queries() -> tuple[int, int]:
+        w.s.expunge_all()
+        seen.clear()
+        fl = views.fixture_list(w.s, ctx(w), NOW)
+        return len(seen), sum(f.headline is not None for g in fl.competitions for f in g.fixtures)
+
+    n1, m1 = queries()
+    for i in range(1, 5):  # each in a projection run of its own
+        w.fixture(K + timedelta(hours=i))
+        w.tick(NOW + timedelta(minutes=i))
+    w.s.commit()
+    n2, m2 = queries()
+    assert m2 > m1 and n2 == n1

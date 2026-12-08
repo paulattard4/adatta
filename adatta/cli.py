@@ -331,6 +331,14 @@ def _cards_shadow(session: Session, settings: Any) -> Any:
     return run
 
 
+def _uefa_trial(session: Session, settings: Any) -> Any:
+    """D111: trial forecasts of UEFA club matches, in their own table; numpy only."""
+    from adatta.sim import uefa_trial
+
+    store = make_store(settings)
+    return lambda now: uefa_trial.run_projection(session, store, now)
+
+
 def _refits_due(session: Session) -> Any:
     """Live refits due now (D33), as "bundle stamp" labels for the capture log."""
     from adatta.eval import c2, harness
@@ -431,7 +439,7 @@ def capture() -> None:
             projector=_projector(session, settings), refits_due=_refits_due(session),
             dispatch=_serve_dispatcher(), national=_national_projector(session, settings),
             c2=_c2_projector(session, settings), lineup_j=_lineup_j_shadow(session, settings),
-            cards=_cards_shadow(session, settings),
+            cards=_cards_shadow(session, settings), uefa=_uefa_trial(session, settings),
             national_refits_due=_national_refits_due(session, settings),
             national_dispatch=_national_dispatcher(),
             monitor=_monitor(session, settings, comps),

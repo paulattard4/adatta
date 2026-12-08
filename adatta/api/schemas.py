@@ -121,6 +121,7 @@ class FixtureRow(BaseModel):
     confidence: list[Component]
     market: MarketLine | None = None  # never a model input; gap marked on the page
     overridden: bool = False  # D95: an override is in force (the headline stays the model's)
+    trial: str | None = None  # D111: an unproven model's forecast, and why (no gap is marked)
 
 
 class CompetitionGroup(BaseModel):
@@ -179,7 +180,7 @@ class Header(BaseModel):
 class Milestone(BaseModel):
     milestone: str
     generated_at: datetime
-    projection_run_id: int
+    projection_run_id: int | None  # None for a trial forecast (D111), which has no run
     model_run_id: int | None
     refit_as_of: datetime | None
     selections: list[Selection]
@@ -407,6 +408,7 @@ class MatchView(BaseModel):
     market: MarketLine | None = None  # never a model input; gap marked on the page
     edge: EdgeStrip | None = None  # D80: EV and, once closed, CLV per selection
     tie: TieStrip | None = None  # D94: the knockout tie this match is a leg of
+    trial: str | None = None  # D111: an unproven model's forecast, and why (no edge, no gap)
 
 
 class TournamentEntry(BaseModel):
@@ -1300,9 +1302,10 @@ class KnockoutLeg(BaseModel):
     home_id: int
     away_id: int
     score: str | None  # 90' (with extra time and penalties after it) once final
-    linked: bool  # the match has a match page (UEFA matches have none)
+    linked: bool  # the match has a match page
     forecast: Headline | None  # the stored 1X2 of the latest milestone
     no_forecast: str | None
+    trial: str | None = None  # D111: the forecast is an unproven model's, and why
 
 
 class KnockoutTie(BaseModel):

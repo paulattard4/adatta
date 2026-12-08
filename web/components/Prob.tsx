@@ -59,9 +59,9 @@ export function ProbCell({ prob, label, compact = false, odds = false, cameIn = 
 
 /** A yes/no market (over/under 2.5, both teams score) in one cell: the selection we rate above
  * the market when it has a price, else yes, with the market's odds for it. */
-export function TwoWayCell({ prob, market, kind }:
-  { prob: Prob | null; market: Priced | null | undefined; kind: TwoWayKind }) {
+export function TwoWayCell({ prob, market, kind, noGap = false }:
+  { prob: Prob | null; market: Priced | null | undefined; kind: TwoWayKind; noGap?: boolean }) {
   if (!prob) return <span className="dim prob-none" title="not published for this match">—</span>;
-  const s = twoWaySide(kind, prob, market);
+  const s = twoWaySide(kind, prob, market, "yes", noGap);
   return <ProbCell prob={s.prob} label={s.label} compact odds gap={s.gap} mkt={s.mkt} />;
 }

@@ -1,6 +1,6 @@
 "use client";
 import { useParams } from "next/navigation";
-import { CapabilityBadge, FreshnessBadge } from "@/components/Badges";
+import { CapabilityBadge, FreshnessBadge, TrialBadge } from "@/components/Badges";
 import { ConfidencePanel } from "@/components/Confidence";
 import { Heatmap } from "@/components/Heatmap";
 import { LIVE_REFRESH_MS, score } from "@/components/Live";
@@ -218,6 +218,7 @@ export default function MatchPage() {
           <span>Referee: {h.referee ?? <span className="dim">not announced</span>}</span>
           <CapabilityBadge caps={h.capabilities} />
           <FreshnessBadge f={v.freshness} />
+          {v.trial && <span><TrialBadge note={v.trial} /> <span className="dim">{v.trial}</span></span>}
         </div>
         {v.tie && (
           <div className="strip-meta tie-strip">
@@ -258,12 +259,13 @@ export default function MatchPage() {
 
       {last ? (
         <section className="panel">
-          <h3>Markets <span className="dim">· {last.milestone} projection, posterior mean and 90% interval, @ fair decimal odds 1/p{inPlay && !h.result && " · pre-match, not updated in play"}{h.result && " · outlined: came in"}</span></h3>
-          <Markets m={last} odds result={h.result} />
+          <h3>Markets <span className="dim">· {last.milestone} projection, posterior mean and 90% interval, @ fair decimal odds 1/p{inPlay && !h.result && " · pre-match, not updated in play"}{h.result && !v.trial && " · outlined: came in"}</span></h3>
+          {/* D111: what came in is not marked on a trial forecast */}
+          <Markets m={last} odds result={v.trial ? null : h.result} />
           {last.selections.some((x) => !MAIN_MARKETS.includes(x.line == null ? x.market : `${x.market} ${x.line}`) && !HALF_MARKETS.includes(x.market)) && (
             <>
-              <h4>More markets <span className="dim">· from the same score matrix; each passed its calibration check for this competition (D81)</span></h4>
-              <Markets m={last} odds result={h.result} main={false} />
+              <h4>More markets <span className="dim">· from the same score matrix; {v.trial ? "on trial, not checked" : "each passed its calibration check for this competition (D81)"}</span></h4>
+              <Markets m={last} odds result={v.trial ? null : h.result} main={false} />
             </>
           )}
           <h4>Milestone history</h4>

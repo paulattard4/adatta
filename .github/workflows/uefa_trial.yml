@@ -1,4 +1,4 @@
-# D111 (docs/BEYOND_LEAGUES_PLAN.md "Trial European forecasts on the dashboard"): C1 v2's live
+# D111 (docs/BEYOND_LEAGUES_PLAN.md "Trial European forecasts on the dashboard"): C1 v3's live
 # fit, on O4's 28-day grid. Draws to R2 (serving/uefa_trial/), a model_run row (component
 # uefa_trial) with the gates; the capture tick projects trial forecasts from it.
 #   fit        the grid's latest fit if it is not recorded (else exits at once); on a schedule,

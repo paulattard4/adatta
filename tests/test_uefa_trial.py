@@ -1,5 +1,5 @@
 """D111: trial forecasts of UEFA matches (docs/BEYOND_LEAGUES_PLAN.md "Trial European forecasts
-on the dashboard"): the same model as C1 v2's test, forecasts written before kickoff from past
+on the dashboard"): the same model as O4's test, forecasts written before kickoff from past
 fits only, a reason where there is none, and kept apart from everything that bets or scores.
 Synthetic data only."""
 
@@ -24,6 +24,7 @@ from adatta.db import models
 from adatta.db.models import Base
 from adatta.model import continental as ct
 from adatta.model import continental_live as cl
+from adatta.model import continental_v3 as v3
 from adatta.sim import serve
 from adatta.sim import uefa_trial as ut
 
@@ -39,6 +40,14 @@ def fake_post(seed: int = 1) -> dict[str, Any]:
     n = len(ct.BUNDLE_ORDER)
     return {"c": rng.normal(0.1, 0.02, D), "h": rng.normal(0.2, 0.02, D),
             "Q": rng.normal(0, 0.2, (D, n)), "rho_u": rng.normal(-0.05, 0.02, (D, 4))}  # fmt: skip
+
+
+def fake_v3(seed: int = 1) -> dict[str, Any]:
+    """C1 v3's draws: offsets of ENG and FRA in 2024-2026 (no other club has played)."""
+    rng = np.random.default_rng(seed + 100)
+    return {**fake_post(seed), "sigma_u": np.full(D, 0.1), "phi_u": np.full(D, 0.8),
+            "u": rng.normal([[[0.1], [-0.1]]], 0.05, (D, 2, 3)),
+            "u_clubs": np.array([ENG, FRA], float), "u_first": np.array([2024.0])}  # fmt: skip
 
 
 def fake_side(team: int) -> dict[str, Any]:
@@ -132,6 +141,32 @@ def test_served_1x2_equals_the_tests_prediction(neutral: bool, phase: str) -> No
         ut.matrices(post, "turkey", "england", neutral, phase, h, a))}  # fmt: skip
     for i, sel in enumerate(serve.RESULTS):
         assert got[("1X2", None, sel)] == pytest.approx(want[i], abs=1e-9)
+
+
+@pytest.mark.parametrize(
+    ("home", "away", "season"),
+    [(ENG, FRA, 2025), (FRA, ENG, 2026), (ENG, TUR, 2026), (ENG, FRA, 2027)],
+)
+def test_served_1x2_has_each_clubs_european_offset_as_the_test_does(
+        home: int, away: int, season: int, tmp_path: Path) -> None:  # fmt: skip
+    """D112: C1 v3 through its stored draws: a club fitted, one never seen, and next season."""
+    store = LocalStore(tmp_path)
+    store.put("k", cl.encode(fake_v3()))
+    post = cl.load(store, models.ModelRun(trace_path="k"))
+    h, a = fake_side(home), fake_side(away)
+    row = {"home": home, "away": away, "season": season, "bundle_home": "england",
+           "bundle_away": "france", "neutral": False, "phase": "league_phase",
+           **{f"{k}_draws_{s}": x[k].tolist() for s, x in (("home", h), ("away", a))
+              for k in ("att", "def")}, "kappa_home": h["kappa"].tolist()}  # fmt: skip
+    want = ct.predict(post, v3.shifted(post, pl.DataFrame([row])))[0]
+    plain = ct.predict(post, pl.DataFrame([row]))[0]
+    m = ut.matrices(post, "england", "france", False, "league_phase", h, a,
+                    ut.gap(post, home, away, season))  # fmt: skip
+    got = {(s[0], s[1], s[2]): s[3] for s in ut.selections(m)}
+    for i, sel in enumerate(serve.RESULTS):
+        assert got[("1X2", None, sel)] == pytest.approx(want[i], abs=1e-9)
+    assert abs(want[0] - plain[0]) > 1e-4  # and it matters
+    assert ut.gap(fake_post(), home, away, season) == 0.0  # a C1 v2 fit still serves
 
 
 def test_the_four_markets_and_the_matrix_agree() -> None:
@@ -234,6 +269,23 @@ def test_a_newer_refit_gives_one_fresh_forecast(tmp_path: Path) -> None:
     w.tick(later + timedelta(minutes=20), Newer)
     fresh = [r.milestone for r in w.rows()][n:]
     assert fresh == [serve.refit_label(Newer.as_of)] and {r.match_id for r in w.rows()} == {mid}
+
+
+def test_a_new_version_of_the_fit_gives_one_fresh_forecast(tmp_path: Path) -> None:
+    """D112: C1 v3's first fit has C1 v2's as-of; matches already forecast get one from it."""
+    w = World(tmp_path)
+    w.fit()
+    w.match("2", ENG, FRA, kickoff=NOW + timedelta(days=6))
+    w.tick()
+    n = len(w.rows())
+    new = w.fit()
+    w.store.put(cl.fit_key(FIT), cl.encode(fake_v3()))
+    w.tick(NOW + timedelta(hours=1))
+    w.tick(NOW + timedelta(hours=2))
+    fresh = w.rows()[n:]
+    assert [(r.milestone, r.model_run_id) for r in fresh] == [
+        (serve.refit_label(FIT), new.model_run_id)]  # fmt: skip
+    assert fresh[0].selections != w.rows()[0].selections
 
 
 def test_a_refit_from_the_future_is_refused(tmp_path: Path) -> None:

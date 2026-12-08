@@ -130,6 +130,25 @@ def test_an_empty_part_is_not_an_error() -> None:
     assert rows.is_empty() and diags == []
 
 
+def test_a_second_redo_replaces_only_the_failing_refits() -> None:
+    """D114."""
+    tg = many()
+    rows, diags = v3.run_part(tg, (0, 1), fake_fit([]))
+    diags = [{**d, "c1": {**d["c1"], "gates_ok": k != 0}} for k, d in enumerate(diags)]
+    again = [g for g in v3.grid(tg) if g[0].isoformat() == diags[0]["as_of"]]
+    more, fresh = v3.run_refits(tg, again, fake_fit([]))
+    more = more.with_columns(c1_home=pl.lit(0.5))
+    out, ds = v3.replaced(rows, diags, more, fresh)
+    assert sorted(out["match_id"]) == sorted(rows["match_id"]) and len(ds) == len(diags)
+    assert all(d["c1"]["gates_ok"] for d in ds)
+    old = rows.filter(~pl.col("match_id").is_in(more["match_id"].to_list())).sort("match_id")
+    assert out.filter(pl.col("match_id").is_in(old["match_id"].to_list())).sort(
+        "match_id").equals(old)  # fmt: skip
+    last = [v3.grid(tg)[-1]]
+    with pytest.raises(ValueError, match="failing"):  # a refit that passed is not touched
+        v3.replaced(rows, diags, *v3.run_refits(tg, last, fake_fit([])))
+
+
 # ------------------------------------------------------------------------------ verdict
 
 

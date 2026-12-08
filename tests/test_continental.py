@@ -236,6 +236,7 @@ def test_the_uefa_live_gate_keeps_the_holdout_checks() -> None:
     assert [(lk["seasons"], lk["opens_after"], lk["interval"]) for lk in live["looks"]] == [
         ([2026], "2027-06-30", 0.975), ([2026, 2027], "2028-06-30", 0.975)]  # fmt: skip
     assert live["rho_phases"] == ["group_stage", "league_phase", "qualifying", "knockout"]
+    assert live["model"] == "c1_continental_v3"  # D112
 
 
 def test_the_c2_league_gate_is_per_league_with_d59_routes() -> None:

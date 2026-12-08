@@ -22,7 +22,15 @@
 # Amended 2026-12-08 (D111, owner-approved), before any C1 score on 2026/27 existed: one read
 # at 95% becomes two looks at 97.5%, the second on both seasons and only if the first fails.
 # Checks 1 and 2 use the look's interval; nothing else changes.
+#
+# Amended 2026-12-08 (D112, owner-approved), still before any C1 score on 2026/27 existed:
+# the model judged is C1 v3, C1 v2 plus a European offset per club and season (sigma_u ~
+# HalfNormal(0.15), phi ~ Beta(8, 2)), after it beat C1 v2 on dev. A refit failing its gates
+# after the redo is redone once more at target_accept 0.999 (D114). The baselines, looks and
+# checks are unchanged; C1 v2 is not judged.
 uefa_live_gate:
+  model: c1_continental_v3
+  euro: {sigma_u_prior: 0.15, phi_u_prior: [8.0, 2.0]}
   looks:
     - {name: look1, seasons: [2026], opens_after: "2027-06-30", interval: 0.975}
     - {name: look2, seasons: [2026, 2027], opens_after: "2028-06-30", interval: 0.975}

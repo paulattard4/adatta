@@ -2608,6 +2608,10 @@ pages (`adatta.api.uefa`). Acceptance 3-5 are in `tests/test_uefa_trial.py`. Acc
 tested on made-up draws; the 50 matches, and acceptance 2, wait for the first fit
 (`uefa_trial`, stage bootstrap), so no real forecast is shown yet.
 
+**First fit 2026-12-08** (run 48014056435, model run 180): 2,097 training matches. Acceptance 1:
+the 50 matches agree to 2e-16. Acceptance 2: R-hat 1.001, 0 divergences. The capture tick wrote
+the first 26 forecasts at 09:07 UTC, and the pages show them as Trial.
+
 ### A club's own European results (C1 v3; drafted 2026-12-08 before building; D112, approved 2026-12-08)
 
 Owner, 2026-12-08, told that a club's own European results don't change its rating: "yes thats
@@ -2682,6 +2686,97 @@ refitted: its stored dev forecasts are the comparator, and the 44 refit times an
 matches were checked to be the same. **Tests:** `tests/test_continental_v3.py`, and a
 sampler recovery test in `tests/test_continental_model.py`.
 
+**Dev result 2026-12-08: fails, on check 4 alone** (run 48024550406, code 7c45485). C1 v3 minus
+C1 v2 on the 1,082 matches; negative is better:
+
+| | difference [95%] | |
+|---|---|---|
+| 1X2 log loss | −0.0085 [−0.0158, −0.0012] | −0.87% |
+| RPS | −0.0025 [−0.0049, −0.0000] | −1.23% |
+
+- **Checks 1, 2, 3 and 5 pass.** Both intervals are below 0. Log loss is better in all three
+  competitions (CL −0.79%, EL −1.05%, ECL −0.51%). 0 of 50 leakage targets change.
+- **Check 4 fails:** 2 of 44 refits (2022-09-26 and 2023-03-13; 61 matches) each have 1
+  divergence in 16,000 draws after their redo. Worst R-hat over all 44 is 1.004. Prior
+  sensitivity passes (σ_u 0.23 sd, φ 0.43).
+- **Reported:** σ_u 0.114 (sd 0.019), φ 0.82 (sd 0.08). The gain is largest where both clubs have
+  30 or more earlier European matches (−2.10%, 210 matches). Largest tail 2.0e-2, a Czech club at
+  home in 2019/20 (C1 v2's on that match is 4.6e-3); not a check.
+- By the rule, C1 v2 stays in O4 and on the dashboard.
+
+**Amendment (D114; owner, 2026-12-08: "Yes, redo them").** A refit that fails its redo is redone once more, at
+target_accept 0.999 and 4,000 draws, here and live. Only those two refits are rerun and every
+check is judged again; if either still fails, C1 v3 is closed. It was proposed after the dev
+result. It changes a sampler setting, not the model or a limit, as D62's redo did after its own
+dev result, and can move only those 61 forecasts. The alternative was to let the fail stand.
+
+**D114 result 2026-12-08: passes, proven better** (route 1; run locally over run 48024550406's
+stored refits). Both redone refits are clean: R-hat 1.001, 0 divergences, so all 44 pass. The
+scores barely move: log loss −0.0085 [−0.0158, −0.0012] (−0.87%), RPS −0.0025 [−0.0049, −0.0000]
+(−1.23%); CL −0.77%, EL −1.08%, ECL −0.53%. All five checks pass.
+
+**So, by choice 2 (a), C1 v3 replaces C1 v2:**
+- **In O4:** `config/uefa_live_gate.yml` is amended, before any 2026/27 score. The looks,
+  baselines and checks are unchanged.
+- **In the trial forecasts:** the live fit stores each club's offset, and a match's forecast uses
+  its two clubs'. If a C1 v3 fit fails its gates, the last passing fit stays. Acceptance 1 and 2
+  of "Trial European forecasts" apply to its first fit.
+
+### Travel in Europe (D113; drafted 2026-12-08 before building, not approved)
+
+Owner, 2026-12-08: "start on travel while we wait". Seen so far: fixture lists and places only.
+No score with a travel term exists.
+
+**Why.** C1 gives every home side the same advantage, whether the visitors came 200 km or
+3,000. On league matches travel added nothing (G2, `PHASE2_TASKS.md`); in Europe it is untested.
+
+**What the fixture lists say** (2017/18 on; dev has 1,011 matches not on neutral ground):
+- The middle trip is 1,140 km, and 8 in 10 are between 470 and 2,020 km. In dev 110 are over
+  2,000 km, most of them to or from Turkey.
+- **Altitude can't be tested:** 4 dev trips climb more than 800 m. It is left out.
+- **Weather is left out:** it made totals worse on league matches (G3), and it needs each
+  ground's location.
+
+**The model change (one).** The base model plus τ x: log λ_home + τ x, log λ_away − τ x, with x
+the straight-line trip between the two clubs' cities less 1,100 km, in thousands of km, and 0 on
+neutral ground. τ ~ Normal(0, 0.05). The base is C1 v3 if D112 passes, else C1 v2.
+
+**Places.** All 154 clubs' cities are located (150 by Open-Meteo, 4 by hand). They go in a config
+file, not the venue table: that table's coordinates also decide which matches count as neutral
+(D57), so filling it in would change C1's data. The neutral flags stay as they are.
+
+**Acceptance:** D112's (a) 1-5 against the base model on the 1,082 dev matches, with prior
+sensitivity on τ. Reported: τ and its interval, and matches by length of trip. The spent holdout
+is training data only. **On a pass** it joins O4 and the trial forecasts, amended before any
+2026/27 score. **On a fail** it is dropped.
+
+**Power (D59), simulated on these trips.** The size of τ is unknown:
+
+| τ per 1,000 km | home win, 500 km trip → 2,000 km | expected gain | passes dev |
+|---|---|---|---|
+| 0 | no change | +0.02% (worse) | 12% |
+| 0.02 | 45% → 47% | +0.01% | 17% |
+| 0.05 | 44% → 49% | −0.08% | 34% |
+| 0.08 | 42% → 51% | −0.21% | 52% |
+| 0.12 | 41% → 53% | −0.49% | 74% |
+
+So a travel effect big enough to notice would still fail about as often as it passed, and would
+gain little: D112's term is worth −0.4% at its middle size.
+
+**National teams are the better place to look.** Their trips cross continents and climb to La
+Paz and Quito, dev has 4,137 matches against 1,082, and §10.4 asks for travel there, which D v1
+left out. Their power is not worked out yet: 279 of 2,324 grounds had coordinates when D v0 was
+drafted, so they are located first (Open-Meteo, free).
+
+**Cost:** 0 API requests, no money. Here: half a day, one CI run, not on a Monday.
+
+**Owner choice (D113):**
+- (a) national teams first: locate the grounds and draft that test, and leave club travel out
+  **(recommended)**;
+- (b) the club test above, once D112 has run;
+- (c) both, one after the other.
+
+## Stage D: national teams (§10.4)
 
 Its own fit, not inside the club model:
 - **v0 (team only, from results):** one global strength scale with confederation effects,

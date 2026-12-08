@@ -1,16 +1,17 @@
 """D111: trial forecasts of UEFA club matches (docs/BEYOND_LEAGUES_PLAN.md "Trial European
 forecasts on the dashboard"). Numpy only: it runs inside the capture tick.
 
-C1 v2 is not promoted: it failed the UEFA holdout on draws, and its second version is judged
-by O4. Its forecasts are shown with a "Trial" mark and go to their own table (`uefa_trial`),
-never `market_projection`, so Bets, Edge, the live record, the monitors and Discord can't see
-them, and nothing scores them before O4 is read (tests/test_uefa_trial.py holds that).
+The model is C1 v3 (D112): not promoted, since C1 failed the UEFA holdout on draws and this
+version is judged by O4. Its forecasts are shown with a "Trial" mark and go to their own table
+(`uefa_trial`), never `market_projection`, so Bets, Edge, the live record, the monitors and
+Discord can't see them, and nothing scores them before O4 is read (tests/test_uefa_trial.py
+holds that).
 
 A match is forecast when its clubs play in two different bundles of the 13 and its round is
 classed. Each side's strength is its bundle's latest passing refit, as league matches use; the
-common scale is the latest passing C1 v2 fit (`adatta.model.continental_live`), at most
-MAX_AGE old. Anything missing gives a reason, never a filled-in forecast (principle 8). No
-odds are read (principle 1).
+common scale and each club's European offset are the latest passing fit's
+(`adatta.model.continental_live`), at most MAX_AGE old. Anything missing gives a reason, never
+a filled-in forecast (principle 8). No odds are read (principle 1).
 """
 
 from __future__ import annotations
@@ -29,11 +30,12 @@ from adatta.adapters.storage import RawStore
 from adatta.db import models
 from adatta.model import continental as ct
 from adatta.model import continental_live as cl
+from adatta.model import continental_v3 as v3
 from adatta.sim import derived, serve
 
 Arr = NDArray[np.float64]
 
-NOTE = "Not proven: this model failed its first test on draws."
+NOTE = "Not proven: an earlier version of this model failed its test on draws."
 MAX_AGE = timedelta(days=56)  # a fit serves this long after its as-of (two grid steps)
 SHOWN_GOALS = 6  # the stored matrix, as the match page shows it
 LEAGUES = tuple(int(x) for x in ct.COMPS)
@@ -68,6 +70,7 @@ class Fixture:
     away: Side
     neutral: bool
     phase: str
+    season: int
 
 
 @dataclass(frozen=True)
@@ -157,21 +160,29 @@ def scope(session: Session, where: list[Any]) -> dict[int, Scoped]:
             continue
         out[m.match_id] = Scoped(
             Fixture(m.match_id, ct._utc(m.kickoff_time), Side(h, *tl[h]), Side(a, *tl[a]),
-                    role.get(m.match_id) == "neutral", phase), None)  # fmt: skip
+                    role.get(m.match_id) == "neutral", phase, int(year)), None)  # fmt: skip
     return out
 
 
 # ----------------------------------------------------------------------------- forecast
 
 
+def gap(post: dict[str, Any], home: int, away: int, season: int) -> Arr | float:
+    """The clubs' European offsets, home less away (C1 v3, D112); 0 from a C1 v2 fit."""
+    if "u" not in post:
+        return 0.0
+    return v3.offset(post, home, season) - v3.offset(post, away, season)
+
+
 def matrices(post: dict[str, Any], bundle_home: str, bundle_away: str, neutral: bool,
-             phase: str, home: dict[str, Any], away: dict[str, Any]) -> Arr:  # fmt: skip
+             phase: str, home: dict[str, Any], away: dict[str, Any],
+             euro: Arr | float = 0.0) -> Arr:  # fmt: skip
     """(draws, n, n) score matrices: draw k of the fit with draw k of both sides, as
-    `continental.predict` (acceptance 1 holds them equal)."""
+    `continental.predict` (acceptance 1 holds them equal). `euro` is the clubs' `gap`."""
     from adatta.eval import cup_terms
 
     bi = {b: i for i, b in enumerate(ct.BUNDLE_ORDER)}
-    dq = post["Q"][:, bi[bundle_home]] - post["Q"][:, bi[bundle_away]]
+    dq = post["Q"][:, bi[bundle_home]] - post["Q"][:, bi[bundle_away]] + euro
     ah, dh = np.asarray(home["att"]), np.asarray(home["def"])
     aa, da = np.asarray(away["att"]), np.asarray(away["def"])
     lam = np.exp(post["c"] + post["h"] * (1 - float(neutral)) + ah - da + dq)
@@ -257,7 +268,8 @@ def inputs_as_of(fit_as_of: datetime, refits: dict[str, Any]) -> datetime:
 def run_projection(session: Session, store: RawStore, now: datetime | None = None,
                    strengths: Any = Strengths) -> Report:  # fmt: skip
     """Write the due milestones of every forecastable UEFA match in the horizon: the usual
-    ones, and a fresh forecast when a newer fit or refit passes (as D41). Idempotent."""
+    ones, and a fresh forecast when a newer fit or refit passes (as D41), or another fit of
+    the same date (a new model version). Idempotent."""
     now = now or datetime.now(UTC)
     report, M = Report(), models.Match
     fit, report.problems = cl.latest(session, now)
@@ -291,14 +303,15 @@ def run_projection(session: Session, store: RawStore, now: datetime | None = Non
         if not due and rows:
             used = max(inputs_as_of(r.fit_as_of, r.refits) for r in rows)
             label = serve.refit_label(newest)
-            if newest > used and label not in done:
+            refitted = rows[-1].model_run_id != fit.model_run_id
+            if (newest > used or refitted) and label not in done:
                 due = [label]
         if not due:
             continue
         if post is None:
             post = cl.load(store, fit)
         m = matrices(post, f.home.bundle, f.away.bundle, f.neutral, f.phase, st.side(f.home),
-                     st.side(f.away))  # fmt: skip
+                     st.side(f.away), gap(post, f.home.team, f.away.team, f.season))  # fmt: skip
         sels, mat = selections(m), shown(m)
         for ms in due:
             report.written[ms] = report.written.get(ms, 0) + 1

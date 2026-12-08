@@ -1,7 +1,8 @@
 """D111: the trial European forecasts' model fit (docs/BEYOND_LEAGUES_PLAN.md "Trial European
 forecasts on the dashboard").
 
-C1 v2 (`adatta.model.continental`), not promoted, fitted as O4's test fits it: on D62's 28-day
+C1 v3 (`adatta.model.continental_v3`; C1 v2 plus each club's European offset, D112), not
+promoted, fitted as O4's test fits it: on D62's 28-day
 grid from the first 2026/27 target's Monday, trained on every finished match between two
 bundles' clubs by then, 2026/27's included. That is fitting, not scoring: no forecast of a
 2026/27 match is compared with its result here, or anywhere before O4 is read.
@@ -41,8 +42,9 @@ from sqlalchemy.orm import Session
 from adatta.adapters.storage import RawStore, try_get
 from adatta.db import models
 from adatta.model import continental as ct
+from adatta.model import continental_v3 as v3
 
-COMPONENT, WINDOW, MODEL = "uefa_trial", "live", "c1_continental_v2"
+COMPONENT, WINDOW, MODEL = "uefa_trial", "live", "c1_continental_v3"
 PREFIX = "serving/uefa_trial"
 SIDES_KEY = f"{PREFIX}/sides.parquet"
 FIRST_SEASON = 2026  # the first live season (O4's first look)
@@ -71,7 +73,8 @@ def config_hash() -> str:
     cfg = {"model": MODEL, "seed": ct.SEED, "draws": ct.DRAWS, "chains": ct.CHAINS,
            "grid_days": ct.REFIT_DAYS, "rho_prior_sd": ct.RHO_PRIOR_SD, "phases": ct.PHASES,
            "bundles": ct.BUNDLE_ORDER, "kept": ct.SIDE_DRAWS, "max_goals": ct.MAX_GOALS,
-           "redo": [ct.REDO_TARGET_ACCEPT, ct.REDO_DRAWS]}  # fmt: skip
+           "redo": [ct.REDO_TARGET_ACCEPT, ct.REDO_DRAWS],
+           "euro": [v3.SIGMA_PRIOR, *v3.phi_prior()], "again": v3.AGAIN_TARGET_ACCEPT}  # fmt: skip
     return hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()
 
 
@@ -272,6 +275,9 @@ def pending(session: Session, as_of: datetime) -> int:
 def encode(post: dict[str, Any]) -> bytes:
     buf = io.BytesIO()
     arrays: dict[str, Any] = {k: np.asarray(post[k]) for k in ("c", "h", "Q", "rho_u")}
+    if "u" in post:  # C1 v3
+        arrays |= {k: np.asarray(post[k]) for k in ("sigma_u", "phi_u", "u_clubs", "u_first")}
+        arrays["u"] = np.asarray(post["u"], dtype=np.float32)
     np.savez_compressed(buf, **arrays)
     return buf.getvalue()
 
@@ -299,7 +305,7 @@ def _put(store: RawStore, key: str, df: pl.DataFrame) -> None:
 
 
 def fit(session: Session, store: RawStore, now: datetime, git_commit: str, lockfile_hash: str,
-        parts: Iterable[str] = (), fitter: Any = ct.fit_redo
+        parts: Iterable[str] = (), fitter: Any = v3.fit
         ) -> models.ModelRun | None:  # fmt: skip
     """The grid's latest fit, recorded in model_run; None if it already is."""
     tg = training_targets(session, store, now)
@@ -329,11 +335,13 @@ def fit(session: Session, store: RawStore, now: datetime, git_commit: str, lockf
         created_at=datetime.now(UTC), as_of=as_of, window=WINDOW, git_commit=git_commit,
         config_hash=config_hash(), lockfile_hash=lockfile_hash,
         data_snapshot_hash=training_hash(train), seed=ct.SEED, trace_path=key,
-        manifest={"decision": "D111", "promoted": False, "n_train": train.height,
+        manifest={"decision": "D112", "promoted": False, "n_train": train.height,
                   "left_out": tg.height - train.height,
                   "train_max_kickoff": str(train["kickoff"].max()), "seconds": secs,
                   "rhat": diag.get("rhat"), "divergences": diag.get("divergences"),
-                  "redone": bool(diag.get("redone")), "rho_u": diag.get("rho_u"),
+                  "redone": bool(diag.get("redone")), "again": bool(diag.get("again")),
+                  **{k: [float(post[k].mean()), float(post[k].std())]
+                     for k in ("sigma_u", "phi_u")}, "rho_u": diag.get("rho_u"),
                   "q": dict(zip(ct.BUNDLE_ORDER, q.mean(axis=0).tolist(), strict=True)),
                   "ppc_total": [diag.get("ppc_total_pred"), diag.get("ppc_total_obs")]},
     )  # fmt: skip
@@ -362,12 +370,13 @@ def check(session: Session, store: RawStore, now: datetime) -> dict[str, Any]:
         for b in ct.BUNDLE_ORDER for i in range(PARTS)]  # fmt: skip
     joined = ct.join_sides(tg, pl.concat([p for p in parts if p.height], how="diagonal_relaxed"))
     joined = joined.sample(min(CHECK_N, joined.height), seed=CHECK_SEED)
-    want = ct.predict(post, joined)
+    want = ct.predict(post, v3.shifted(post, joined) if "u" in post else joined)
     worst = 0.0
     for r, p in zip(joined.iter_rows(named=True), want, strict=True):
         h, a = ({"att": r[f"att_draws_{s}"], "def": r[f"def_draws_{s}"],
                  "kappa": r[f"kappa_{s}"]} for s in ("home", "away"))  # fmt: skip
-        m = ut.matrices(post, r["bundle_home"], r["bundle_away"], r["neutral"], r["phase"], h, a)
+        m = ut.matrices(post, r["bundle_home"], r["bundle_away"], r["neutral"], r["phase"], h, a,
+                        ut.gap(post, r["home"], r["away"], r["season"]))  # fmt: skip
         got = serve.market_draws(m)
         mine = [float(got[("1X2", None, s)].mean()) for s in serve.RESULTS]
         worst = max(worst, float(np.abs(np.asarray(mine) - p).max()))

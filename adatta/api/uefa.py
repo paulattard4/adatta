@@ -98,7 +98,7 @@ def confidence(fit: models.ModelRun | None, fresh: sc.Freshness,
     n = fit.manifest.get("n_train", "?") if fit is not None else None
     return v.checklist([
         sc.Component(key="model", label="Model", status="limited", value="trial · not proven",
-                     detail=ut.NOTE + " Its second version is judged after the season (D111); "
+                     detail=ut.NOTE + " This version is judged after the season (D111, D112); "
                             "until then it is not bet on, scored or compared."),
         sc.Component(key="history", label="Historical data strength",
                      status="missing" if none else "ok",
@@ -111,10 +111,12 @@ def confidence(fit: models.ModelRun | None, fresh: sc.Freshness,
         sc.Component(key="cross_league", label="Cross-league prior dependence", status="limited",
                      value="13 leagues on one scale",
                      detail="Each club is rated in its own league; the gap between leagues is "
-                            "estimated from past European matches."),
+                            "estimated from past European matches"
+                            + (", and so is how each club does in Europe."
+                               if fit is not None and fit.model_name == cl.MODEL else ".")),
         sc.Component(key="stability", label="Model stability", status="limited",
                      value="not promoted",
-                     detail="C1 v2 is not promoted; the fit shown passes R-hat, ESS and "
+                     detail="This model is not promoted; the fit shown passes R-hat, ESS and "
                             "divergence gates." if not none else "Nothing is fitted yet."),
         sc.Component(key="freshness", label="Data freshness",
                      status="missing" if none else "stale" if fresh.stale else "ok",

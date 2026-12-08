@@ -128,14 +128,21 @@ def phase_of(round_label: str | None) -> str | None:
 
 
 def load_live_gate(path: str = LIVE_GATE_FILE) -> dict[str, Any]:
-    """C1 v2's pre-registered gate (D62); refused unless it describes this code."""
+    """O4's pre-registered gate (D62; C1 v3 since D112); refused unless it describes this
+    code."""
     from pathlib import Path
 
     import yaml
 
+    from adatta.model import continental_live as cl
+    from adatta.model import continental_v3 as v3
+
     g: dict[str, Any] = yaml.safe_load(Path(path).read_text())["uefa_live_gate"]
     if tuple(g["rho_phases"]) != PHASES or g["rho_prior_sd"] != RHO_PRIOR_SD:
         raise ValueError(f"{path} does not match C1 v2's draw term: {g}")
+    euro = {"sigma_u_prior": v3.SIGMA_PRIOR, "phi_u_prior": [round(x, 9) for x in v3.phi_prior()]}
+    if g["model"] != cl.MODEL or g["euro"] != euro:
+        raise ValueError(f"{path} does not match C1 v3's European offset: {g}")
     return g
 
 
@@ -727,7 +734,14 @@ def run_fit(tg: pl.DataFrame, elo: dict[int, float], scored: Sequence[int] = DEV
             continue
         train = cross.filter(pl.col("kickoff") + LAG <= t)
         assert (train["kickoff"] + LAG <= t).all()
-        if variant == "v2":
+        there = tgt  # C1 v3 adds each match's European offset (D112)
+        if variant == "v3":
+            from adatta.model import continental_v3 as v3
+
+            post_q, dq = v3.fit(train, True, rho_u=True)
+            post_0, d0 = fit_redo(train, False)
+            there = v3.shifted(post_q, tgt)
+        elif variant == "v2":
             post_q, dq = fit_redo(train, True, rho_u=True)
             post_0, d0 = fit_redo(train, False)
         else:
@@ -737,10 +751,10 @@ def run_fit(tg: pl.DataFrame, elo: dict[int, float], scored: Sequence[int] = DEV
         y = outcome(train["hg"].to_numpy(), train["ag"].to_numpy())
         b, c1, c2 = ordered_logit(x, y)
         pe = logit_probs(np.array([elo[m] for m in tgt["match_id"]]) / 100, b, c1, c2)
-        pq, p0 = predict(post_q, tgt), predict(post_0, tgt)
+        pq, p0 = predict(post_q, there), predict(post_0, tgt)
         rows.append(tgt.select("match_id", "comp", "season", "hg", "ag", "neutral",
                                "bundle_home", "bundle_away", "phase").with_columns(
-            refit=pl.lit(t), c1_tail=pl.Series(tails(post_q, tgt)),
+            refit=pl.lit(t), c1_tail=pl.Series(tails(post_q, there)),
             **{f"{m}_{o}": pl.Series(p[:, k]) for m, p in
                                 (("c1", pq), ("own", p0), ("elo", pe))
                                 for k, o in enumerate(("home", "draw", "away"))}))  # fmt: skip

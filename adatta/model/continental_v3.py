@@ -11,6 +11,7 @@ rows, with the same refit times and side strengths. The spent UEFA holdout is ne
     python -m adatta.model.continental_v3 fit --part i/n --upload RUN   # the refits, in parts
     python -m adatta.model.continental_v3 sens --upload RUN             # prior sensitivity
     python -m adatta.model.continental_v3 judge --run RUN --parts n     # the dev verdict
+    python -m adatta.model.continental_v3 again --run RUN --parts n     # D114, then the verdict
 The repo is public: logs carry metrics, never data; match rows and clubs' offsets go to R2.
 """
 
@@ -29,7 +30,7 @@ import numpy as np
 import polars as pl
 from numpy.typing import NDArray
 
-from adatta.adapters.storage import RawStore, make_store
+from adatta.adapters.storage import RawStore, make_store, try_get
 from adatta.config import get_settings
 from adatta.model import continental as ct
 
@@ -42,6 +43,7 @@ PREFIX = f"{ct.PREFIX}/v3"
 ROUTE2_MARGIN = 0.001  # D59: each paired 95% upper bound under +0.10%
 COMP_MAX = 0.010  # no competition worse by more than 1.0%
 OUTCOMES = ("home", "draw", "away")
+AGAIN_TARGET_ACCEPT = 0.999  # D114: a refit failing its redo is redone once more, at this
 
 
 def phi_prior(scale: float = 1.0) -> tuple[float, float]:
@@ -176,11 +178,50 @@ def prior_matches(train: pl.DataFrame, mine: pl.DataFrame) -> list[int]:
     return [min(n[h], n[a]) for h, a in zip(mine["home"], mine["away"], strict=True)]
 
 
+def fit_again(train: pl.DataFrame, with_q: bool, rho_u: bool = False, euro: Any = None
+              ) -> tuple[dict[str, Arr], dict[str, Any]]:  # fmt: skip
+    """D114: one more redo, of a refit that failed `continental.fit_redo`."""
+    post, diag = ct.fit_q(train, with_q, rho_u=rho_u, target_accept=AGAIN_TARGET_ACCEPT,
+                          draws=ct.REDO_DRAWS, euro=euro)  # fmt: skip
+    return post, {**diag, "redone": True, "again": True}
+
+
+def fit(train: pl.DataFrame, with_q: bool, rho_u: bool = False
+        ) -> tuple[dict[str, Arr], dict[str, Any]]:  # fmt: skip
+    """C1 v3 as it is tested and shown: the offsets fitted, with D62's redo and D114's."""
+    euro = Euro.of(train)
+    post, diag = ct.fit_redo(train, with_q, rho_u=rho_u, euro=euro)
+    return (post, diag) if diag["gates_ok"] else fit_again(train, with_q, rho_u, euro)
+
+
+def replaced(rows: pl.DataFrame, diags: list[dict[str, Any]], new_rows: pl.DataFrame,
+             new_diags: list[dict[str, Any]]
+             ) -> tuple[pl.DataFrame, list[dict[str, Any]]]:  # fmt: skip
+    """A run's forecasts and diagnostics with its failing refits' swapped for the new ones:
+    the same refits, the same matches, nothing else."""
+    failing = {d["as_of"] for d in diags if not d["c1"]["gates_ok"]}
+    if {d["as_of"] for d in new_diags} != failing:
+        raise ValueError("not the failing refits")
+    keep = rows.join(new_rows.select("match_id"), on="match_id", how="anti")
+    out = pl.concat([keep, new_rows])
+    times = {t.isoformat() for t in new_rows["refit"].unique().to_list()}
+    left = {t.isoformat() for t in keep["refit"].unique().to_list()}
+    if out.height != rows.height or times != failing or left & failing:
+        raise ValueError("not the failing refits' matches")
+    return out, [d for d in diags if d["as_of"] not in failing] + new_diags
+
+
 def run_part(tg: pl.DataFrame, part: tuple[int, int], fitter: Any = ct.fit_redo
              ) -> tuple[pl.DataFrame, list[dict[str, Any]]]:  # fmt: skip
     """Every n-th refit from the i-th: C1 v3's forecasts of its targets, and diagnostics."""
+    return run_refits(tg, grid(tg)[part[0] :: part[1]], fitter)
+
+
+def run_refits(tg: pl.DataFrame, refits: list[tuple[datetime, pl.DataFrame]],
+               fitter: Any = ct.fit_redo
+               ) -> tuple[pl.DataFrame, list[dict[str, Any]]]:  # fmt: skip
     rows, diags = [], []
-    for t, mine in grid(tg)[part[0] :: part[1]]:
+    for t, mine in refits:
         train = training(tg, t)
         post, d = fitter(train, True, rho_u=True, euro=Euro.of(train))
         there = shifted(post, mine)
@@ -337,6 +378,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     g = sub.add_parser("judge", help="the dev verdict (D112 (a))")
     g.add_argument("--run", required=True, metavar="RUN_ID")
     g.add_argument("--parts", type=int, required=True)
+    a = sub.add_parser("again", help="D114: the failing refits once more, then the verdict")
+    a.add_argument("--run", required=True, metavar="RUN_ID")
+    a.add_argument("--parts", type=int, required=True)
     args = ap.parse_args(argv)
     store = make_store(get_settings())
     with get_session() as s:
@@ -344,7 +388,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         s.rollback()
 
     def put(name: str, data: bytes) -> None:
-        store.put(f"{PREFIX}/{args.upload if args.cmd != 'judge' else args.run}/{name}", data)
+        store.put(f"{PREFIX}/{args.run if 'run' in args else args.upload}/{name}", data)
 
     if args.cmd == "fit":
         i, n = (int(x) for x in args.part.split("/"))
@@ -365,9 +409,22 @@ def main(argv: Sequence[str] | None = None) -> None:
                      for i in range(args.parts)])  # fmt: skip
     diags = [d for i in range(args.parts)
              for d in json.loads(store.get(f"{root}/diags_{i}of{args.parts}.json"))]  # fmt: skip
+    verdict = "verdict.json"
+    if args.cmd == "again":
+        verdict = "again/verdict.json"
+        if try_get(store, f"{root}/again/diags.json") is not None:
+            raise SystemExit("already redone and judged (D114: once)")
+        failing = {d["as_of"] for d in diags if not d["c1"]["gates_ok"]}
+        mine = [(t, m) for t, m in grid(tg) if t.isoformat() in failing]
+        more, fresh = run_refits(tg, mine, fit_again)
+        buf = io.BytesIO()
+        more.write_parquet(buf, compression="zstd")
+        put("again/scored.parquet", buf.getvalue())
+        put("again/diags.json", json.dumps(fresh, default=str).encode())
+        new, diags = replaced(new, diags, more, fresh)
     base = pl.read_parquet(io.BytesIO(store.get(f"{ct.PREFIX}/reports/{BASE}/v2/scored.parquet")))
     text, rep = judge(new, base, diags, json.loads(store.get(f"{root}/sens.json")), leakage(tg))
-    put("verdict.json", json.dumps(rep, default=str).encode())
+    put(verdict, json.dumps(rep, default=str).encode())
     print(text)
 
 

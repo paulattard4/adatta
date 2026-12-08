@@ -773,7 +773,7 @@ class CardsShadow(Base):
 
 
 class UefaTrial(Base):
-    """D111: a trial forecast of one UEFA match at one milestone, from C1 v2 (not promoted:
+    """D111: a trial forecast of one UEFA match at one milestone, from C1 v2 or v3 (not promoted:
     O4 judges it) and both sides' serving refits. Shown with a "Trial" mark only. Apart from
     market_projection so that Bets, Edge, the live record, the monitors and every score of
     the served forecasts can't see it; nothing that scores forecasts may read it (a test).
@@ -784,7 +784,7 @@ class UefaTrial(Base):
     match_id: Mapped[int] = mapped_column(ForeignKey("match.match_id"))
     milestone: Mapped[str] = mapped_column(String(16))
     generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    model_run_id: Mapped[int] = mapped_column(Integer)  # the C1 v2 fit
+    model_run_id: Mapped[int] = mapped_column(Integer)  # the fit
     fit_as_of: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     # side -> {bundle, model_run_id, as_of}: the league refit its strength came from
     refits: Mapped[dict[str, Any]] = mapped_column(JsonType)

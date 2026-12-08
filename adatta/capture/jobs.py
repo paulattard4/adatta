@@ -17,6 +17,8 @@ can't be recovered and a daily job can simply run on the next tick:
                                     changes
                          status    /injuries -> player_status_snapshot for unplayed fixtures
                          detail    post-match detail + team stats for newly finished matches
+                         squads    squad lists: tier 1-2 leagues' teams, and the national
+                                    sides with a match soon (D115)
 
 Rows are stamped with the time the API response arrived (client.last_response_at), not the
 tick's start, which can be minutes earlier on a busy run: an earlier stamp would claim the data
@@ -71,6 +73,9 @@ TRANSIENT_TICKS = 3
 MONITOR_EVERY = timedelta(hours=6)  # P4-b (D86): the data-quality monitors
 NATIONAL_LEAD = timedelta(days=30)
 NATIONAL_TAIL = timedelta(days=14)
+# D115: each national side's squad list, daily while it has a match this soon
+NATIONAL_SQUADS = timedelta(days=10)
+NATIONAL_SQUADS_FROM = datetime(2027, 3, 1, tzinfo=UTC)
 
 
 @dataclass
@@ -404,7 +409,7 @@ def capture_squads(
     season = _current_season_row(session, comp)
     if season is None:
         raise RuntimeError("no season row yet: calendar must run first")
-    M, T = models.Match, models.Team
+    M = models.Match
     ids = {
         t
         for h, a in session.execute(
@@ -412,8 +417,16 @@ def capture_squads(
         )
         for t in (h, a)
     }
+    return read_squads(session, client, ids)
+
+
+def read_squads(session: Session, client: ApiFootballClient, ids: Iterable[int]) -> Counter[str]:
+    """These teams' squad lists, one request each. A national side's are read only around its
+    matches (D115), so its spells stay open in between: a list is current only where one was
+    read within the day. No model reads them."""
+    T = models.Team
     counts: Counter[str] = Counter()
-    for team in session.scalars(select(T).where(T.team_id.in_(ids)).order_by(T.team_id)):
+    for team in session.scalars(select(T).where(T.team_id.in_(list(ids))).order_by(T.team_id)):
         if not team.source_ref.isdigit():
             counts["no_provider_id"] += 1
             continue
@@ -421,6 +434,32 @@ def capture_squads(
         counts.update(apply_squad(session, team.team_id, entries, _observed(client)))
         counts["teams"] += 1
     return counts
+
+
+def national_squads_due(session: Session, now: datetime) -> dict[str, list[int]]:
+    """By confederation, the senior men's national sides with a match within NATIONAL_SQUADS,
+    for the confederations whose squad lists haven't been read today (D115)."""
+    from adatta.model import national
+
+    M, S, C = models.Match, models.Season, models.Competition
+    soon = session.execute(
+        select(M.home_team_id, M.away_team_id).join(S, S.season_id == M.season_id)
+        .join(C, C.competition_id == S.competition_id)
+        .where(C.is_national, M.kickoff_time > now, M.kickoff_time <= now + NATIONAL_SQUADS)
+    ).all()  # fmt: skip
+    todo = [c for c in national.CONFS if not _ran_recently(session, "squads", _conf(c), now)]
+    if not soon or not todo:
+        return {}
+    side = national.sides(session)
+    out: dict[str, list[int]] = {}
+    for t in sorted({t for pair in soon for t in pair}):
+        if side.get(t) in todo:
+            out.setdefault(side[t], []).append(t)
+    return out
+
+
+def _conf(confederation: str) -> str:
+    return f"national {confederation}"  # the squads step's scope
 
 
 def capture_detail(session: Session, client: ApiFootballClient, comp: Competition) -> int:
@@ -799,6 +838,13 @@ def run_capture(
                 step("detail", scope, lambda c=comp: capture_detail(session, client, c))
             if squads_due(comp) and not _ran_recently(session, "squads", scope, now):
                 step("squads", scope, lambda c=comp: capture_squads(session, client, c, now))
+        if now >= NATIONAL_SQUADS_FROM:
+            due = step("squads_due", "national", lambda: national_squads_due(session, now)) or {}
+            for conf, ids in due.items():
+                if clock() - started >= daily_budget_s:
+                    report.actions["daily_deferred"] += 1
+                    continue
+                step("squads", _conf(conf), lambda i=ids: read_squads(session, client, i))
     except QuotaExceeded:
         pass
     report.requests = client.requests_made - start_requests

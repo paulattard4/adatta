@@ -71,6 +71,7 @@ DRAWS, TUNE, CHAINS = 3000, 1000, 4
 # a refit failing a sampler gate is refitted once at twice the draws (plan, 2026-11-22)
 RERUN_DRAWS = 6000
 SAMPLER_CHECKS = ("rhat", "ess_bulk", "ess_tail", "divergences")
+BETA_SD = 0.5  # D115: the missing-regulars term's prior, when the training matches carry x
 KEEP = 400  # posterior draws kept per refit for prediction
 MAX_GOALS = 20
 FRIENDLY_WEIGHT = 1.0  # amendment 2 (2026-11-23); 0.5 as first stated
@@ -334,6 +335,7 @@ class Design:
     weight: Arr
     hg: NDArray[np.int64]
     ag: NDArray[np.int64]
+    x: Arr | None = None  # D115: home less away, how much of the usual team starts
 
 
 def design(train: pl.DataFrame, t: datetime, friendly_weight: float) -> Design:
@@ -373,6 +375,7 @@ def design(train: pl.DataFrame, t: datetime, friendly_weight: float) -> Design:
         hu=np.array([r[2] for r in roles]),
         weight=np.where(train["type"].to_numpy() == "friendly", friendly_weight, 1.0),
         hg=train["hg"].to_numpy().astype(np.int64), ag=train["ag"].to_numpy().astype(np.int64),
+        x=train["x"].to_numpy() if "x" in train.columns else None,
     )  # fmt: skip
 
 
@@ -408,7 +411,8 @@ def walk(innov: Any, node_team: NDArray[np.int64], xp: Any = np) -> Any:
     return cs - xp.take(cs - innov, start, axis=-1)  # less the sum before the team's first
 
 
-def _model(d: Design, prior_scale: float, centred: bool = False) -> Any:
+def _model(d: Design, prior_scale: float, centred: bool = False,
+           beta_sd: float = BETA_SD) -> Any:  # fmt: skip
     import pymc as pm
     import pytensor.tensor as pt
 
@@ -446,8 +450,11 @@ def _model(d: Design, prior_scale: float, centred: bool = False) -> Any:
         sh, sa = lvl[d.hi] + w[d.hn], lvl[d.ai] + w[d.an]
         op = (o[d.hi] + o[d.ai]) / 2
         base = c + g[d.typ] + op
-        lam = pt.exp(base + h * d.hh + h_u * d.hu + (sh - sa) / 2)
-        mu = pt.exp(base + h * d.ha + (sa - sh) / 2)
+        gap = (sh - sa) / 2
+        if d.x is not None:
+            gap = gap + pm.Normal("beta", 0.0, beta_sd) * d.x / 2
+        lam = pt.exp(base + h * d.hh + h_u * d.hu + gap)
+        mu = pt.exp(base + h * d.ha - gap)
         lp_h = pm.logp(pm.NegativeBinomial.dist(mu=lam, alpha=phi), d.hg)
         lp_a = pm.logp(pm.NegativeBinomial.dist(mu=mu, alpha=phi), d.ag)
         p0h = (phi / (phi + lam)) ** phi
@@ -520,7 +527,7 @@ def by_variable(idata: Any) -> dict[str, list[float]]:
 def fit(train: pl.DataFrame, t: datetime, friendly_weight: float = FRIENDLY_WEIGHT,
         prior_scale: float = 1.0, seed: int = SEED, tune: int = TUNE,
         target_accept: float = TARGET_ACCEPT, draws: int = DRAWS,
-        centred: bool = False) -> Post:  # fmt: skip
+        centred: bool = False, beta_sd: float = BETA_SD) -> Post:  # fmt: skip
     """One refit on `train` (every match final by t, within the window). Returns KEEP draws
     of the headline parameters, s at the refit's month and o per team (with `teams`,
     `team_conf`), and the §14.5 diagnostics."""
@@ -530,7 +537,7 @@ def fit(train: pl.DataFrame, t: datetime, friendly_weight: float = FRIENDLY_WEIG
 
     d = design(train, t, friendly_weight)
     t0 = time.time()
-    with _model(d, prior_scale, centred):
+    with _model(d, prior_scale, centred, beta_sd):
         idata = pm.sample(draws=draws, tune=tune, chains=CHAINS, nuts_sampler="numpyro",
                           random_seed=seed, target_accept=target_accept,
                           progressbar=False)  # fmt: skip
@@ -546,6 +553,8 @@ def fit(train: pl.DataFrame, t: datetime, friendly_weight: float = FRIENDLY_WEIG
     n_all = CHAINS * draws
     idx = np.linspace(0, n_all - 1, KEEP).astype(np.int64)
     out: dict[str, Arr] = {k: flat(k)[idx] for k in HEADLINE}
+    if d.x is not None:
+        out["beta"] = flat("beta")[idx]
     out["s_last"], out["o_last"] = flat("s_last")[idx], flat("o_last")[idx]
     out["teams"], out["team_conf"] = d.teams.astype(np.float64), d.team_conf.astype(np.float64)
     # PPC on 200 draws: rates at each training match's month
@@ -566,9 +575,12 @@ def fit(train: pl.DataFrame, t: datetime, friendly_weight: float = FRIENDLY_WEIG
     gg = np.concatenate([np.zeros((len(pidx), 1)), flat("g")[pidx]], axis=1)
     sh, sa = lvl[:, d.hi] + w[:, d.hn], lvl[:, d.ai] + w[:, d.an]
     base = flat("c")[pidx][:, None] + gg[:, d.typ] + (o[:, d.hi] + o[:, d.ai]) / 2
+    gap = (sh - sa) / 2
+    if d.x is not None:
+        gap = gap + flat("beta")[pidx][:, None] * d.x / 2
     lam = np.exp(base + flat("h")[pidx][:, None] * d.hh + flat("h_u")[pidx][:, None] * d.hu
-                 + (sh - sa) / 2)  # fmt: skip
-    mu = np.exp(base + flat("h")[pidx][:, None] * d.ha + (sa - sh) / 2)
+                 + gap)  # fmt: skip
+    mu = np.exp(base + flat("h")[pidx][:, None] * d.ha - gap)
     sim_h, sim_a = nb_dc_sample(lam, mu, flat("phi")[pidx], flat("rho")[pidx], rng)
     checks += dg.ppc(d.hg, d.ag, sim_h, sim_a, "national")
     big = (np.abs(sim_h - sim_a) >= 4).mean(axis=1)
@@ -589,7 +601,8 @@ def fit(train: pl.DataFrame, t: datetime, friendly_weight: float = FRIENDLY_WEIG
     diag["by_var"] = by_var
     diag["posterior"] = {v: [float(np.mean(flat(v))), float(np.std(flat(v))),
                              *np.quantile(flat(v), [0.05, 0.95]).tolist()]
-                         for v in ("sigma_w", "sigma_u", "sigma_o", "phi")}  # fmt: skip
+                         for v in ("sigma_w", "sigma_u", "sigma_o", "phi",
+                                   *(("beta",) if d.x is not None else ()))}  # fmt: skip
     diag["draws"] = draws
     diag.update(n_train=len(d.hg), n_teams=len(d.teams), n_months=d.n_months, seconds=secs,
                 train_max_kickoff=str(train["kickoff"].max()))  # fmt: skip
@@ -620,15 +633,18 @@ def matrices(post: dict[str, Arr], row: dict[str, Any], t: datetime, months: int
              rng: np.random.Generator) -> Arr:  # fmt: skip
     """(draws, MAX_GOALS + 1, MAX_GOALS + 1) score matrices for one match (a TARGET_SCHEMA
     row) from the refit at t (walk length `months`), each draw's walk carried to the match's
-    month."""
+    month. A fit with D115's beta also reads the row's x (0 if it has none)."""
     g = np.concatenate([np.zeros((len(post["c"]), 1)), post["g"]], axis=1)
     extra = max(0, month_index(row["kickoff"]) - month_index(t))
     sh, oh = _side(post, row["home"], row["conf_home"], extra, months, rng)
     sa, oa = _side(post, row["away"], row["conf_away"], extra, months, rng)
     hh, ha, hu = host_sides(row["role"])
     base = post["c"] + g[:, TYPES.index(row["type"])] + (oh + oa) / 2
-    lam = np.exp(base + post["h"] * hh + post["h_u"] * hu + (sh - sa) / 2)
-    mu = np.exp(base + post["h"] * ha + (sa - sh) / 2)
+    gap = (sh - sa) / 2
+    if "beta" in post:
+        gap = gap + post["beta"] * (row.get("x") or 0.0) / 2
+    lam = np.exp(base + post["h"] * hh + post["h_u"] * hu + gap)
+    mu = np.exp(base + post["h"] * ha - gap)
     return score_matrix(lam, mu, post["phi"], post["rho"])
 
 
@@ -675,12 +691,13 @@ def sampler_failed(diag: dict[str, Any]) -> bool:
 
 
 def cached_fit(store: RawStore, tg: pl.DataFrame, t: datetime, friendly_weight: float,
-               prior_scale: float = 1.0, key: str | None = None
+               prior_scale: float = 1.0, key: str | None = None, **more: Any
                ) -> tuple[dict[str, Arr], dict[str, Any]]:  # fmt: skip
     """The refit at t from the cache, or fitted and cached. The rerun rule (plan, 2026-11-22,
     before any score): a fit that fails a sampler gate is refitted once at RERUN_DRAWS; the
     rerun's result stands, pass or fail, and the first attempt is kept beside it. `key`
-    stores it elsewhere than the backtest cache (the live refits, under serving/)."""
+    stores it elsewhere than the backtest cache (the live refits, under serving/); `more` goes
+    to `fit` (with its own key)."""
     key = key or _cache_key(t, friendly_weight, prior_scale)
     raw, rawd = try_get(store, key), try_get(store, key + ".json")
     if raw is not None and rawd is not None:
@@ -691,10 +708,11 @@ def cached_fit(store: RawStore, tg: pl.DataFrame, t: datetime, friendly_weight: 
         store.put(key.removesuffix(".npz") + "_first.npz", raw)
         store.put(key.removesuffix(".npz") + "_first.npz.json", rawd)
     else:
-        post, diag = fit(training(tg, t), t, friendly_weight, prior_scale)
+        post, diag = fit(training(tg, t), t, friendly_weight, prior_scale, **more)
     if sampler_failed(diag) and "first_attempt" not in diag:
         first = {k: diag.get(k) for k in (*SAMPLER_CHECKS, "failed", "seconds", "draws")}
-        post, diag = fit(training(tg, t), t, friendly_weight, prior_scale, draws=RERUN_DRAWS)
+        post, diag = fit(training(tg, t), t, friendly_weight, prior_scale, draws=RERUN_DRAWS,
+                         **more)  # fmt: skip
         diag["first_attempt"] = first
     buf = io.BytesIO()
     np.savez_compressed(buf, **post)  # type: ignore[arg-type]

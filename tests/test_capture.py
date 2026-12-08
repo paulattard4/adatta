@@ -506,3 +506,68 @@ def test_squads_are_captured_for_tier_1_and_2_leagues_only(tmp_path: Path) -> No
     third = COMP.model_copy(update={"tier": 3})
     h.tick(T0, comps=[third])
     assert not any(c.startswith("/players/squads") for c in h.api.calls)
+
+
+def test_national_squads_are_read_daily_around_a_match(tmp_path: Path) -> None:
+    """D115: from March 2027, each senior side with a match within 10 days, by confederation."""
+    h = Harness(tmp_path)
+    ko = datetime(2027, 3, 25, 19, tzinfo=UTC)
+
+    def asked(now: datetime) -> list[str]:
+        h.api.calls.clear()
+        report = h.tick(now)
+        assert not report.errors
+        return sorted(c.split("team=")[1] for c in h.api.calls if c.startswith("/players/squads"))
+
+    h.tick(T0)  # the league's own teams, 1 and 2
+    with Session(h.engine) as s:
+
+        def add(row: Any) -> Any:
+            s.add(row)
+            s.flush()
+            return row
+
+        src = s.scalars(select(models.Team.source_id)).first()
+
+        def side(ref: str, **kw: Any) -> int:
+            got = add(models.Team(source_id=src, source_ref=ref, name=ref, is_national=True,
+                                  **{"gender": "men", "team_level": "senior", **kw}))  # fmt: skip
+            return int(got.team_id)
+
+        a, b, c, u = side("71"), side("72"), side("73"), side("74", team_level="u21")
+        for lg, pairs in (("32", [(a, b)]), ("30", [(c, u)])):  # UEFA and AFC qualifiers
+            comp = add(models.Competition(source_id=src, source_ref=lg, name=lg, country="World",
+                                          is_national=True))  # fmt: skip
+            season = add(models.Season(competition_id=comp.competition_id, year=2027))
+            for i, (x, y) in enumerate(pairs):
+                add(
+                    models.Match(
+                        source_id=src,
+                        source_ref=f"{lg}{i}",
+                        season_id=season.season_id,
+                        kickoff_time=ko,
+                        home_team_id=x,
+                        away_team_id=y,
+                        status="NS",
+                    )
+                )
+        s.commit()
+    h.api.squads |= {71: [(901, 1, "Goalkeeper"), (902, 9, "Attacker")]}
+    league = {"1", "2"}
+    assert set(asked(ko - timedelta(days=11))) <= league  # too early
+    day = ko - timedelta(days=9)
+    assert set(asked(day)) - league == {"71", "72", "73"}  # not the under-21s
+    assert set(asked(day + timedelta(hours=1))) <= league  # once a day
+    assert {"901", "902"} <= {r for r, *_ in _spells(h)}
+    h.api.squads[71] = [(902, 9, "Attacker")]  # 901 drops out
+    assert set(asked(day + timedelta(days=1))) - league == {"71", "72", "73"}
+    assert [x[3] for x in _spells(h) if x[0] == "901"] == [False]
+    assert set(asked(ko + timedelta(hours=1))) <= league  # nothing ahead
+
+
+def test_national_squads_wait_for_march_2027(tmp_path: Path) -> None:
+    h = Harness(tmp_path)
+    h.tick(T0)
+    with Session(h.engine) as s:
+        L = models.CaptureLog
+        assert not s.scalars(select(L).where(L.job == "squads_due")).all()

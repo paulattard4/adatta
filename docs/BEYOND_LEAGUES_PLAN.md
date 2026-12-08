@@ -4458,6 +4458,113 @@ served changes. The bar is not revisited after seeing the table. The squad offse
 buildable only once more leagues are rated. That is Phase 6 scale-out (further bundles), and
 a re-check would be stated afresh, with the same bar, after those leagues are added.
 
+## National teams: missing regulars (D115; drafted 2026-12-08 before building, approved 2026-12-08)
+
+Owner, 2026-12-08: "how are we tackling squad strength chnages with regards to callups there",
+then "Draft the test of missing regulars for national teams ... dont forget about other continents
+where some players might choose to play for world cup quialis but not for less important
+tournaments". Then "Approve": the recommended choice in each, (1) (a) all competitive matches, (2)
+(a) two looks, (3) (a) store announced squads. Seen so far: lineups only. No result was read and no score with this term exists.
+
+**Why.** The served national model moves a side's rating only on results, so a weakened side
+looks unchanged. D98's route (the strength of players' clubs) needs leagues we don't rate, mostly
+outside Europe. This one needs only past lineups, so it works on every continent.
+
+**What the lineups say** (to the end of 2023). Of the 11 players who start most in a side's World
+Cup qualifiers, how many start in its other matches, adjusted for the time between them:
+
+| | World Cup qualifiers | Nations League or continental qualifiers | Continental finals | Friendlies |
+|---|---|---|---|---|
+| Europe | 6.7 | 6.0 (Nations League) | 7.4 | 4.8 |
+| South America | 6.3 | none | 6.5 | 5.1 |
+| North and Central America | 6.3 | 5.8 (Nations League) | **5.1** (Gold Cup) | 3.9 |
+| Africa | 6.2 | 5.7 | 6.7 | 4.5 |
+| Asia | 6.8 | 5.9 | 6.8 | 5.6 |
+
+- **The owner's idea holds.** Sides field fewer regulars in lesser tournaments, the Gold Cup most
+  of all. The main finals (Euros, Copa America, Africa Cup of Nations, Asian Cup) are full
+  strength.
+- **The kind of tournament alone won't do:** it says something about one side (correlation 0.40
+  with its missing regulars), but both sides usually rest players together, so it says little
+  about the gap between them (0.11). The real lineup is needed.
+- **Not covered:** regional cups played without most foreign-based players (such as the African
+  Nations Championship). We don't capture them.
+
+**The model change (one).** The served model plus β (x_home − x_away) / 2 on log λ_home, and minus
+it on log λ_away, as strength s enters. β ~ Normal(0, 0.5), one value for all sides, fitted in
+every refit's likelihood.
+- **A player's regularity:** how many of the side's last 10 competitive matches they started
+  (within 2 years, lineup known, at least 3 such matches).
+- **P:** the 11 starters' regularity over that of the 11 most regular.
+- **x:** P less the side's mean P over its last 10 matches (at least 3), so it is weaker or
+  stronger than usual.
+- **No lineup or too little history:** x is 0 for that side (principle 8).
+- **When:** only the last forecast before kickoff, once a lineup is in (in November 2026, 23
+  minutes before on the median). Earlier forecasts are unchanged.
+
+**Acceptance (stated before building):**
+- **(a) Dev, go or stop:** 2019-2023 matches where at least one side has an x (about 3,550 of
+  4,137), the same 151 weekly refits, against the served model's stored dev forecasts (run
+  45135996978).
+  1. D59 route 1 or 2: 1X2 log loss and RPS better on the point estimate, each paired 95% upper
+     bound under +0.10%.
+  2. No segment of 100 matches or more worse by over 1.0% on log loss: each confederation (both
+     sides in it), friendlies, qualifiers with Nations Leagues, and finals.
+  3. D85's calibration check against the served model, each 1X2 outcome.
+  4. Inference gates on every refit, with the national rerun rule. β at ×0.5 and ×2 of its
+     prior's width moves by under 1 posterior sd.
+  5. Leakage: 0 of 50 sampled matches change when later matches are removed.
+- **(b) Reported:** continent by tournament; matches by how many regulars are missing; β.
+- **(c) The spent holdout (2024 to July 2026) is training data only.** Past lineups were stored
+  after the match, and are read as announced before it (as D98).
+- **(d) Live:** choice 2. Nothing is served before it passes. **On a dev fail,** it is dropped.
+
+**Power (D59), simulated on the real lineups.** β is unknown:
+
+| β | An even match (37% to win), 3 regulars missing | Expected gain | Passes dev | Passes live, choice 2 (a) |
+|---|---|---|---|---|
+| 0 | no change | 0.01% worse | about 20% | |
+| 0.25 | 36% | 0.07% | 55% | |
+| 0.5 | 34% | 0.34% | 87% | about 45% |
+| 0.75 | 33% | 0.7% | about 100% | about 50% |
+| 1.0 | 31% | 1.3% | about 100% | about 80% |
+
+So dev would find an effect worth having. The live test is slower: about 850 matches a year, and in
+November 2026 the lineup came before kickoff for 233 of 285 sides (Europe all, Asia 57%, the rest
+about 77%). That last point is not in the live column, which is therefore optimistic.
+
+**Cost:** 0 API requests, no money; about a day and a half to build, then one CI run of about 4
+hours, not on a Monday. Choice 3 (a) adds about 218 requests (3% of the daily allowance) on each
+day it runs.
+
+**Owner choices (D115):**
+1. **Which matches make a regular:**
+   - (a) all competitive matches **(recommended)**;
+   - (b) World Cup qualifiers and World Cups only: closer to the first-choice team, but about 40%
+     fewer matches could be used.
+2. **The live test:**
+   - (a) two looks at 97.5%, after November 2027 and November 2028, kickoffs from 2027-03-01
+     **(recommended)**;
+   - (b) one look at 95%, after November 2027. Sooner, but a fail ends it: at β 0.75 it passes
+     about 35% of the time.
+3. **Announced squads,** which would show a missing player days earlier. D98 said we would store
+   them, but that was never built, and past lists can't be fetched:
+   - (a) store every side's squad list daily from 10 days before each international window, from
+     March 2027 **(recommended)**. How quickly the provider updates it is unknown;
+   - (b) don't.
+
+**Built 2026-12-08, not run.** `adatta/features/regulars.py` (the measure),
+`adatta/model/national_regulars.py` (refits, prior sensitivity, verdict) and
+`.github/workflows/national_regulars.yml`. The model option is in `adatta/model/national.py`; without
+an x it is the served model unchanged. Checked before any score:
+- 3,515 of the 4,137 dev matches have an x (the estimate above also took lineups of 10 known
+  starters; 11 are needed).
+- The stored forecasts of run 45135996978 are of today's dev matches exactly; the run stops if not.
+- Leakage on the real lineups: 0 of 50 changed.
+
+Choice 3 (a) is in the capture from 2027-03-01: each senior side with a match within 10 days, once
+a day, by confederation. January 2027's Asian Cup is before that date.
+
 ## Phase 6 scale-out: scope (D102, approved 2026-12-04)
 
 Owner, 2026-12-04: "Approve all three": (1) (a) all 35 countries, (2) (a) own bundles, (3) (a)

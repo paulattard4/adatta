@@ -4808,6 +4808,314 @@ take 1.7 times as long), not on a Monday, then the holdout's (about 1.5 hours) o
 `VERSION = "v2"` with `FORM` in `adatta/model/national_women.py`; v2's refits are stored apart from
 v1's. The verdict adds the two reported lines. Register O21.
 
+**Dev result (2026-12-09, CI run 48309908875, read once): FAILS, on check 4 alone.** The holdout
+stays closed, and women's internationals stop until a new draft.
+1. Log loss -10.42% (-0.0951 [-0.1213, -0.0688]), RPS -15.63% (-0.0308 [-0.0388, -0.0227]): pass.
+2. Segments: Europe -13.41%, Asia -18.47%, North and Central America +0.14%, between
+   confederations -8.65%, competitive -10.90%, friendlies -9.85%: pass.
+3. ECE, competitive: home 0.034 (limit 0.054), draw 0.016 (0.034), away 0.043 (0.052): pass.
+4. Inference: worst R-hat 1.010 (2 refits rerun), but 20 of 55 refits fail the PPC of margins of 4
+   or more: **fail**. Prior sensitivity: at most 0.91 sd (k, with its prior halved), under 1.
+5. Leakage: 0 of 50 changed: pass.
+
+Reported: the margin check by refit ran from 0.800 to 0.985, median 0.935 (v1: every refit above
+0.95). v2 minus v1 on dev: log loss +0.00% [-0.0052, +0.0052], RPS -0.25%. So the two terms moved
+the check most of the way, but not inside the band in a third of the refits, and forecasts barely
+changed.
+
+## Women's club leagues (D119; drafted 2026-12-09 before building, approved 2026-12-09)
+
+Owner, 2026-12-09: "Yes, draft it" (women's club football, after learning D117 covers national
+teams only). Then "Approve": (1) (a) all 24, (2) (a) loaded after wave B's quota check. The holdout
+is locked from now (Register O22). Seen so far: the provider's league list (1 request) and the fixture lists of 26
+women's leagues from 2016 (216 requests, payloads stored). Counts only: no score was read, and
+none is in the database.
+
+**What there is.** The provider lists 89 women's competitions; 59 are club competitions, 37 of
+them typed as leagues. These 24 top flights have enough seasons for a warm-up, a dev window and a
+holdout under wave B's rule (D108 (b)). The other 13 are second tiers (two of them, below, serve as
+history), one-off cups the provider types as leagues, or leagues new on the provider (2022 or
+later):
+
+| League | Seasons from | Warm-up | Dev (matches) | Holdout 2024-2025 (matches) |
+|---|---|---|---|---|
+| England WSL | 2016 | 2016-2018 | 2019-2023 (614) | 265 |
+| USA NWSL | 2019 | 2019 | 2020-2023 (417) | 378 |
+| Spain Liga F | 2016 | 2016-2018 | 2019-2023 (1,194) | 480 |
+| Germany Frauen-Bundesliga | 2016 | 2016-2018 | 2019-2023 (660) | 314 |
+| France D1 | 2016 | 2016-2018 | 2019-2023 (628) | 266 |
+| Italy Serie A | 2016 | 2016-2018 | 2019-2023 (621) | 262 |
+| Netherlands Eredivisie | 2016 | 2016-2018 | 2019-2023 (478) | 264 |
+| Australia A-League | 2016 | 2016-2018 | 2019-2023 (428) | 262 |
+| Brazil Brasileiro | 2016 | 2016-2018 | 2019-2023 (656) | 268 |
+| Belgium Super League | 2016 | 2016-2018 | 2019-2023 (600) | 216 |
+| Denmark Kvindeliga | 2019 | 2019 | 2020-2023 (344) | 209 |
+| Austria Frauenliga | 2019 | 2019 | 2020-2023 (360) | 229 |
+| Sweden Damallsvenskan | 2020 | 2020 | 2021-2023 (498) | 368 |
+| Russia Supreme Division | 2020 | 2020 | 2021-2023 (414) | 312 |
+| Iceland Úrvalsdeild | 2020 | 2020 | 2021-2023 (291) | 221 |
+| Colombia Liga Femenina | 2020 | 2020 | 2021-2023 (356) | 289 |
+| Switzerland Super League | 2020 | 2020 | 2021-2023 (333) | 228 |
+| Mexico Liga MX Femenil | 2020 | 2020 | 2021-2023 (1,002) | 668 |
+| Finland Kansallinen Liiga | 2020 | 2020 | 2021-2023 (351) | 239 |
+| Norway Toppserien | 2021 | 2021 | 2022-2023 (237) | 272 |
+| Japan WE League | 2021 | 2021 | 2022-2023 (242) | 264 |
+| Romania Liga 1 | 2020 | 2020 | 2021-2023 (355) | 208 |
+| Slovakia I Liga | 2020 | 2020 | 2021-2023 (390) | 258 |
+| Czech Republic 1. Liga | 2020 | 2020 | 2021-2023 (240) | 161 |
+
+Seasons are the provider's: 2024 is 2024/25 for split-season leagues and the 2024 season for
+calendar-year ones (USA, Brazil, Sweden, Norway, Finland, Iceland, Russia, Colombia). Dev totals
+about 11,700 matches, holdout about 6,900; both include play-offs, which check (a) takes out. Two
+second tiers are listed with full seasons: England's Championship (from 2020) and Germany's 2.
+Frauen-Bundesliga (from 2023).
+
+- **Lineups:** from 2018-2019 in ten leagues (those in choice 1 (b)), later or not at all in the
+  rest. Phase 1a needs none.
+- **Odds:** almost none. The provider declares odds for one season of the WSL, Liga F and the
+  A-League Women. So these leagues would be forecast and shown, with no edge or CLV.
+- **Left out of this decision:** cups (the Women's Champions League, the FA Cup, the DFB-Pokal and
+  others). They wait for a test of their own, as men's cups did.
+- **Teams:** women's clubs have their own provider ids ("Arsenal W"). Today a club's `gender`
+  defaults to men; only national sides are classed. This build classes a club as women's from the
+  competition it plays in, with a test that no men's team changes.
+
+**Route: wave B's (D108), unchanged.** Phase 1a (results-only Dixon-Coles, half-life 365 days, team
+prior sd 0.5, `phase1a_selected`), a point fit with 90-minute markets only, each league its own
+bundle (the two second tiers as history for theirs). Nothing about the model is chosen on these
+leagues. Its own module and config (`adatta/eval/wclub.py`, `config/wclub_bundles.yml`), so no men's
+fit key changes.
+
+One thing D117 found is relevant: women's mismatches are wider than men's, and the national model
+gave too few wins by 4 or more. Phase 1a's Poisson has no gap term to cap, so the same failure isn't
+expected. The dev step reports the share of 4-goal margins, predicted against seen, on dev only. It
+decides nothing.
+
+**Acceptance (stated before building), as D108's:**
+- **(a) Data scope:** every round label classed, play-offs and knockouts out, awarded and cancelled
+  matches out, a table of rows kept per league-season.
+- **(b) Enough matches** (counts only): one season before the first scored dev season, two scored
+  dev seasons, 150 warm holdout matches. All 24 meet it on the fixture lists (the Czech league
+  narrowly, 161); one that falls short
+  after (a) is left out and treated as D108 (2) (a).
+- **(c) No side effects:** the men's `load_matches`, config hashes and fit keys unchanged, and the
+  women's national set unchanged.
+- **(d) Second tiers as production sees them:** training rows from 1 July after their season.
+- **(e) Dev bar,** 2019-2023 (later starts as the table), warm matches: each league beats its base
+  rates and a league-only Poisson on 1X2 log loss. One that does not is a probable bug and goes no
+  further. Every matrix's tail at 20 goals is under 1e-4.
+- **(f) Holdout,** opened once with the gate written to `config/wclub_gate.yml` first, each league
+  judged alone at 95%, the pooled result reported only:
+  - 1X2 log loss and RPS against the base rates, each paired 95% interval below 0;
+  - D85's `calibration_check` on each 1X2 outcome;
+  - over/under and both teams to score market by market, as D108 (1) (a);
+  - recorded in `model_run` as `phase1a_wclub_<league>`, champion or rejected, with reasons.
+- **(g) Serving check** for passing leagues, as D108 (g): the live refit reproduces the scored
+  predictions to 1e-9, a metrics-only shadow, the baseline label, the capture tick inside 15
+  minutes.
+- **(h)** A league that fails the holdout or has too few matches gets D108 (2) (a)'s live shadow
+  retest to 1 July 2028.
+- **(i) Reproducibility:** the usual manifest; metrics only in logs; one register row, opened on
+  approval. Expected lucky passes if no league beat its base rates: about 0.6 of 24.
+
+**Power,** from wave A's per-match spread (D108): at 80% power, a 1X2 gain of 6.0% is detectable at
+200 holdout matches, 4.9% at 300, 4.2% at 400, 3.8% at 500. Every league here has 200 or more
+but the Czech one (161), which needs about 6.7%. Wave A's 13 gains ran from 2.0% to 11.9%, median
+6.0%. Women's leagues are more lopsided than men's, so gains over the base rates are likely larger,
+but that is a guess until (e).
+
+**Cost.** No money, no new service.
+- **History:** fixture lists are stored. Match detail for finished matches (lineups, events), as
+  every wave loads it: about 2,500-3,500 requests once, spread over three days or more by the
+  quota planner. Phase 1a doesn't need it; principle 4 and later layers do.
+- **Live:** about 170-280 requests a day (24 leagues with almost no odds, near a calendar-only
+  league's 6 a day plus detail on match days), about 2-4% of the plan.
+- **Build:** about two days. Fits run locally in minutes; the Monday refit adds about two minutes.
+- One backtest at a time, never on a Monday.
+
+### Owner choices (D119, approved: (1) (a), (2) (a))
+
+1. **Which leagues.**
+   - (a) All 24 top flights, the two second tiers as history **(recommended)**: each is judged
+     alone, so a weak league costs only itself.
+   - (b) The ten with lineups from 2018-2019 first (England, USA, Spain, Germany, France, Italy,
+     Netherlands, Australia, Brazil, Denmark), the rest after their verdicts.
+2. **When it loads.**
+   - (a) After wave B's quota check (f), about a week after wave B loads **(recommended)**: one
+     change to the day's requests at a time, as D102 asks of the waves.
+   - (b) Now, before wave B: its live cost is small, but wave A's check (f) on 11 December would
+     read two changes at once.
+
+**Defaults stated, not choices:** ids from the provider's list, never typed in; holdout 2024-2025
+locked from approval; youth: no restriction (D60), and these are senior leagues; D108's rules for
+markets and for leagues that fail; no change to the men's data or models.
+
+## More men's leagues: wave C and wave D (D120; drafted 2026-12-09 before building, approved 2026-12-09)
+
+Owner, 2026-12-09: "can we draft a plan to add more men leagues too?". Then "Approve both" (D120
+and D121): (1) (a) the 44, (2) (a) wave C, then wave D in two halves. The holdouts are locked from
+now (Register O23 to O25). Seen so far: the provider's
+league list (stored for D119) and the counts of third-tier matches already in the database. No new
+request, and no score was read.
+
+**Why.** After waves A and B the modelled men's leagues are all in Europe. D98 found that outside
+UEFA half or more of national starters play in leagues we don't capture (Brazil, Argentina, MLS,
+the Gulf), so the squad offset can't be built there. The dashboard also shows no club football
+outside Europe.
+
+**What there is.** Outside the five bundles, C2 and waves A and B, the provider lists 308 men's
+senior leagues in 121 countries. 93 of those countries have a league with 8 or more seasons since
+2016. 44 also have lineups from 2019 or earlier and odds offered now:
+
+| Confederation | Countries (top flight; second tier as history where the provider lists one) |
+|---|---|
+| CONMEBOL (10) | Argentina, Bolivia, Brazil, Chile, Colombia, Ecuador, Paraguay, Peru, Uruguay, Venezuela |
+| CONCACAF (9) | USA (MLS), Mexico, Costa Rica, El Salvador, Guatemala, Honduras, Jamaica, Nicaragua, Panama |
+| AFC (15) | Japan, South Korea, Saudi Arabia, Qatar, UAE, Iran, Uzbekistan, Australia, Thailand, Vietnam, Malaysia, Indonesia, India, Lebanon, Bangladesh |
+| CAF (6) | Egypt, Morocco, Algeria, Tunisia, South Africa, Ghana |
+| UEFA (4) | Russia, Luxembourg, Montenegro, San Marino |
+
+The other 49 with 8+ seasons (China, Nigeria, Senegal, Cameroon, Ivory Coast, Kenya, Estonia, the
+Faroes and others) have lineups only from 2020 or later, or no odds.
+
+**Wave C, the third tiers** (D102's order, "still to be drafted"): England's League One, France's
+National, Germany's 3. Liga, Italy's Serie C (three groups) and Spain's Primera RFEF (two groups;
+four or five Segunda B groups in 2019-2020). Their history is already stored, from 2016 (Spain
+from 2019): about 300-560 matches a season each, so every one clears 150 holdout matches easily.
+They are captured as calendars today; wave C raises them to C2-level capture.
+
+**Route, as wave B (D108), unchanged.** Phase 1a (results-only Dixon-Coles, half-life 365 days,
+team prior sd 0.5, `phase1a_selected`), a point fit with 90-minute markets only. Each country's top
+flight is one bundle with its second tier as history; each third tier is one bundle with the
+second tier above it as history (the five bundles' fits and keys don't change). Own modules and
+configs per wave (`p6c`, `p6d`). Nothing about the model is chosen on these leagues.
+- **Windows:** warm-up 2016-2018, dev 2019/20-2023/24, holdout 2024/25-2025/26, locked from
+  approval under its own key per wave. Calendar-year leagues (most outside Europe): the 2024 and
+  2025 seasons.
+- **Split seasons** (Apertura and Clausura in most of Latin America): each tournament's league
+  phase counts; the play-offs (liguillas) are knockouts, out of the targets as in wave B.
+- **Checks (a)-(i) as D108**, with D108's rules for markets and for leagues that fail, and D109's
+  rule for shared stadiums.
+- **Afterwards,** D98's squad check runs again with the same bar, stated afresh.
+
+**Power,** as D108: at 80% power a 1X2 gain of 6.0% is detectable at 200 holdout matches, 4.2% at
+400. A top flight of 16-20 clubs plays 240-380 matches a season, so its holdout is 480-760
+matches (counted at load). Small leagues (San Marino, Luxembourg, Lebanon, the Central Americans) have fewer and need a larger
+gain.
+
+**Cost.** No money while use stays under the ~70% trigger.
+- **Live, per day** (from current per-league costs, C2-level 14-19; wave C up from calendar's 6):
+  wave C about 65-105, wave D about 620-840. With waves A and B, D119, D121 and the base (2,539
+  on Saturday 5 December), the total is about 3,850-4,450, 51-59% of the plan.
+- **Backfill, once:** wave C none (stored). Wave D about 8,000 requests (about 580
+  league-seasons with their second tiers), spread over a week or more by the planner.
+- **Build:** about two days a wave. Fits run locally in minutes; the Monday refit adds about five
+  minutes for wave D's 44.
+- One backtest at a time, never on a Monday. Each wave starts only after the previous wave's
+  quota check (f).
+
+### Owner choices (D120, approved: (1) (a), (2) (a))
+
+1. **Wave D's scope.**
+   - (a) The 44 above **(recommended)**: early lineups and live odds, under the trigger, and
+     the leagues where most non-European national starters play.
+   - (b) All 93 with 8+ seasons: about 700-950 more requests a day, 61-72% of the plan, at or over
+     the trigger, so likely a paid upgrade (which would come back to you first).
+2. **Order.**
+   - (a) Wave C, then wave D in two halves, the Americas (19) then the rest (25), each after the
+     previous one's quota check **(recommended)**: one change to the day's requests at a time.
+   - (b) Wave C, then all of wave D at once.
+
+**Defaults stated, not choices:** ids from `/leagues` at build time, never typed in; C2-level
+capture (odds can't be backfilled); continental club cups (Libertadores, Sudamericana, the AFC,
+CAF and CONCACAF Champions Leagues) wait for a test of their own, as the UEFA ones did; youth is
+D121; Crimea's league (2 seasons) is out on history alone.
+
+## Youth football (D121; drafted 2026-12-09 before building, approved 2026-12-09)
+
+Owner, 2026-12-09: "and what about youth competitions". Then "Approve both": (1) (a) a shared
+country strength, (2) (a) both parts, the internationals' dev run waiting for a form that passes
+the four-goal check. The holdouts are locked from now (Register O26 and O27). Seen so far: the provider's league list and
+the fixture lists of 28 youth international competitions and 16 youth club competitions from 2016
+(208 requests, payloads stored). Counts only: no score was read. Under D60 youth is captured,
+shown, forecast and priced like senior football, but today no youth competition is captured: the
+only youth matches stored are about 930 youth internationals among the friendlies (since 2023),
+shown without a forecast because the national model rates senior sides only.
+
+**Youth internationals.** About 5,900 finished matches in 28 competitions (the U17, U19/U20 and
+U21/U23 championships of every confederation, their qualifiers, the U17 and U20 World Cups and the
+Olympics), plus the stored youth friendlies:
+
+| Window | Competitions | Youth friendlies |
+|---|---|---|
+| To the end of 2022 (first training) | about 2,250 | none stored |
+| 2023-2024 (dev) | about 1,600 | about 150 |
+| 2025 to 9 December 2026 (holdout, locked on approval) | about 2,000 | about 780 |
+
+(Counts by each competition-season's first match; a season that straddles a year end is split in
+the build.)
+
+- **Model:** the national model fitted to men's youth results, with a side for each country and age
+  band (U17: U15-U18; U20: U19-U20; U23: U21-U23). Squads turn over every two years or so, but a
+  country's academies don't, so choice 1 asks how much the bands share. Youth mismatches are
+  wide, like women's, and D117 and D118 both failed the four-goal check on women's results (rows
+  75 and 76). So this part waits for a form that passes that check: its build and data load go
+  ahead, its dev run does not. The senior model's data and training don't change, and youth
+  sides stay out of it (rule 10).
+- **Acceptance, as D117's,** against Elo on the same youth results: log loss and RPS intervals
+  below 0; no segment (confederation, age band, competitive, friendlies) worse by over 1.0%;
+  calibration; inference gates on every refit; leakage 0 of 50. The holdout opens once, on a dev
+  pass.
+- **Women's youth** (U17 and U20 World Cups, the confederation championships) could join later on
+  the same model; not in this draft.
+
+**Youth club leagues.** 13 leagues have enough seasons for wave B's route (warm-up 2020, dev
+2021-2023, holdout 2024-2025, 150 holdout matches):
+
+| League | Holdout 2024-2025 (matches) |
+|---|---|
+| England Premier League 2 | 580 |
+| England U18 Premier League North / South | 332 / 367 |
+| Germany U19 Bundesliga (from 2016; a new format from 2024) | 1,782 |
+| Italy Primavera 1 / Primavera 2 | 772 / 982 |
+| Portugal Liga Revelação U23 | 480 |
+| Belgium Reserve Pro League | 275 |
+| Netherlands U21 Divisie 1 | 225 |
+| Czech U19, Poland Central Youth League | 480, 480 |
+| Russia Youth Championship | 524 |
+| Brazil Brasileiro U20 | 395 |
+
+- **Route:** Phase 1a per league against its base rates, as D108, each league its own bundle, the
+  holdout locked on approval. A youth league's sides change more from year to year than senior
+  ones; Phase 1a's 365-day half-life is kept, not tuned, and the dev bar shows whether it copes.
+- **Left out:** MLS Next Pro and Ukraine's U19 league (too few seasons), the UEFA Youth League and
+  youth cups (cups wait for their own test), and the 20-odd Brazilian state U20 leagues (from 2024).
+- **Odds:** almost none, so forecasts are shown with no edge.
+
+**Cost.** No money. Live about 100-170 requests a day for both parts. Backfill: fixture lists are
+stored; match detail about 2,500 requests once. Build about two days for the internationals and
+one for the club leagues (the D108 code). One backtest at a time.
+
+**When:** the club leagues load after D119's quota check, before wave D; the internationals'
+data loads with them, and their dev run waits as above.
+
+### Owner choices (D121, approved: (1) (a), (2) (a))
+
+1. **How the age bands share strength.**
+   - (a) A country strength shared by its bands, each band free to differ from it
+     **(recommended)**: a U17 side informs the same country's U20 side, which matters because each
+     band plays few matches.
+   - (b) Each band its own side, nothing shared: simpler, but most sides start with little data.
+   - (c) One side per country, bands ignored: strongest pooling, but a U17 and a U23 side are
+     treated as equals.
+2. **Scope.**
+   - (a) Both parts: the 13 club leagues run when loaded; the internationals' dev run waits for a
+     form that passes the four-goal check **(recommended)**.
+   - (b) The club leagues only; the internationals are dropped until that form exists.
+
+**Defaults stated, not choices:** youth: no restriction (D60), these are youth sides by design;
+youth sides never enter a senior model's training; ids from the provider's list.
+
 ## Phase 6 scale-out: scope (D102, approved 2026-12-04)
 
 Owner, 2026-12-04: "Approve all three": (1) (a) all 35 countries, (2) (a) own bundles, (3) (a)
@@ -5610,7 +5918,8 @@ O14 still stands. If both pass, the first to pass stays.
 3. Wave B step 2 (bundles on dev, then holdouts): D108, approved. D109 (no home
    advantage where stadiums are shared, tested on Malta) is approved too; its dev check passed
    2026-12-08.
-4. Wave C (the other third tiers), after wave B's own check (f): still to be drafted.
+4. Wave C (the other third tiers), after wave B's own check (f): drafted 2026-12-09 with
+   wave D, 44 countries outside the waves (D120), and youth (D121).
 5. D98's squad-offset check again, same bar, stated afresh, once those leagues are rated.
 
 Lineup-aware cups wait for P3-j's live verdict (O1, after 2027-06-15). Still open from D v2:

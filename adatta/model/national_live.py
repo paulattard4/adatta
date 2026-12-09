@@ -128,7 +128,8 @@ def upcoming(session: Session, store: RawStore, now: datetime,
     ids = list(session.scalars(
         select(M.match_id).join(S, S.season_id == M.season_id)
         .join(C, C.competition_id == S.competition_id)
-        .where(C.is_national, M.kickoff_time > now, M.kickoff_time <= now + horizon)
+        .where(C.is_national, C.source_ref.in_(nt.forecast_comps()), M.kickoff_time > now,
+               M.kickoff_time <= now + horizon)
     ))  # fmt: skip
     if not ids:
         return pl.DataFrame(schema=nt.TARGET_SCHEMA)
@@ -137,7 +138,7 @@ def upcoming(session: Session, store: RawStore, now: datetime,
         k = ct._utc(m.kickoff_time)
         return now < k <= now + horizon and m.status not in NO_MATCH | set(nt.FINISHED)
 
-    return nt.national_frame(session, store, keep, match_ids=ids)
+    return nt.national_frame(session, store, keep, match_ids=ids, comps=nt.forecast_comps())
 
 
 def recorded(session: Session, as_of: datetime) -> models.ModelRun | None:
@@ -172,7 +173,8 @@ def fixtures(session: Session, lo: datetime, hi: datetime) -> pl.DataFrame:
     rows = session.execute(
         select(M.kickoff_time, M.home_team_id, M.away_team_id, M.status)
         .join(S, S.season_id == M.season_id).join(C, C.competition_id == S.competition_id)
-        .where(C.is_national, M.kickoff_time >= lo, M.kickoff_time <= hi)
+        .where(C.is_national, C.source_ref.in_(nt.training_comps()),  # D116: never a trigger
+               M.kickoff_time >= lo, M.kickoff_time <= hi)
     ).all()  # fmt: skip
     side = nt.sides(session) if rows else {}
     keep = [(_utc(k), h, a) for k, h, a, st in rows
@@ -226,7 +228,8 @@ def pending(session: Session, as_of: datetime) -> int:
     rows = session.execute(
         select(M.home_team_id, M.away_team_id, M.status)
         .join(S, S.season_id == M.season_id).join(C, C.competition_id == S.competition_id)
-        .where(C.is_national, M.kickoff_time >= as_of - RESULT_LOOKBACK,
+        .where(C.is_national, C.source_ref.in_(nt.training_comps()),  # D116: not training
+               M.kickoff_time >= as_of - RESULT_LOOKBACK,
                M.kickoff_time <= as_of - nt.LAG)
     ).all()  # fmt: skip
     return sum(h in side and a in side and st not in nt.FINISHED and st not in NO_MATCH
@@ -314,7 +317,7 @@ def shadow(session: Session, store: RawStore, as_of: datetime) -> dict[str, Any]
         k = ct._utc(m.kickoff_time)
         return as_of <= k < as_of + timedelta(days=7) and m.status not in NO_MATCH
 
-    fx = nt.national_frame(session, store, week)
+    fx = nt.national_frame(session, store, week, comps=nt.forecast_comps())
     months = int(diag["n_months"])
     worst = 0.0
     for r in fx.iter_rows(named=True):

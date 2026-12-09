@@ -83,7 +83,8 @@ def load(session: Any, store: Any, upto: datetime) -> list[TeamMatch]:
     rows: Any = session.execute(
         select(M.match_id, M.kickoff_time, M.home_team_id, M.away_team_id, C.source_ref, S.year)
         .join(S, S.season_id == M.season_id).join(C, C.competition_id == S.competition_id)
-        .where(C.is_national, M.status.in_(ap.FINISHED), M.kickoff_time < upto)
+        .where(C.is_national, C.source_ref.in_(nt.training_comps()),  # D116
+               M.status.in_(ap.FINISHED), M.kickoff_time < upto)
     ).all()  # fmt: skip
     rows = [r for r in rows if r[2] in side or r[3] in side]
     groups = sorted({(str(r[4]), int(r[5])) for r in rows})

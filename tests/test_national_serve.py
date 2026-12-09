@@ -112,7 +112,8 @@ class World:
         self.s = s = Session(self.engine)
         s.add(models.Source(source_id="api_football"))
         self.season: dict[str, int] = {}
-        for lg, name in (("5", "UEFA Nations League"), ("10", "Friendlies")):
+        for lg, name in (("5", "UEFA Nations League"), ("10", "Friendlies"),
+                         ("849", "Baltic Cup")):  # fmt: skip
             c = models.Competition(source_id="api_football", source_ref=lg, name=name,
                                    country="World", tier="national", is_national=True)  # fmt: skip
             s.add(c)
@@ -204,6 +205,27 @@ def test_only_servable_pairings_are_projected_and_others_say_why(tmp_path: Path)
     assert why[youth] == ns.NOT_COVERED and why[club] == ns.NOT_COVERED  # not in the model (D60)
     assert ns.reason(w.s, w.store, [far], MONDAY)[far] == ns.NO_CURRENT
     assert w.tick(MONDAY + timedelta(hours=7)).written == {}  # idempotent
+
+
+def test_regional_cups_never_train_and_wait_for_their_reading(
+    tmp_path: Path, monkeypatch: Any
+) -> None:
+    """D116: a cup's results are not training targets, never trigger or hold a refit, and its
+    fixtures are forecast only once `served` is set by a passing reading."""
+    assert "849" in nt.regional_cups() and "849" not in nt.training_comps()
+    assert not nt.regional_served()  # the shipped file: nothing shown before the reading
+    w = World(tmp_path)
+    before = nt.live_targets(w.s, w.store, MONDAY, w.champion).height
+    w.match(MONDAY - timedelta(days=20), 1, 2, lg="849", status="FT", score=(3, 0))
+    assert nt.live_targets(w.s, w.store, MONDAY, w.champion).height == before
+    w.match(MONDAY - timedelta(days=2), 3, 4, lg="849", status="NS")  # played, no result
+    assert nl.pending(w.s, MONDAY) == 0  # holds no refit
+    assert nl.fixtures(w.s, MONDAY - timedelta(days=8), MONDAY).is_empty()  # no trigger
+    cup = w.match(KICK, 1, 3, lg="849")
+    assert cup not in nl.upcoming(w.s, w.store, MONDAY)["match_id"].to_list()
+    monkeypatch.setattr(nt, "regional_served", lambda: True)
+    assert cup in nl.upcoming(w.s, w.store, MONDAY)["match_id"].to_list()
+    assert nt.live_targets(w.s, w.store, MONDAY, w.champion).height == before  # still not fitted
 
 
 # ------------------------------------------------------------------------ 4: gates, staleness

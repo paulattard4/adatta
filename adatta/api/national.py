@@ -105,7 +105,8 @@ def _run(session: Session, now: datetime) -> models.ModelRun | None:
 def _row_dict(session: Session, ctx: v.Context, m: v.MatchRow) -> dict[str, Any] | None:
     """The match as a TARGET_SCHEMA row (sides, confederations, host role), or None if it is
     not a servable pairing."""
-    fr = nt.national_frame(session, ctx.store, lambda *_: True, match_ids=[m.match_id])
+    fr = nt.national_frame(session, ctx.store, lambda *_: True, match_ids=[m.match_id],
+                           comps=nt.forecast_comps())  # fmt: skip
     return fr.row(0, named=True) if fr.height else None
 
 

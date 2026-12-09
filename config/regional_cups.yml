@@ -1,0 +1,22 @@
+# Senior men's regional cups (D116; docs/BEYOND_LEAGUES_PLAN.md "National teams: regional cups"):
+# the 12 whose sides field what they field in friendlies (within half a regular). Captured as
+# config/national_competitions.yml's are, and never fitted: adatta/model/national.py trains on
+# the men's and women's files alone (`training_comps`). Their matches are forecast only once the
+# one reading on 2019 to July 2026 passes (`served` below, set by that verdict, never by hand
+# before it). Left out: the Arab Cup (owner's choice), the East Asian Championship, the COSAFA
+# Cup, the African Nations Championship, the CECAFA Cup and the Pacific Games (D116's table).
+# league_id values and seasons are from API-Football /leagues (stored 2026-12-09).
+served: false
+competitions:
+  - {name: ASEAN Championship, country: World, league_id: 24, level: senior, tier: national, priority: 6, national: true, seasons: [2014, 2016, 2018, 2020, 2022, 2024, 2025]}
+  - {name: Gulf Cup of Nations, country: World, league_id: 25, level: senior, tier: national, priority: 6, national: true, seasons: [2016, 2019, 2023, 2024, 2026]}
+  - {name: SAFF Championship, country: World, league_id: 28, level: senior, tier: national, priority: 6, national: true, seasons: [2015, 2018, 2021, 2023, 2026]}
+  - {name: China Cup, country: World, league_id: 766, level: senior, tier: national, priority: 6, national: true, seasons: [2017, 2018, 2019]}
+  - {name: OFC Nations Cup, country: World, league_id: 806, level: senior, tier: national, priority: 6, national: true, seasons: [2016, 2024]}
+  - {name: Baltic Cup, country: World, league_id: 849, level: senior, tier: national, priority: 6, national: true, seasons: [2020, 2022, 2024, 2025]}
+  - {name: Kirin Cup, country: World, league_id: 916, level: senior, tier: national, priority: 6, national: true, seasons: [2022, 2026]}
+  - {name: CAFA Nations Cup, country: World, league_id: 1008, level: senior, tier: national, priority: 6, national: true, seasons: [2023, 2025]}
+  - {name: King's Cup, country: World, league_id: 1038, level: senior, tier: national, priority: 6, national: true, seasons: [2023, 2024, 2025, 2026]}
+  - {name: CONCACAF Series, country: World, league_id: 1207, level: senior, tier: national, priority: 6, national: true, seasons: [2026]}
+  - {name: FIFA Series, country: World, league_id: 1222, level: senior, tier: national, priority: 6, national: true, seasons: [2026]}
+  - {name: FIFA Asean Cup, country: World, league_id: 1247, level: senior, tier: national, priority: 6, national: true, seasons: [2026]}

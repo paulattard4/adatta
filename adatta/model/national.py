@@ -34,6 +34,8 @@ from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from functools import cache
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -101,6 +103,43 @@ COMP_CONF = {
     "33": "OFC",
     "1": "world", "37": "world", "913": "world",
 }  # fmt: skip
+# D116: the competitions that train the national models (the men's and the women's files). Every
+# other national competition is kept out of training, the regulars (D115) and the results
+# triggers: the regional cups (config/regional_cups.yml) are forecast once their reading passes,
+# never fitted.
+CONFIG = Path(__file__).resolve().parents[2] / "config"
+TRAINING_FILES = ("national_competitions.yml", "women_competitions.yml")
+REGIONAL_FILE = "regional_cups.yml"
+
+
+@cache
+def training_comps() -> frozenset[str]:
+    from adatta.config import load_competitions
+
+    return frozenset(str(c.league_id) for f in TRAINING_FILES
+                     for c in load_competitions(CONFIG / f))  # fmt: skip
+
+
+@cache
+def regional_cups() -> frozenset[str]:
+    from adatta.config import load_competitions
+
+    return frozenset(str(c.league_id) for c in load_competitions(CONFIG / REGIONAL_FILE))
+
+
+@cache
+def regional_served() -> bool:
+    """True only once the cups' reading has passed (D116: "on a fail, none is shown")."""
+    import yaml
+
+    return bool(yaml.safe_load((CONFIG / REGIONAL_FILE).read_text()).get("served", False))
+
+
+def forecast_comps() -> frozenset[str]:
+    """The competitions whose matches are forecast: training's, and the cups once served."""
+    return training_comps() | (regional_cups() if regional_served() else frozenset())
+
+
 # Competitions only a confederation's members play (Copa America and the Gold Cup have had
 # guests): these assign a team its confederation
 MEMBER_COMPS = {k for k, v in COMP_CONF.items() if v != "world"} - {"9", "22"}
@@ -122,7 +161,7 @@ TARGET_SCHEMA: dict[str, Any] = {
 
 
 def comp_type(league_id: str) -> str:
-    if league_id in FRIENDLIES:
+    if league_id in FRIENDLIES or league_id in regional_cups():  # D116: cups as friendlies
         return "friendly"
     return "finals" if league_id in FINALS else "qualifier"
 
@@ -209,10 +248,12 @@ Keep = Callable[[Any, "tuple[int | None, int | None]"], bool]
 
 def national_frame(session: Any, store: RawStore, keep: Keep,
                    match_ids: Iterable[int] | None = None,
-                   side: dict[int, str] | None = None) -> pl.DataFrame:  # fmt: skip
+                   side: dict[int, str] | None = None,
+                   comps: frozenset[str] | None = None) -> pl.DataFrame:  # fmt: skip
     """TARGET_SCHEMA rows for the national matches between two servable sides (`side`, team ->
     confederation: the senior men's unless given) that `keep` accepts (given the match and its
-    90' score, None while unplayed); hg and ag are null when there is no score."""
+    90' score, None while unplayed), in `comps` (the training competitions unless given, D116);
+    hg and ag are null when there is no score."""
     from sqlalchemy import select
 
     from adatta.db import models
@@ -220,6 +261,7 @@ def national_frame(session: Any, store: RawStore, keep: Keep,
 
     M, S, C, R = models.Match, models.Season, models.Competition, models.MatchResult
     side = sides(session) if side is None else side
+    comps = training_comps() if comps is None else comps
     q = (select(M.match_id, C.source_ref).join(S, S.season_id == M.season_id)
          .join(C, C.competition_id == S.competition_id).where(C.is_national))  # fmt: skip
     lg_of = {int(m_id): str(lg) for m_id, lg in session.execute(q)}
@@ -232,7 +274,7 @@ def national_frame(session: Any, store: RawStore, keep: Keep,
     wanted = None if match_ids is None else set(match_ids)
     rows = [
         r for r in host.national_matches(session)
-        if (wanted is None or r[0].match_id in wanted)
+        if (wanted is None or r[0].match_id in wanted) and lg_of.get(r[0].match_id) in comps
         and r[0].home_team_id in side and r[0].away_team_id in side
         and keep(r[0], goals.get(r[0].match_id, (None, None)))
     ]  # fmt: skip

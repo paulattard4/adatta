@@ -4656,6 +4656,19 @@ Reported by cup: too few matches to judge each. **On a fail,** none is shown.
      Women's Nations League starts in March 2027 and the Women's World Cup is that summer;
    - (b) now.
 
+**Built 2026-12-09, not loaded or read.**
+- `config/regional_cups.yml`: the 12 cups, in the capture, with `served: false` until the reading
+  passes.
+- **Kept out of training:** `national.training_comps` (the men's and women's files) now bounds
+  the national frame, the regulars (D115), the results triggers and the pending-results hold.
+  Every national competition stored today is on that list, so today's training sets are unchanged.
+  A cup is forecast as a friendly, only once served. A test loads a cup match and shows it never
+  trains, triggers or holds a refit, and is projected only once served.
+- **The reading:** `adatta/model/national_cups.py`, run locally once after loading (no fit, no CI
+  run). It scores each match from the stored Monday fit of its week, else the week before. Base
+  rates and B_elo are taken as of that fit. Check 2 uses D85's slope band or an interval holding
+  1, without D85's comparator clause, as stated.
+
 ## Women's internationals (D117; drafted 2026-12-08 before building, approved 2026-12-08)
 
 Owner, 2026-12-08: D116 approved "after women's internationals". Then "Approve": (1) (a), the holdout

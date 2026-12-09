@@ -4656,7 +4656,7 @@ Reported by cup: too few matches to judge each. **On a fail,** none is shown.
      Women's Nations League starts in March 2027 and the Women's World Cup is that summer;
    - (b) now.
 
-**Built 2026-12-09, not loaded or read.**
+**Built 2026-12-09** (commit 973f597), then loaded and read once the same day.
 - `config/regional_cups.yml`: the 12 cups, in the capture, with `served: false` until the reading
   passes.
 - **Kept out of training:** `national.training_comps` (the men's and women's files) now bounds
@@ -4668,6 +4668,22 @@ Reported by cup: too few matches to judge each. **On a fail,** none is shown.
   run). It scores each match from the stored Monday fit of its week, else the week before. Base
   rates and B_elo are taken as of that fit. Check 2 uses D85's slope band or an interval holding
   1, without D85's comparator clause, as stated.
+
+**Result, 2026-12-09 (read once): PASS; served.** Loaded after the push: 37 cup seasons, 507
+finished matches over all years, 84 API requests. The reading covered 286 matches of 2019 to July
+2026 with a stored fit from their own week or the week before, plus 15 without one, left out. The
+plan's 293 was counted from fixture lists before loading.
+1. Against base rates: log loss −17.95% (diff −0.1863 [−0.2460, −0.1266]), RPS −25.77% (−0.0603
+   [−0.0789, −0.0417]). Pass. That is the "fully" row of the power table.
+2. Calibration slopes: home 1.168 [0.859, 1.477], above the band but its interval holds 1; away
+   1.020 [0.749, 1.291]; draw 1.506 [0.607, 2.405], reported only. Pass.
+3. Against B_elo: log loss −13.53% (diff −0.1333 [−0.1771, −0.0894]). Pass.
+4. Leakage: 0 of 50 changed. Pass.
+
+By cup (reported, not judged): the model is behind base rates on the CONCACAF Series (35
+matches), the Gulf Cup (38) and, narrowly, the Baltic Cup (14). Every other cup is ahead.
+`config/regional_cups.yml` is now `served: true`. Their matches are forecast as friendlies, and
+they still never train. Register row 77.
 
 ## Women's internationals (D117; drafted 2026-12-08 before building, approved 2026-12-08)
 

@@ -213,7 +213,7 @@ def test_regional_cups_never_train_and_wait_for_their_reading(
     """D116: a cup's results are not training targets, never trigger or hold a refit, and its
     fixtures are forecast only once `served` is set by a passing reading."""
     assert "849" in nt.regional_cups() and "849" not in nt.training_comps()
-    assert not nt.regional_served()  # the shipped file: nothing shown before the reading
+    monkeypatch.setattr(nt, "regional_served", lambda: False)  # before a passing reading
     w = World(tmp_path)
     before = nt.live_targets(w.s, w.store, MONDAY, w.champion).height
     w.match(MONDAY - timedelta(days=20), 1, 2, lg="849", status="FT", score=(3, 0))

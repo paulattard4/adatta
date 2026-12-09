@@ -208,3 +208,68 @@ def test_prior_sensitivity_is_the_worst_move_in_posterior_sds() -> None:
 
 def test_outcomes_read_home_draw_away() -> None:
     assert ct.outcome(np.array([2, 1, 1]), np.array([1, 1, 2])).tolist() == [0, 1, 2]
+
+
+# --------------------------------------------------------------------- v2's form (D118)
+
+
+def test_without_its_terms_the_form_is_the_served_one() -> None:
+    gap = np.linspace(-2.0, 2.0, 9)
+    up, down = nt.goal_shift(gap)
+    assert up == pytest.approx(gap) and down == pytest.approx(-gap)
+    up, down = nt.goal_shift(gap, k=1e-6, b=1.0)
+    assert up == pytest.approx(gap) and down == pytest.approx(-gap)
+
+
+def test_a_gap_levels_off_and_the_weaker_side_falls_faster() -> None:
+    gap = np.array([-3.0, -0.5, 0.0, 0.5, 3.0])
+    up, down = nt.goal_shift(gap, k=0.33)
+    assert np.all(np.abs(up) < np.abs(gap) + 1e-12) and np.abs(up).max() < 1 / 0.33
+    assert up[3] == pytest.approx(0.5, abs=0.01) and up[4] == pytest.approx(2.30, abs=0.01)
+    up, down = nt.goal_shift(gap, b=1.4)
+    assert up.tolist() == pytest.approx([-4.2, -0.7, 0.0, 0.5, 3.0])  # home weaker: falls 1.4x
+    assert down.tolist() == pytest.approx([3.0, 0.5, 0.0, -0.7, -4.2])
+
+
+def _post(**more: Any) -> dict[str, Any]:
+    k = 40
+    out: dict[str, Any] = {
+        "c": np.full(k, 0.25), "g": np.zeros((k, 2)), "h": np.full(k, 0.3),
+        "h_u": np.full(k, 0.2), "conf": np.zeros((k, 5)), "sigma_w": np.full(k, 0.0),
+        "sigma_u": np.full(k, 0.2), "sigma_o": np.full(k, 0.1), "phi": np.full(k, 50.0),
+        "rho": np.full(k, -0.03), "s_last": np.tile([2.4, -0.6], (k, 1)),
+        "o_last": np.zeros((k, 2)), "teams": np.array([1.0, 2.0]),
+        "team_conf": np.array([0.0, 0.0]),
+    }  # fmt: skip
+    return out | {name: np.full(k, v) for name, v in more.items()}
+
+
+def test_forecasts_read_the_terms_from_the_fit() -> None:
+    row = {"home": 1, "away": 2, "conf_home": "UEFA", "conf_away": "UEFA", "kickoff": K,
+           "type": "friendly", "role": "neutral"}  # fmt: skip
+    t = K - timedelta(days=3)
+
+    def big_win(post: dict[str, Any]) -> float:
+        m = nt.matrices(post, row, t, 60, np.random.default_rng(0)).mean(axis=0)
+        h, a = np.indices(m.shape)
+        return float(m[h - a >= 4].sum())
+
+    plain = big_win(_post())
+    assert big_win(_post(k=1e-6, log_b=0.0)) == pytest.approx(plain)
+    assert big_win(_post(k=0.33)) < plain  # a half-gap of 1.5 counts as 1.39
+    assert big_win(_post(log_b=np.log(1.4))) > plain  # the weaker side scores less
+    mean, _ = nt.headline(_post(k=0.33, log_b=0.3))
+    assert mean["k0"] == pytest.approx(0.33) and mean["log_b0"] == pytest.approx(0.3)
+    assert "k0" not in nt.headline(_post())[0]
+
+
+def test_v2_is_stored_apart_from_v1_and_reports_against_it() -> None:
+    t = datetime(2023, 4, 3, tzinfo=UTC)
+    assert "/v2/" in nw.refit_key(t) and nw.FORM == {"level": True, "asym": True}
+    f, good, dull = _scored()
+    line = nw.against_v1(_with(f, good), _with(f, dull))
+    assert line.startswith("Reported, v2 minus v1 (D117) on 900 dev matches: log loss -")
+    diags = [{nw.MARGIN: q} for q in (0.84, 0.9, 0.97)]
+    assert nw.margin_lines(diags)[0].endswith("1 of 3 outside [0.05, 0.95]")
+    text, _ = nw.judge(_with(f, good), dull, [{**DIAG, **diags[0]}], SENS, LEAK, "dev")
+    assert "v2 PASSES on dev" in text and "by refit: min 0.840" in text

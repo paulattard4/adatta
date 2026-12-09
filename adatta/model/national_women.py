@@ -1,6 +1,8 @@
 """D117: senior women's national teams (docs/BEYOND_LEAGUES_PLAN.md "Women's internationals").
-The men's national model (`adatta.model.national`), unchanged in form and priors, fitted to
-women's results alone, against B_elo on the same results. Dev is 2023-2024; the holdout, 2025 to
+The men's national model (`adatta.model.national`) fitted to women's results alone, against B_elo
+on the same results. v1 (D117) kept the men's form and failed dev on the PPC of margins of 4 or
+more; v2 (D118, "Women's internationals v2") adds a gap that levels off and a weaker side whose
+goals fall faster. Dev is 2023-2024; the holdout, 2025 to
 7 December 2026, is loaded only with the "women" opening's key.
 
 A women's side takes its country's confederation (the men's side's). Two provider teams of one
@@ -33,9 +35,12 @@ from adatta.config import get_settings, load_competitions
 from adatta.eval.harness import HoldoutKey, HoldoutLocked, stamp
 from adatta.model import continental as ct
 from adatta.model import national as nt
+from adatta.model.diagnostics import PPC_BAND
 
 PREFIX = "women"
-VERSION = "v1"
+VERSION = "v2"  # D118; v1 (D117) failed dev in run V1_RUN
+V1_RUN = "48095388711"
+FORM = {"level": True, "asym": True}  # D118 (1) (a): both terms
 OPENING = "women"  # the holdout marker (eval.holdout)
 WOMEN = "women"
 WARM_FROM = datetime(2015, 6, 1, tzinfo=UTC)
@@ -47,6 +52,7 @@ EURO, EURO_QUALIFIERS, EURO_FINALS_FROM = "743", "743q", datetime(2022, 7, 1, tz
 SCALES = (0.5, 2.0)  # prior sensitivity
 SEGMENT_MAX = 0.010  # no checked segment worse than B_elo by more than 1.0%
 OUTCOMES = ("home", "draw", "away")
+MARGIN = "ppc national margin_4plus"
 HOLDOUT_CHECKS = ("1", "2", "3")  # what decides the holdout; inference and leakage reported
 
 
@@ -151,7 +157,7 @@ def refit_key(t: datetime, scale: float = 1.0) -> str:
 
 def refit(store: RawStore, tg: pl.DataFrame, t: datetime, scale: float = 1.0
           ) -> tuple[dict[str, Any], dict[str, Any]]:  # fmt: skip
-    return nt.cached_fit(store, tg, t, nt.FRIENDLY_WEIGHT, scale, key=refit_key(t, scale))
+    return nt.cached_fit(store, tg, t, nt.FRIENDLY_WEIGHT, scale, key=refit_key(t, scale), **FORM)
 
 
 # ------------------------------------------------------------------------------ verdict
@@ -211,7 +217,7 @@ def judge(scored: pl.DataFrame, elo_p: Any, diags: list[dict[str, Any]],
 
     failed = Counter(f for d in failing for f in d["failed"])
     lines = [
-        f"# Women's internationals on {period} (D117)", "",
+        f"# Women's internationals {VERSION} on {period} (D117, D118)", "",
         f"{len(y)} matches ({int(c.sum())} competitive), {len(diags)} refits. The model minus "
         "B_elo, negative is better:",
         *[f"- {k}: {show(v)}" for k, v in scores.items()],
@@ -229,11 +235,37 @@ def judge(scored: pl.DataFrame, elo_p: Any, diags: list[dict[str, Any]],
         f"- leakage: {leak['changed']} of {leak['n']} changed", "",
         "Checks: " + "; ".join(f"{k}: {'pass' if v else 'FAIL'}" for k, v in checks.items())
         + (". Checks 1 to 3 decide the holdout." if holdout else ""),
-        f"**Women's internationals {'PASSES' if ok else 'FAILS'} on {period}.**",
+        *margin_lines(diags),
+        f"**Women's internationals {VERSION} {'PASSES' if ok else 'FAILS'} on {period}.**",
     ]  # fmt: skip
     return "\n".join(lines) + "\n", {"passed": ok, "checks": checks, "scores": scores,
                                      "segments": segs, "calibration": cal,
                                      "sensitivity": sens or {}}  # fmt: skip
+
+
+def margin_lines(diags: list[dict[str, Any]]) -> list[str]:
+    """D118, reported: the PPC of margins of 4 or more, refit by refit."""
+    q = np.array([d.get(MARGIN) for d in diags if d.get(MARGIN) is not None], dtype=float)
+    if not q.size:
+        return []
+    out = int(((q < PPC_BAND[0]) | (q > PPC_BAND[1])).sum())
+    return [f"Reported, the check of margins of 4 or more by refit: min {q.min():.3f}, median "
+            f"{np.median(q):.3f}, max {q.max():.3f}; {out} of {q.size} outside "
+            f"[{PPC_BAND[0]}, {PPC_BAND[1]}]"]  # fmt: skip
+
+
+def against_v1(scored: pl.DataFrame, v1: pl.DataFrame) -> str:
+    """D118, reported: v2 minus v1 (D117) on the dev matches both scored."""
+    both = scored.join(v1.select("match_id", *[pl.col(f"v0_{o}").alias(f"v1_{o}")
+                                               for o in OUTCOMES]), on="match_id")  # fmt: skip
+    y = ct.outcome(both["hg"].to_numpy(), both["ag"].to_numpy())
+    p = both.select(*[f"v0_{o}" for o in OUTCOMES]).to_numpy()
+    q = both.select(*[f"v1_{o}" for o in OUTCOMES]).to_numpy()
+    parts = []
+    for name, f in (("log loss", ct.log_loss), ("RPS", ct.rps)):
+        v = ct.paired(f(p, y), f(q, y))
+        parts.append(f"{name} {v['mean']:+.4f} [{v['lo']:+.4f}, {v['hi']:+.4f}] ({v['rel']:+.2%})")
+    return f"Reported, v2 minus v1 (D117) on {both.height} dev matches: " + "; ".join(parts)
 
 
 # ----------------------------------------------------------------------------------- CLI
@@ -301,7 +333,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     at = f"{PREFIX}/{run}"
     if args.cmd == "refits":
         i, n = (int(x) for x in args.part.split("/"))
-        rows, diags = nt.run_part(store, tg, (i, n), nt.FRIENDLY_WEIGHT, window, refit_key)
+        rows, diags = nt.run_part(store, tg, (i, n), nt.FRIENDLY_WEIGHT, window, refit_key, **FORM)
         buf = io.BytesIO()
         rows.write_parquet(buf, compression="zstd")
         store.put(f"{at}/{i}of{n}.parquet", buf.getvalue())
@@ -331,6 +363,9 @@ def main(argv: Sequence[str] | None = None) -> None:
         base, _ = refit(store, tg, times[-1])
         sens = shifts(base, {f"{x:g}": _json(store, f"{at}/sens_{x:g}.json") for x in SCALES})
     text, rep = judge(scored, pe, diags, sens, nt.leakage(tg, scored, elo, diags), period)
+    if key is None:
+        text += against_v1(scored, pl.read_parquet(io.BytesIO(
+            store.get(f"{PREFIX}/{V1_RUN}/scored.parquet")))) + "\n"  # fmt: skip
     buf = io.BytesIO()
     scored.with_columns(**{f"elo_{o}": pl.Series(pe[:, j]) for j, o in enumerate(OUTCOMES)}
                         ).write_parquet(buf, compression="zstd")  # fmt: skip

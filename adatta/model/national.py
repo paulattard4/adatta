@@ -72,6 +72,8 @@ DRAWS, TUNE, CHAINS = 3000, 1000, 4
 RERUN_DRAWS = 6000
 SAMPLER_CHECKS = ("rhat", "ess_bulk", "ess_tail", "divergences")
 BETA_SD = 0.5  # D115: the missing-regulars term's prior, when the training matches carry x
+LEVEL_SD = 0.5  # D118: k, how far a strength gap levels off (Half-Normal)
+ASYM_SD = 0.5  # D118: log b, how much faster the weaker side's goals fall (Normal)
 KEEP = 400  # posterior draws kept per refit for prediction
 MAX_GOALS = 20
 FRIENDLY_WEIGHT = 1.0  # amendment 2 (2026-11-23); 0.5 as first stated
@@ -409,6 +411,18 @@ def score_matrix(lam: Arr, mu: Arr, phi: Arr, rho: Arr, max_goals: int = MAX_GOA
     return np.asarray(m / m.sum(axis=(-2, -1), keepdims=True))
 
 
+def goal_shift(gap: Any, k: Any = None, b: Any = None, xp: Any = np) -> tuple[Any, Any]:
+    """What a half-gap adds to log lambda_home and log lambda_away. The served form (k and b
+    None) is (gap, -gap). D118: the gap levels off as tanh(k gap) / k (k > 0), and the weaker
+    side's goals fall b times as fast as the stronger side's rise. numpy or pytensor."""
+    if k is not None:
+        gap = xp.tanh(k * gap) / k
+    if b is None:
+        return gap, -gap
+    up, down = xp.maximum(gap, 0.0), xp.minimum(gap, 0.0)
+    return up + b * down, -(b * up + down)
+
+
 def walk(innov: Any, node_team: NDArray[np.int64], xp: Any = np) -> Any:
     """Each node's walk value: the cumulative sum of its team's innovations so far (nodes
     sorted by team then month; works on numpy arrays or pytensor tensors, last axis)."""
@@ -418,8 +432,8 @@ def walk(innov: Any, node_team: NDArray[np.int64], xp: Any = np) -> Any:
     return cs - xp.take(cs - innov, start, axis=-1)  # less the sum before the team's first
 
 
-def _model(d: Design, prior_scale: float, centred: bool = False,
-           beta_sd: float = BETA_SD) -> Any:  # fmt: skip
+def _model(d: Design, prior_scale: float, centred: bool = False, beta_sd: float = BETA_SD,
+           level: bool = False, asym: bool = False) -> Any:  # fmt: skip
     import pymc as pm
     import pytensor.tensor as pt
 
@@ -460,8 +474,11 @@ def _model(d: Design, prior_scale: float, centred: bool = False,
         gap = (sh - sa) / 2
         if d.x is not None:
             gap = gap + pm.Normal("beta", 0.0, beta_sd) * d.x / 2
-        lam = pt.exp(base + h * d.hh + h_u * d.hu + gap)
-        mu = pt.exp(base + h * d.ha - gap)
+        k = pm.HalfNormal("k", LEVEL_SD * ps) if level else None
+        b = pt.exp(pm.Normal("log_b", 0.0, ASYM_SD * ps)) if asym else None
+        up, down = goal_shift(gap, k, b, pt)
+        lam = pt.exp(base + h * d.hh + h_u * d.hu + up)
+        mu = pt.exp(base + h * d.ha + down)
         lp_h = pm.logp(pm.NegativeBinomial.dist(mu=lam, alpha=phi), d.hg)
         lp_a = pm.logp(pm.NegativeBinomial.dist(mu=mu, alpha=phi), d.ag)
         p0h = (phi / (phi + lam)) ** phi
@@ -534,7 +551,8 @@ def by_variable(idata: Any) -> dict[str, list[float]]:
 def fit(train: pl.DataFrame, t: datetime, friendly_weight: float = FRIENDLY_WEIGHT,
         prior_scale: float = 1.0, seed: int = SEED, tune: int = TUNE,
         target_accept: float = TARGET_ACCEPT, draws: int = DRAWS,
-        centred: bool = False, beta_sd: float = BETA_SD) -> Post:  # fmt: skip
+        centred: bool = False, beta_sd: float = BETA_SD, level: bool = False,
+        asym: bool = False) -> Post:  # fmt: skip
     """One refit on `train` (every match final by t, within the window). Returns KEEP draws
     of the headline parameters, s at the refit's month and o per team (with `teams`,
     `team_conf`), and the §14.5 diagnostics."""
@@ -544,7 +562,7 @@ def fit(train: pl.DataFrame, t: datetime, friendly_weight: float = FRIENDLY_WEIG
 
     d = design(train, t, friendly_weight)
     t0 = time.time()
-    with _model(d, prior_scale, centred, beta_sd):
+    with _model(d, prior_scale, centred, beta_sd, level, asym):
         idata = pm.sample(draws=draws, tune=tune, chains=CHAINS, nuts_sampler="numpyro",
                           random_seed=seed, target_accept=target_accept,
                           progressbar=False)  # fmt: skip
@@ -562,6 +580,9 @@ def fit(train: pl.DataFrame, t: datetime, friendly_weight: float = FRIENDLY_WEIG
     out: dict[str, Arr] = {k: flat(k)[idx] for k in HEADLINE}
     if d.x is not None:
         out["beta"] = flat("beta")[idx]
+    for v, on in (("k", level), ("log_b", asym)):
+        if on:
+            out[v] = flat(v)[idx]
     out["s_last"], out["o_last"] = flat("s_last")[idx], flat("o_last")[idx]
     out["teams"], out["team_conf"] = d.teams.astype(np.float64), d.team_conf.astype(np.float64)
     # PPC on 200 draws: rates at each training match's month
@@ -585,9 +606,10 @@ def fit(train: pl.DataFrame, t: datetime, friendly_weight: float = FRIENDLY_WEIG
     gap = (sh - sa) / 2
     if d.x is not None:
         gap = gap + flat("beta")[pidx][:, None] * d.x / 2
+    up, down = goal_shift(gap, *_form(flat, pidx, level, asym))
     lam = np.exp(base + flat("h")[pidx][:, None] * d.hh + flat("h_u")[pidx][:, None] * d.hu
-                 + gap)  # fmt: skip
-    mu = np.exp(base + flat("h")[pidx][:, None] * d.ha - gap)
+                 + up)  # fmt: skip
+    mu = np.exp(base + flat("h")[pidx][:, None] * d.ha + down)
     sim_h, sim_a = nb_dc_sample(lam, mu, flat("phi")[pidx], flat("rho")[pidx], rng)
     checks += dg.ppc(d.hg, d.ag, sim_h, sim_a, "national")
     big = (np.abs(sim_h - sim_a) >= 4).mean(axis=1)
@@ -609,11 +631,21 @@ def fit(train: pl.DataFrame, t: datetime, friendly_weight: float = FRIENDLY_WEIG
     diag["posterior"] = {v: [float(np.mean(flat(v))), float(np.std(flat(v))),
                              *np.quantile(flat(v), [0.05, 0.95]).tolist()]
                          for v in ("sigma_w", "sigma_u", "sigma_o", "phi",
-                                   *(("beta",) if d.x is not None else ()))}  # fmt: skip
+                                   *(("beta",) if d.x is not None else ()),
+                                   *(("k",) if level else ()), *(("log_b",) if asym else ()))
+                         }  # fmt: skip
     diag["draws"] = draws
     diag.update(n_train=len(d.hg), n_teams=len(d.teams), n_months=d.n_months, seconds=secs,
                 train_max_kickoff=str(train["kickoff"].max()))  # fmt: skip
     return out, diag
+
+
+def _form(flat: Callable[[str], Arr], idx: Any, level: bool, asym: bool
+          ) -> tuple[Arr | None, Arr | None]:  # fmt: skip
+    """D118's k and b as (draws, 1) columns, or None where the fit has no such term."""
+    k = flat("k")[idx][:, None] if level else None
+    b = np.exp(flat("log_b")[idx])[:, None] if asym else None
+    return k, b
 
 
 def _side(post: dict[str, Arr], team: int, conf: str, extra: int, months: int,
@@ -650,8 +682,9 @@ def matrices(post: dict[str, Arr], row: dict[str, Any], t: datetime, months: int
     gap = (sh - sa) / 2
     if "beta" in post:
         gap = gap + post["beta"] * (row.get("x") or 0.0) / 2
-    lam = np.exp(base + post["h"] * hh + post["h_u"] * hu + gap)
-    mu = np.exp(base + post["h"] * ha - gap)
+    up, down = goal_shift(gap, post.get("k"), np.exp(post["log_b"]) if "log_b" in post else None)
+    lam = np.exp(base + post["h"] * hh + post["h_u"] * hu + up)
+    mu = np.exp(base + post["h"] * ha + down)
     return score_matrix(lam, mu, post["phi"], post["rho"])
 
 
@@ -738,24 +771,26 @@ def in_window(window: Window) -> pl.Expr:
 
 
 def run_part(store: RawStore, tg: pl.DataFrame, part: tuple[int, int], friendly_weight: float,
-             window: Window = DEV, key: Callable[[datetime], str] | None = None
-             ) -> tuple[pl.DataFrame, list[dict[str, Any]]]:  # fmt: skip
+             window: Window = DEV, key: Callable[[datetime], str] | None = None,
+             **more: Any) -> tuple[pl.DataFrame, list[dict[str, Any]]]:  # fmt: skip
     """The refits times[i::n], each with its week's forecasts; `key` names a refit in the store
-    (the men's backtest cache unless given)."""
+    (the men's backtest cache unless given); `more` goes to `fit` (D118's form)."""
     times = refit_times(tg, *window)
     mine = times[part[0] :: part[1]]
     rows, diags = [], []
     for t in mine:
         tgt = tg.filter((pl.col("monday") == t) & in_window(window))
-        post, diag = cached_fit(store, tg, t, friendly_weight, key=key(t) if key else None)
+        post, diag = cached_fit(store, tg, t, friendly_weight, key=key(t) if key else None,
+                                **more)  # fmt: skip
         p, xg = predict(post, tgt, t, int(diag["n_months"]))
         rows.append(tgt.with_columns(
             refit=pl.lit(t), v0_home=pl.Series(p[:, 0]), v0_draw=pl.Series(p[:, 1]),
             v0_away=pl.Series(p[:, 2]), xg_home=pl.Series(xg[:, 0]),
             xg_away=pl.Series(xg[:, 1])))  # fmt: skip
+        shown = (*HEADLINE, *(v for v in ("k", "log_b") if v in post))  # D118's terms
         diags.append({"as_of": t.isoformat(), "targets": tgt.height, **diag,
                       **{f"mean_{k}": np.asarray(post[k]).mean(axis=0).tolist()
-                         for k in HEADLINE}})  # fmt: skip
+                         for k in shown}})  # fmt: skip
         print(f"refit {t:%Y-%m-%d}: {diag['n_train']} train, {diag['n_teams']} teams, "
               f"{diag['n_months']} months, {tgt.height} targets; {diag['seconds']:.0f} s; rhat "
               f"{diag['rhat']:.3f} div {diag['divergences']:.0f}; failed "
@@ -872,7 +907,9 @@ def elo_probs(tg: pl.DataFrame, scored: pl.DataFrame, elo: dict[int, float]) -> 
 def headline(post: dict[str, Arr]) -> tuple[dict[str, float], dict[str, float]]:
     """The posterior means and sds that prior sensitivity compares."""
     m, s = {}, {}
-    for k in ("c", "g", "h", "h_u", "conf", "sigma_w", "sigma_u", "sigma_o"):
+    for k in ("c", "g", "h", "h_u", "conf", "sigma_w", "sigma_u", "sigma_o", "k", "log_b"):
+        if k not in post:  # D118's terms, in its fits alone
+            continue
         v = np.asarray(post[k]).reshape(len(post[k]), -1)
         for j in range(v.shape[1]):
             m[f"{k}{j}"], s[f"{k}{j}"] = float(v[:, j].mean()), float(v[:, j].std())

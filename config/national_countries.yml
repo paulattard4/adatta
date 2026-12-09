@@ -40,6 +40,9 @@ sides:
 
 # National sides the provider's /teams flags `national: false` although they are nations,
 # where its country is not the side's own name (team level, docs/BEYOND_LEAGUES_PLAN.md).
-# Checked by hand on 2026-11-16 (provider country "São-Tomé-e-Príncipe").
+# Checked by hand on 2026-11-16 (provider country "São-Tomé-e-Príncipe"), and on 2026-12-08 the
+# women's sides of Sint Maarten and the Central African Republic ("Central Africa").
 nations:
   - Sao Tome and Principe
+  - Sint Maarten
+  - Central Africa

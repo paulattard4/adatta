@@ -18,21 +18,21 @@ different markets, use 95%.
 As of 2026-12-08, from the rows below (the backfill covers the result lines recorded in
 the task docs; a test found later is added as a new row).
 
-- Tests read: 67 (73 rows: some tests were read again under an approved amendment).
-- Passed: 34; failed or rejected: 30 (the cards dev gate counted once, read three times:
+- Tests read: 69 (75 rows: some tests were read again under an approved amendment).
+- Passed: 35; failed or rejected: 31 (the cards dev gate counted once, read three times:
   it passed on the third, under D73); judged piece by piece: 3 (rows 53-54, D81's derived
   markets: 16 of 26 markets pass on the bundles, 10 of 26 on C2; row 68, Phase 6 wave A's
   holdouts: 9 of 13 leagues pass).
 - **Expected lucky passes if every challenger had been no better:** about 1.6 (2.5%
-  one-sided × 63: the 64 pass-or-fail tests less row 62, a data check that reads no
+  one-sided × 65: the 66 pass-or-fail tests less row 62, a data check that reads no
   outcome). That is a rough guide, since not every gate is a single interval test. So
-  one or two of the 34 passes could be luck; the live windows and the floor check are
+  one or two of the 35 passes could be luck; the live windows and the floor check are
   the backstop.
 - Open, pre-registered, not yet read: 18 (O9 and O10, D82's live window, closed unread
   when its dev check failed, row 55; O12, the scorers' live verdict, registered
   2026-11-20 and added here 2026-12-06; O14, D105's retest, opened 2026-12-06; O15 and
   O16, D109 and D108, opened 2026-12-07; O17, D110, opened the same day; O18 to O20, D115 to
-  D117, opened 2026-12-08). Of these,
+  D117, opened 2026-12-08; O20 closed the same day on its dev fail, row 75, its holdout unopened; O21, D118, opened 2026-12-09). Of these,
   the 2026/27 live families are:
   - **1X2, lineups known:** P3-j alone, so 95% (P3-k passed dev but is not judged
     live, D76).
@@ -67,9 +67,9 @@ the task docs; a test found later is added as a new row).
 | O15 | Malta's two leagues, Phase 1a with no home advantage vs base rates | D109 | warm matches from the start of 2026/27, kickoffs before 2028-01-01 | `config/p6m_gate.yml` (each league alone, 97.5%: a family of two with O14, whose own gate stays at 95%); dev check passed 2026-12-08 | after 2027-12-31, once (`eval.shared_grounds read`) |
 | O16 | Phase 6 wave B holdouts, 25 top flights, Phase 1a vs base rates | D108 | 2024/25-2025/26, warm matches, opening "p6b" | `config/p6b_gate.yml`, to be written before the opening (D108 (f); each league alone, 95%) | once, after wave B's data load and D108 (a)-(e) |
 | O17 | Goal level that follows the season, adjusted vs served forecast at T-24h, the five bundles and the eight C2 top flights apart | D110 | kickoffs from 2026-12-14 (or the first Monday after the dev check and the gate file), each group that passes dev | `config/goal_level_gate.yml` (route 2T form on totals with 1X2 unchanged, D85, 1.0% segments; two looks at 97.5%); dev check passed 2026-12-08, both groups | after 2027-03-02, then after 2027-06-15 for a group not yet passed |
-| O18 | Missing regulars for national teams vs the served national model | D115 | dev 2019-2023 first, go or stop; then kickoffs from 2027-03-01, the last forecast before kickoff with a lineup in | dev: D59 route 1 or 2, 1.0% segments, D85, inference, leakage (docs/BEYOND_LEAGUES_PLAN.md "National teams: missing regulars"); live: two looks at 97.5%, gate file to be written before the window | dev once, on its CI run; live after November 2027, then after November 2028 if not passed |
+| O18 | Missing regulars for national teams vs the served national model | D115 | dev 2019-2023 first, go or stop; then kickoffs from 2027-03-01, the last forecast before kickoff with a lineup in | dev: D59 route 1 or 2, 1.0% segments, D85, inference, leakage (docs/BEYOND_LEAGUES_PLAN.md "National teams: missing regulars"); live: two looks at 97.5%, gate file to be written before the window; dev passed 2026-12-08 (row 74) | live after November 2027, then after November 2028 if not passed |
 | O19 | Regional cups, the served national model vs base rates | D116 | 293 matches of 2019 to July 2026, 12 cups, never scored | docs/BEYOND_LEAGUES_PLAN.md "National teams: regional cups": log loss and RPS intervals below 0, calibration slopes, within 1.0% of B_elo, leakage | once, when built (after women's internationals) |
-| O20 | Women's internationals, the national model on women's results vs B_elo | D117 | dev 2023-2024, then the locked holdout 2025-01-01 to 2026-12-07 | docs/BEYOND_LEAGUES_PLAN.md "Women's internationals": intervals below 0, 1.0% segments, ECE (and on dev inference and leakage) | dev once, on its CI run; the holdout once, on a dev pass |
+| O21 | Women's internationals v2, the national model with D118's two terms on women's results vs B_elo | D118 | dev 2023-2024 (the dev of O20, row 75, again), then the locked holdout 2025-01-01 to 2026-12-07 | docs/BEYOND_LEAGUES_PLAN.md "Women's internationals v2": D117's checks unchanged, k and b in prior sensitivity | dev once, on its CI run; the holdout once, on a dev pass |
 
 ## Closed (backfilled from the task docs, 2026-11-28)
 
@@ -148,8 +148,10 @@ the task docs; a test found later is added as a new row).
 | 71 | 2026-12-08 | Goal level that follows the season (D110), the eight C2 top flights, dev | dev 2022/23-2023/24, 4,349 | total CRPS −0.024% [−0.045%, −0.002%]; O/U 2.5 log loss −0.034% [−0.057%, −0.012%]; 1X2 unchanged | pass | PHASE1B section 10 "Dev check" |
 | 72 | 2026-12-08 | A club's own European results (C1 v3, D112) vs C1 v2, dev | dev 2019/20-2023/24, 1,082 | 1X2 log loss −0.87% (diff −0.0085 [−0.0158, −0.0012]), RPS −1.23% (−0.0025 [−0.0049, −0.0000]); 2 of 44 refits with 1 divergence each | fail (check 4, inference gates) | BEYOND_LEAGUES "A club's own European results" |
 | 73 | 2026-12-08 | Row 72 with its two failing refits redone (D114) | as row 72 | 1X2 log loss −0.87% (diff −0.0085 [−0.0158, −0.0012]), RPS −1.23%; 44 of 44 refits pass | pass (proven better; amended after the result, D114) | BEYOND_LEAGUES "A club's own European results" |
+| 74 | 2026-12-08 | Missing regulars for national teams (D115) vs the served national model, dev | dev 2019-2023, 3,515 | 1X2 log loss −0.23% (diff −0.0019 [−0.0041, +0.0002]), RPS −0.34% (−0.0006 [−0.0012, +0.0001]); upper bounds +0.02% and +0.04% | pass (not worse, route 2; not proven better) | BEYOND_LEAGUES "National teams: missing regulars" |
+| 75 | 2026-12-08 | Women's internationals (D117): the national model on women's results vs B_elo, dev | dev 2023-2024, 1,151 | 1X2 log loss −10.42% (diff −0.0951 [−0.1189, −0.0712]), RPS −15.42% (−0.0304 [−0.0379, −0.0229]); 55 of 55 refits fail the PPC of margins of 4 or more | fail (check 4, inference gates) | BEYOND_LEAGUES "Women's internationals" |
 
 Rows 27 and 28, 35 and 36, 57 and 58, and 72 and 73 are a first verdict and the later verdict under the
 amendment the owner approved; the count treats each pair as one test read twice. Rows 45,
-47 and 49 are one test read three times. So 67 tests, 73 rows. Rows 37 and 38, and 60 and
+47 and 49 are one test read three times. So 69 tests, 75 rows. Rows 37 and 38, and 60 and
 61, are two tests each (dev, then window (i)).

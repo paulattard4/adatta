@@ -4565,6 +4565,21 @@ an x it is the served model unchanged. Checked before any score:
 Choice 3 (a) is in the capture from 2027-03-01: each senior side with a match within 10 days, once
 a day, by confederation. January 2027's Asian Cup is before that date.
 
+**Dev result (2026-12-08, CI run 48038275665, read once): PASSES, as not worse (D59 route 2); not
+proven better.** 3,515 matches, 151 refits:
+1. Log loss -0.23% (-0.0019 [-0.0041, +0.0002]), upper bound +0.02%; RPS -0.34% (-0.0006 [-0.0012,
+   +0.0001]), upper bound +0.04%: pass.
+2. Segments: Europe -0.15%, South America +0.55%, North and Central America -0.69%, Africa -0.31%,
+   Asia +0.11%; friendlies -0.10%, qualifiers -0.14%, finals -0.68%: pass. (Oceania: 3 matches.)
+3. Calibration against the served model: pass on home, draw and away.
+4. Inference: 0 of 151 refits fail. beta +0.473 (sd 0.084), at most 0.42 sd from either other
+   prior: pass.
+5. Leakage: 0 of 50 changed: pass.
+
+Reported: the Gold Cup and its like (North and Central American finals) gain most, -2.32% on 84
+matches; the interval excludes 0, but it is one of 16 such cells. South America's +0.55% is on 192
+matches and its interval includes 0. Next is (d), the live test; nothing is served before it passes.
+
 ## National teams: regional cups (D116; drafted 2026-12-08 before building, approved 2026-12-08)
 
 Owner, 2026-12-08: "why are these not covered?", then "Yes, draft it". They were put off when Stage
@@ -4708,6 +4723,90 @@ way, before loading:
 - The provider writes youth women's sides as "Nigeria U20 W", which was read as senior.
 - The Euro 2022 qualifiers are stored under the finals' id; they count as qualifiers.
 - North Korea, Cape Verde and the Central African Republic each have two names; each is one side.
+
+**Loaded 2026-12-08:** 44 seasons, 208 sides; dev is 1,151 matches and 55 refits. The men's training
+set is identical before and after. Women's venues were placed where no men's international uses
+them; 116 of the dev matches have no known host. Placing the shared ones would change the host role
+of 21 men's matches, so that waits for the owner.
+
+**Dev result (2026-12-08, CI run 48095388711, read once): FAILS, on check 4 alone.** The holdout
+stays closed.
+1. Log loss -10.42% (-0.0951 [-0.1189, -0.0712]), RPS -15.42% (-0.0304 [-0.0379, -0.0229]): pass.
+2. Segments: Europe -12.51%, Asia -17.93%, North and Central America -3.29%, between confederations
+   -8.37%, competitive -10.94%, friendlies -9.81%: pass.
+3. ECE, competitive: home 0.040 (limit 0.056), draw 0.014 (0.035), away 0.039 (0.054): pass.
+4. Inference: worst R-hat 1.008 and no divergences, but all 55 refits fail the PPC of margins of 4 or
+   more (at the first, 28.7% of training matches against the model's 25.3%): **fail**. Prior
+   sensitivity: at most 0.53 sd.
+5. Leakage: 0 of 50 changed: pass.
+
+The non-blocking PPC of total goals points the same way: totals are less spread than the model says
+(1.98 against 2.41). So the model gives mismatches too few wins by 4 or more and, it seems, too many
+extreme scores. The women's gaps are far wider than the men's, and the men's form carries a gap straight
+into goals.
+
+## Women's internationals v2 (D118; drafted 2026-12-09 before building, approved 2026-12-09)
+
+Owner, 2026-12-09: "Yes, draft it" (a fix after D117's dev fail). Then "Approve": (1) (a) both
+terms, (2) (a) the holdout opens on a dev pass. Seen so far: D117's dev result,
+and exploratory fits of four model forms (below). No new forecast was scored.
+
+**Why.** D117 failed on one check alone: in all 55 refits the model gives too few wins by 4 or more
+(28.7% of training matches against 25.3%), and spreads total goals too widely. Its 1X2 beat Elo by
+10.4%. Women's mismatches are far wider than men's (a strength gap of up to 3, against about 1), and
+the men's form carries a gap straight into goals: the stronger side's goals rise as fast as the
+weaker side's fall, without limit.
+
+**What was tried.** Four forms, each fitted to the training matches before 2023 (1,085, no dev
+match). Then, to see that the check holds as data is added, at the last dev refit (2,235 matches,
+up to December 2024). That second fit uses dev results as training only; no forecast was scored.
+
+| Form | 4+ margin check, first refit (0.05 to 0.95 passes) | Last refit | Spread of totals, first / last | Fit (WAIC), first / last |
+|---|---|---|---|---|
+| Current (D117) | 0.993 | 0.998 | 0.018 / 0.000 | -3,194 / -6,517 |
+| Gap levels off | 0.892 | 0.922 | 0.30 / 0.17 | -3,174 / -6,492 |
+| Weaker side's goals fall faster | 0.950 | not fitted | 0.17 | -3,180 |
+| Both | 0.840 | 0.900 | 0.46 / 0.35 | -3,173 / -6,486 |
+
+So "both" fits best and leaves most room inside the band. Every fit converged (R-hat at most 1.017
+at 1,000 draws, no divergences).
+
+**The model change (two terms; at zero each gives D117's model back).**
+- **Levelling off:** the half-gap d = (s_home - s_away) / 2 enters as tanh(k d) / k, with
+  k ~ Half-Normal(0, 0.5). The fitted k was about 0.33, so a half-gap of 3 counts as about 2.3.
+- **The weaker side falls faster:** the stronger side's log rate rises by d, the weaker side's falls
+  by b d, with log b ~ Normal(0, 0.5). The fitted b was about 1.4.
+- Everything else as D117: priors, data, windows. The men's model doesn't change.
+
+**Acceptance (stated before building), D117's unchanged:** dev 2023-2024 against B_elo, the same 55
+refits, checks 1-5, with k and b added to prior sensitivity. Reported: the new model against D117's
+v1 on dev, and the four-goal check refit by refit. The holdout (2025 to 7 December 2026) stays
+locked until a dev pass. **On a dev fail,** women's internationals stop until a new draft.
+
+**Power.** Check 1 passes about 100% of the time (v1 beat Elo by 10%; the change moves mostly the
+scoreline tails). Check 4: the four-goal check sits at 0.84 to 0.90 against a limit of 0.95, and the
+check's own noise is about 0.02 per refit, so all 55 refits pass about 80% of the time (an estimate
+from two refits). Prior sensitivity on k and b is untested; a prior at half width pulls k towards 0.
+
+**The cost in honesty.** v1's dev scores are known, and this tests a second model on the same years.
+The form was chosen on the pre-2023 fits, and the change targets the failed check, not the score.
+It counts as a new test in the register; the holdout is still opened at most once.
+
+**Cost:** about half a day to build; no money, no API requests. One CI run of about 2 hours (fits
+take 1.7 times as long), not on a Monday, then the holdout's (about 1.5 hours) on a pass.
+
+**Owner choices (D118):**
+1. **The form:**
+   - (a) both terms **(recommended)**: the best fit and the most room on the check;
+   - (b) levelling off only: one term, simpler, closer to the limit (0.92 at the last refit).
+2. **After a dev pass:**
+   - (a) open the holdout straight away, as D117 **(recommended)**;
+   - (b) ask first.
+
+**Built 2026-12-09, not run.** `goal_shift` and the `level` and `asym` options in
+`adatta/model/national.py` (off for the men's model, whose fits and forecasts are unchanged), and
+`VERSION = "v2"` with `FORM` in `adatta/model/national_women.py`; v2's refits are stored apart from
+v1's. The verdict adds the two reported lines. Register O21.
 
 ## Phase 6 scale-out: scope (D102, approved 2026-12-04)
 

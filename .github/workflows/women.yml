@@ -1,5 +1,6 @@
 # D117 (docs/BEYOND_LEAGUES_PLAN.md "Women's internationals"): the national model on women's
-# results against B_elo, by dispatch only, each verdict read once:
+# results against B_elo, by dispatch only, each verdict read once. v1 failed dev (run
+# 48095388711); this runs v2 (D118, "Women's internationals v2"):
 #   dev      the 2023-2024 refits in parts, the prior sensitivity, the verdict
 #   holdout  2025 to 7 December 2026, opened once, only if the dev run named in `dev` passed
 # The repo is public: logs carry metrics only; rows and draws go to R2 (women/...).

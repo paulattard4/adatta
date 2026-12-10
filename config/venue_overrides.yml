@@ -27,3 +27,13 @@ venues:
   - {name: "Rodney Parade", city: "Newport", latitude: 51.58774, longitude: -2.99835, elevation_m: 16, note: "Newport, Wales (Open-Meteo PPLA2, 161k), reviewed 2026-11-09"}
   # unresolved: the provider gives the state as the city
   - {name: "Voith-Arena", city: "Baden-Wurttemberg", latitude: 48.67798, longitude: 10.15162, elevation_m: 494, note: "Heidenheim an der Brenz (Open-Meteo PPLA3), reviewed 2026-11-09"}
+  # 2026-12-10 (D122): placed in the wrong country by their city name (McDiarmid Park was in Perth,
+  # Australia; Viborg in Russia; Lavanttal-Arena in Wolfsburg, Germany, and so on). Coordinates are
+  # the Open-Meteo place of the club's real town.
+  - {name: "McDiarmid Park", city: "Perth", latitude: 56.39522, longitude: -3.43139, elevation_m: 10, timezone: "Europe/London", note: "Perth, Scotland (Open-Meteo PPLA2), reviewed 2026-12-10"}
+  - {name: "WerkTalent Stadion", city: "Den Haag", latitude: 52.07667, longitude: 4.29861, elevation_m: 4, timezone: "Europe/Amsterdam", note: "The Hague (Open-Meteo PPLG), reviewed 2026-12-10"}
+  - {name: "Fortuna Sittard Stadion", city: "Sitard", latitude: 50.99833, longitude: 5.86944, elevation_m: 48, timezone: "Europe/Amsterdam", note: "Sittard, Limburg (Open-Meteo PPL), reviewed 2026-12-10"}
+  - {name: "Viborg Stadion", city: "Vyborg", latitude: 56.45319, longitude: 9.40201, elevation_m: 50, timezone: "Europe/Copenhagen", note: "Viborg, Denmark (Open-Meteo PPLA), reviewed 2026-12-10"}
+  - {name: "Lavanttal-Arena", city: "Wolfsburg", latitude: 46.84056, longitude: 14.84417, elevation_m: 461, timezone: "Europe/Vienna", note: "Wolfsberg, Carinthia (Open-Meteo PPLA3), reviewed 2026-12-10"}
+  - {name: "Estádio Municipal de Arouca", city: "Aruca", latitude: 40.93057, longitude: -8.24488, elevation_m: 313, timezone: "Europe/Lisbon", note: "Arouca, Aveiro (Open-Meteo PPLA2), reviewed 2026-12-10"}
+  - {name: "Het Kuipje", city: "Westeros", latitude: 51.09049, longitude: 4.91544, elevation_m: 14, timezone: "Europe/Brussels", note: "Westerlo, Flanders (Open-Meteo PPL), reviewed 2026-12-10"}

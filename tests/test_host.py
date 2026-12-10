@@ -163,6 +163,27 @@ def test_bracketed_provider_names_match_the_fixture_names(tmp_path: Path) -> Non
     assert v.provider_country == "Qatar"
 
 
+def test_a_pinned_venue_keeps_its_country_whatever_the_provider_lists(tmp_path: Path) -> None:
+    """D122: the Batumi row carries Istanbul's provider id, and one id is listed under two
+    countries; a pin by the row's exact name and city wins, and nothing else moves."""
+    w = World(tmp_path)
+    batumi = models.Venue(source_id=normalize.SOURCE_ID, source_ref="900", name="Batumi Arena",
+                          city="Batumi", country="Europe", observed_at=T0)  # fmt: skip
+    lusail = models.Venue(source_id=normalize.SOURCE_ID, source_ref="900", name="Lusail Iconic",
+                          city="Lusail", country="World", observed_at=T0)  # fmt: skip
+    w.s.add_all([batumi, lusail])
+    w.s.flush()
+    listed = parse_venues({"response": LISTED["Qatar"]})
+    got = host.apply_countries(w.s, listed, {("Batumi Arena", "Batumi"): "Georgia"})
+    assert batumi.provider_country == "Georgia" and lusail.provider_country == "Qatar"
+    assert got["pinned"] == 1
+    assert host.apply_countries(w.s, listed, {})["changed"] == 1  # unpinned: the id wins
+    assert batumi.provider_country == "Qatar"
+    pins = host.load_venue_pins()  # the shipped file
+    assert pins[("Batumi Arena", "Batumi")] == "Georgia"
+    assert pins[("Estadio Banco Guayaquil", "Quito")] == "Ecuador"
+
+
 def test_fetch_is_resumable_and_roles_follow_the_venues_own_country(tmp_path: Path) -> None:
     w = World(tmp_path)
     client = FakeClient(w.s, w.store, LISTED)

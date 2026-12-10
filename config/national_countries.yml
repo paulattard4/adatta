@@ -46,3 +46,12 @@ nations:
   - Sao Tome and Principe
   - Sint Maarten
   - Central Africa
+
+# Venues whose country /venues gets wrong, by the venue row's exact name and city (as
+# config/venue_overrides.yml): these win over it (D122, owner 2026-12-10). Checked by hand.
+# The Batumi row carries the provider id of Istanbul's Tupras Stadium; Estadio Banco Guayaquil's
+# id is listed under both Ecuador and Uruguay, and the Uruguay listing is read last.
+venues:
+  - {name: Batumi Arena, city: Batumi, country: Georgia}
+  - {name: Estadio Banco Guayaquil, city: "Sangolquí", country: Ecuador}
+  - {name: Estadio Banco Guayaquil, city: Quito, country: Ecuador}

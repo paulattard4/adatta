@@ -4685,6 +4685,41 @@ matches), the Gulf Cup (38) and, narrowly, the Baltic Cup (14). Every other cup 
 `config/regional_cups.yml` is now `served: true`. Their matches are forecast as friendlies, and
 they still never train. Register row 77.
 
+## Venue fixes (D122; owner 2026-12-10)
+
+Owner, 2026-12-10: "Yes, both", to the two fixes below. Nothing here reads an outcome.
+
+**National venue countries.** Refreshing venue countries from the stored /venues lists (`adatta
+venues-host`, no requests) would have changed the host role of 21 men's internationals. Fourteen
+were right and seven were the provider's mistakes:
+- The Batumi Arena row carries the provider id of Istanbul's Tüpraş Stadium, so six Georgia home
+  matches (2021-2024) would have turned neutral.
+- Estadio Banco Guayaquil's id is listed under both Ecuador and Uruguay, and Uruguay is read
+  last, so Ecuador v Bolivia (2021) would have turned neutral. Its Quito row was already stored as
+  Uruguay, which gave 11 matches of the 2025 Copa América Femenina in Quito the wrong host.
+
+`config/national_countries.yml` now pins those three venue rows by exact name and city
+(`host.load_venue_pins`), and the pins win over the provider. Written 2026-12-10 with the pins:
+- **Men's:** 14 matches gain a known host, and none changes otherwise. Nine become home (Türkiye
+  three times, Argentina, Uruguay, the USA, Nicaragua, Peru, England U20) and five neutral: two in
+  Geneva in 2018, plus three Asian Cup matches in Riyadh in January 2027.
+- **Women's:** 9 change, the 2025 Copa América Femenina among them. All are outside the dev years
+  already read; the holdout stays closed.
+- **Regional cups:** 27 matches gain a known host. Their one reading (row 77) used the roles as
+  stored then; it is not read again.
+
+Skipping any id listed under two countries was tried and dropped: it moved 73 men's matches,
+some wrongly (Japan's home matches turned neutral). The stored `match.neutral` flags of national
+matches are left as they are: nothing national reads them, and 910 were already out of step with
+the roles.
+
+**Seven club grounds** had been placed by their city name in the wrong country (McDiarmid Park in
+Perth, Australia; Viborg Stadion in Vyborg, Russia; Lavanttal-Arena in Wolfsburg, Germany;
+WerkTalent Stadion in South Africa; Fortuna Sittard Stadion in Indonesia; Arouca's ground in the
+Canary Islands; Het Kuipje in Canada). `config/venue_overrides.yml` now gives the real towns'
+coordinates and time zones. Applied 2026-12-10, with a dry run first: no club match changes role
+(195,273 checked). Only the weather shown changes.
+
 ## Women's internationals (D117; drafted 2026-12-08 before building, approved 2026-12-08)
 
 Owner, 2026-12-08: D116 approved "after women's internationals". Then "Approve": (1) (a), the holdout
@@ -4756,7 +4791,7 @@ way, before loading:
 **Loaded 2026-12-08:** 44 seasons, 208 sides; dev is 1,151 matches and 55 refits. The men's training
 set is identical before and after. Women's venues were placed where no men's international uses
 them; 116 of the dev matches have no known host. Placing the shared ones would change the host role
-of 21 men's matches, so that waits for the owner.
+of 21 men's matches, so that waited for the owner (done under D122, "Venue fixes").
 
 **Dev result (2026-12-08, CI run 48095388711, read once): FAILS, on check 4 alone.** The holdout
 stays closed.

@@ -49,6 +49,13 @@ def load_aliases(path: Path | str = ALIASES_PATH) -> dict[str, str]:
     return {str(k): str(v) for k, v in (raw.get("aliases") or {}).items()}
 
 
+def load_venue_pins(path: Path | str = ALIASES_PATH) -> dict[tuple[str, str], str]:
+    """(venue name, city) exactly as stored -> the venue's real country, where /venues gets it
+    wrong (D122)."""
+    raw = yaml.safe_load(Path(path).read_text()) or {}
+    return {(str(v["name"]), str(v["city"])): str(v["country"]) for v in raw.get("venues") or []}
+
+
 def load_sides(path: Path | str = ALIASES_PATH) -> dict[str, str]:
     """A national side's other names -> its men's side's name (sides with no provider country)."""
     raw = yaml.safe_load(Path(path).read_text()) or {}
@@ -165,11 +172,17 @@ def variants(text: str) -> set[str]:
     return {k for k in out if k}
 
 
-def apply_countries(session: Session, venues: Sequence[ProviderVenue]) -> dict[str, int]:
-    """Set venue.provider_country: by provider id first; a venue stored without an id by its
-    normalised name and city (each also before and inside a bracket) when exactly one
-    provider country lists that pair."""
+def apply_countries(
+    session: Session,
+    venues: Sequence[ProviderVenue],
+    pins: dict[tuple[str, str], str] | None = None,
+) -> dict[str, int]:
+    """Set venue.provider_country: a pinned venue first (`load_venue_pins`, where /venues is
+    wrong), then by provider id; a venue stored without an id by its normalised name and city
+    (each also before and inside a bracket) when exactly one provider country lists that
+    pair."""
     V = models.Venue
+    pins = load_venue_pins() if pins is None else pins
     by_ref = {v.ref: v.country for v in venues}
     by_name: dict[tuple[str, str], set[str]] = defaultdict(set)
     for v in venues:
@@ -179,7 +192,9 @@ def apply_countries(session: Session, venues: Sequence[ProviderVenue]) -> dict[s
     counts: Counter[str] = Counter()
     for row in session.scalars(select(V).where(V.source_id == normalize.SOURCE_ID)):
         country: str | None = None
-        if row.source_ref is not None and row.source_ref in by_ref:
+        if (row.name, row.city) in pins:
+            country, how = pins[(row.name, row.city)], "pinned"
+        elif row.source_ref is not None and row.source_ref in by_ref:
             country, how = by_ref[row.source_ref], "by_id"
         else:
             hit = {c for n in variants(row.name) for ci in variants(row.city) or {""}

@@ -571,3 +571,111 @@ def test_national_squads_wait_for_march_2027(tmp_path: Path) -> None:
     with Session(h.engine) as s:
         L = models.CaptureLog
         assert not s.scalars(select(L).where(L.job == "squads_due")).all()
+
+
+# ------------------------------------------------------------------ D124: first odds to Discord
+
+
+def _odds_calls(h: Harness) -> int:
+    return sum(c.startswith("/odds") for c in h.api.calls)
+
+
+def test_a_fixture_without_a_market_is_asked_every_3_hours_within_8_days(tmp_path: Path) -> None:
+    h = Harness(tmp_path)
+    h.api.odds_offered = False
+    h.tick(K - timedelta(days=13))  # the calendar job loads the fixture (after the odds step)
+    seen = []
+    for t in (K - timedelta(days=12), K - timedelta(days=12, hours=-4),  # beyond 8 days: daily
+              K - timedelta(days=5), K - timedelta(days=5, hours=-1),  # within: every 3 hours
+              K - timedelta(days=5, hours=-3, minutes=-1)):  # fmt: skip
+        before = _odds_calls(h)
+        h.tick(t)
+        seen.append(_odds_calls(h) - before)
+    assert seen == [1, 0, 1, 0, 1]
+    h.api.odds_offered = True  # once a market is found, no more first-market tries
+    h.tick(K - timedelta(days=4))
+    before = _odds_calls(h)
+    h.tick(K - timedelta(days=3, hours=20))
+    assert _odds_calls(h) == before and h.captures()["initial"] == "captured"
+
+
+def _forecast(h: Harness, home: float, draw: float, over: float) -> None:
+    with Session(h.engine) as s:
+        mid = s.scalar(select(models.Match.match_id))
+        run = models.ProjectionRun(
+            generated_at=T0, as_of=T0, git_commit="x", lockfile_hash="x", config_hash="x",
+            component_versions={}, training_snapshot_hash="x", override_set_hash="x", seed=1,
+        )  # fmt: skip
+        s.add(run)
+        s.flush()
+        rows = [("1X2", None, "home", home), ("1X2", None, "draw", draw),
+                ("1X2", None, "away", 1 - home - draw), ("OU", 2.5, "over", over),
+                ("OU", 2.5, "under", 1 - over)]  # fmt: skip
+        s.add_all(
+            models.MarketProjection(
+                projection_run_id=run.projection_run_id,
+                match_id=mid,
+                milestone="initial",
+                market_type=m,
+                line=ln,
+                selection=sel,
+                probability=p,
+            )  # fmt: skip
+            for m, ln, sel, p in rows
+        )
+        s.commit()
+
+
+def test_first_odds_are_posted_once_with_our_forecast(tmp_path: Path) -> None:
+    from adatta.capture import odds_alert
+
+    h = Harness(tmp_path)
+    posts: list[str] = []
+
+    def got(r: httpx.Request) -> httpx.Response:
+        posts.append(json.loads(r.content)["content"])
+        return httpx.Response(204)
+
+    hook = httpx.Client(transport=httpx.MockTransport(got))
+    on = Settings(odds_webhook_url="https://discord.test/hook", dashboard_tz="Europe/London")
+    h.tick(K - timedelta(days=12))  # no market yet (the fake opens 8 days out)
+    _forecast(h, 0.50, 0.26, 0.55)
+    with Session(h.engine) as s:
+        assert odds_alert.post(s, on, K - timedelta(days=12), http=hook) == {
+            "posted": 0,
+            "failed": 0,
+        }
+    t = K - timedelta(days=5)
+    h.tick(t)  # the first market
+    with Session(h.engine) as s:
+        assert odds_alert.post(s, Settings(), t, http=hook) == {}  # no webhook: nothing
+        assert posts == [] and odds_alert.pending(s, t)  # ... and nothing marked
+        assert odds_alert.post(s, on, t, http=hook) == {"posted": 1, "failed": 0}
+        assert odds_alert.post(s, on, t + timedelta(minutes=15), http=hook)["posted"] == 0
+    assert len(posts) == 1
+    msg = posts[0]
+    assert "**Test League: H v A** · Tue 10 Nov 20:00" in msg and "Opened: Pinnacle" in msg
+    assert "1X2: 2.10 (Pinnacle) / 3.40 (Pinnacle) / 3.60 (Pinnacle)" in msg
+    assert "ours 50% / 26% / 24% (fair 2.00 / 3.85 / 4.17) · above fair: Home" in msg
+    assert "O/U 2.5: 1.90 (Pinnacle) / 1.95 (Pinnacle) · ours 55% / 45%" in msg
+    assert "BTTS" not in msg  # no BTTS price offered
+
+
+def test_a_failed_post_is_retried_and_long_lists_split(tmp_path: Path) -> None:
+    from adatta.capture import odds_alert
+
+    h = Harness(tmp_path)
+    h.tick(K - timedelta(days=12))
+    t = K - timedelta(days=5)
+    h.tick(t)
+    down = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(500)))
+    on = Settings(odds_webhook_url="https://discord.test/hook")
+    with Session(h.engine) as s:
+        assert odds_alert.post(s, on, t, http=down) == {"posted": 0, "failed": 1}
+        assert len(odds_alert.pending(s, t)) == 1  # still to post
+        late = t + odds_alert.LOOKBACK + timedelta(minutes=1)
+        assert odds_alert.pending(s, late) == []  # never posted hours late
+    blocks = [("x" * 900, i) for i in range(5)]
+    parts = odds_alert.chunks(blocks)
+    assert [ids for _, ids in parts] == [[0, 1], [2, 3], [4]]
+    assert all(len(text) <= 2000 for text, _ in parts)

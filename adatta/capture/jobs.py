@@ -633,12 +633,14 @@ def capture_odds(
     ids = [match_id for match_id, *_ in upcoming]
     done_by = _done_by_match(session, ids)
     tried = _logged(session, "odds_initial", ids, since=now - DAILY)
+    tried_lately = _logged(session, "odds_initial", ids, since=now - snapshots.INITIAL_RECHECK)
     for match_id, fixture_ref, status, kickoff in upcoming:
         done = done_by[match_id]
         kinds = [] if status == "TBD" else snapshots.due_kinds(kickoff, now, done)
         if match_id in lineup_confirmed and "lineup" not in done:
             kinds.append("lineup")
-        want_initial = "initial" not in done and match_id not in tried
+        soon = kickoff - now <= snapshots.INITIAL_SOON  # D124: rechecked every 3 hours
+        want_initial = "initial" not in done and match_id not in (tried_lately if soon else tried)
         if not kinds and not want_initial:
             continue
         odds = client.odds(session, fixture_ref)
@@ -735,6 +737,7 @@ def run_capture(
     national_dispatch: Callable[[], None] | None = None,
     monitor: Callable[[datetime], list[str]] | None = None,
     monitor_alerts: bool = False,
+    odds_post: Callable[[datetime], dict[str, int]] | None = None,
 ) -> CaptureReport:  # fmt: skip
     now = now or datetime.now(UTC)
     started = clock()
@@ -813,6 +816,9 @@ def run_capture(
                 report.actions.update({f"uefa_trial_{k}": v for k, v in ut.written.items()})
                 report.actions["uefa_trial_no_refit"] += ut.no_refit
                 report.errors += _alert_once(session, "uefa_trial_alert", ut.problems, now)
+        if odds_post is not None:  # D124: first markets to Discord, after the projections above
+            posted = step("odds_alert_post", "all", lambda: odds_post(now))
+            report.actions.update({f"odds_alert_{k}": v for k, v in (posted or {}).items()})
         if monitor is not None and not _ran_recently(session, "monitor", "all", now, MONITOR_EVERY):
             # P4-b (D86): logged every run; alerted (once a day per problem) when switched on
             found = step("monitor", "all", lambda: monitor(now)) or []

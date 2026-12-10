@@ -1549,6 +1549,124 @@ both go to the live window from 2026-12-14; the gate file's `groups` is filled.
   table, which assumed a 1.5-point shift, is generous, most of all for the eight. The live
   window decides; nothing is tuned.
 
+### 11. The goals markets: O/U 2.5 and both teams to score (D123; drafted 2026-12-10 before building, approved 2026-12-10: "approve")
+
+Owner, 2026-12-10: "what steps are we taking towards improving our results, particularly
+log-loss for 1x2, ou2.5 and btts?", then "draft the plan aimed at O/U 2.5 and BTTS". No new
+model has been fitted. The sizing below reads dev 2022-2023 only (already read by D82 and
+D110), so it is not blind; dev decides only whether a part goes live.
+
+**What the served forecasts miss (dev 2022-2023, the five bundles, 7,737 matches; per-draw
+rates from run 43421580602's fit cache):**
+
+| | forecast | happened |
+|---|---|---|
+| over 2.5 | 48.0% | 49.4% |
+| both teams score | 50.2% | 52.1% |
+| the home side scores 0 | 25.6% | 23.8% |
+| a one-goal home win | 20.3% | 22.6% |
+| a draw | 26.8% | 26.9% |
+
+Live, 13 Nov to 7 Dec 2026, our over 2.5 sat 4 points below the market (D110). So both markets
+lean the same way: too few goals, and the home side blanks too often.
+
+**Sizing (cross-fitted: fitted on one dev season, scored on the other):**
+
+| Candidate | 1X2 | O/U 2.5 | BTTS | correct score |
+|---|---|---|---|---|
+| D82's tilt (fitted 2019-2021) | −0.033% | −0.026% | −0.100% | −0.065% |
+| the same, 2022 alone | −0.025% | +0.017% | +0.013% | −0.057% |
+| the same, 2023 alone | −0.040% | −0.070% | −0.215% | −0.074% |
+| a one-goal-margin term | +0.070% | −0.014% | −0.003% | +0.009% |
+| a both-score term | +0.009% | +0.011% | −0.013% | −0.003% |
+| recalibrating each market (logistic) | | +0.239% (worse) | +0.092% (worse) | |
+| D110's goal level (its dev check) | 0 | −0.135% | −0.031% | |
+
+- **Reshaping the matrix gains little and doesn't hold across seasons.** The tilt's O/U and
+  BTTS gains come from 2023 alone. The margin and both-score terms fit different values each
+  season.
+- **Recalibration makes things worse,** because the bias moves with the season: fitted on 2023,
+  over 2.5 needs +0.14 on the log-odds; on 2022, −0.02.
+- **So the lever is the goal level, and how fast it follows the season.** The production model
+  has one `mu_league` per league over a three-year window, unweighted. D110 (live from
+  2026-12-14, register O17) corrects it after the fit. Its dev check showed that the refit
+  already absorbs much of a new season's level, so the adjustment averages 1.
+
+**The plan, three parts:**
+
+**A. A league goal level that moves, inside the model (the main part).** `mu_league` becomes
+`mu_league[l, t]`: a Gaussian random walk by calendar month per league, step sd
+σ_l ~ HalfNormal(0.03), starting from today's prior. It is D110's choice (c), which D110 left
+for later. Team strengths stay centred within each league (D15), so the level is identified
+apart from them. Everything else is unchanged: rates, ρ and κ per league, xG.
+- **Dev (CI, one run, not on a Monday, no other backtest running):** the production
+  walk-forward on the five bundles' dev seasons, against the served model's stored dev run.
+  Checks:
+  1. route 2T: total-goals CRPS and O/U 2.5 log loss lower on the point estimate, each paired
+     95% upper bound below +0.10%;
+  2. 1X2 log loss and RPS: upper bounds below +0.10% (D59 route 2), since the term moves 1X2
+     too;
+  3. BTTS log loss no worse on the point estimate (reported with its interval);
+  4. no league worse than 1.0% on O/U 2.5, BTTS, total CRPS or 1X2 log loss;
+  5. D85's calibration check on over 2.5 and on BTTS;
+  6. inference gates: R-hat, ESS, divergences, prior sensitivity (σ_l's scale halved and
+     doubled), and identifiability (the posterior correlation of each league's level with its
+     teams' mean attack below 0.9). The dispersion PPC stays a warning (D20);
+  7. leakage: 50 sampled refits, each refit's level uses only matches final by its as-of.
+- **Live:** a window fixed before it opens. The five bundles' warm league matches, kickoffs
+  from the first Monday after both the dev pass and the gate file
+  (`config/goal_walk_gate.yml`), half a season by default (D59). The forecasts are judged
+  against whatever is served then: today's model with D110 if O17 has passed, else without.
+  Checks 1-5 at 95%. A shadow table stores the walk's T-24h forecasts.
+- **Detectable gain:** about 2,000 matches in half a season. If O/U 2.5's paired half-width is
+  near the 1X2's (±0.16%, measured on dev), route 2T passes only with an observed gain of at
+  least about 0.06%. D110's dev gain on the five (−0.135%) is the scale to expect; a gain
+  under 0.05% would most likely not pass.
+- **Serving, on a live pass:** after the open tests that read today's fitted model have been
+  read (P3-j O1, the scorers O12 and O13, after June 2027), so they aren't judged against a
+  moving base. D110's adjustment then sits on the new model only if a fresh dev check
+  shows it still helps.
+
+**B. The Phase 1a leagues (the eight C2 top flights, wave A's nine, later waves): parameter
+uncertainty.** Their point fits carry none, so their tails are too sharp: 10 of 26 derived
+markets pass there against 16 of 26 on the bundles (D81). Each fit would get a Laplace
+approximation (draws from the curvature at the optimum), and each served matrix would become
+the mean over those draws, as on the bundles. 1X2 moves only slightly. First a sizing step on the eight's dev
+seasons (local, no CI), reported before any acceptance is fixed. If it shows a gain of at
+least 0.05% on O/U 2.5 or BTTS, the acceptance (D108's checks, per league, route 2T) is
+drafted for approval; otherwise B stops.
+
+**C. Not proposed:** a re-test of D82's tilt. It closed on its own dev check (the one-goal
+home win), its O/U and BTTS gains rest on one season, and A addresses the level, which is
+where the miss is. Recalibrating each market, a margin term and a both-score term are left
+out on the sizing above.
+
+**Other open tests:** A's dev run reads no live window. Its live window shares the goals
+markets with D110's O17 on the same matches, so if both are open at once they form one
+family at 97.5% each (D70). That would mean amending O17's gate before its first look. The
+recommended timing below avoids it.
+
+**Cost:** 0 API requests, no money. A: about two days to build, one CI dev run (several hours),
+then a live window. B's sizing: half a day, local.
+
+**Owner choices (D123):**
+1. **Parts:**
+   - (a) A and B's sizing **(recommended)**;
+   - (b) A only;
+   - (c) B's sizing only.
+2. **When A's live window opens:**
+   - (a) after D110's second look (after 15 June 2027), so the two never overlap, and A judges
+     against what is then served **(recommended: no family, no amendment)**;
+   - (b) straight after A's dev pass, with O17 and A one family at 97.5% (O17's gate amended
+     before its first look).
+3. **The walk's step:**
+   - (a) by calendar month **(recommended)**;
+   - (b) by half-season: fewer steps, slower to follow.
+
+Owner, 2026-12-10: "approve", the recommended choice in each: (1) (a) A and B's sizing; (2) (a)
+A's live window after D110's second look; (3) (a) by calendar month. A's dev run takes its turn
+among the CI backtests (one at a time, not on a Monday), after wave B's loads.
+
 ## Out of scope for 1b (spec places them later)
 Global cross-league layer / Q_league (§10.1; needs continental bridging data), neutral and host
 flags (needed with play-offs and cups), attendance modifier (`has_attendance_data` is absent),

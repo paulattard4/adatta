@@ -2722,7 +2722,7 @@ scores barely move: log loss −0.0085 [−0.0158, −0.0012] (−0.87%), RPS �
   its two clubs'. If a C1 v3 fit fails its gates, the last passing fit stays. Acceptance 1 and 2
   of "Trial European forecasts" apply to its first fit.
 
-### Travel in Europe (D113; drafted 2026-12-08 before building, not approved)
+### Travel in Europe (D113; drafted 2026-12-08 before building, approved 2026-12-10)
 
 Owner, 2026-12-08: "start on travel while we wait". Seen so far: fixture lists and places only.
 No score with a travel term exists.
@@ -2775,6 +2775,11 @@ drafted, so they are located first (Open-Meteo, free).
   **(recommended)**;
 - (b) the club test above, once D112 has run;
 - (c) both, one after the other.
+
+Owner, 2026-12-10: "approve d113", the recommended choice (a). Next: locate the national
+grounds (Open-Meteo, free) in a file of their own, not the venue table, whose coordinates also
+decide club neutral flags (D57); then draft the national travel test with its power, before
+building. The club test above is not run.
 
 ## Stage D: national teams (§10.4)
 

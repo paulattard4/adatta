@@ -10,7 +10,8 @@ the missed-capture alert reports. The actual observed_at of every capture is sto
 analysis uses true timestamps, not nominal ones.
 
 Untimed kinds:
-- initial: the first time a market is seen for the fixture (tried daily up to kickoff).
+- initial: the first time a market is seen for the fixture (tried daily up to kickoff, every
+  INITIAL_RECHECK within INITIAL_SOON of it, D124).
 - lineup:  the poll on which the confirmed XI is first seen (§12.3 "lineup-confirmed").
   §12.3 merges lineup-confirmed with T-60m, while §15.2 lists it separately; both are
   captured, which is the superset.
@@ -31,6 +32,11 @@ UNTIMED = ("initial", "lineup")
 KINDS: tuple[str, ...] = ("initial", *TIMED, "lineup")
 
 INITIAL_HORIZON = timedelta(days=14)  # look for a first market this far ahead
+# D124: within INITIAL_SOON of kickoff, a fixture with no market yet is asked again once
+# INITIAL_RECHECK has passed since its last try (beyond it, once a day), so a first market is
+# found, and posted to Discord, within about three hours of the bookmakers opening it.
+INITIAL_SOON = timedelta(days=8)
+INITIAL_RECHECK = timedelta(hours=3)
 LINEUP_POLL_FROM = timedelta(minutes=75)  # start polling for lineups this long before kickoff
 
 

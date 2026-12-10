@@ -2913,3 +2913,126 @@ available today is D95's override drawer, so each listed match links to it.
   grid and heavy list, the team link (`?team=` marks the row), and phone width (375 px, no
   sideways scroll, team column fixed).
 
+
+## Odds-release alerts on Discord (D124; drafted 2026-12-10 before building, approved 2026-12-10)
+
+Owner, 2026-12-10: "would it be possible to create some sort of notification for when odds are
+initally released by bookmakers. we can create a discord channel for this. and even more
+specifically then when betfair exchange are released, we can have a separate discord channel
+for them". No code yet; the counts below come from the database only.
+
+**What we have:**
+- **Discord:** posting already works through incoming webhooks (`ALERT_WEBHOOK_URL` for failures,
+  `DASHBOARD_WEBHOOK_URL` for the daily pages, D90). Each new channel needs only its own webhook,
+  stored as a GitHub secret.
+- **Bookmaker odds:** the 15-minute capture asks API-Football for a fixture's first market
+  (`initial`) once a day, up to 14 days ahead, so a first price is found up to a day late. Ten
+  bookmakers appear: 1xBet, Marathonbet, Betano, Bet365, BetVictor, Betfair, William Hill,
+  Pinnacle, SBO, Dafabet. The median first market we find is 5.6 days before kickoff.
+- **"Betfair" here is the Betfair Sportsbook, not the exchange.** Its 1X2 margin is 7.5% (the
+  exchange runs near 100%, with no margin), and its prices sit on the sportsbook ladder (3.3,
+  1.73, 2.1). API-Football has no exchange prices.
+
+**A. Bookmakers' first odds (channel 1).**
+- **When:** each capture tick, fixtures within 8 days with no market yet are asked again once 3
+  hours have passed since their last try, instead of once a day. Today that is 71 fixtures,
+  about 570 extra requests a day (1,660 were used in the last 24 hours; the quota is about
+  7,500, upgrade trigger 70%). Beyond 8 days, once a day as now.
+- **What is posted,** once per fixture, in one message per tick (split at Discord's 2,000
+  characters):
+  - the competition, the match and the kickoff, in the reader's time zone (`DASHBOARD_TZ`);
+  - which bookmakers opened and the best price on 1X2, O/U 2.5 and BTTS;
+  - our forecast for each, where one is served, and the price at which a bet would have
+    positive expected value; a competition we don't serve shows prices only.
+- **Fixed:** no fixture is posted twice (the `initial` capture row is the marker); a missing
+  webhook posts nothing; the public Actions log carries counts only. Odds stay out of every
+  model (principle 1; the existing test covers the new code).
+
+**B. Betfair Exchange (channel 2).** It needs Betfair's own Exchange API:
+- **Access:** a Betfair account (yours; check that the exchange is open to you where you
+  live) and an application key. The delayed key is free: its prices arrive with a short delay
+  (Betfair's pages give from 1-60 to 1-180 seconds) and it can't place bets, which an alert
+  doesn't need. The live key costs a one-off £299 and isn't needed. Unattended logins from
+  GitHub Actions use a self-signed certificate attached to the account.
+- **An adapter of its own** (`adatta/adapters/betfair.py`, source id `betfair`, raw payloads
+  kept as for every source): each tick lists the Match Odds markets of the competitions we cover
+  and reads their best back and lay prices and matched money. Markets are tied to our fixtures by
+  the two teams (a name map for Betfair's names, as for other sources) and the kickoff. Any
+  market left unmatched goes on a review list, never guessed. Its prices go into
+  `odds_snapshot` as evaluation data only. Later the closing exchange price can also serve as
+  a sharper benchmark for the edge test.
+- **What is posted:** a match's first exchange prices. Betfair often opens a market days before
+  anyone bets on it, so the alert waits for real prices, by default when back and lay prices
+  are both shown on all three outcomes. Each alert gives the match, the kickoff, back and lay on
+  1X2, the money matched so far and our forecast.
+- **Polling:** one market-list call and one price call per batch of markets per tick, inside
+  Betfair's limits. API-Football's quota isn't touched.
+
+**Acceptance (stated before building):**
+1. Tests: a fixture whose first market appears is posted exactly once, across ticks and
+   reruns; a long list splits under 2,000 characters; with no webhook nothing is sent and
+   nothing fails; the 3-hour recheck applies only within 8 days and only before a market
+   exists; nothing from odds reaches model, feature or simulation code.
+2. For B, also: a Betfair market is tied to a fixture only on both teams and a kickoff within 2
+   hours, and an unmatched market is listed, not posted.
+3. A week live: each channel's posts checked against the capture rows (none missing, none
+   doubled), and API-Football use at or below the estimate.
+
+**Your steps** (I never handle the keys):
+- In your Discord server, create two channels (for example `#odds-open` and `#betfair-open`).
+  In each: Edit Channel → Integrations → Webhooks → New Webhook → Copy Webhook URL.
+- Add them as GitHub repository secrets `ODDS_WEBHOOK_URL` and `EXCHANGE_WEBHOOK_URL`
+  (Settings → Secrets and variables → Actions).
+- For B: a Betfair account, the free delayed application key (Betfair's developer site), and a
+  self-signed certificate attached to the account (I'd write the exact steps when we get there),
+  stored as secrets `BETFAIR_USERNAME`, `BETFAIR_PASSWORD`, `BETFAIR_APP_KEY`,
+  `BETFAIR_CERT` and `BETFAIR_KEY`.
+
+**Cost:** A: about 570 API-Football requests a day, no money, about a day to build. B: no money
+with the delayed key, about two days to build once the account and key exist.
+
+**Owner choices (D124):**
+1. **Parts:**
+   - (a) A now, and B once your Betfair key exists **(recommended)**;
+   - (b) A only;
+   - (c) both together, waiting for the key.
+2. **How quickly A finds a first market:**
+   - (a) every 3 hours within 8 days, about 570 requests a day **(recommended)**;
+   - (b) every hour, about 1,700 a day: close to the upgrade trigger once wave B loads;
+   - (c) once a day as now, no extra requests, up to a day late.
+3. **Which matches:**
+   - (a) every match we capture, our forecast shown where we serve one **(recommended)**;
+   - (b) only the competitions we serve;
+   - (c) a list you choose.
+4. **B's trigger:**
+   - (a) first real prices, back and lay on all three outcomes **(recommended)**;
+   - (b) the market's creation, even with no prices;
+   - (c) both, as two posts.
+
+Owner, 2026-12-10: "Approve", the recommended choice in each: (1) (a) A now, B once the Betfair key
+exists; (2) (a) every 3 hours within 8 days; (3) (a) every match we capture; (4) (a) first prices.
+
+**Part A built 2026-12-10, not live until pushed and the webhook is set.**
+- `capture.snapshots.INITIAL_SOON` (8 days) and `INITIAL_RECHECK` (3 hours): a fixture with no
+  market yet is asked again every 3 hours within 8 days of kickoff, once a day beyond. This starts
+  with the push, webhook or not.
+- `adatta/capture/odds_alert.py`, run as the capture's `odds_alert_post` step after the
+  projections, so a forecast written in the same tick is shown. It posts first markets found in
+  the last 12 hours for fixtures not yet kicked off, one message per tick, split under 2,000
+  characters and never inside a fixture. Each block gives the competition, the match, the
+  kickoff in `DASHBOARD_TZ`, up to four bookmakers by name (the rest counted), the best price and
+  its bookmaker on 1X2, O/U 2.5 and BTTS, then each market's latest served forecast with fair
+  prices and any selection priced above fair.
+- A post that fails is retried on later ticks within the 12 hours, and never fails the capture
+  run. With no `ODDS_WEBHOOK_URL` the step doesn't run.
+- `capture.yml` passes `ODDS_WEBHOOK_URL` (secret) and `DASHBOARD_TZ` (variable);
+  `.env.example` lists the new key.
+- Tests (`tests/test_capture.py`, 3): the 3-hour recheck within 8 days and daily beyond, with no
+  tries once a market is found; one post per fixture with prices, forecast and fair prices, and
+  nothing sent or marked without a webhook; a failed post retried within 12 hours, never later,
+  and long lists split.
+- Tried on the live database without posting: 107 first markets in the last 3 days, which would
+  be about 35 posts a day.
+
+Owner, 2026-12-10: "webhook created and saved, we can defer the betfair part for now". Part B is
+deferred until the owner asks; nothing for it is built.

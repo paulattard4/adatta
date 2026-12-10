@@ -21,7 +21,7 @@ from adatta.adapters.open_meteo import OpenMeteoClient
 from adatta.adapters.quota import QuotaPlanner
 from adatta.adapters.storage import make_store
 from adatta.audit import capability as cap_audit
-from adatta.capture import alert
+from adatta.capture import alert, odds_alert
 from adatta.capture.jobs import run_capture
 from adatta.config import get_settings, load_competitions
 from adatta.db.session import get_session
@@ -446,6 +446,8 @@ def capture() -> None:
             national_dispatch=_national_dispatcher(),
             monitor=_monitor(session, settings, comps),
             monitor_alerts=settings.monitors == "on",
+            odds_post=(lambda now: odds_alert.post(session, settings, now))
+            if settings.odds_webhook_url else None,  # D124
         )  # fmt: skip
     summary = ", ".join(f"{k}={v}" for k, v in sorted(report.actions.items())) or "nothing due"
     typer.echo(

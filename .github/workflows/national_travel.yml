@@ -1,0 +1,71 @@
+# D126 (docs/BEYOND_LEAGUES_PLAN.md "National travel"): the dev check of the travel term in the
+# national model, by dispatch only. Two arms on the 151 weekly dev refits, each in 16 parts: the
+# served model refitted on today's host roles (D127) and the same with the term; tau under two
+# other prior widths; then the verdict, read once. The verdict also reports the base arm against
+# the served model's stored dev forecasts (the roles' effect alone).
+# The repo is public: logs carry metrics only; rows and draws go to R2 (national/travel/...).
+# The international holdout is never loaded.
+# One backtest-type run at a time, never on a Monday.
+name: national_travel
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: national_travel
+  cancel-in-progress: false
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  STORAGE_BACKEND: r2
+jobs:
+  refits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 16  # with sens, leaves the capture poller its slots
+      matrix:
+        arm: [base, travel]
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - run: >-
+          uv run --frozen --group model python -m adatta.model.national_travel refits
+          --arm ${{ matrix.arm }} --part ${{ matrix.part }}/16 --upload ${{ github.run_id }}
+  sens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        sd: ["0.015", "0.06"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - run: >-
+          uv run --frozen --group model python -m adatta.model.national_travel sens
+          --tau-sd ${{ matrix.sd }} --upload ${{ github.run_id }}
+  judge:
+    needs: [refits, sens]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: >-
+          uv run --frozen python -m adatta.model.national_travel judge
+          --run ${{ github.run_id }} --parts 16 | tee -a "$GITHUB_STEP_SUMMARY"

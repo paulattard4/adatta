@@ -74,6 +74,7 @@ DRAWS, TUNE, CHAINS = 3000, 1000, 4
 RERUN_DRAWS = 6000
 SAMPLER_CHECKS = ("rhat", "ess_bulk", "ess_tail", "divergences")
 BETA_SD = 0.5  # D115: the missing-regulars term's prior, when the training matches carry x
+TAU_SD = 0.03  # D126: the travel term's prior, per 1,000 km, when the matches carry travel
 LEVEL_SD = 0.5  # D118: k, how far a strength gap levels off (Half-Normal)
 ASYM_SD = 0.5  # D118: log b, how much faster the weaker side's goals fall (Normal)
 KEEP = 400  # posterior draws kept per refit for prediction
@@ -387,6 +388,7 @@ class Design:
     hg: NDArray[np.int64]
     ag: NDArray[np.int64]
     x: Arr | None = None  # D115: home less away, how much of the usual team starts
+    travel: Arr | None = None  # D126: the away side's trip less the home side's, 1,000 km
 
 
 def design(train: pl.DataFrame, t: datetime, friendly_weight: float) -> Design:
@@ -427,6 +429,7 @@ def design(train: pl.DataFrame, t: datetime, friendly_weight: float) -> Design:
         weight=np.where(train["type"].to_numpy() == "friendly", friendly_weight, 1.0),
         hg=train["hg"].to_numpy().astype(np.int64), ag=train["ag"].to_numpy().astype(np.int64),
         x=train["x"].to_numpy() if "x" in train.columns else None,
+        travel=train["travel"].to_numpy() if "travel" in train.columns else None,
     )  # fmt: skip
 
 
@@ -475,7 +478,7 @@ def walk(innov: Any, node_team: NDArray[np.int64], xp: Any = np) -> Any:
 
 
 def _model(d: Design, prior_scale: float, centred: bool = False, beta_sd: float = BETA_SD,
-           level: bool = False, asym: bool = False) -> Any:  # fmt: skip
+           level: bool = False, asym: bool = False, tau_sd: float = TAU_SD) -> Any:  # fmt: skip
     import pymc as pm
     import pytensor.tensor as pt
 
@@ -516,6 +519,8 @@ def _model(d: Design, prior_scale: float, centred: bool = False, beta_sd: float 
         gap = (sh - sa) / 2
         if d.x is not None:
             gap = gap + pm.Normal("beta", 0.0, beta_sd) * d.x / 2
+        if d.travel is not None:  # D126: log lambda_home + tau x, log lambda_away - tau x
+            gap = gap + pm.Normal("tau", 0.0, tau_sd) * d.travel
         k = pm.HalfNormal("k", LEVEL_SD * ps) if level else None
         b = pt.exp(pm.Normal("log_b", 0.0, ASYM_SD * ps)) if asym else None
         up, down = goal_shift(gap, k, b, pt)
@@ -594,7 +599,7 @@ def fit(train: pl.DataFrame, t: datetime, friendly_weight: float = FRIENDLY_WEIG
         prior_scale: float = 1.0, seed: int = SEED, tune: int = TUNE,
         target_accept: float = TARGET_ACCEPT, draws: int = DRAWS,
         centred: bool = False, beta_sd: float = BETA_SD, level: bool = False,
-        asym: bool = False) -> Post:  # fmt: skip
+        asym: bool = False, tau_sd: float = TAU_SD) -> Post:  # fmt: skip
     """One refit on `train` (every match final by t, within the window). Returns KEEP draws
     of the headline parameters, s at the refit's month and o per team (with `teams`,
     `team_conf`), and the §14.5 diagnostics."""
@@ -604,7 +609,7 @@ def fit(train: pl.DataFrame, t: datetime, friendly_weight: float = FRIENDLY_WEIG
 
     d = design(train, t, friendly_weight)
     t0 = time.time()
-    with _model(d, prior_scale, centred, beta_sd, level, asym):
+    with _model(d, prior_scale, centred, beta_sd, level, asym, tau_sd):
         idata = pm.sample(draws=draws, tune=tune, chains=CHAINS, nuts_sampler="numpyro",
                           random_seed=seed, target_accept=target_accept,
                           progressbar=False)  # fmt: skip
@@ -622,6 +627,8 @@ def fit(train: pl.DataFrame, t: datetime, friendly_weight: float = FRIENDLY_WEIG
     out: dict[str, Arr] = {k: flat(k)[idx] for k in HEADLINE}
     if d.x is not None:
         out["beta"] = flat("beta")[idx]
+    if d.travel is not None:
+        out["tau"] = flat("tau")[idx]
     for v, on in (("k", level), ("log_b", asym)):
         if on:
             out[v] = flat(v)[idx]
@@ -648,6 +655,8 @@ def fit(train: pl.DataFrame, t: datetime, friendly_weight: float = FRIENDLY_WEIG
     gap = (sh - sa) / 2
     if d.x is not None:
         gap = gap + flat("beta")[pidx][:, None] * d.x / 2
+    if d.travel is not None:
+        gap = gap + flat("tau")[pidx][:, None] * d.travel
     up, down = goal_shift(gap, *_form(flat, pidx, level, asym))
     lam = np.exp(base + flat("h")[pidx][:, None] * d.hh + flat("h_u")[pidx][:, None] * d.hu
                  + up)  # fmt: skip
@@ -674,6 +683,7 @@ def fit(train: pl.DataFrame, t: datetime, friendly_weight: float = FRIENDLY_WEIG
                              *np.quantile(flat(v), [0.05, 0.95]).tolist()]
                          for v in ("sigma_w", "sigma_u", "sigma_o", "phi",
                                    *(("beta",) if d.x is not None else ()),
+                                   *(("tau",) if d.travel is not None else ()),
                                    *(("k",) if level else ()), *(("log_b",) if asym else ()))
                          }  # fmt: skip
     diag["draws"] = draws
@@ -714,7 +724,8 @@ def matrices(post: dict[str, Arr], row: dict[str, Any], t: datetime, months: int
              rng: np.random.Generator) -> Arr:  # fmt: skip
     """(draws, MAX_GOALS + 1, MAX_GOALS + 1) score matrices for one match (a TARGET_SCHEMA
     row) from the refit at t (walk length `months`), each draw's walk carried to the match's
-    month. A fit with D115's beta also reads the row's x (0 if it has none)."""
+    month. A fit with D115's beta also reads the row's x, one with D126's tau the row's travel
+    (0 if it has none)."""
     g = np.concatenate([np.zeros((len(post["c"]), 1)), post["g"]], axis=1)
     extra = max(0, month_index(row["kickoff"]) - month_index(t))
     sh, oh = _side(post, row["home"], row["conf_home"], extra, months, rng)
@@ -724,6 +735,8 @@ def matrices(post: dict[str, Arr], row: dict[str, Any], t: datetime, months: int
     gap = (sh - sa) / 2
     if "beta" in post:
         gap = gap + post["beta"] * (row.get("x") or 0.0) / 2
+    if "tau" in post:
+        gap = gap + post["tau"] * (row.get("travel") or 0.0)
     up, down = goal_shift(gap, post.get("k"), np.exp(post["log_b"]) if "log_b" in post else None)
     lam = np.exp(base + post["h"] * hh + post["h_u"] * hu + up)
     mu = np.exp(base + post["h"] * ha + down)

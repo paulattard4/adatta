@@ -2858,6 +2858,31 @@ placed grounds now, the rest x = 0; (3) (a) the wrong labels as a separate fix, 
 Next: draft and size the label fix first, since it changes the host flags the travel term's
 data are built on; then build the travel term and run dev on CI (not a Monday).
 
+**Built 2026-12-10, after D127** (no result read yet):
+- `adatta/features/national_travel.py`: placed grounds (auto, elsewhere and reviewed), each
+  side's base as of the match's Monday (ties go to the ground hosted most recently), trips and x.
+- `adatta/model/national.py`: the optional τ term (`TAU_SD` 0.03), read from a `travel` column
+  the way D115's beta reads `x`.
+- `adatta/model/national_travel.py` and `.github/workflows/national_travel.yml`: the dev check.
+- `tests/test_national_travel.py`.
+
+On today's data, 2,900 of the 4,137 dev matches have both trips, against 2,866 sized (D127
+changed some roles). Bands of x: below 0: 385; 0-2: 1,297; 2-5: 892; 5 or more: 326.
+
+**The baseline is refitted.** D127 changed the host roles after the served model's dev run, so
+its stored forecasts were fitted on other data. The check has two arms on the same 151 weekly
+refits:
+- base: the served model on today's roles;
+- travel: the same with τ.
+
+Both arms are cached under `national/travel/`, never the served cache. The judged comparison is
+travel against base, on all 4,137 matches. The verdict also reports base against the stored
+forecasts, which is D127's effect alone; that is not judged.
+
+**Cost, corrected:** 302 refits (two arms of 151 weekly refits, not 60 monthly), about 10 hours
+on CI at 16 jobs at a time, plus prior sensitivity at τ sd 0.015 and 0.06. 0 API requests, no
+money (Actions on a public repo).
+
 ### Venue countries from the located grounds (D127; drafted 2026-12-10 before building)
 
 **Why.** A national match's host role (home, swapped, neutral, unknown) comes from its ground's

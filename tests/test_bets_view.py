@@ -127,3 +127,24 @@ def test_decision_at_reads_the_forecast_milestone_and_its_odds(tmp_path: Path) -
         "home"
     ].mean == pytest.approx(6.5)
     assert views.played(w.s, ctx(w), AFTER, milestone="T-24h").matches == []
+
+
+def test_opening_reads_the_first_odds_against_the_forecast_then_in_force(tmp_path: Path) -> None:
+    """ "initial" as the opening line (owner, 2026-12-10): the bookmakers' first prices, against
+    the latest forecast generated at or before them, however long after it they opened; a match
+    whose odds opened before any forecast of ours is left out."""
+    from test_played_view import AFTER, NOW
+
+    w, mid = played_world(tmp_path, result=(2, 1))
+    opened = (NOW - K) / 2  # halfway from our first forecast to kickoff: far outside 6 h / 30 min
+    _odds(w, mid, "b1", "1X2", {"home": 6.0, "draw": 4.0, "away": 1.6}, opened)
+    _odds(w, mid, "b1", "1X2", {"home": 5.0, "draw": 4.0, "away": 1.7}, timedelta(minutes=-10))
+    at = next(b for b in views.bets(w.s, ctx(w), AFTER, "initial").bets if b.selection == "home")
+    assert at.odds_mean == pytest.approx(6.0)  # the opening price, not the later 5.0
+    v = views.played(w.s, ctx(w), AFTER, milestone="initial")
+    assert v.matches[0].generated_at == K + opened
+    _odds(
+        w, mid, "b2", "1X2", {"home": 6.0, "draw": 4.0, "away": 1.6}, NOW - K - timedelta(hours=1)
+    )
+    assert views.bets(w.s, ctx(w), AFTER, "initial").bets == []  # opened before our forecast
+    assert views.played(w.s, ctx(w), AFTER, milestone="initial").matches == []

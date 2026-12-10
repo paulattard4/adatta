@@ -1170,6 +1170,27 @@ def _forecast_slots(session: Session, kickoffs: dict[int, datetime]) -> Slots:
     return found
 
 
+def _opening_slots(found: Slots, prices: list[Any]) -> Slots:
+    """The "initial" milestone read as the opening line (owner, 2026-12-10): per match, the
+    forecast in force when the bookmakers' first price was seen (the latest run generated at or
+    before it, of any milestone), stamped with that moment, so the decision prices are the
+    opening ones. A match whose odds opened before any forecast of ours has no "initial" slot.
+    `prices`: price_rows."""
+    opening: dict[int, datetime] = {}
+    for mid, _, _, _, (obs, _) in prices:
+        if mid not in opening or obs < opening[mid]:
+            opening[mid] = obs
+    out: Slots = {}
+    for mid, slot in found.items():
+        new = {ms: v for ms, v in slot.items() if ms != "initial"}
+        t = opening.get(mid)
+        live = [v for v in slot.values() if t is not None and v[0] <= t]
+        if t is not None and live:
+            new["initial"] = (t, max(live, key=lambda v: v[0])[1])
+        out[mid] = new
+    return out
+
+
 def _pick_slot(
     found: Slots, first: bool = False
 ) -> dict[int, tuple[str, datetime, list[models.MarketProjection]]]:
@@ -1353,15 +1374,18 @@ def _played_matches(
     results = _results(session, [r.match_id for r in rows])
     halves = _half_results(session, list(results)) if group else {}
     slots = _forecast_slots(session, {r.match_id: r.kickoff for r in rows if r.match_id in results})
+    every_price = price_rows(session, list(slots)) if milestone == "initial" else None
     if milestone:
-        forecasts = {mid: (milestone, *slot[milestone]) for mid, slot in slots.items()
+        read = _opening_slots(slots, every_price or []) if milestone == "initial" else slots
+        forecasts = {mid: (milestone, *slot[milestone]) for mid, slot in read.items()
                      if milestone in slot}  # fmt: skip
     else:
         forecasts = _pick_slot(slots)
     priced = {
         r.match_id: r.kickoff for r in rows if r.match_id in forecasts and r.match_id in results
     }
-    prices = price_rows(session, list(priced))
+    prices = (price_rows(session, list(priced)) if every_price is None
+              else [x for x in every_price if x[0] in priced])  # fmt: skip
     if keep is not None:
         keep.update(slots=slots, prices=prices)
     cutoffs, not_before = priced, None
@@ -1789,7 +1813,7 @@ def edge_inputs(session: Session, ctx: Context, now: datetime,
     keep: dict[str, Any] = {}
     out, rows, _, _, _ = _played_matches(session, ctx, now, with_clv=False, keep=keep,
                                          with_market=False)  # fmt: skip
-    slots: Slots = keep.get("slots", {})
+    slots: Slots = _opening_slots(keep.get("slots", {}), keep.get("prices", []))
     quotes: dict[int, list[clv.Quote]] = {}
     for mid, bk, mk, sel, (obs, odds) in keep.get("prices", []):
         quotes.setdefault(mid, []).append((bk, mk, sel, obs, odds))

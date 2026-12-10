@@ -197,14 +197,15 @@ export const BET_SELECTIONS: Record<string, [BetMarket, string]> = {
 /** Decision at (D80): the forecast milestone a played match is read at, with the market when
  * that forecast was published; "" is the last forecast before kickoff and the last prices. */
 export const DECISIONS: [string, string][] = [
-  ["", "Last before kickoff"], ["initial", "Initial"], ["T-7d", "T-7d"], ["T-24h", "T-24h"], ["T-60m", "T-60m"],
+  ["", "Last before kickoff"], ["initial", "Opening"], ["T-7d", "T-7d"], ["T-24h", "T-24h"], ["T-60m", "T-60m"],
   ["close", "Close (T-20m)"],
 ];
 export const DECISION_HELP =
   "Which forecast to read each match at, against the market when it was published (each bookmaker's last price from 6 h "
-  + "before it to 30 min after); matches without that forecast are left out. Last before kickoff: the last forecast and the "
-  + "last prices before kickoff.";
+  + "before it to 30 min after); matches without that forecast are left out. Opening: the bookmakers' first prices, against "
+  + "the forecast we had in force when they opened. Last before kickoff: the last forecast and the last prices before kickoff.";
 /** "the T-24h forecast and the odds when it was published", or the default's wording. */
 export const decisionText = (d: string) =>
-  d ? `the ${DECISIONS.find(([k]) => k === d)?.[1] ?? d} forecast, against the odds quoted when it was published`
+  d === "initial" ? "the forecast in force when the bookmakers opened, against their opening odds"
+  : d ? `the ${DECISIONS.find(([k]) => k === d)?.[1] ?? d} forecast, against the odds quoted when it was published`
     : "the last forecast before kickoff, against the last odds before kickoff";

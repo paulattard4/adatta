@@ -2858,6 +2858,83 @@ placed grounds now, the rest x = 0; (3) (a) the wrong labels as a separate fix, 
 Next: draft and size the label fix first, since it changes the host flags the travel term's
 data are built on; then build the travel term and run dev on CI (not a Monday).
 
+### Venue countries from the located grounds (D127; drafted 2026-12-10 before building)
+
+**Why.** A national match's host role (home, swapped, neutral, unknown) comes from its ground's
+country: the provider's /venues, else our own geocoded guess. Locating the grounds for D126
+showed both are wrong in places:
+- **The provider files a ground under the side that uses it,** not the country it is in:
+  Stade Lat Dior (Thiès, Senegal) under Gambia, Félix Sánchez (Santo Domingo) under Spain,
+  Bishkek's stadium under Turkmenistan. So Gambia's "home" matches in Senegal count as home, and
+  Senegal's own home matches there count as neutral.
+- **Our geocoded guess** put Seville's two grounds in Colombia (an exact-name rule; fixed in
+  the locator, not yet in `host.py`).
+- **Spelling:** the provider's /venues says "Antigua-and-Barbuda", its /countries
+  "Antigua-And-Barbuda"; `host.role` compares exactly, so Antigua's 24 home matches read neutral.
+- **No country at all** for grounds the locator now places clearly (København, Marrakech,
+  Istanbul's grounds).
+
+**The fix.** Pin a ground's country (`config/national_countries.yml` `venues`, as D122 did for
+three) where `config/national_grounds.yml` places it clearly ("auto" or "elsewhere") in another
+country, or gives one where there was none, **and that country's side has played there** (the
+evidence rule: it drops the locator's own slips, Kallang in Gambia, El Alto in Peru, Kiev in the
+Netherlands, and a few true ones with no such match, Antalya's neutral friendlies). That gives
+111 pins, all listed and read by hand:
+
+| kind | grounds | national matches |
+|---|---|---|
+| provider's country wrong | 32 | 434 |
+| geocoded country wrong | 4 | 18 |
+| no country before | 75 | 262 |
+
+And `host.role` compares country names ignoring case and punctuation. 0 API requests.
+
+**What changes.** 559 national matches change role, 406 of them in the served national model's
+training set (senior men's, its competitions): neutral → home 172, unknown → home 180, unknown →
+neutral 31, the rest small (home → neutral 6, the Gambia-at-Thiès kind). By period: 108 before
+2019, 197 in dev, 87 in the spent holdout, 14 live. At the latest refit (as of 2026-12-07) 372 of
+its 8,617 training rows (4.3%) change. **No fixture in the next 200 days changes role**, so
+today's forecasts move only through the refit: h and the strengths of the sides affected
+(Senegal, Morocco, Curaçao, Kyrgyzstan, the Dominican Republic, Andorra and others). The refit
+itself could not be run here (PyMC's JAX has no build for this machine); it is run on CI.
+
+**Also, the club grounds' coordinates.** Raiffeisen Arena (Linz), Estádio do Dragão and Stadion
+Aldo Drosina (Pula) are on other continents in the venue table, and Sittard's main row is in
+Indonesia (D122 fixed a misspelt second row). None has a neutral flag, and weather is not served
+(G3), so no forecast changes; reviewed coordinates in `config/venue_overrides.yml`, as D122 did.
+
+**Check.** It corrects facts, as D122 did, so it carries no gate of its own. It is read through
+D126: D126's dev check runs on the corrected roles, and its report also sets the served model on
+the corrected roles against its stored dev result, the fix's own effect, reported, not gated.
+The served model's floor check (better than Elo on every window, D59) still applies, and any
+failure is raised.
+
+**Cost:** 0 API requests, no money. Here: an hour (the pins, the comparison, a refresh of the
+host flags with `adatta venues-host`, tests); the served model takes it at its next
+Monday refit.
+
+**Owner choices (D127):**
+1. Which pins: (a) all 111 **(recommended)**; (b) only the 36 that correct a wrong country, not
+   the 75 that fill a missing one; (c) none.
+2. When: (a) now, the served model taking it at its next refit, the effect read through D126's
+   dev report **(recommended)**; (b) first a dev backtest of the served model on the corrected
+   roles (one CI run, about 2 hours), applied only if it is no worse.
+3. The four club grounds: (a) reviewed coordinates **(recommended)**; (b) leave them.
+
+Owner, 2026-12-10: "Approve", the recommended choice in each: (1) (a) all 111 pins; (2) (a) now,
+read through D126's dev report; (3) (a) the four club grounds fixed.
+
+**Applied 2026-12-10.** 111 pins in `config/national_countries.yml` (114 with D122's three);
+`host.role` compares names ignoring case and punctuation (tests in `tests/test_host.py`); the four
+club grounds in `config/venue_overrides.yml` (set to reviewed at the next capture tick).
+`adatta venues-host --write`: 111 venue countries changed; **550 national matches changed role**
+(sized 559: a few pinned names have no provider row), neutral → home 241, unknown → home 222,
+unknown → neutral 49, the rest 38. Roles now: home 7,964, neutral 2,764, swapped 251, unknown
+5,132. `match.neutral` changed on 1,105 national matches: the 550 and a month of drift since the
+last `--write` (2026-11-16; new fixtures and D122's pins). No forecast reads that flag for
+national matches (the national models take the role from `host.py`), so only the next national
+refit moves. The served model takes the corrected roles at its next Monday refit.
+
 ## Stage D: national teams (§10.4)
 
 Its own fit, not inside the club model:

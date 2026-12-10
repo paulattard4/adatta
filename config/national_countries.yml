@@ -55,3 +55,119 @@ venues:
   - {name: Batumi Arena, city: Batumi, country: Georgia}
   - {name: Estadio Banco Guayaquil, city: "Sangolquí", country: Ecuador}
   - {name: Estadio Banco Guayaquil, city: Quito, country: Ecuador}
+  # D127 (owner 2026-12-10): from config/national_grounds.yml, where it places the ground
+  # clearly in a country whose side has played there; each read by hand.
+  # the provider files the ground under another country (often the side that uses it): 32
+  - {name: "Estadi Nacional", city: "Andorra la Vella", country: "Andorra"} # was Spain
+  - {name: "Estádio 11 de Novembro", city: "Luanda", country: "Angola"} # was Benin
+  - {name: "ABFA Technical Center", city: "Piggotts", country: "Antigua-And-Barbuda"} # was Antigua-and-Barbuda
+  - {name: "ABFA Technical Centre", city: "Piggotts", country: "Antigua-And-Barbuda"} # was Antigua-and-Barbuda
+  - {name: "CommBank Stadium", city: "Sydney", country: "Australia"} # was Jamaica
+  - {name: "Roi Baudouin", city: "Brussels", country: "Belgium"} # was Hungary
+  - {name: "Botswana National Stadium", city: "Gaborone", country: "Botswana"} # was Namibia
+  - {name: "Francistown Stadium", city: "Francistown", country: "Botswana"} # was Zimbabwe
+  - {name: "Stade Omnisport de Douala", city: "Douala", country: "Cameroon"} # was Uganda
+  - {name: "Estadio El Teniente", city: "Rancagua", country: "Chile"} # was South-Africa
+  - {name: "Stadion Ergilio Hato", city: "Willemstad", country: "Curacao"} # was USA
+  - {name: "Estadio Olimpico Felix Sanchez", city: "Santo Domingo", country: "Dominican-Republic"} # was Spain
+  - {name: "Estadio Olímpico Félix Sánchez", city: "Santo Domingo", country: "Dominican-Republic"} # was Spain
+  - {name: "30 June Air Defence Stadium", city: "Cairo", country: "Egypt"} # was Saudi-Arabia
+  - {name: "Stadium mk", city: "Milton Keynes, Buckinghamshire", country: "England"} # was Italy
+  - {name: "Estadio Cementos Progreso", city: "Ciudad de Guatemala", country: "Guatemala"} # was Haiti
+  - {name: "Estadio Cementos Progreso", city: "Guatemala City", country: "Guatemala"} # was Haiti
+  - {name: "Bozsik Aréna", city: "Budapest", country: "Hungary"} # was Israel
+  - {name: "Stadion im. Dolena Omurzakova", city: "Bishkek", country: "Kyrgyzstan"} # was Turkmenistan
+  - {name: "Lao National Stadium KM16", city: "Vientiane", country: "Laos"} # was United-Arab-Emirates
+  - {name: "New Laos National Stadium", city: "Vientiane", country: "Laos"} # was United-Arab-Emirates
+  - {name: "Stade Cheikha Ould Boïdiya", city: "Nouakchott", country: "Mauritania"} # was Sudan
+  - {name: "Stade Mohamed V", city: "Casablanca", country: "Morocco"} # was Tunisia
+  - {name: "Stade Pere-Jego", city: "Casablanca", country: "Morocco"} # was South-Africa
+  - {name: "Stade Prince Moulay El Hassan", city: "Rabat", country: "Morocco"} # was Zambia
+  - {name: "Stade Père-Jégo", city: "Casablanca", country: "Morocco"} # was South-Africa
+  - {name: "Rizal Memorial Stadium", city: "Manila", country: "Philippines"} # was Singapore
+  - {name: "Thani bin Jassim Stadium", city: "Al Rayyan", country: "Qatar"} # was Egypt
+  - {name: "Stade Lat Dior", city: "Thiès", country: "Senegal"} # was Gambia
+  - {name: "Bishan Stadium", city: "Singapore", country: "Singapore"} # was Tajikistan
+  - {name: "Estadio Enrique Roca de Murcia", city: "Murcia", country: "Spain"} # was Ukraine
+  - {name: "Cardiff International Sports Stadium", city: "Caerdydd", country: "Wales"} # was England
+  # our geocoded country (venue.geo_country) was wrong: 4
+  - {name: "Shaanxi Province Stadium", city: "Xian", country: "China"} # was Spain
+  - {name: "Hawassa Stadium (Hawassa)", city: "", country: "Ethiopia"} # was Mauritania
+  - {name: "Estadio Benito Villamarín", city: "Sevilla", country: "Spain"} # was Colombia
+  - {name: "Estadio Olímpico de Sevilla", city: "Sevilla", country: "Spain"} # was Colombia
+  # no country before: 75
+  - {name: "Compleho Deportivo Guillermo Prospero Trinidad", city: "Oranjestad", country: "Aruba"}
+  - {name: "Complejo Deportivo Guillermo Prospero Trinidad", city: "Oranjestad", country: "Aruba"}
+  - {name: "Jan Breydelstadion (Brugge)", city: "", country: "Belgium"}
+  - {name: "Guangxi Sports Center Stadium", city: "Nanning", country: "China"}
+  - {name: "Stade Alphonse Massamba-Débat (Brazzaville)", city: "", country: "Congo"}
+  - {name: "Stade de l’Unité (Brazzaville)", city: "", country: "Congo"}
+  - {name: "Stade des Martyrs de la Pentecôte (Kinshasa)", city: "", country: "Congo-DR"}
+  - {name: "Football Federation Training Ground", city: "Willemstad", country: "Curacao"}
+  - {name: "Stadion Dr. Antoin Maduro (Willemstad, Curaçao)", city: "", country: "Curacao"}
+  - {name: "Stadion Ergilio Hato (Willemstad)", city: "", country: "Curacao"}
+  - {name: "Generali Arena (Praha)", city: "", country: "Czech-Republic"}
+  - {name: "Generali Česká pojišťovna Arena", city: "Praha", country: "Czech-Republic"}
+  - {name: "Sinobo Stadium", city: "Praha", country: "Czech-Republic"}
+  - {name: "Telia Parken", city: "København", country: "Denmark"}
+  - {name: "Estadio Jorge El Magico Gonzalez", city: "San Salvador", country: "El-Salvador"}
+  - {name: "Torsvollur", city: "Torshavn", country: "Faroe-Islands"}
+  - {name: "HDI-Arena", city: "Hannover", country: "Germany"}
+  - {name: "Stade René Serge Nabajoth", city: "Les Abymes", country: "Guadeloupe"}
+  - {name: "Stade Roger Zami", city: "Le Gosier", country: "Guadeloupe"}
+  - {name: "Stade Roger Zami", city: "Le-Gosier", country: "Guadeloupe"}
+  - {name: "Estadio Nacional Mateo Flores (Ciudad de Guatemala)", city: "", country: "Guatemala"}
+  - {name: "Estadio Pinula Contrera", city: "Ciudad de Guatemala", country: "Guatemala"}
+  - {name: "Hong Kong Stadium (Hong Kong)", city: "", country: "Hong-Kong"}
+  - {name: "Mong Kok Stadium (Hong Kong)", city: "", country: "Hong-Kong"}
+  - {name: "Jawaharlal Nehru Stadium", city: "Margao, Goa", country: "India"}
+  - {name: "Sree Kanteerava Stadium (Bangalore)", city: "", country: "India"}
+  - {name: "Trivandrum International Stadium (Thiruvananthapuram, Kerala)", city: "", country: "India"}
+  - {name: "Pakansari Stadium", city: "Cibinong", country: "Indonesia"}
+  - {name: "National Stadium KM16", city: "Vientiane", country: "Laos"}
+  - {name: "Estádio Campo Desportivo (Taipa)", city: "", country: "Macau"}
+  - {name: "Macau Olympic Complex Stadium (Taipa)", city: "", country: "Macau"}
+  - {name: "MFA Training Grounds", city: "Ta'Qali", country: "Malta"}
+  - {name: "Ta'Qali National Stadium (Ta'Qali)", city: "", country: "Malta"}
+  - {name: "Centro de Alto Rendimiento", city: "D.F.", country: "Mexico"}
+  - {name: "Grand Stade de Tanger (Tanger)", city: "", country: "Morocco"}
+  - {name: "Stade Ibn-Batouta", city: "Tanger", country: "Morocco"}
+  - {name: "Stade de Marrakech (Marrakech)", city: "", country: "Morocco"}
+  - {name: "Amsterdam ArenA (Amsterdam)", city: "", country: "Netherlands"}
+  - {name: "Asito Stadium", city: "Almelo", country: "Netherlands"}
+  - {name: "De Kuip", city: "Rotterdam", country: "Netherlands"}
+  - {name: "Seacon - De Koel", city: "Venlo", country: "Netherlands"}
+  - {name: "Stadion Feijenoord (Rotterdam)", city: "", country: "Netherlands"}
+  - {name: "Arab American University Stadium", city: "Jenin", country: "Palestine"}
+  - {name: "Dora International Stadium (Hebron)", city: "", country: "Palestine"}
+  - {name: "Panaad Stadium (Bacolod City)", city: "", country: "Philippines"}
+  - {name: "Stadion Narodowy (Warszawa)", city: "", country: "Poland"}
+  - {name: "Education City Stadium", city: "Ar-Rayyan", country: "Qatar"}
+  - {name: "Arena Naţională (Bucureşti)", city: "", country: "Romania"}
+  - {name: "Gazprom Arena", city: "Saint Petersburg", country: "Russia"}
+  - {name: "Otkritie Bank Arena", city: "Moskva", country: "Russia"}
+  - {name: "Saint Petersburg Stadium", city: "Saint Petersburg", country: "Russia"}
+  - {name: "VEB Arena (Moskva)", city: "", country: "Russia"}
+  - {name: "Stadium of Singapore (Singapore)", city: "", country: "Singapore"}
+  - {name: "Amaan Stadium", city: "Zanzibar", country: "Tanzania"}
+  - {name: "Antalya Atatürk Stadyumu", city: "Antalya", country: "Turkey"}
+  - {name: "Antalya Stadyumu", city: "Antalya", country: "Turkey"}
+  - {name: "Antalya Stadyumu (Antalya)", city: "", country: "Turkey"}
+  - {name: "Bahçeşehir Okulları Stadyumu", city: "Alanya", country: "Turkey"}
+  - {name: "Diyarbakır Yeni Stadyumu", city: "Diyarbakır", country: "Turkey"}
+  - {name: "Emirhan Sport Center", city: "Antalya", country: "Turkey"}
+  - {name: "Esenler Stadium", city: "Istanbul", country: "Turkey"}
+  - {name: "Eskişehir Arena (Eskişehir)", city: "", country: "Turkey"}
+  - {name: "Gursel Aksel Stadium", city: "Izmir", country: "Turkey"}
+  - {name: "Göztepe Gürsel Aksel Stadı", city: "İzmir", country: "Turkey"}
+  - {name: "Konya Buyuksehir Belediye Stadium", city: "Konya", country: "Turkey"}
+  - {name: "Konya Büyükşehir Belediye Stadyumu", city: "Konya", country: "Turkey"}
+  - {name: "Manavgat Atatürk Stadı", city: "Manavgat", country: "Turkey"}
+  - {name: "Rams Park Stadyumu", city: "Istanbul", country: "Turkey"}
+  - {name: "Timsah Park", city: "Bursa", country: "Turkey"}
+  - {name: "Türk Telekom Stadyumu", city: "İstanbul", country: "Turkey"}
+  - {name: "Vodafone Park", city: "İstanbul", country: "Turkey"}
+  - {name: "Yeni Sivas 4 Eylül Stadyumu", city: "Sivas", country: "Turkey"}
+  - {name: "Ülker Stadyumu Fenerbahçe Şükrü Saracoğlu Spor Kompleksi", city: "İstanbul", country: "Turkey"}
+  - {name: "Şenol Güneş Stadyumu", city: "Trabzon", country: "Turkey"}
+  - {name: "OKMK Sport Majmuasi", city: "Almalyk", country: "Uzbekistan"}

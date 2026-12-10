@@ -43,6 +43,20 @@ def test_role_needs_only_the_matching_sides_country() -> None:
     assert host.role(None, "England", "Wales") == "unknown"
 
 
+def test_role_ignores_case_and_punctuation_in_country_names() -> None:  # D127
+    assert host.role("Antigua-and-Barbuda", "Antigua-And-Barbuda", "Cuba") == "home"
+    assert host.role("Antigua-and-Barbuda", "Cuba", "Antigua-And-Barbuda") == "swapped"
+
+
+def test_the_d127_pins_name_real_countries_and_are_unique() -> None:
+    import yaml
+
+    raw = yaml.safe_load(host.ALIASES_PATH.read_text())
+    keys = [(str(v["name"]), str(v["city"])) for v in raw["venues"]]
+    assert len(keys) == len(set(keys)) == len(host.load_venue_pins()) >= 114
+    assert all(str(v["country"]).strip() for v in raw["venues"])
+
+
 def test_parse_venues_keeps_the_venues_own_country() -> None:
     payload = {"response": [
         {"id": 7, "name": "Cardiff City Stadium", "city": "Cardiff", "country": "Wales"},

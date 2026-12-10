@@ -37,3 +37,10 @@ venues:
   - {name: "Lavanttal-Arena", city: "Wolfsburg", latitude: 46.84056, longitude: 14.84417, elevation_m: 461, timezone: "Europe/Vienna", note: "Wolfsberg, Carinthia (Open-Meteo PPLA3), reviewed 2026-12-10"}
   - {name: "Estádio Municipal de Arouca", city: "Aruca", latitude: 40.93057, longitude: -8.24488, elevation_m: 313, timezone: "Europe/Lisbon", note: "Arouca, Aveiro (Open-Meteo PPLA2), reviewed 2026-12-10"}
   - {name: "Het Kuipje", city: "Westeros", latitude: 51.09049, longitude: 4.91544, elevation_m: 14, timezone: "Europe/Brussels", note: "Westerlo, Flanders (Open-Meteo PPL), reviewed 2026-12-10"}
+  # D127 (owner 2026-12-10): placed on other continents (Linz in China, Porto in Brazil, Pula in
+  # Malaysia, Sittard in Java), found when the national grounds were located (D113). None had a
+  # neutral flag, so no forecast changes.
+  - {name: "Raiffeisen Arena", city: "Linz", latitude: 48.30639, longitude: 14.28611, elevation_m: 266, timezone: "Europe/Vienna", note: "Linz, Upper Austria (Open-Meteo PPLA), reviewed 2026-12-10"}
+  - {name: "Estádio do Dragão", city: "Porto", latitude: 41.1485, longitude: -8.61097, elevation_m: 91, timezone: "Europe/Lisbon", note: "Porto (Open-Meteo PPLA), reviewed 2026-12-10"}
+  - {name: "Stadion Aldo Drosina", city: "Pula", latitude: 44.86833, longitude: 13.84806, elevation_m: 11, timezone: "Europe/Zagreb", note: "Pula, Istria (Open-Meteo PPLA2), reviewed 2026-12-10"}
+  - {name: "Fortuna Sittard Stadion", city: "Sittard", latitude: 50.99833, longitude: 5.86944, elevation_m: 48, timezone: "Europe/Amsterdam", note: "Sittard, Limburg (Open-Meteo PPL), reviewed 2026-12-10"}

@@ -272,11 +272,14 @@ def geocode_fallback(
 
 
 def role(venue_country: str | None, home: str | None, away: str | None) -> str:
+    """Country names compared ignoring case and punctuation (D127): /venues says
+    "Antigua-and-Barbuda" where /countries says "Antigua-And-Barbuda"."""
     if venue_country is None:
         return "unknown"
-    if home is not None and venue_country == home:
+    key = normalize.name_key
+    if home is not None and key(venue_country) == key(home):
         return "home"
-    if away is not None and venue_country == away:
+    if away is not None and key(venue_country) == key(away):
         return "swapped"
     if home is not None and away is not None:
         return "neutral"

@@ -3036,3 +3036,18 @@ exists; (2) (a) every 3 hours within 8 days; (3) (a) every match we capture; (4)
 
 Owner, 2026-12-10: "webhook created and saved, we can defer the betfair part for now". Part B is
 deferred until the owner asks; nothing for it is built.
+
+**Layout and "new only", 2026-12-10** (owner: "give messages only for new odds … categorise
+messages by country, league name and tier number … include the country flag").
+- Only odds just released: a first market posts only if an earlier first-market try found no
+  market, so a fixture first seen with its market already open (a newly covered league, or a
+  fixture loaded late) is not announced. In the 7 days to 2026-12-10, 331 of 423 first markets
+  qualified. Unposted odds are dropped after 1 hour, not 12, so a backlog is never posted.
+- Posts are Discord embeds, one per league, sorted by country (regions last), then tier, league
+  and kickoff. Each title carries the country's flag, the country and the league; the
+  description gives the tier ("Tier 1", "Cup", "Internationals", with the level when it isn't
+  senior); the colour follows the tier. Each match is a field: the kickoff and how many
+  bookmakers opened, then a monospaced table per market with the best price, its bookmaker and
+  our fair price, the best price starred when above fair.
+- Messages keep to Discord's limits: 25 matches an embed (a longer league continues in
+  another), 10 embeds and 6,000 characters a message.

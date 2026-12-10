@@ -630,42 +630,62 @@ def test_first_odds_are_posted_once_with_our_forecast(tmp_path: Path) -> None:
     from adatta.capture import odds_alert
 
     h = Harness(tmp_path)
-    posts: list[str] = []
+    posts: list[dict[str, Any]] = []
 
     def got(r: httpx.Request) -> httpx.Response:
-        posts.append(json.loads(r.content)["content"])
+        posts.append(json.loads(r.content))
         return httpx.Response(204)
 
     hook = httpx.Client(transport=httpx.MockTransport(got))
     on = Settings(odds_webhook_url="https://discord.test/hook", dashboard_tz="Europe/London")
-    h.tick(K - timedelta(days=12))  # no market yet (the fake opens 8 days out)
+    h.tick(K - timedelta(days=12))  # loads the fixture
+    h.tick(K - timedelta(days=11))  # no market yet (the fake opens 8 days out)
     _forecast(h, 0.50, 0.26, 0.55)
     with Session(h.engine) as s:
-        assert odds_alert.post(s, on, K - timedelta(days=12), http=hook) == {
-            "posted": 0,
-            "failed": 0,
-        }
+        assert odds_alert.post(s, on, K - timedelta(days=12), http=hook)["posted"] == 0
     t = K - timedelta(days=5)
-    h.tick(t)  # the first market
+    h.tick(t)  # the first market, after a try that found none
     with Session(h.engine) as s:
         assert odds_alert.post(s, Settings(), t, http=hook) == {}  # no webhook: nothing
         assert posts == [] and odds_alert.pending(s, t)  # ... and nothing marked
         assert odds_alert.post(s, on, t, http=hook) == {"posted": 1, "failed": 0}
         assert odds_alert.post(s, on, t + timedelta(minutes=15), http=hook)["posted"] == 0
-    assert len(posts) == 1
-    msg = posts[0]
-    assert "**Test League: H v A** · Tue 10 Nov 20:00" in msg and "Opened: Pinnacle" in msg
-    assert "1X2: 2.10 (Pinnacle) / 3.40 (Pinnacle) / 3.60 (Pinnacle)" in msg
-    assert "ours 50% / 26% / 24% (fair 2.00 / 3.85 / 4.17) · above fair: Home" in msg
-    assert "O/U 2.5: 1.90 (Pinnacle) / 1.95 (Pinnacle) · ours 55% / 45%" in msg
-    assert "BTTS" not in msg  # no BTTS price offered
+    assert len(posts) == 1 and posts[0]["allowed_mentions"] == {"parse": []}
+    (embed,) = posts[0]["embeds"]
+    assert embed["title"] == "🏳️  X · Test League" and embed["description"] == "**Tier 1**"
+    assert embed["color"] == odds_alert.COLOURS["1"] and embed["footer"]["text"]
+    (field,) = embed["fields"]
+    assert field["name"] == "H v A"
+    assert field["value"].startswith("🕒 Tue 10 Nov · 20:00 · 1 bookmaker\n```")
+    rows = field["value"].split("\n")
+    assert rows[2:6] == [
+        "1X2     Home   Draw   Away ",
+        "best    2.10*  3.40   3.60 ",  # 2.10 x 0.50 > 1: above our fair price
+        "at      Pinn   Pinn   Pinn ",
+        "fair    2.00   3.85   4.17 ",
+    ]
+    assert "O/U2.5  Over  Under " in rows and "BTTS" not in field["value"]  # no BTTS offered
 
 
-def test_a_failed_post_is_retried_and_long_lists_split(tmp_path: Path) -> None:
+def test_a_market_open_when_first_seen_is_not_announced_as_new(tmp_path: Path) -> None:
+    from adatta.capture import odds_alert
+
+    h = Harness(tmp_path)
+    h.tick(K - timedelta(days=5))  # loads the fixture; its market is already open
+    t = K - timedelta(days=5, minutes=-15)
+    h.tick(t)
+    with Session(h.engine) as s:
+        assert h.captures()["initial"] == "captured" and odds_alert.pending(s, t) == []
+
+
+def test_a_failed_post_is_retried_briefly_and_messages_keep_to_discords_limits(
+    tmp_path: Path,
+) -> None:
     from adatta.capture import odds_alert
 
     h = Harness(tmp_path)
     h.tick(K - timedelta(days=12))
+    h.tick(K - timedelta(days=11))  # no market yet
     t = K - timedelta(days=5)
     h.tick(t)
     down = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(500)))
@@ -674,8 +694,22 @@ def test_a_failed_post_is_retried_and_long_lists_split(tmp_path: Path) -> None:
         assert odds_alert.post(s, on, t, http=down) == {"posted": 0, "failed": 1}
         assert len(odds_alert.pending(s, t)) == 1  # still to post
         late = t + odds_alert.LOOKBACK + timedelta(minutes=1)
-        assert odds_alert.pending(s, late) == []  # never posted hours late
-    blocks = [("x" * 900, i) for i in range(5)]
-    parts = odds_alert.chunks(blocks)
-    assert [ids for _, ids in parts] == [[0, 1], [2, 3], [4]]
-    assert all(len(text) <= 2000 for text, _ in parts)
+        assert odds_alert.pending(s, late) == []  # never posted late
+    # 30 matches in one league, 12 in eleven others: 25 fields an embed, 10 embeds a message
+    ms = [odds_alert.Match(i, "Italy", "Serie A", "1", "senior", "A", "B", K) for i in range(30)]
+    ms += [odds_alert.Match(100 + i, "World" if i == 0 else f"C{i:02}", "L", "2", "u21", "A",
+                            "B", K) for i in range(11)]  # fmt: skip
+    fields = {m.match_id: {"name": "A v B", "value": "x" * 100, "inline": False} for m in ms}
+    items = odds_alert.embeds(ms, fields)
+    assert len(items) == 13 and [len(e["fields"]) for e, _ in items[:4]] == [1, 1, 1, 1]
+    italy = [e for e, _ in items if "Italy" in e["title"]]
+    assert [len(e["fields"]) for e in italy] == [25, 5] and italy[1]["title"].endswith("(cont.)")
+    assert italy[0]["title"] == "🇮🇹  Italy · Serie A"
+    assert items[-1][0]["title"].startswith("🌍  World") and "U21" in items[-1][0]["description"]
+    out = odds_alert.payloads(items)
+    assert sorted(i for _, ids in out for i in ids) == sorted(m.match_id for m in ms)
+    for p, _ in out:
+        assert len(p["embeds"]) <= 10 and sum(map(odds_alert._size, p["embeds"])) <= 6000
+        assert "footer" in p["embeds"][-1]
+    england = "\U0001f3f4" + "".join(chr(0xE0000 + ord(c)) for c in "gbeng") + "\U000e007f"
+    assert odds_alert.flag("England") == england and odds_alert.flag("Atlantis") == "🏳️"

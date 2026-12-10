@@ -1,0 +1,280 @@
+{
+ "n": 10780,
+ "checks": [
+  {
+   "check": "1 OU2.5:log_loss",
+   "n": 10780,
+   "rel": -0.0007080494958805298,
+   "lo": -0.0009820501585655684,
+   "hi": -0.00043404883319549125,
+   "pass": true
+  },
+  {
+   "check": "1 total:crps",
+   "n": 10780,
+   "rel": -4.327905964897999e-05,
+   "lo": -0.000370329185705226,
+   "hi": 0.00028377106640726607,
+   "pass": true
+  },
+  {
+   "check": "1 1X2 identical",
+   "max_diff": 3.3306690738754696e-16,
+   "pass": true
+  },
+  {
+   "check": "2 league 88 OU2.5:log_loss",
+   "n": 1456,
+   "rel": -0.0006717430002705926,
+   "pass": true
+  },
+  {
+   "check": "2 league 88 BTTS:log_loss",
+   "n": 1456,
+   "rel": -0.0005371473736779351,
+   "pass": true
+  },
+  {
+   "check": "2 league 88 total:crps",
+   "n": 1456,
+   "rel": 0.0003170776379673675,
+   "pass": true
+  },
+  {
+   "check": "2 league 88 1X2:log_loss",
+   "n": 1456,
+   "rel": 5.078113203003871e-18,
+   "pass": true
+  },
+  {
+   "check": "2 league 94 OU2.5:log_loss",
+   "n": 1530,
+   "rel": -0.0006721849294827355,
+   "pass": true
+  },
+  {
+   "check": "2 league 94 BTTS:log_loss",
+   "n": 1530,
+   "rel": -0.00021555246689560723,
+   "pass": true
+  },
+  {
+   "check": "2 league 94 total:crps",
+   "n": 1530,
+   "rel": -3.30607951780265e-05,
+   "pass": true
+  },
+  {
+   "check": "2 league 94 1X2:log_loss",
+   "n": 1530,
+   "rel": 1.0579111745662025e-19,
+   "pass": true
+  },
+  {
+   "check": "2 league 119 OU2.5:log_loss",
+   "n": 1004,
+   "rel": -0.0005339396495991484,
+   "pass": true
+  },
+  {
+   "check": "2 league 119 BTTS:log_loss",
+   "n": 1004,
+   "rel": -8.381553584277691e-05,
+   "pass": true
+  },
+  {
+   "check": "2 league 119 total:crps",
+   "n": 1004,
+   "rel": 0.00032081889897458797,
+   "pass": true
+  },
+  {
+   "check": "2 league 119 1X2:log_loss",
+   "n": 1004,
+   "rel": 1.0921814345495294e-17,
+   "pass": true
+  },
+  {
+   "check": "2 league 144 OU2.5:log_loss",
+   "n": 1532,
+   "rel": -0.0012341492703648903,
+   "pass": true
+  },
+  {
+   "check": "2 league 144 BTTS:log_loss",
+   "n": 1532,
+   "rel": -0.0006788891160388629,
+   "pass": true
+  },
+  {
+   "check": "2 league 144 total:crps",
+   "n": 1532,
+   "rel": -0.00032825417970623746,
+   "pass": true
+  },
+  {
+   "check": "2 league 144 1X2:log_loss",
+   "n": 1532,
+   "rel": 8.972989985453347e-18,
+   "pass": true
+  },
+  {
+   "check": "2 league 179 OU2.5:log_loss",
+   "n": 1091,
+   "rel": -0.0005866860541371672,
+   "pass": true
+  },
+  {
+   "check": "2 league 179 BTTS:log_loss",
+   "n": 1091,
+   "rel": -0.00026989563027021783,
+   "pass": true
+  },
+  {
+   "check": "2 league 179 total:crps",
+   "n": 1091,
+   "rel": -0.00038598319911874803,
+   "pass": true
+  },
+  {
+   "check": "2 league 179 1X2:log_loss",
+   "n": 1091,
+   "rel": -1.1171226381301264e-17,
+   "pass": true
+  },
+  {
+   "check": "2 league 203 OU2.5:log_loss",
+   "n": 1827,
+   "rel": -0.0008413497482202737,
+   "pass": true
+  },
+  {
+   "check": "2 league 203 BTTS:log_loss",
+   "n": 1827,
+   "rel": 5.942106114115285e-06,
+   "pass": true
+  },
+  {
+   "check": "2 league 203 total:crps",
+   "n": 1827,
+   "rel": -0.0004206427931135857,
+   "pass": true
+  },
+  {
+   "check": "2 league 203 1X2:log_loss",
+   "n": 1827,
+   "rel": 5.1860210616336984e-18,
+   "pass": true
+  },
+  {
+   "check": "2 league 218 OU2.5:log_loss",
+   "n": 960,
+   "rel": 0.00015891504490951318,
+   "pass": true
+  },
+  {
+   "check": "2 league 218 BTTS:log_loss",
+   "n": 960,
+   "rel": 2.765221906206689e-06,
+   "pass": true
+  },
+  {
+   "check": "2 league 218 total:crps",
+   "n": 960,
+   "rel": 0.0008636893131881185,
+   "pass": true
+  },
+  {
+   "check": "2 league 218 1X2:log_loss",
+   "n": 960,
+   "rel": -7.275451596628095e-18,
+   "pass": true
+  },
+  {
+   "check": "2 league 345 OU2.5:log_loss",
+   "n": 1380,
+   "rel": -0.0008519236269364643,
+   "pass": true
+  },
+  {
+   "check": "2 league 345 BTTS:log_loss",
+   "n": 1380,
+   "rel": 0.00013006461655493972,
+   "pass": true
+  },
+  {
+   "check": "2 league 345 total:crps",
+   "n": 1380,
+   "rel": -0.00027784941277683093,
+   "pass": true
+  },
+  {
+   "check": "2 league 345 1X2:log_loss",
+   "n": 1380,
+   "rel": 4.375175589362955e-18,
+   "pass": true
+  },
+  {
+   "check": "3 D85 over",
+   "line": "slope 0.624 [0.529, 0.718] (comparator 0.612): pass; bias -0.0112 (se 0.0048, comparator -0.0137): pass; ECE 0.0317 (comparator 0.0340, reported)",
+   "pass": true
+  },
+  {
+   "check": "3 D85 btts",
+   "line": "slope 0.442 [0.314, 0.569] (comparator 0.434): pass; bias -0.0112 (se 0.0048, comparator -0.0104): pass; ECE 0.0335 (comparator 0.0346, reported)",
+   "pass": true
+  },
+  {
+   "check": "4 Hessian",
+   "refits": 1325,
+   "jittered": 0,
+   "max_jitter": 0.0,
+   "pass": true
+  },
+  {
+   "check": "5 leakage",
+   "refits": 50,
+   "leaks": 0,
+   "pass": true
+  }
+ ],
+ "reported": {
+  "BTTS:log_loss": {
+   "n": 10780,
+   "rel": -0.00021628842841510927,
+   "lo": -0.0004235150117627265,
+   "hi": -9.061845067492016e-06
+  },
+  "1X2:rps": {
+   "n": 10780,
+   "rel": 5.611898624079164e-18,
+   "lo": -5.8647553246752445e-19,
+   "hi": 1.1810272780625851e-17
+  }
+ },
+ "rates": {
+  "over": {
+   "laplace": 0.5296311696248442,
+   "point": 0.5270714788043102,
+   "happened": 0.5408163265306123
+  },
+  "btts": {
+   "laplace": 0.5252316895234242,
+   "point": 0.5260285442854707,
+   "happened": 0.536456400742115
+  }
+ },
+ "pass": true,
+ "settings": {
+  "scale": 0.5,
+  "draws": 200,
+  "seed": 20261210,
+  "seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ]
+ }
+}

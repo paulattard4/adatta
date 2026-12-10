@@ -15,24 +15,24 @@ different markets, use 95%.
 
 ## Running count
 
-As of 2026-12-09, from the rows below (the backfill covers the result lines recorded in
+As of 2026-12-10, from the rows below (the backfill covers the result lines recorded in
 the task docs; a test found later is added as a new row).
 
-- Tests read: 71 (77 rows: some tests were read again under an approved amendment).
-- Passed: 36; failed or rejected: 32 (the cards dev gate counted once, read three times:
+- Tests read: 72 (78 rows: some tests were read again under an approved amendment).
+- Passed: 37; failed or rejected: 32 (the cards dev gate counted once, read three times:
   it passed on the third, under D73); judged piece by piece: 3 (rows 53-54, D81's derived
   markets: 16 of 26 markets pass on the bundles, 10 of 26 on C2; row 68, Phase 6 wave A's
   holdouts: 9 of 13 leagues pass).
 - **Expected lucky passes if every challenger had been no better:** about 1.7 (2.5%
-  one-sided × 67: the 68 pass-or-fail tests less row 62, a data check that reads no
+  one-sided × 68: the 69 pass-or-fail tests less row 62, a data check that reads no
   outcome). That is a rough guide, since not every gate is a single interval test. So
-  one or two of the 36 passes could be luck; the live windows and the floor check are
+  one or two of the 37 passes could be luck; the live windows and the floor check are
   the backstop.
-- Open, pre-registered, not yet read: 22 (O9 and O10, D82's live window, closed unread
+- Open, pre-registered, not yet read: 23 (O9 and O10, D82's live window, closed unread
   when its dev check failed, row 55; O12, the scorers' live verdict, registered
   2026-11-20 and added here 2026-12-06; O14, D105's retest, opened 2026-12-06; O15 and
   O16, D109 and D108, opened 2026-12-07; O17, D110, opened the same day; O18 to O20, D115 to
-  D117, opened 2026-12-08; O20 closed the same day on its dev fail, row 75, its holdout unopened; O21, D118, and O22, D119, opened 2026-12-09; O21 closed the same day on its dev fail, row 76, its holdout unopened; O23 to O27, D120 and D121, opened the same day; O19 closed the same day on its one reading, row 77). Of these,
+  D117, opened 2026-12-08; O20 closed the same day on its dev fail, row 75, its holdout unopened; O21, D118, and O22, D119, opened 2026-12-09; O21 closed the same day on its dev fail, row 76, its holdout unopened; O23 to O27, D120 and D121, opened the same day; O28, D125, opened 2026-12-10; O19 closed the same day on its one reading, row 77). Of these,
   the 2026/27 live families are:
   - **1X2, lineups known:** P3-j alone, so 95% (P3-k passed dev but is not judged
     live, D76).
@@ -74,6 +74,7 @@ the task docs; a test found later is added as a new row).
 | O25 | Wave D, second half: the 25 top flights of Asia, Africa and Europe's four, Phase 1a per league vs its base rates | D120 | as O24 | as O23 | once, after the dev bar |
 | O26 | Men's youth internationals, the national model with a country strength shared by age bands, vs Elo | D121 | dev 2023-2024, then the locked holdout 2025-01-01 to 2026-12-09 | docs/BEYOND_LEAGUES_PLAN.md "Youth football": D117's checks, segments by age band too | dev once, after a form passes the four-goal check; the holdout once, on a dev pass |
 | O27 | 13 youth club leagues, Phase 1a per league vs its base rates | D121 | each league's 2024/25 and 2025/26 (2024 and 2025 where calendar-year), locked from 2026-12-09 | as O23 | once, after the dev bar |
+| O28 | Laplace draws for the eight C2 top flights (half the inverse Hessian, 1X2 kept), vs whatever is served then, at T-24h | D125 | the eight's warm top-flight matches, kickoffs from the first Monday after D110's second look, the dev pass and `config/c2_laplace_gate.yml`, half a season | docs/PHASE1B_TASKS.md section 11 "B's acceptance": route 2T at 95% (1X2 identical), no league worse than 1.0%, D85 on over 2.5 and BTTS; dev check passed 2026-12-10 | once, after the window |
 
 ## Closed (backfilled from the task docs, 2026-11-28)
 
@@ -156,6 +157,7 @@ the task docs; a test found later is added as a new row).
 | 75 | 2026-12-08 | Women's internationals (D117): the national model on women's results vs B_elo, dev | dev 2023-2024, 1,151 | 1X2 log loss −10.42% (diff −0.0951 [−0.1189, −0.0712]), RPS −15.42% (−0.0304 [−0.0379, −0.0229]); 55 of 55 refits fail the PPC of margins of 4 or more | fail (check 4, inference gates) | BEYOND_LEAGUES "Women's internationals" |
 | 76 | 2026-12-09 | Women's internationals v2 (D118): D117's model with a levelling-off gap and a faster-falling weaker side, vs B_elo, dev | dev 2023-2024, 1,151 | 1X2 log loss −10.42% (diff −0.0951 [−0.1213, −0.0688]), RPS −15.63% (−0.0308 [−0.0388, −0.0227]); 20 of 55 refits fail the PPC of margins of 4 or more (median 0.935); v2 minus v1: log loss +0.00%, RPS −0.25% | fail (check 4, inference gates) | BEYOND_LEAGUES "Women's internationals v2" |
 | 77 | 2026-12-09 | Regional cups (D116): the served national model vs base rates and B_elo, read once | 2019 to July 2026, 286 matches, 12 cups | 1X2 log loss vs base rates −17.95% (diff −0.1863 [−0.2460, −0.1266]), RPS −25.77% (−0.0603 [−0.0789, −0.0417]); vs B_elo −13.53%; slopes home 1.168 [0.859, 1.477], away 1.020; leakage 0 of 50 | pass | BEYOND_LEAGUES "National teams: regional cups" |
+| 78 | 2026-12-10 | Laplace draws for the eight C2 top flights (D125), half the inverse Hessian with 1X2 kept, vs the Phase 1a point fits, dev | dev 2019/20-2023/24, 10,780 | O/U 2.5 log loss −0.071% [−0.098%, −0.043%]; total CRPS −0.004% [−0.037%, +0.028%]; 1X2 identical; BTTS −0.022% (reported); every league within 1.0% (worst +0.086%, CRPS); D85 on over 2.5 and BTTS pass; Hessian positive definite at all 1,325 refits; leakage 0 of 50 | pass | PHASE1B section 11 "B's dev check" |
 
 Rows 27 and 28, 35 and 36, 57 and 58, and 72 and 73 are a first verdict and the later verdict under the
 amendment the owner approved; the count treats each pair as one test read twice. Rows 45,

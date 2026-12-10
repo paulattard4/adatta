@@ -1667,6 +1667,149 @@ Owner, 2026-12-10: "approve", the recommended choice in each: (1) (a) A and B's 
 A's live window after D110's second look; (3) (a) by calendar month. A's dev run takes its turn
 among the CI backtests (one at a time, not on a Monday), after wave B's loads.
 
+**B's sizing, 2026-12-10 (local; dev 2019-2023, the eight C2 top flights, 10,780 warm matches).**
+The weekly walk-forward of the C2 dev runs, with Phase 1a's settings; its point predictions match
+`harness.walk_forward` exactly. At each refit, draws come from a normal around the optimum with
+the inverse Hessian of the penalised weighted objective (200 draws, seed 20261210), and the
+matrix is the mean over them. Paired against the point fit, as a share of the point fit's score
+(negative is better):
+
+| | full Laplace | half its covariance |
+|---|---|---|
+| 1X2 log loss | +0.066% [+0.030, +0.102] | +0.029% [+0.007, +0.052] |
+| 1X2 RPS | +0.049% [+0.004, +0.094] | +0.019% [−0.012, +0.049] |
+| O/U 2.5 log loss | **−0.110%** [−0.161, −0.059] | **−0.065%** [−0.097, −0.034] |
+| BTTS log loss | −0.025% [−0.055, +0.006] | −0.015% [−0.036, +0.005] |
+| total-goals CRPS | +0.031% [−0.030, +0.091] | −0.001% [−0.036, +0.033] |
+| correct score log loss | +0.070% [+0.034, +0.107] | +0.022% [+0.003, +0.042] |
+
+- O/U 2.5 improves in every season and every league, so the 0.05% bar is met.
+- **But the gain is mostly a level shift, not better tails.** The point fits forecast over 2.5
+  at 52.7% against 54.1% observed, and BTTS at 52.6% against 53.6%: the same "too few goals"
+  as the five. Averaging over rate uncertainty widens the goals distribution, which lifts
+  over 2.5 to 53.3%. Total-goals CRPS doesn't improve, and the correct score and 1X2 get
+  worse. In full, 1X2's upper bound (+0.102%) is just over D59's +0.10%.
+- Half the covariance (chosen on dev, which may be tuned on) keeps 1X2 within the bound, and
+  O/U 2.5 improves in every league (the smallest gain −0.030%).
+- Owner, 2026-12-10: "Size a level fix first".
+
+**The level fix, sized the same day: it is D110, and the level is already right.** D110 already
+covers the eight (group `eight`, W 90 days, K 3,000; live from 2026-12-14, O17). Its dev check on
+2022-2023 (4,349 matches): O/U 2.5 −0.034% [−0.057, −0.012], BTTS −0.006%, total CRPS −0.024%,
+with its factor between 0.990 and 1.013. Below 0.05%, because the point fits' mean is right.
+On the 10,780 matches above:
+- goals forecast 2.813 a match against 2.824 scored, and the variance about the forecast is
+  close too (observed / forecast 0.976);
+- the miss is the shape: by total goals, forecast against happened, 0: 7.0% / 6.4%, 1: 16.4 /
+  16.0, 2: 23.8 / 23.5, 3: 21.5 / 22.2, 4: 15.2 / 16.4. Too many goalless games and blanks (home
+  23.6% / 23.1%, away 30.8% / 29.7%), too few three- and four-goal games.
+
+So a level fix can't add more than D110 already does, and B's gain is partial: the draws widen
+the tails, which lifts over 2.5, but they don't remove the extra goalless games.
+
+Owner, 2026-12-10: "Draft B at half width".
+
+**B's acceptance (D125; drafted 2026-12-10 before building, approved 2026-12-10).**
+
+*Why 1X2 is kept.* Route 2T (GATE_POLICY.md) needs 1X2 log loss and RPS no worse on the point
+estimate. Plain half-width draws move 1X2 by +0.029% [+0.007, +0.052] on dev, so they would fail
+it. As in D110, each served matrix's home wins, draws and away wins are rescaled to the point
+fit's totals: 1X2 is exactly the point fit's, and only the goals inside each result move. The
+same dev matches (10,780, 2019-2023), against the point fit:
+
+| | half width, 1X2 kept | full width, 1X2 kept |
+|---|---|---|
+| 1X2 log loss, RPS | 0 (identical) | 0 (identical) |
+| O/U 2.5 log loss | **−0.064%** [−0.091, −0.037] | −0.109% [−0.153, −0.065] |
+| BTTS log loss | −0.018% [−0.039, +0.002] | −0.030% [−0.060, −0.000] |
+| total-goals CRPS | −0.001% [−0.034, +0.032] | +0.030% [−0.027, +0.088] |
+| correct score log loss | +0.013% [−0.006, +0.031] | +0.048% [+0.014, +0.083] |
+
+- Half width, 1X2 kept: O/U 2.5 improves in every league (−0.030% to −0.088%) and every
+  season (−0.014% to −0.126%). The worst league is +0.007% on BTTS and +0.051% on CRPS. Over 2.5's
+  ECE goes from 0.0280 to 0.0268, BTTS's from 0.0287 to 0.0277.
+- Full width fails route 2T on dev: its CRPS is worse on the point estimate.
+
+*The model (challenger).* Each Phase 1a refit of an eight bundle as today
+(`adatta.model.c2_live`), plus the Hessian of its penalised weighted objective at the optimum.
+200 draws come from a normal with half the inverse Hessian (seed fixed per bundle and as-of);
+ρ is clipped to its bounds. The served matrix is the mean of the draws' matrices, with its three
+result blocks rescaled to the point fit's 1X2. The draws also give these leagues intervals,
+which they lack today (D54).
+
+*Dev, before any live window (local, committed code, no CI):*
+1. route 2T on the pooled dev seasons: O/U 2.5 log loss and total CRPS better on the point
+   estimate, each 95% upper bound below +0.10%; 1X2 identical (max difference under 1e-9);
+2. no league worse than 1.0% on O/U 2.5, BTTS, CRPS or 1X2 log loss;
+3. D85's calibration check on over 2.5 and BTTS;
+4. the Hessian positive definite at every refit (any jitter needed is counted and reported);
+5. leakage: 50 sampled refits, each using only matches final by its as-of (the point fit's
+   own rows; the draws add no data);
+6. the point path reproduces `harness.walk_forward` exactly (done in the sizing).
+
+*Live (after D110's second look, choice 2):* the eight's warm top-flight matches, kickoffs from the first
+Monday after both the dev pass and the gate file (`config/c2_laplace_gate.yml`), over half a
+season (D59). Since D110's second look is in June 2027, the window opens with the 2027-28
+seasons. A shadow table stores B's T-24h forecasts. The comparison is with whatever is served
+then: the point fit with D110's level if O17 passed, else without; B is applied on top in the
+same way. Route 2T at 95%, plus checks 2 and 3. Read once.
+
+*Detectable gain.* Half a season is about 1,080 matches (2,150 a season across the eight).
+Scaling dev's intervals, O/U 2.5's half-width is about ±0.085% and CRPS's about ±0.105%. O/U 2.5
+should pass comfortably, at an expected −0.064%. **CRPS is the weak point:** its expected effect
+is about zero, so it needs an observed gain of at least 0.005%, which is roughly an even chance.
+A longer window doesn't change that, because the requirement is on the point estimate.
+
+*Serving, on a live pass:* through `adatta.sim.c2_serve` for the eight, after the open tests that
+read the C2 forecasts (none today). Wave A's nine and later waves each get their own dev check
+before the same form is used.
+
+*Cost:* 0 API requests and no money. About a day to build (code, tests, shadow table, gate file);
+the dev run is local and takes minutes.
+
+**Owner choices (D125):**
+1. **Form:**
+   - (a) half width, 1X2 kept **(recommended: passes route 2T on dev, about an even chance live)**;
+   - (b) full width, 1X2 kept (larger O/U gain, but fails route 2T on CRPS on dev);
+   - (c) stop B here (D110 covers the level; the goalless excess is left for later).
+2. **Live window:**
+   - (a) after D110's second look, so from the 2027-28 seasons, with no overlap with O17
+     **(recommended)**;
+   - (b) straight after the dev pass, one family with O17 at 97.5% each (O17's gate amended
+     before its first look on 2027-03-02).
+3. **Window length:**
+   - (a) half a season **(recommended, D59's default)**;
+   - (b) a full season (tighter on O/U 2.5; CRPS stays about even).
+
+Owner, 2026-12-10: "Approve", the recommended choice in each: (1) (a) half width, 1X2 kept;
+(2) (a) the live window after D110's second look; (3) (a) half a season.
+
+**B's dev check (D125), 2026-12-10: pass** (TEST_REGISTER row 78; `python -m
+adatta.eval.c2_laplace dev`, reports/c2_laplace/dev/20261210T123132Z). Built:
+`adatta/model/laplace.py` (training rows as `c2_live.fit_as_of`, the Hessian by central
+differences of the analytic gradient, seeded draws, the mean matrix with 1X2 kept), and
+`adatta/eval/c2_laplace.py` (the checks), with 7 tests (`tests/test_c2_laplace.py`). c2_live and
+dixon_coles are unchanged, so the served fits and their hashes are too. Each refit is the served
+cold fit, `fit_as_of`; the sizing used the weekly grid's warm starts, hence small differences.
+On 10,780 warm matches:
+1. route 2T: O/U 2.5 log loss −0.071% [−0.098%, −0.043%]; total CRPS −0.004% [−0.037%, +0.028%];
+   1X2 identical (largest difference 0). Pass;
+2. all 32 league checks within 1.0% (worst: Austria's CRPS, +0.086%). Pass;
+3. D85: over 2.5 slope 0.624 [0.529, 0.718] (point 0.612), bias −0.011; BTTS slope 0.442
+   (point 0.434), bias −0.011. Pass on both;
+4. the Hessian was positive definite at all 1,325 refits, with no jitter;
+5. leakage: 0 of 50 sampled refits.
+Reported: BTTS −0.022% [−0.042%, −0.001%]. Over 2.5 is forecast at 53.0% against 52.7% for the
+point fit, with 54.1% observed.
+
+Both fits' over 2.5 and BTTS slopes are well below 1 (0.61 and 0.43): their goals-market
+probabilities are too spread out, and the draws hardly change that. This is a finding for later,
+not a part of D125.
+
+**Next for B:** the live window opens after D110's second look (June 2027), so with the 2027-28
+seasons. Before then: the gate file `config/c2_laplace_gate.yml` and a shadow table for B's
+T-24h forecasts, both built before the window, nothing served.
+
 ## Out of scope for 1b (spec places them later)
 Global cross-league layer / Q_league (§10.1; needs continental bridging data), neutral and host
 flags (needed with play-offs and cups), attendance modifier (`has_attendance_data` is absent),

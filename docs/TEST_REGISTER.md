@@ -28,16 +28,18 @@ the task docs; a test found later is added as a new row).
   outcome). That is a rough guide, since not every gate is a single interval test. So
   one or two of the 37 passes could be luck; the live windows and the floor check are
   the backstop.
-- Open, pre-registered, not yet read: 23 (O9 and O10, D82's live window, closed unread
+- Open, pre-registered, not yet read: 24 (O9 and O10, D82's live window, closed unread
   when its dev check failed, row 55; O12, the scorers' live verdict, registered
   2026-11-20 and added here 2026-12-06; O14, D105's retest, opened 2026-12-06; O15 and
   O16, D109 and D108, opened 2026-12-07; O17, D110, opened the same day; O18 to O20, D115 to
-  D117, opened 2026-12-08; O20 closed the same day on its dev fail, row 75, its holdout unopened; O21, D118, and O22, D119, opened 2026-12-09; O21 closed the same day on its dev fail, row 76, its holdout unopened; O23 to O27, D120 and D121, opened the same day; O28, D125, opened 2026-12-10; O19 closed the same day on its one reading, row 77). Of these,
+  D117, opened 2026-12-08; O20 closed the same day on its dev fail, row 75, its holdout unopened; O21, D118, and O22, D119, opened 2026-12-09; O21 closed the same day on its dev fail, row 76, its holdout unopened; O23 to O27, D120 and D121, opened the same day; O28, D125, and O29, D126, opened 2026-12-10; O19 closed the same day on its one reading, row 77). Of these,
   the 2026/27 live families are:
   - **1X2, lineups known:** P3-j alone, so 95% (P3-k passed dev but is not judged
     live, D76).
   - **Cup P(advance):** Stage B live alone.
   - **UEFA matches:** C1 v3 alone (it replaced C1 v2 before any score, D112).
+  - **National 1X2:** O18 (D115) and O29 (D126), one family on the same window, so 97.5%
+    each (D70).
   - **The C2 leagues:** judged league by league (GATE_POLICY "Per-league decisions"),
     one family per league.
   - **Cards on O6's window:** O6, O11 and P3b-7's C3 if put forward. D100 states 97.5%
@@ -75,6 +77,7 @@ the task docs; a test found later is added as a new row).
 | O26 | Men's youth internationals, the national model with a country strength shared by age bands, vs Elo | D121 | dev 2023-2024, then the locked holdout 2025-01-01 to 2026-12-09 | docs/BEYOND_LEAGUES_PLAN.md "Youth football": D117's checks, segments by age band too | dev once, after a form passes the four-goal check; the holdout once, on a dev pass |
 | O27 | 13 youth club leagues, Phase 1a per league vs its base rates | D121 | each league's 2024/25 and 2025/26 (2024 and 2025 where calendar-year), locked from 2026-12-09 | as O23 | once, after the dev bar |
 | O28 | Laplace draws for the eight C2 top flights (half the inverse Hessian, 1X2 kept), vs whatever is served then, at T-24h | D125 | the eight's warm top-flight matches, kickoffs from the first Monday after D110's second look, the dev pass and `config/c2_laplace_gate.yml`, half a season | docs/PHASE1B_TASKS.md section 11 "B's acceptance": route 2T at 95% (1X2 identical), no league worse than 1.0%, D85 on over 2.5 and BTTS; dev check passed 2026-12-10 | once, after the window |
+| O29 | National travel: a trip-length term on the served national model | D126 | dev 2019-2023 first, go or stop; then kickoffs from the first Monday after the dev pass and the gate file, T-24h | dev: D59 route 1 or 2, 1.0% segments (confederation, competition type, trip band), D85, inference with prior sensitivity on τ, leakage (docs/BEYOND_LEAGUES_PLAN.md "National travel"); live: a family with O18 (same market and window), 97.5% each, gate file before the window | live after November 2027, then after November 2028 if not passed |
 
 ## Closed (backfilled from the task docs, 2026-11-28)
 

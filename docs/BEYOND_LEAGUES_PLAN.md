@@ -2781,6 +2781,83 @@ grounds (Open-Meteo, free) in a file of their own, not the venue table, whose co
 decide club neutral flags (D57); then draft the national travel test with its power, before
 building. The club test above is not run.
 
+### National travel (D113 (a); drafted 2026-12-10 before building)
+
+**Grounds located** (2026-12-10, `python -m adatta.features.national_grounds locate`, 1,650
+Open-Meteo searches, free; `config/national_grounds.yml`, not the venue table). Each national
+ground is placed at its city, in the provider's country of the ground when it has one:
+
+| status | grounds | national matches | dev 2019-2023 (5,971 finished) |
+|---|---|---|---|
+| auto: one clear place | 2,356 | 10,881 | 4,825 |
+| elsewhere: clear place, the provider's country wrong | 55 | 558 | 314 |
+| ambiguous: best guess, to review | 286 | 905 | 352 |
+| unresolved | 354 | 1,147 | 370 |
+| no ground recorded | | | 110 |
+
+Checked against the 455 grounds the venue table already places: median 0 km apart; 8 more than
+50 km apart. 4 are the venue table's own errors (Linz, Porto, Pula and Sittard placed on other
+continents); 3 are this file's (Andorra's national ground in a Spanish village, Ibiza in Rwanda as
+"elsewhere", Cádiz in the Philippines as "ambiguous"); Juba is 1,128 km out. So an "auto" can
+still be wrong (also Kiev); a hand pass over the grounds with the longest trips is cheap.
+
+**Found on the way (not part of D113):** 55 grounds with 558 national matches carry a provider
+country that is plainly wrong (Santo Domingo listed in Spain, Bishkek in Turkmenistan, Casablanca
+in Tunisia), and 9 grounds (23 matches) a wrong geocoded country (Seville in Colombia). Their host
+flags read "neutral" where a side was at home, or the reverse. Fixing them changes the served
+national model's data, so it is the owner's call.
+
+**Trips.** Each side's home base is the placed ground it hosted at most (from the matches final
+by the as-of). Of the 4,137 dev matches, 2,866 (69%) have both sides' trips; the rest get x = 0.
+The away side's trip: median 2,288 km, 10-90% 640-6,570 km, 341 over 6,000 km (club Europe: median
+1,140 km). x = (away side's trip − home side's trip) / 1,000 km: sd 3.3, 10-90% −0.5 to 5.4. On
+neutral ground x is the difference too (Brazil v Japan in Doha). The away side climbs over 1,000
+m in 135 dev matches, over 2,000 m in 35.
+
+**The model change (one).** The served national model (D v1, friendlies 1.0) plus τ x on the
+goal gap: log λ_home + τ x, log λ_away − τ x; τ ~ Normal(0, 0.03). The host term stays: τ
+measures what distance adds beyond being at home.
+
+**Power** (simulated on these trips, 200 runs each; strengths known, h and τ fitted on the first
+60%, 1X2 log loss on the rest, paired 95%):
+
+| τ per 1,000 km | home win, even sides, trip gap 0 → 5,000 km | expected gain | passes |
+|---|---|---|---|
+| 0 | 52% → 52% | +0.005% (worse) | 1% |
+| 0.01 | 52% → 55% | −0.04% | 7% |
+| 0.02 | 52% → 58% | −0.22% | 33% |
+| 0.03 | 52% → 62% | −0.39% | 43% |
+| 0.05 | 52% → 68% | −1.10% | 79% |
+
+Rough (the real fit learns strengths too, which costs power). A real effect of 0.02-0.03 would
+pass about a third to a half of the time; club travel at its plausible size passed under a
+fifth.
+
+**Acceptance (D115's, dev 2019-2023, 4,137 matches):** D59 route 1 or 2 on 1X2 log loss and RPS
+vs the served model; no segment (confederation, competition type, trip band) worse than 1.0%;
+D85; inference gates with prior sensitivity on τ (sd 0.015 and 0.06); leakage (a side's base and
+its trips use only matches final by the as-of). Reported: τ with its interval, the gain by trip
+band. **Live** (the international holdout is spent): kickoffs from the first Monday after the dev
+pass and the gate file, the T-24h forecast, after November 2027, then November 2028 if not
+passed. D115 is judged on the same 1X2 market and window, so the two form a family (D70): each at
+97.5%. **On a fail** it is dropped.
+
+**Cost:** 0 API requests, no money. Here: the build half a day; dev about 2 hours on CI (about 60
+monthly refits), one backtest, not on a Monday.
+
+**Owner choices (D126):**
+1. The term: (a) travel only **(recommended)**; (b) travel and altitude (the climb above the
+   away side's base, a second term; 35 dev matches over 2,000 m, probably too few).
+2. Grounds: (a) auto and elsewhere now, the rest x = 0 **(recommended)**; (b) review the 638
+   ambiguous and unresolved grounds by hand first (722 dev matches, about a day).
+3. The wrong country labels: (a) a separate fix, drafted next, with its effect on the served
+   national model sized first **(recommended)**; (b) leave them.
+
+Owner, 2026-12-10: "Approve", the recommended choice in each: (1) (a) travel only; (2) (a) the
+placed grounds now, the rest x = 0; (3) (a) the wrong labels as a separate fix, drafted next.
+Next: draft and size the label fix first, since it changes the host flags the travel term's
+data are built on; then build the travel term and run dev on CI (not a Monday).
+
 ## Stage D: national teams (§10.4)
 
 Its own fit, not inside the club model:

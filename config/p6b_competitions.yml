@@ -1,0 +1,38 @@
+# Phase 6 wave B (D104, docs/BEYOND_LEAGUES_PLAN.md "Phase 6 wave B, step 1"): the 25 remaining
+# European top flights, live capture and history from 2016 (C2-level: calendar, availability,
+# odds, lineups, detail, weather). The capture tick loads this file (adatta/cli.py
+# CAPTURE_FILES) and takes each id's current season from /leagues, so `seasons` below only drives
+# the backfill. Not modelled yet: no forecasts until each bundle passes its own acceptance
+# (D108).
+#   uv run adatta audit --config config/p6b_competitions.yml
+#   uv run adatta backfill-run --config config/p6b_competitions.yml
+# league_id values from /leagues?country= on 2026-12-11 (one request per country; the payloads
+# are kept). Seasons are the provider's within 2016-2025: Poland, Bulgaria and Slovakia start in
+# 2018, Northern Ireland and Albania in 2017, Ireland and Kosovo in 2019, Gibraltar in 2020.
+# Provider country names (Bosnia, Macedonia, Northern-Ireland).
+competitions:
+  - {name: Premier League, country: Ukraine, league_id: 333, level: senior, tier: 1, priority: 8, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Ekstraklasa, country: Poland, league_id: 106, level: senior, tier: 1, priority: 8, seasons: [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Premier League, country: Armenia, league_id: 342, level: senior, tier: 1, priority: 8, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: First League, country: Bulgaria, league_id: 172, level: senior, tier: 1, priority: 8, seasons: [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Super Liga, country: Slovakia, league_id: 332, level: senior, tier: 1, priority: 8, seasons: [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: NB I, country: Hungary, league_id: 271, level: senior, tier: 1, priority: 8, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Veikkausliiga, country: Finland, league_id: 244, level: senior, tier: 1, priority: 8, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Premijer Liga, country: Bosnia, league_id: 315, level: senior, tier: 1, priority: 8, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Premier League, country: Kazakhstan, league_id: 389, level: senior, tier: 1, priority: 8, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Premier Division, country: Ireland, league_id: 357, level: senior, tier: 1, priority: 8, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Ligat Ha'al", country: Israel, league_id: 383, level: senior, tier: 1, priority: 8, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Virsliga, country: Latvia, league_id: 365, level: senior, tier: 1, priority: 8, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Úrvalsdeild, country: Iceland, league_id: 164, level: senior, tier: 1, priority: 8, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Premyer Liqa, country: Azerbaijan, league_id: 419, level: senior, tier: 1, priority: 8, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Premier Division, country: Gibraltar, league_id: 758, level: senior, tier: 1, priority: 8, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Super Liga, country: Moldova, league_id: 394, level: senior, tier: 1, priority: 8, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Premiership, country: Northern-Ireland, league_id: 408, level: senior, tier: 1, priority: 8, seasons: [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Premier League, country: Wales, league_id: 110, level: senior, tier: 1, priority: 8, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Superliga, country: Kosovo, league_id: 664, level: senior, tier: 1, priority: 8, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: First League, country: Macedonia, league_id: 371, level: senior, tier: 1, priority: 8, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: A Lyga, country: Lithuania, league_id: 362, level: senior, tier: 1, priority: 8, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Erovnuli Liga, country: Georgia, league_id: 327, level: senior, tier: 1, priority: 8, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Superliga, country: Albania, league_id: 310, level: senior, tier: 1, priority: 8, seasons: [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Premier League, country: Belarus, league_id: 116, level: senior, tier: 1, priority: 8, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: 1a Divisió, country: Andorra, league_id: 312, level: senior, tier: 1, priority: 8, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}

@@ -137,7 +137,9 @@ def audit(
     if rows:
         df = pl.DataFrame(rows)
         df.write_csv(out_dir / f"{stamp}.csv")
-        grid = df.pivot(on="capability", index=["competition", "season"], values="status")
+        grid = df.pivot(
+            on="capability", index=["league_id", "competition", "season"], values="status"
+        )  # names repeat across countries (Premier League)
         with pl.Config(tbl_rows=-1, tbl_cols=-1, tbl_width_chars=250):
             typer.echo(grid)
         mism = df.filter(pl.col("mismatch"))
@@ -420,6 +422,7 @@ CAPTURE_FILES = (
     "config/tier3_competitions.yml",
     "config/c2_competitions.yml",
     "config/p6a_competitions.yml",  # Phase 6 wave A (D102): 12 leagues, no forecasts yet
+    "config/p6b_competitions.yml",  # Phase 6 wave B (D104): 25 top flights, no forecasts yet
 )
 
 

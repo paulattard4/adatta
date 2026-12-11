@@ -737,3 +737,4 @@ def test_a_failed_post_is_retried_briefly_and_messages_keep_to_discords_limits(
         assert "footer" in p["embeds"][-1]
     england = "\U0001f3f4" + "".join(chr(0xE0000 + ord(c)) for c in "gbeng") + "\U000e007f"
     assert odds_alert.flag("England") == england and odds_alert.flag("Atlantis") == "🏳️"
+    assert odds_alert.flag("Macedonia") == "🇲🇰" and odds_alert.flag("Andorra") == "🇦🇩"  # wave B

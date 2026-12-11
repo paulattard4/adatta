@@ -51,6 +51,12 @@ GROUPS: tuple[tuple[str, str, str], ...] = (
         "League Two, Malta's two tiers and nine further top flights (D102)",
     ),
     ("config/p6a_history.yml", "Phase 6 wave A second tiers", "history for wave A's bundles"),
+    (
+        "config/p6b_competitions.yml",
+        "Phase 6 wave B",
+        "the 25 remaining European top flights (D104)",
+    ),
+    ("config/p6b_history.yml", "Phase 6 wave B second tiers", "history for wave B's bundles"),
     ("config/national_competitions.yml", "National teams", "senior national-team competitions"),
     (
         "config/women_competitions.yml",

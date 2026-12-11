@@ -1,0 +1,41 @@
+# Phase 6 wave B second tiers (D104 choice 1 (a)): history only, so a promoted club arrives with
+# its last season complete. Backfilled, refreshed each summer; not captured live, never forecast
+# (as config/p6a_history.yml).
+#   uv run adatta audit --config config/p6b_history.yml
+#   uv run adatta backfill-run --config config/p6b_history.yml
+# league_id values from /leagues?country= on 2026-12-11. Recorded, not guessed:
+# - Finland's second tier is Ykkönen (245) to 2023 and Ykkösliiga (1087) from 2024, when
+#   Ykkösliiga was created and Ykkönen became the third tier (as Greece's in wave A).
+# - Bosnia's second tier is regional (D104 choice 3 (a)): 1st League FBiH (316) and 1st League
+#   RS (317), both loaded.
+# - Wales: the provider lists one FAW Championship (111), 2018-2025 without 2020.
+# - Kosovo's Liga E Pare (1195) has 2025 only; Moldova's Liga 1 starts in 2019, North
+#   Macedonia's Second League in 2017; Andorra's 2a Divisió ends in 2024.
+# - Gibraltar has no second tier on the provider: top flight only.
+competitions:
+  - {name: Persha Liga, country: Ukraine, league_id: 334, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: I Liga, country: Poland, league_id: 107, level: senior, tier: 2, priority: 9, seasons: [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: First League, country: Armenia, league_id: 343, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Second League, country: Bulgaria, league_id: 173, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: 2. liga, country: Slovakia, league_id: 506, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: NB II, country: Hungary, league_id: 272, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Ykkönen, country: Finland, league_id: 245, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023]}
+  - {name: Ykkösliiga, country: Finland, league_id: 1087, level: senior, tier: 2, priority: 9, seasons: [2024, 2025]}
+  - {name: 1st League - FBiH, country: Bosnia, league_id: 316, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: 1st League - RS, country: Bosnia, league_id: 317, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: 1. Division, country: Kazakhstan, league_id: 388, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: First Division, country: Ireland, league_id: 358, level: senior, tier: 2, priority: 9, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Liga Leumit, country: Israel, league_id: 382, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: 1. Liga, country: Latvia, league_id: 364, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: 1. Deild, country: Iceland, league_id: 165, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Birinci Dasta, country: Azerbaijan, league_id: 418, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Liga 1, country: Moldova, league_id: 395, level: senior, tier: 2, priority: 9, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Championship, country: Northern-Ireland, league_id: 407, level: senior, tier: 2, priority: 9, seasons: [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: FAW Championship, country: Wales, league_id: 111, level: senior, tier: 2, priority: 9, seasons: [2018, 2019, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Liga E Pare, country: Kosovo, league_id: 1195, level: senior, tier: 2, priority: 9, seasons: [2025]}
+  - {name: Second League, country: Macedonia, league_id: 372, level: senior, tier: 2, priority: 9, seasons: [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: 1 Lyga, country: Lithuania, league_id: 361, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Erovnuli Liga 2, country: Georgia, league_id: 326, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: 1st Division, country: Albania, league_id: 311, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: 1. Division, country: Belarus, league_id: 117, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: 2a Divisió, country: Andorra, league_id: 313, level: senior, tier: 2, priority: 9, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024]}

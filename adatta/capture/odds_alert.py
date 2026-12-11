@@ -55,7 +55,8 @@ _TAG = {"England": "eng", "Scotland": "sct", "Wales": "wls"}
 _REGION = {"World": "🌍", "Europe": "🇪🇺", "Africa": "🌍", "Asia": "🌏", "South-America": "🌎",
            "North-America": "🌎", "Oceania": "🌏"}  # fmt: skip
 ISO2 = {
-    "Albania": "AL", "Algeria": "DZ", "Argentina": "AR", "Armenia": "AM", "Australia": "AU",
+    "Albania": "AL", "Algeria": "DZ", "Andorra": "AD", "Argentina": "AR", "Armenia": "AM",
+    "Australia": "AU",
     "Austria": "AT", "Azerbaijan": "AZ", "Belarus": "BY", "Belgium": "BE", "Bolivia": "BO",
     "Bosnia": "BA", "Brazil": "BR", "Bulgaria": "BG", "Canada": "CA", "Chile": "CL",
     "China": "CN", "Colombia": "CO", "Costa-Rica": "CR", "Croatia": "HR", "Cyprus": "CY",
@@ -64,7 +65,8 @@ ISO2 = {
     "Ghana": "GH", "Gibraltar": "GI", "Greece": "GR", "Hungary": "HU", "Iceland": "IS",
     "India": "IN", "Indonesia": "ID", "Iran": "IR", "Ireland": "IE", "Israel": "IL",
     "Italy": "IT", "Japan": "JP", "Kazakhstan": "KZ", "Kosovo": "XK", "Latvia": "LV",
-    "Lithuania": "LT", "Luxembourg": "LU", "Malta": "MT", "Mexico": "MX", "Moldova": "MD",
+    "Lithuania": "LT", "Luxembourg": "LU", "Macedonia": "MK", "Malta": "MT", "Mexico": "MX",
+    "Moldova": "MD",
     "Montenegro": "ME", "Morocco": "MA", "Netherlands": "NL", "New-Zealand": "NZ",
     "Nigeria": "NG", "North-Macedonia": "MK", "Northern-Ireland": "GB", "Norway": "NO",
     "Paraguay": "PY", "Peru": "PE", "Poland": "PL", "Portugal": "PT", "Qatar": "QA",

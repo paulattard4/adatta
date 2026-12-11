@@ -2883,6 +2883,32 @@ forecasts, which is D127's effect alone; that is not judged.
 on CI at 16 jobs at a time, plus prior sensitivity at τ sd 0.015 and 0.06. 0 API requests, no
 money (Actions on a public repo).
 
+**Dev result, 2026-12-11** (run 48629053709, about 10 hours; read once). **National travel
+passes on dev (not worse, route 2; not proven better).** 4,137 matches, 2,900 with both trips,
+151 refits per arm. The travel arm minus the base arm, negative is better:
+1. 1X2 log loss −0.12% (−0.0011 [−0.0025, +0.0003]), upper bound +0.04%; RPS −0.19% (−0.0003
+   [−0.0007, +0.0001]), upper bound +0.07%. Both under +0.10%: pass.
+2. Segments: none worse by more than 1.0%. The worst is CONCACAF, +0.09%. By trip band: no trip
+   +0.10%; x below 0 −0.47%; 0-2 0.00%; 2-5 −0.30% (its interval excludes 0); 5 or more −0.56%.
+   Pass.
+3. D85 against the base arm: home, draw and away all pass.
+4. Inference: 0 of 302 refits fail (3 reruns), worst R-hat 1.010. τ +0.0166 per 1,000 km (sd
+   0.0031) at the last refit, about 5 sd from 0; prior sd 0.015 gives +0.0161 (0.16 sd away), 0.06
+   gives +0.0167 (0.04 sd). Pass.
+5. Leakage: 0 of 50 changed. Pass.
+
+τ 0.017 is at the low end of the power table: an even match with a 5,000 km trip gap moves the
+home win from about 52% to 57%.
+
+**D127's effect, reported, not judged:** the base arm against the served model's stored dev
+forecasts, on the same 4,137 matches (197 of them with a changed role): log loss −0.11% (−0.0009
+[−0.0021, +0.0002]), RPS −0.19%; on the 197 changed ones, −0.92%. The corrected roles help a
+little, as expected; the served model takes them at its next Monday refit.
+
+**Next:** the gate file (`config/national_travel_gate.yml`) and the T-24h shadow forecasts, before
+the live window. The window opens with kickoffs from the first Monday after both. It is a family
+with O18 at 97.5% each, read after November 2027, then November 2028 if not passed.
+
 ### Venue countries from the located grounds (D127; drafted 2026-12-10 before building)
 
 **Why.** A national match's host role (home, swapped, neutral, unknown) comes from its ground's

@@ -5568,6 +5568,54 @@ gate, then each league's own holdout against its base rate.
     measure. Check (f) uses the per-job count;
   - the total is well under 45%.
 
+### Phase 6 wave A, step 1 check (f) (2026-12-11): passes on the total; wave A is above its estimate
+
+A week of capture with wave A, 4-10 December, against the week before. Read-only; the one
+/status call is free.
+
+**The count used.** The capture log counts each initial-odds request that found no market twice:
+once in the `odds` step's total and again in its own `odds_initial` row. The log's total less the
+`odds_initial` rows is the account's own count. At 09:26 UTC today the provider reported 634
+used, and the log less its `odds_initial` rows came to 634. So the ops quota page overstates use
+by about a fifth: 260-580 a day. Fixed the same day: a no-market try is now logged with 0
+requests (`capture_odds`), so the log matches the account from the next capture tick after the
+push. Earlier rows are left as they are; subtract `odds_initial` for days before 2026-12-11.
+
+| | 27 Nov - 3 Dec | 4-10 Dec (with wave A) |
+|---|---|---|
+| account use per day | 1,139-1,908, mean 1,399 | 1,476-2,170, mean 1,729 |
+| share of 7,500 | 15-25% | 20-29% |
+
+**Wave A's own requests**, by job, for its 12 leagues (League One left out, captured before):
+
+| | 4 Dec | 5 | 6 | 7 | 8 | 9 | 10 | mean |
+|---|---|---|---|---|---|---|---|---|
+| squads | 152 | 152 | 152 | 152 | 304 | 152 | 152 | 174 |
+| status, calendar, detail | 130 | 72 | 72 | 72 | 96 | 72 | 72 | 84 |
+| initial odds, no market yet | 53 | 78 | 82 | 56 | 67 | 66 | 105 | 72 |
+| odds captured | 92 | 120 | 131 | 62 | 13 | 2 | 14 | 62 |
+| lineups | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| **total** | 427 | 422 | 437 | 342 | 480 | 292 | 343 | **392** |
+
+The week-on-week rise in the account's use is +330 a day. That fits, since the other leagues
+have fewer matches in December.
+
+**Verdict:**
+- **The total passes:** at most 29% a day, against the 45% bar; well under the 70% upgrade
+  trigger.
+- **Wave A is above its 200-300 estimate, at about 390 a day,** about 33 per league. Squads are
+  the largest share (174 a day: each team's squad, daily). Odds requests fall when there are
+  few fixtures: 2-14 a day once the leagues paused for winter.
+
+**For wave B:**
+- D104's 350-500 a day assumed wave A came in below its estimate; it didn't.
+- At wave A's rate, the 25 top flights add about 820 a day, so the total would be about
+  2,550 (34%). That is under wave B's 50% bar.
+- The backfill (about 7,000 requests) still goes over three days or more under the planner.
+
+So wave B step 1 can go ahead on 12 or 13 December (not Monday the 14th). Its own check
+(f) compares against about 820 a day, not 350-500.
+
 ### Phase 6 wave A, step 2: the bundles on dev, then their holdouts (D103, approved 2026-12-06)
 
 Owner, 2026-12-06: "Approve D103": (1) (a) post-split phases count, (2) (a) top flights plus
@@ -6187,7 +6235,8 @@ O14 still stands. If both pass, the first to pass stays.
 ## Suggested order
 
 **What's left (2026-12-07), in order:**
-1. Wave A's check (f): a week's quota by the per-job count, about 2026-12-11.
+1. Wave A's check (f): a week's quota by the per-job count. Done 2026-12-11: passes on the
+   total (at most 29%); wave A about 390 a day, above its 200-300 estimate.
 2. Wave B step 1 (D104, approved), if (f) passes; not on a Monday.
 3. Wave B step 2 (bundles on dev, then holdouts): D108, approved. D109 (no home
    advantage where stadiums are shared, tested on Malta) is approved too; its dev check passed

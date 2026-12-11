@@ -667,6 +667,30 @@ def test_first_odds_are_posted_once_with_our_forecast(tmp_path: Path) -> None:
     assert "O/U2.5  Over  Under " in rows and "BTTS" not in field["value"]  # no BTTS offered
 
 
+def test_the_log_counts_each_request_once(tmp_path: Path) -> None:
+    """The capture log's requests add up to the requests sent, a first-odds try that finds no
+    market included (it was counted twice until 2026-12-11)."""
+    h = Harness(tmp_path)
+    sent: list[str] = []
+    handler = h.api.handler
+
+    def counted(r: httpx.Request, now: datetime) -> httpx.Response:
+        sent.append(r.url.path)
+        return handler(r, now)
+
+    h.api.handler = counted  # type: ignore[method-assign,assignment]
+    for t in (K - timedelta(days=12), K - timedelta(days=11), K - timedelta(days=5)):
+        before = len(sent)
+        h.tick(t)
+        with Session(h.engine) as s:
+            logged = s.scalar(select(func.sum(models.CaptureLog.requests))
+                              .where(models.CaptureLog.run_at == t))  # fmt: skip
+            tries = s.scalar(select(func.count()).select_from(models.CaptureLog)
+                             .where(models.CaptureLog.job == "odds_initial"))  # fmt: skip
+        assert logged == len(sent) - before
+    assert tries and "/odds" in sent
+
+
 def test_a_market_open_when_first_seen_is_not_announced_as_new(tmp_path: Path) -> None:
     from adatta.capture import odds_alert
 

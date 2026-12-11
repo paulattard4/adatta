@@ -654,7 +654,9 @@ def capture_odds(
         if "initial" not in done and has_market:
             kinds.insert(0, "initial")
         elif want_initial:
-            _log(session, "odds_initial", str(match_id), now, "ok", 1, "no market yet")
+            # 0 requests: this one is already in the "odds" step's count (it was counted twice
+            # until 2026-12-11, so the ops quota page read about a fifth high)
+            _log(session, "odds_initial", str(match_id), now, "ok", 0, "no market yet")
         if kinds:
             _record_capture(
                 session, match_id, kinds, odds if has_market else None, client.last_storage_key,

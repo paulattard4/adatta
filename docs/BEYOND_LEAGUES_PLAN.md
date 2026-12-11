@@ -2909,6 +2909,31 @@ little, as expected; the served model takes them at its next Monday refit.
 the live window. The window opens with kickoffs from the first Monday after both. It is a family
 with O18 at 97.5% each, read after November 2027, then November 2028 if not passed.
 
+**Live gate and shadow (2026-12-12, before any live shadow forecast).** The gate is
+`config/national_travel_gate.yml`, never edited after it. The window opens with kickoffs from
+Monday 2026-12-14.
+- **Pairs:** the capture tick writes one pair per servable match inside the T-24h window, 24 to
+  20 hours before kickoff (`adatta.sim.national_travel_shadow`, table `national_shadow`, not
+  shown). Both forecasts come from the latest as-of time at which both refits passed. The travel
+  arm uses the match's x; the served arm doesn't. A match without a pair is counted, never
+  imputed.
+- **Refits:** `national_serve.yml` gains a job, travel, after every refit stage
+  (`adatta.model.national_travel_live`). It fits the travel arm beside each passing served refit
+  from the week before the window opens, on the same training matches. A refit whose data differ
+  from the served refit's is recorded as failed and writes no pair. It runs as part of the
+  served model's serving schedule, so it is not a backtest.
+- **Looks:**
+  - look 1: kickoffs before 2027-12-01, read once on or after 2027-12-08. A pass ends the test.
+  - look 2, only if look 1 doesn't pass: everything before 2028-12-01, read once on or after
+    2028-12-08. Its verdict is final.
+- **Checks:** D59 route 1 or 2 at 97.5% (the family with O18, as registered), segments 1.0%
+  from 100 matches, D85, and pairs only from passing refits.
+- **Power** (the dev pairs; about 1,000 matches a year): detectable at 80% is a 0.52% log loss
+  gain at look 1 and 0.37% at look 2. If dev's −0.12% is the true gain, the gate passes about
+  11% of the time at look 1 and about 26% by look 2.
+- **Checked on today's data:** the live x equals the dev definition on all 170 November 2026
+  matches (111 with both trips).
+
 ### Venue countries from the located grounds (D127; drafted 2026-12-10 before building)
 
 **Why.** A national match's host role (home, swapped, neutral, unknown) comes from its ground's

@@ -772,6 +772,32 @@ class CardsShadow(Base):
     __table_args__ = (UniqueConstraint("match_id", "milestone"),)
 
 
+class NationalShadow(Base):
+    """A challenger to the served national model in shadow before its live window (D126 first,
+    config/national_travel_gate.yml): for one national match at one horizon, the challenger's
+    forecast and, beside it, the served model's from its live refit of the same as-of time.
+    Append-only, one row per match x challenger x horizon x arm; never shown (the API does not
+    read it) until the live verdict. `covariates` holds what the challenger adds (D126: the
+    trips and x); `matrix` is the posterior-mean 90' score matrix, row-major; no odds."""
+
+    __tablename__ = "national_shadow"
+    national_shadow_id: Mapped[int] = mapped_column(BigIntPk, primary_key=True,
+                                                    autoincrement=True)  # fmt: skip
+    match_id: Mapped[int] = mapped_column(ForeignKey("match.match_id"))
+    challenger: Mapped[str] = mapped_column(String(16))  # travel
+    horizon: Mapped[str] = mapped_column(String(8))  # T-24h
+    arm: Mapped[str] = mapped_column(String(16))  # the challenger's name, or served
+    model_run_id: Mapped[int] = mapped_column(Integer)
+    refit_as_of: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    covariates: Mapped[dict[str, Any]] = mapped_column(JsonType)
+    matrix: Mapped[list[float]] = mapped_column(JsonType)
+    p_home: Mapped[float] = mapped_column(Float)
+    p_draw: Mapped[float] = mapped_column(Float)
+    p_away: Mapped[float] = mapped_column(Float)
+    __table_args__ = (UniqueConstraint("match_id", "challenger", "horizon", "arm"),)
+
+
 class UefaTrial(Base):
     """D111: a trial forecast of one UEFA match at one milestone, from C1 v2 or v3 (not promoted:
     O4 judges it) and both sides' serving refits. Shown with a "Trial" mark only. Apart from

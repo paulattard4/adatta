@@ -1,0 +1,76 @@
+# National travel live (D126, register O29; docs/BEYOND_LEAGUES_PLAN.md "National travel"): the
+# pre-registered gate for the trip-length term on the served national model. Written
+# 2026-12-12, after the dev pass (register row 79) and before any live shadow forecast exists;
+# never edited after it.
+#
+# Challenger: the served national model (D v1, friendlies 1.0) plus tau x on the goal gap,
+# tau ~ Normal(0, 0.03), x = (away side's trip - home side's trip) / 1,000 km from the placed
+# grounds (auto, elsewhere, reviewed; 0 where a ground or a base is unknown), each side's base
+# from the matches final by the match's Monday. It is refitted beside every live refit of the
+# served model at the same as-of time, on the same training matches
+# (`adatta.model.national_travel_live`; a refit whose training data differ from the served
+# refit's is recorded as failed and writes no pair).
+#
+# Pairs: `national_shadow` rows (challenger travel, horizon T-24h), written by the capture tick
+# (`adatta.sim.national_travel_shadow`) once per match inside the T-24h window (24 to 20 hours
+# before kickoff): the travel arm and the served arm from the latest as-of time at which both
+# refits passed, a refit of the match's week or the week before. A match without a pair is
+# counted and reported, never imputed. Matches: kickoffs from `opens`, both sides servable,
+# finished with a 90' score (FT, AET, PEN); called-off matches drop out.
+#
+# Looks: look 1 reads kickoffs before look 1's `kickoffs_before`, once, on or after its
+# `read_on`. A pass ends the test. If look 1 does not pass, look 2 reads every kickoff before
+# its own `kickoffs_before`, once, on or after its `read_on`; its verdict is final.
+#
+# Gate (D59), the travel arm minus the served arm, at `level` (O18 and O29 are one family on
+# the national 1X2 market, D70; 97.5% each as registered), either route:
+#   route 1: 1X2 log loss and RPS, both paired upper bounds below 0;
+#   route 2: both point estimates below 0 and both upper bounds, relative to the served arm's
+#            mean, below +route2_upper;
+# with the safeguards (as on dev):
+#   segments: no segment of min_segment matches or more worse by more than max_segment_rel on
+#             log loss (point estimate): each confederation (both sides in it), each
+#             competition type (friendly, qualifier, finals), no trip, and each trip band of x;
+#   calibration: D85's check against the served arm on home, draw and away;
+#   inference: every pair comes from two passing refits (failing refits write none; their
+#              count and the unpaired matches are reported).
+# If the served national model changes during the window (a promotion, D115 included), the
+# change is raised to the owner before any look is read; nothing is re-judged.
+#
+# Power, stated before any live score (the dev pairs, run 48629053709): per-match log loss
+# difference sd 0.0457 at the served arm's mean 0.854; RPS difference sd 0.0141 at 0.166.
+# About 1,000 servable national matches a year (1,039 from December 2025 to November 2026, a
+# World Cup year). Detectable gain at 80% power, two-sided 97.5%: log loss 0.52% at look 1
+# (1,000 matches), 0.37% at look 2 (2,000); RPS 0.83% and 0.58%. Dev's -0.12% is far below
+# both: if it is the true gain, the gate passes about 11% of the time at look 1 and about 26%
+# by look 2 (resampled from the dev pairs, 4,000 runs).
+#
+# A pass puts the term into the served national model through its serving acceptance (one
+# step at a time against the served model); a fail drops it (D126).
+national_travel_gate:
+  register: O29
+  decision: D126
+  challenger: travel
+  horizon: T-24h
+  opens: "2026-12-14"
+  looks:
+    - kickoffs_before: "2027-12-01"
+      read_on: "2027-12-08"
+    - kickoffs_before: "2028-12-01"
+      read_on: "2028-12-08"
+  level: 0.975
+  route2_upper: 0.0010
+  max_segment_rel: 0.010
+  min_segment: 100
+  bands:
+    - ["x below 0", null, 0.0]
+    - ["x 0-2", 0.0, 2.0]
+    - ["x 2-5", 2.0, 5.0]
+    - ["x 5 or more", 5.0, null]
+  tau_sd: 0.03
+  dev_run: "48629053709"
+  dev_sd_log_loss: 0.0457
+  dev_mean_log_loss: 0.854
+  dev_sd_rps: 0.0141
+  dev_mean_rps: 0.166
+  power_n: [1000, 2000]

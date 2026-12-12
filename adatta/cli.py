@@ -351,6 +351,15 @@ def _national_regulars_shadow(session: Session, settings: Any) -> Any:
     return lambda now: nrs.run(session, store, now)
 
 
+def _c2_laplace_shadow(session: Session, settings: Any) -> Any:
+    """D125: the Laplace draws' T-24h shadow forecasts for the eight C2 top flights. Stored,
+    not shown; numpy and scipy only."""
+    from adatta.sim import c2_laplace_shadow as cls
+
+    store = make_store(settings)
+    return lambda now: cls.run(session, store, now)
+
+
 def _uefa_trial(session: Session, settings: Any) -> Any:
     """D111: trial forecasts of UEFA club matches, in their own table; numpy only."""
     from adatta.sim import uefa_trial
@@ -465,6 +474,7 @@ def capture() -> None:
             cards=_cards_shadow(session, settings), uefa=_uefa_trial(session, settings),
             national_travel=_national_travel_shadow(session, settings),
             national_regulars=_national_regulars_shadow(session, settings),
+            c2_laplace=_c2_laplace_shadow(session, settings),
             national_refits_due=_national_refits_due(session, settings),
             national_dispatch=_national_dispatcher(),
             monitor=_monitor(session, settings, comps),

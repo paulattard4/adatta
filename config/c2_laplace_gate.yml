@@ -1,0 +1,63 @@
+# C2 Laplace draws live (D125, register O28; docs/PHASE1B_TASKS.md section 11, "B's acceptance"):
+# the pre-registered gate for parameter uncertainty on the eight C2 top flights. Written
+# 2026-12-12, after the dev pass (register row 78) and before any live shadow forecast exists;
+# never edited after it.
+#
+# Challenger (B): each passing Phase 1a live refit of an eight bundle (`adatta.model.c2_live`),
+# with 200 draws from a normal at its optimum with half the inverse Hessian of its penalised
+# weighted objective (`adatta.model.laplace`, seed fixed per bundle and as-of, rho clipped). A
+# fixture's matrix is the mean of the draws' matrices with its home wins, draws and away wins
+# rescaled to the point fit's: 1X2 is exactly the point fit's. The draws are made beside every
+# passing refit from the week before `opens` (`adatta.model.c2_laplace_live`): the refit is
+# repeated from the same rows, and one whose training data or parameters differ from the served
+# refit's is recorded as failed and writes no pair.
+#
+# Pairs: `c2_laplace_shadow` rows, written by the capture tick (`adatta.sim.c2_laplace_shadow`)
+# once per in-scope top-flight fixture (the C2 round classes, as served) inside the T-24h window
+# (24 to 20 hours before kickoff): B's matrix and the point fit's, from the latest passing refit
+# of the bundle (the one served) when its draws passed. A fixture without a pair is counted and
+# reported, never imputed. Matches judged: kickoffs in [opens, closes), season `season`, warm
+# (both sides with at least min_warmup_matches training matches in the refit), finished with a
+# 90' score; called-off matches drop out. About half a season: 1,085 of the eight's 2,111 matches
+# of 2025-26 kicked off from 21 June to 31 December.
+#
+# Comparator (D125 (2) (a)): whatever is served then. If O17 passed for the eight (D110, group
+# eight), its level (days 90, k 3000, config/goal_level_gate.yml) is applied to both arms at the
+# reading, from the same refit and the matches final by its as-of, the way D110 applies it to
+# the point fit (1X2 kept); else both arms are read as stored. Nothing else changes either arm.
+#
+# Read once, on or after `read_on` (D59 half a season, D125 (3) (a)). Gate (route 2T, B minus
+# the comparator, at `interval`):
+#   1. O/U 2.5 log loss and total-goals CRPS better on the point estimate, each paired upper
+#      bound, relative to the comparator's mean, below +max_rel_hi; 1X2 identical (largest
+#      difference under x12_tol);
+#   2. no league worse than max_league_rel on any of league_metrics (point estimate);
+#   3. D85's calibration check on over 2.5 and on BTTS, against the comparator;
+#   and every pair from a passing refit with passing draws (failures and unpaired fixtures are
+#   counted and reported).
+#
+# Power, stated before any live score (dev, 10,780 warm matches; docs/PHASE1B_TASKS.md "B's
+# acceptance"): at about 1,080 matches, O/U 2.5's 95% half-width is about +/-0.085% and CRPS's
+# about +/-0.105%. O/U 2.5 should pass at dev's -0.071%. CRPS is the weak point: dev's -0.004%
+# is about zero, and the point estimate must be below 0, roughly an even chance.
+#
+# A pass serves B for the eight through `adatta.sim.c2_serve` after the open tests that read
+# the C2 forecasts; a fail changes nothing (D125).
+c2_laplace_gate:
+  register: O28
+  decision: D125
+  milestone: T-24h
+  season: 2027
+  opens: "2027-06-21"
+  closes: "2028-01-01"
+  read_on: "2028-01-08"
+  interval: 0.95
+  max_rel_hi: 0.0010
+  x12_tol: 1.0e-9
+  max_league_rel: 0.010
+  league_metrics: ["OU2.5:log_loss", "BTTS:log_loss", "total:crps", "1X2:log_loss"]
+  calibration: ["OU2.5", "BTTS"]
+  scale: 0.5
+  draws: 200
+  top_flights: [94, 88, 144, 218, 179, 203, 345, 119]
+  level_if_o17_passed: {group: eight, days: 90, k: 3000}

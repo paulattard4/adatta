@@ -1810,6 +1810,32 @@ not a part of D125.
 seasons. Before then: the gate file `config/c2_laplace_gate.yml` and a shadow table for B's
 T-24h forecasts, both built before the window, nothing served.
 
+**B's live gate and shadow (2026-12-12, before any live shadow forecast).** The gate is
+`config/c2_laplace_gate.yml`, never edited after it.
+- **Window:** kickoffs from Monday 2027-06-21 (the first Monday after D110's second look) to
+  before 2028-01-01, season 2027, warm matches. Read once, on or after 2028-01-08. This is half a
+  season: 1,085 of the eight's 2,111 matches of 2025-26 kicked off from 21 June to 31 December.
+- **Draws:** `serve.yml` gains a step after the C2 refits (`adatta.model.c2_laplace_live`,
+  seconds each). Beside each passing refit of an eight bundle, from the week before the window,
+  it repeats the refit from the same rows and stores its draws. If the repeated fit differs from
+  the served one (other rows or another optimum), or the Hessian can't be made positive
+  definite, the draws are recorded as failed and write no pair.
+- **Pairs:** the capture tick writes one pair per in-scope fixture inside the T-24h window
+  (`adatta.sim.c2_laplace_shadow`, table `c2_laplace_shadow`, not shown): B's matrix (1X2
+  kept) and the point fit's, from the served refit. A fixture whose refit has no passing draws
+  is counted, never imputed.
+- **Comparator:** whatever is served then. If O17 passed for the eight, D110's level (90 days,
+  k 3000) is applied to both arms at the reading, from the same refit; otherwise both are read
+  as stored.
+- **Gate:** route 2T at 95% (O/U 2.5 log loss and total CRPS better, each upper bound under
+  +0.10%; 1X2 identical), no league worse than 1.0% on O/U 2.5, BTTS, CRPS or 1X2 log loss,
+  D85 on over 2.5 and BTTS, and pairs only from passing draws. Power as stated above: O/U 2.5
+  should pass; CRPS is about an even chance.
+- **Checked on today's data:** draws beside the latest served Portugal and Denmark refits repeat
+  them exactly (parameters to 1e-11), with no jitter, in about a second each. The training hash
+  can't be compared across machines: it hashes raw array bytes, so the check compares teams,
+  counts and parameters instead.
+
 ## Out of scope for 1b (spec places them later)
 Global cross-league layer / Q_league (§10.1; needs continental bridging data), neutral and host
 flags (needed with play-offs and cups), attendance modifier (`has_attendance_data` is absent),

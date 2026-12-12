@@ -4815,6 +4815,40 @@ Reported: the Gold Cup and its like (North and Central American finals) gain mos
 matches; the interval excludes 0, but it is one of 16 such cells. South America's +0.55% is on 192
 matches and its interval includes 0. Next is (d), the live test; nothing is served before it passes.
 
+**Live gate and shadow (2026-12-12, before any live shadow forecast).** The gate is
+`config/national_regulars_gate.yml`, never edited after it. The window takes kickoffs from
+2027-03-01.
+- **Pairs:** the capture tick writes one pair per servable match into `national_shadow`
+  (challenger regulars, horizon lk; `adatta.sim.national_regulars_shadow`; not shown). It writes
+  on the first tick that sees both sides' announced XIs, or else at the last call, 20 minutes
+  before kickoff, with what is announced. Both forecasts come from the latest as-of time at
+  which both refits passed. The regulars arm uses the match's x from the announced XIs against
+  each side's own history; the served arm doesn't. A match without a pair is counted, never
+  imputed. Matches judged: at least one side with an x, as on dev.
+- **Refits:** `national_serve.yml` gains a job, regulars, after the travel job
+  (`adatta.model.national_regulars_live`). It fits the regulars arm beside each passing served
+  refit from 2027-02-22, on the same training matches, with their x from the stored lineups. A
+  refit whose data differ from the served refit's is recorded as failed and writes no pair.
+- **Appearances kept current:** the daily club rebuild covers the current club season only, and
+  national seasons are also labelled 2027 and 2028. `projected_lineups.yml` now rebuilds every
+  national competition played in the last 35 days, from the stored payloads (no API requests;
+  16 seconds today, 7 competition-seasons). A finished match not rebuilt yet uses its XI
+  announced before kickoff.
+- **Looks:**
+  - look 1: kickoffs before 2027-12-01, read once on or after 2027-12-08. A pass ends the test.
+  - look 2, only if look 1 doesn't pass: everything before 2028-12-01, read once on or after
+    2028-12-08. Its verdict is final.
+- **Checks:** D59 route 1 or 2 at 97.5% (the two looks and the family with O29, as
+  registered), segments 1.0% from 100 matches (confederations and competition types), D85, and
+  pairs only from passing refits.
+- **Power** (the dev pairs; 124 of 184 servable matches since November 2026 had an announced XI
+  for at least one side, so about 500 judged matches by look 1 and 1,100 by look 2):
+  detectable at 80% is a 1.05% log loss gain at look 1 and 0.71% at look 2. If dev's −0.23% is
+  the true gain, the gate passes about 8% of the time at look 1 and about 19% by look 2.
+- **Checked on today's data:** for November 2026's 170 matches, live x from the announced XIs
+  equals the dev definition for 228 of 233 sides with an XI. The other 5 changed their XI
+  between announcement and kickoff.
+
 ## National teams: regional cups (D116; drafted 2026-12-08 before building, approved 2026-12-08)
 
 Owner, 2026-12-08: "why are these not covered?", then "Yes, draft it". They were put off when Stage

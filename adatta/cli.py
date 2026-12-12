@@ -342,6 +342,15 @@ def _national_travel_shadow(session: Session, settings: Any) -> Any:
     return lambda now: nts.run(session, store, now)
 
 
+def _national_regulars_shadow(session: Session, settings: Any) -> Any:
+    """D115: the regulars arm's lineups-known shadow forecasts beside the served national
+    model's. Stored, not shown; numpy only."""
+    from adatta.sim import national_regulars_shadow as nrs
+
+    store = make_store(settings)
+    return lambda now: nrs.run(session, store, now)
+
+
 def _uefa_trial(session: Session, settings: Any) -> Any:
     """D111: trial forecasts of UEFA club matches, in their own table; numpy only."""
     from adatta.sim import uefa_trial
@@ -455,6 +464,7 @@ def capture() -> None:
             c2=_c2_projector(session, settings), lineup_j=_lineup_j_shadow(session, settings),
             cards=_cards_shadow(session, settings), uefa=_uefa_trial(session, settings),
             national_travel=_national_travel_shadow(session, settings),
+            national_regulars=_national_regulars_shadow(session, settings),
             national_refits_due=_national_refits_due(session, settings),
             national_dispatch=_national_dispatcher(),
             monitor=_monitor(session, settings, comps),

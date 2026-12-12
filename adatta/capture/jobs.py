@@ -735,6 +735,7 @@ def run_capture(
     lineup_j: Callable[[datetime], Any] | None = None,
     cards: Callable[[datetime], Any] | None = None,
     national_travel: Callable[[datetime], Any] | None = None,
+    national_regulars: Callable[[datetime], Any] | None = None,
     uefa: Callable[[datetime], Any] | None = None,
     national_refits_due: Callable[[datetime], list[str]] | None = None,
     national_dispatch: Callable[[], None] | None = None,
@@ -819,6 +820,12 @@ def run_capture(
                 report.actions.update({f"national_travel_{k}": v for k, v in nts.written.items()})
                 report.actions["national_travel_no_pair"] += nts.no_pair
                 report.errors += _alert_once(session, "national_travel_alert", nts.problems, now)
+        if national_regulars is not None:  # D115 (adatta.sim.national_regulars_shadow): shadow
+            nrs = step("national_regulars_shadow", "all", lambda: national_regulars(now))
+            if nrs is not None:
+                report.actions.update({f"national_regulars_{k}": v for k, v in nrs.written.items()})
+                report.actions["national_regulars_no_pair"] += nrs.no_pair
+                report.errors += _alert_once(session, "national_regulars_alert", nrs.problems, now)
         if uefa is not None:  # D111 (adatta.sim.uefa_trial): trial forecasts, no API requests
             ut = step("uefa_trial", "all", lambda: uefa(now))
             if ut is not None:

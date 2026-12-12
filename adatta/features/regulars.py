@@ -96,5 +96,69 @@ def load(session: Any, store: Any, upto: datetime) -> list[TeamMatch]:
             if t in side and (m, t) in started]  # fmt: skip
 
 
+LOOKBACK = 2 * WINDOW + timedelta(days=60)  # P of each of the last 10 matches needs their own 10
+
+
+def side_rows(session: Any, store: Any, teams: Iterable[int], now: datetime
+              ) -> tuple[list[TeamMatch], int]:  # fmt: skip
+    """D115 live: these sides' team-matches final by now (kickoff + RESULT_LAG), within
+    LOOKBACK, with their starters: from the stored appearances, else (a match not rebuilt yet)
+    from the XI announced before kickoff. Returns the rows and how many came from announced
+    XIs (reported)."""
+    from sqlalchemy import select
+
+    from adatta.db import models
+    from adatta.features import appearances as ap
+    from adatta.model import national as nt
+
+    want = set(teams)
+    M, S, C, L = models.Match, models.Season, models.Competition, models.LineupSnapshot
+    rows: Any = session.execute(
+        select(M.match_id, M.kickoff_time, M.home_team_id, M.away_team_id, C.source_ref, S.year)
+        .join(S, S.season_id == M.season_id).join(C, C.competition_id == S.competition_id)
+        .where(C.is_national, C.source_ref.in_(nt.training_comps()),  # D116
+               M.status.in_(ap.FINISHED), M.kickoff_time >= now - LOOKBACK,
+               M.kickoff_time <= now - RESULT_LAG,
+               (M.home_team_id.in_(want)) | (M.away_team_id.in_(want)))
+    ).all()  # fmt: skip
+    groups = sorted({(str(r[4]), int(r[5])) for r in rows})
+    xi = ap.load(store, groups).filter("started").group_by("match_id", "team_id").agg(
+        pl.col("player_id").unique())  # fmt: skip
+    started = {(m, t): frozenset(ps) for m, t, ps in xi.iter_rows()}
+    kick = {int(r[0]): _utc(r[1]) for r in rows}
+    missing = [m for m, _, h, a, *_ in rows
+               for t in (h, a) if t in want and (m, t) not in started]  # fmt: skip
+    fallback = 0
+    if missing:
+        snaps = session.scalars(select(L).where(L.match_id.in_(sorted(set(missing))))).all()
+        for snap in snaps:
+            k = (snap.match_id, snap.team_id)
+            if snap.team_id in want and k not in started and _utc(snap.observed_at) < kick[k[0]]:
+                xi_ = announced_starters(session, snap.starters)
+                if len(xi_) == XI:
+                    started[k] = xi_
+                    fallback += 1
+    out = [TeamMatch(m, t, _utc(k), str(lg) != nt.FRIENDLY, started[(m, t)])
+           for m, k, h, a, lg, _ in rows for t in (h, a)
+           if t in want and (m, t) in started]  # fmt: skip
+    return out, fallback
+
+
+def announced_starters(session: Any, starters: list[dict[str, Any]]) -> frozenset[int]:
+    """Player ids of an announced XI; a player not registered yet has no starts, so a stand-in
+    id (minus the provider id) keeps the 11."""
+    from sqlalchemy import select
+
+    from adatta.adapters.normalize import SOURCE_ID
+    from adatta.db import models
+
+    refs = [str(x["player_ref"]) for x in starters if x.get("player_ref") is not None]
+    P = models.Player
+    known = dict(session.execute(
+        select(P.source_ref, P.player_id).where(P.source_id == SOURCE_ID, P.source_ref.in_(refs))
+    ).all()) if refs else {}  # fmt: skip
+    return frozenset(int(known[r]) if r in known else -int(r) for r in refs if r.isdigit())
+
+
 def _utc(t: datetime) -> datetime:
     return t if t.tzinfo else t.replace(tzinfo=UTC)

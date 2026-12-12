@@ -14,7 +14,10 @@
 # served refit from the week before config/national_travel_gate.yml's opens
 # (adatta.model.national_travel_live; draws to serving/national_travel/, model_run component
 # national_travel, window shadow). Nothing from it is served; the capture tick writes the T-24h
-# shadow pairs.
+# shadow pairs. D115 (register O18): job regulars does the same for the missing-regulars arm
+# (adatta.model.national_regulars_live; serving/national_regulars/, component national_regulars),
+# from the week before config/national_regulars_gate.yml's opens; the capture tick writes its
+# lineups-known pairs.
 # max-parallel 1, one job: a backtest running alongside still leaves the capture poller its
 # slot. The repo is public: logs carry metrics only.
 name: national_serve
@@ -88,6 +91,24 @@ jobs:
       - run: uv sync --frozen --group model
       - name: travel refits beside the served ones (metrics only)
         run: uv run --frozen --group model python -m adatta.model.national_travel_live refit
+      - name: alert on failure
+        if: ${{ failure() }}
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: uv run --frozen adatta alert-run national_serve --status failure
+  regulars:
+    needs: [run, travel]
+    if: ${{ !cancelled() && needs.run.result == 'success' && (inputs.stage || 'refit') == 'refit' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: regulars refits beside the served ones (metrics only)
+        run: uv run --frozen --group model python -m adatta.model.national_regulars_live refit
       - name: alert on failure
         if: ${{ failure() }}
         env:

@@ -46,6 +46,10 @@ jobs:
           y=$(date -u +%Y); m=$(date -u +%m)
           if [ "$m" -lt 7 ]; then y=$((y - 1)); fi
           uv run --frozen adatta appearances-build --season "$y" --rebuild
+      # D115 (register O18): the national competitions played in the last 35 days, whatever
+      # their season label, so the missing-regulars history is current (no API requests)
+      - name: recent national appearances
+        run: uv run --frozen python -m adatta.model.national_regulars_live appearances
   refit:
     needs: appearances
     runs-on: ubuntu-latest

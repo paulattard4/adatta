@@ -88,11 +88,13 @@ def with_trips(hist: pl.DataFrame, todo: pl.DataFrame, where: dict[int, tv.Point
     return todo.join(t, on="match_id", how="left")
 
 
-def _row(match_id: int, arm: str, run: models.ModelRun, now: datetime, cov: dict[str, Any],
-         m: Any) -> models.NationalShadow:  # fmt: skip
+def shadow_row(match_id: int, arm: str, run: models.ModelRun, now: datetime,
+               cov: dict[str, Any], m: Any, challenger: str = CHALLENGER,
+               horizon: str = HORIZON) -> models.NationalShadow:  # fmt: skip
+    """One `national_shadow` row from a posterior-mean score matrix."""
     p = nt.one_x_two(m[None])[0]
     return models.NationalShadow(
-        match_id=match_id, challenger=CHALLENGER, horizon=HORIZON, arm=arm,
+        match_id=match_id, challenger=challenger, horizon=horizon, arm=arm,
         model_run_id=run.model_run_id, refit_as_of=_utc(run.as_of),  # type: ignore[arg-type]
         generated_at=now, covariates=cov, matrix=[float(v) for v in m.ravel()],
         p_home=float(p[0]), p_draw=float(p[1]), p_away=float(p[2]),
@@ -146,8 +148,8 @@ def run(session: Session, store: RawStore, now: datetime | None = None,
         m_t = ns.matrix(cache[t.model_run_id], r, as_of, int(t.manifest["n_months"]))
         plain = {**r, "travel": None}
         m_s = ns.matrix(cache[s.model_run_id], plain, as_of, int(s.manifest["n_months"]))
-        rows += [_row(r["match_id"], CHALLENGER, t, now, cov, m_t),
-                 _row(r["match_id"], SERVED, s, now, cov, m_s)]  # fmt: skip
+        rows += [shadow_row(r["match_id"], CHALLENGER, t, now, cov, m_t),
+                 shadow_row(r["match_id"], SERVED, s, now, cov, m_s)]  # fmt: skip
         report.written[HORIZON] = report.written.get(HORIZON, 0) + 1
     session.add_all(rows)
     session.flush()

@@ -1,0 +1,79 @@
+# Missing regulars live (D115, register O18; docs/BEYOND_LEAGUES_PLAN.md "National teams: missing
+# regulars"): the pre-registered gate for the lineup term on the served national model. Written
+# 2026-12-12, after the dev pass (register row 74) and before any live shadow forecast exists;
+# never edited after it.
+#
+# Challenger: the served national model (D v1, friendlies 1.0) plus beta (x_home - x_away) / 2
+# on the goal gap, beta ~ Normal(0, 0.5). A side's x is how much of its usual team starts (P,
+# from the starters' starts in its last 10 competitive matches within 2 years, lineup known, at
+# least 3) less its mean P over its last 10 matches with one (at least 3); 0 without a lineup or
+# enough history. It is refitted beside every live refit of the served model at the same as-of
+# time, on the same training matches, their x from the stored lineups
+# (`adatta.model.national_regulars_live`; a refit whose training data differ from the served
+# refit's is recorded as failed and writes no pair). The national competitions' appearances are
+# rebuilt daily from the stored payloads, so the history is current (no API requests).
+#
+# Pairs: `national_shadow` rows (challenger regulars, horizon lk), written by the capture tick
+# (`adatta.sim.national_regulars_shadow`) once per match before kickoff: on the first tick that
+# sees both sides' announced XIs, or else at the last call (20 minutes before kickoff) with
+# what is announced then; the regulars arm with the match's x from the announced XIs, the
+# served arm without, both from the latest as-of time at which both refits passed, a refit of
+# the match's week or the week before. A match without a pair is counted and reported, never
+# imputed. Matches judged: kickoffs from `opens`, both sides servable, finished with a 90' score
+# (FT, AET, PEN), at least one side with an x (as on dev); the others are reported.
+#
+# Looks (owner choice D115 (2) (a)): look 1 reads kickoffs before look 1's `kickoffs_before`,
+# once, on or after its `read_on`. A pass ends the test. If look 1 does not pass, look 2 reads
+# every kickoff before its own `kickoffs_before`, once, on or after its `read_on`; its verdict
+# is final.
+#
+# Gate (D59), the regulars arm minus the served arm, at `level` (two looks, and one family with
+# O29 on the national 1X2 market, D70; 97.5% each as registered), either route:
+#   route 1: 1X2 log loss and RPS, both paired upper bounds below 0;
+#   route 2: both point estimates below 0 and both upper bounds, relative to the served arm's
+#            mean, below +route2_upper;
+# with the safeguards (as on dev):
+#   segments: no segment of min_segment matches or more worse by more than max_segment_rel on
+#             log loss (point estimate): each confederation (both sides in it), and each
+#             competition type (friendly, qualifier, finals);
+#   calibration: D85's check against the served arm on home, draw and away;
+#   inference: every pair comes from two passing refits (failing refits write none; their
+#              count and the unpaired matches are reported).
+# If the served national model changes during the window (a promotion, D126 included), the
+# change is raised to the owner before any look is read; nothing is re-judged.
+#
+# Power, stated before any live score (the dev pairs, run 48038275665 against the stored served
+# forecasts, 3,515 matches with an x): per-match log loss difference sd 0.0641 at the served
+# mean 0.839; RPS difference sd 0.0189 at 0.163. Since November 2026, 124 of 184 servable
+# matches had an announced XI before kickoff for at least one side, so about 500 judged matches
+# by look 1 and 1,100 by look 2. Detectable gain at 80% power, two-sided 97.5%: log loss 1.05%
+# at look 1, 0.71% at look 2; RPS 1.60% and 1.08%. Dev's -0.23% is far below both: if it is the
+# true gain, the gate passes about 8% of the time at look 1 and about 19% by look 2 (resampled
+# from the dev pairs, 4,000 runs).
+#
+# A pass puts the term into the served national model through its serving acceptance (one step
+# at a time against the served model), at the last forecast before kickoff only; a fail drops
+# it (D115).
+national_regulars_gate:
+  register: O18
+  decision: D115
+  challenger: regulars
+  horizon: lk
+  last_call_minutes: 20
+  opens: "2027-03-01"
+  looks:
+    - kickoffs_before: "2027-12-01"
+      read_on: "2027-12-08"
+    - kickoffs_before: "2028-12-01"
+      read_on: "2028-12-08"
+  level: 0.975
+  route2_upper: 0.0010
+  max_segment_rel: 0.010
+  min_segment: 100
+  beta_sd: 0.5
+  dev_run: "48038275665"
+  dev_sd_log_loss: 0.0641
+  dev_mean_log_loss: 0.839
+  dev_sd_rps: 0.0189
+  dev_mean_rps: 0.163
+  power_n: [500, 1100]

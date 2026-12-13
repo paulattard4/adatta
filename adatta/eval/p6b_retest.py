@@ -1,0 +1,171 @@
+"""Phase 6 wave B: the one reading of the live retest (D108 choice 2 (a); gate
+`config/p6b_retest_gate.yml`, written 2026-12-13 before the first shadow forecast).
+
+The six leagues the holdout rejected (Poland, Ireland, Lithuania, Kosovo, Albania, Gibraltar)
+are forecast each Monday by the same model and stored once under `serving/p6b_shadow/`
+(`adatta.sim.p6b_serve.shadow`), never served. This module reads them:
+
+- `status`: counts only (files and forecasts stored, matches played after their forecast,
+  warm ones), per league. No score. Safe at any time.
+- `read`: after the window's end only. Claims the `p6b_retest` opening (refused if another
+  run made it), scores the latest forecast stored before each kickoff (wave A's
+  `retest_rows`, unchanged) and judges each league alone on its warm matches with the
+  holdout's checks (`p6b.league_verdict`): 1X2 log loss and RPS intervals below 0, D85
+  calibration, and the goals markets market by market. A league with no scored match fails.
+
+A new module: `adatta/eval/p6b.py` is part of wave B's live fit key (`p6b_live.config_hash`)
+and `adatta/eval/p6a.py` of wave A's, so neither is edited.
+
+    python -m adatta.eval.p6b_retest status
+    python -m adatta.eval.p6b_retest read --run-id <id>    # once, after 2028-07-01
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import polars as pl
+
+from adatta.eval import harness, p6a, p6b
+from adatta.sim import p6b_serve
+
+MODEL_NAME = p6b.MODEL_NAME  # the opening's claim names the holdout's model
+OUT = "reports/p6b/retest"
+
+
+def _t(s: str) -> datetime:
+    return datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+def bundles(gate: dict[str, Any], conf: p6b.P6bConfig) -> list[str]:
+    """The wave B bundles with a retested league."""
+    return [b for b in conf.bundles if p6b_serve.retest_leagues(conf, b, gate)]
+
+
+def payloads(gate: dict[str, Any], conf: p6b.P6bConfig, store: Any,
+             until: datetime) -> list[dict[str, Any]]:  # fmt: skip
+    """Every stored shadow file of the window up to `until`: each retested bundle, each
+    Monday from the gate's start."""
+    from adatta.adapters.storage import try_get
+
+    out = []
+    names = bundles(gate, conf)
+    t = harness.week_start(_t(gate["start"]))
+    while t < min(_t(gate["end"]), until):
+        for b in names:
+            raw = try_get(store, p6b_serve.shadow_key(b, t))
+            if raw is not None:
+                out.append(json.loads(raw))
+        t += timedelta(days=7)
+    return out
+
+
+def results(gate: dict[str, Any], conf: p6b.P6bConfig) -> pl.DataFrame:
+    """Played matches with a known 90-minute score (match_id, kickoff, hg, ag) of the retested
+    bundles, as the holdout loaded them."""
+    from adatta.db.session import get_session
+
+    lag = harness.load_config().result_available_after_hours
+    frames = []
+    with get_session() as s:
+        for b in bundles(gate, conf):
+            df, _ = p6b.load_matches(s, conf.bundles[b], lag, conf)
+            frames.append(df.select("match_id", "kickoff", "hg", "ag"))
+        s.rollback()
+    return pl.concat(frames)
+
+
+def counts(pay: list[dict[str, Any]], rows: pl.DataFrame, gate: dict[str, Any],
+           ) -> dict[str, Any]:  # fmt: skip
+    """Counts only, per league: forecasts stored, matches played after their forecast, warm."""
+    per: dict[str, dict[str, int]] = {}
+    one = rows.filter(pl.col("model") == gate["model"]) if rows.height else rows
+    for lg in gate["leagues"]:
+        stored = sum(1 for p in pay for f in p["forecasts"] if int(f["league_id"]) == lg)
+        mine = one.filter(pl.col("league_id") == lg) if one.height else one
+        warm = mine.filter(~pl.col("cold_start")).height if mine.height else 0
+        per[str(lg)] = {"forecasts_stored": stored, "played": mine.height, "warm": warm}
+    return {"files": len(pay), "end": gate["end"], "leagues": per}
+
+
+def judge(rows: pl.DataFrame, gate: dict[str, Any]) -> dict[str, Any]:
+    """Each retested league alone on its warm matches, by the holdout's checks. Markets served
+    on a pass are those `league_verdict` marks served; on a fail, none."""
+    warm = rows.filter(~pl.col("cold_start")) if rows.height else rows
+    verdicts: dict[int, dict[str, Any]] = {}
+    for lg in gate["leagues"]:
+        g = warm.filter(pl.col("league_id") == lg) if warm.height else warm
+        if g.height == 0:
+            verdicts[lg] = {"n": 0, "checks": [{"check": "no scored match", "pass": False}],
+                            "markets": {}, "markets_served": [], "pass": False}  # fmt: skip
+            continue
+        v = p6b.league_verdict(g, gate)
+        v["markets_served"] = ([m for m, x in v["markets"].items() if x["served"]]
+                               if v["pass"] else [])  # fmt: skip
+        verdicts[lg] = v
+    return {"decision": gate["decision"], "verdicts": verdicts,
+            "passed": sorted(k for k, v in verdicts.items() if v["pass"]),
+            "rejected": sorted(k for k, v in verdicts.items() if not v["pass"])}  # fmt: skip
+
+
+def status(now: datetime | None = None, store: Any = None,
+           played: pl.DataFrame | None = None) -> dict[str, Any]:  # fmt: skip
+    """Counts only (no score), safe at any time."""
+    from adatta.adapters.storage import make_store
+    from adatta.config import get_settings
+
+    now = now or datetime.now(UTC)
+    gate, conf = p6b_serve.retest_gate(), p6b.load_config()
+    store = store if store is not None else make_store(get_settings())
+    pay = payloads(gate, conf, store, now)
+    played = played if played is not None else results(gate, conf)
+    return counts(pay, p6a.retest_rows(pay, played, gate), gate)
+
+
+def read(run_id: str, out: Path, now: datetime | None = None, store: Any = None,
+         played: pl.DataFrame | None = None) -> dict[str, Any]:  # fmt: skip
+    """The one reading, after the window's end: claims the `p6b_retest` opening, then judges.
+    Writes verdict.json (metrics only) and predictions.parquet (match level: local only)."""
+    from adatta.adapters.storage import make_store
+    from adatta.config import get_settings
+    from adatta.eval import holdout as ho
+    from adatta.eval.baseline import _git_sha
+
+    now = now or datetime.now(UTC)
+    gate, conf = p6b_serve.retest_gate(), p6b.load_config()
+    if now < _t(gate["end"]):
+        raise SystemExit(f"D108's retest runs to {gate['end']}: read once, after it ends")
+    store = store if store is not None else make_store(get_settings())
+    ho.claim(store, run_id, MODEL_NAME, _git_sha(), opening=gate["opening"])
+    pay = payloads(gate, conf, store, now)
+    played = played if played is not None else results(gate, conf)
+    rows = p6a.retest_rows(pay, played, gate)
+    res = {"run_id": run_id, **judge(rows, gate), "counts": counts(pay, rows, gate)}
+    out.mkdir(parents=True, exist_ok=True)
+    if rows.height:
+        rows.write_parquet(out / "predictions.parquet")  # match level: local only, not in git
+    (out / "verdict.json").write_text(json.dumps(res, indent=2, default=str))
+    return res
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(prog="python -m adatta.eval.p6b_retest")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("status", help="counts stored and played so far (no scores)")
+    rd = sub.add_parser("read", help="the one reading of the retest (after its end)")
+    rd.add_argument("--run-id", required=True)
+    rd.add_argument("--out", default=OUT)
+    args = ap.parse_args()
+    if args.cmd == "status":
+        print(json.dumps(status(), indent=1))
+        return
+    res = read(args.run_id, Path(args.out) / args.run_id)
+    print(f"passed {res['passed']}; rejected {res['rejected']}")
+
+
+if __name__ == "__main__":
+    main()

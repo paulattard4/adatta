@@ -6219,7 +6219,12 @@ D85 check passes.
   2026-12-14 to 2028-07-01, with the holdout's gate. Each Monday refit stores their week's
   forecasts once under `serving/p6b_shadow/`, never served. The read-once marker
   `p6b_retest` is added to `holdout.MARKERS`. The reading code comes before 2028-07-01 (wave
-  A's `retest_rows` is generic).
+  A's `retest_rows` is generic). **Built 2026-12-13:** `adatta/eval/p6b_retest.py`, a new
+  module because `p6b.py` is in wave B's live fit key. `status` gives counts only (stored,
+  played, warm), at any time. `read` refuses before 2028-07-01, then claims `p6b_retest` and
+  judges each league alone with `p6b.league_verdict` on its warm matches (the latest forecast
+  stored before kickoff). A league with no scored match fails. On a pass it names the goals
+  markets served. Register O30. Tests `tests/test_p6b_retest.py` (4).
 - **API:** `api.c2` lists wave B's target leagues as baseline leagues (a rejected one says why
   it is not forecast), and a champion's stability note cites its own holdout (D108).
 - **Tests:** `tests/test_p6b_live.py` (7, 9 cases); wave A's family and edge-test tests updated

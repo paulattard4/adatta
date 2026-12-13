@@ -1,0 +1,101 @@
+# D123 A dev check (docs/PHASE1B_TASKS.md section 11, part A; acceptance
+# config/goal_walk_dev.yml): the production model with the league goal level as a monthly
+# random walk (adatta/model/goal_walk.py), on the production weekly walk-forward over the five
+# bundles' dev seasons, judged once against P's stored weekly dev run. Manual dispatch only.
+# fit: each bundle-season's weekly refits (cached in R2 under the walk's own hash, so a
+# re-dispatch only fits what is missing). audit: one refit per bundle-season at the walk's
+# prior and at its scale halved and doubled (check 6). assemble: checks 1-7.
+# The repo is public: logs and artifacts carry metrics only. Per-match rows go to R2
+# (backtest/parts/...), never to workflow artifacts. Holdout seasons are refused.
+# One backtest-type run at a time (backtest, gate, holdout, timing, cups, selection,
+# selection_rerun, formation, rates, lineup, lineup_j, continental, cards, warm, goal_walk),
+# never on a Monday: two runs together fill the account's 20 job slots and starve the capture.
+name: goal_walk
+on:
+  workflow_dispatch:
+    inputs:
+      bundles:
+        description: "JSON list of bundles"
+        default: '["england","spain","italy","germany","france"]'
+      seasons:
+        description: "JSON list of dev seasons"
+        default: "[2019,2020,2021,2022,2023]"
+      parts:
+        description: "JSON list of pieces per bundle-season, K/N (as P's run 43421580602)"
+        default: '["0/2","1/2"]'
+      assemble:
+        description: "judge the run after the fits (false for a pilot)"
+        default: "true"
+permissions:
+  contents: read
+concurrency:
+  group: goal_walk
+  cancel-in-progress: false
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  STORAGE_BACKEND: r2
+jobs:
+  fit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        bundle: ${{ fromJSON(inputs.bundles) }}
+        season: ${{ fromJSON(inputs.seasons) }}
+        part: ${{ fromJSON(inputs.parts) }}
+    steps:
+      - name: not on a Monday (the live refits run)
+        run: '[ "$(date -u +%u)" != 1 ] || { echo "no backtest on a Monday"; exit 1; }'
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: refit and score
+        run: >-
+          uv run --frozen --group model python -m adatta.model.backtest run --goal-walk
+          --bundle ${{ matrix.bundle }} --season ${{ matrix.season }} --part ${{ matrix.part }}
+          --every-days 7 --draws 2000 --upload ${{ github.run_id }}
+  audit:
+    needs: fit
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        bundle: ${{ fromJSON(inputs.bundles) }}
+        season: ${{ fromJSON(inputs.seasons) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: audit refit, sigma_level's scale x1, x0.5, x2 (metrics only)
+        run: >-
+          uv run --frozen --group model python -m adatta.model.goal_walk audit
+          --bundle ${{ matrix.bundle }} --season ${{ matrix.season }}
+          --upload ${{ github.run_id }}
+  assemble:
+    needs: [fit, audit]
+    if: ${{ !cancelled() && inputs.assemble == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: checks 1-7 against P's dev run (metrics only)
+        run: >-
+          uv run --frozen python -m adatta.eval.goal_walk dev --fetch ${{ github.run_id }}
+          | tee -a "$GITHUB_STEP_SUMMARY"

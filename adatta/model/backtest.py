@@ -50,6 +50,7 @@ HASHED_FILES = ("adatta/model/team_strength.py", "adatta/model/covariates.py",
                 "config/evaluation.yml", "uv.lock")  # fmt: skip
 CUP_MODEL_FILE = "adatta/model/cup_strength.py"  # hashed for A3 specs only
 WARM_FILE = "adatta/model/warm.py"  # hashed for warm specs only (D68)
+GOAL_WALK_FILE = "adatta/model/goal_walk.py"  # hashed for goal-walk specs only (D123 A)
 
 
 @dataclass(frozen=True)
@@ -90,6 +91,10 @@ class RunSpec:
     # D68: each refit starts from the previous refit of its job (adatta.model.warm); a
     # sampler change, so the same model under its own hash; parts are contiguous blocks
     warm: bool = False
+    # D123 A: the league goal level as a monthly random walk (adatta.model.goal_walk), and
+    # the multiplier on its step sd's prior scale (0.5 and 2 for the prior-sensitivity check)
+    goal_walk: bool = False
+    walk_scale: float = 1.0
 
     @property
     def model_name(self) -> str:
@@ -103,6 +108,8 @@ class RunSpec:
         tags += "_lu" if self.lineup else ""
         tags += "_cup" if self.cups else ""
         tags += "_warm" if self.warm else ""
+        tags += "_gw" if self.goal_walk else ""
+        tags += f"_w{self.walk_scale:g}" if self.goal_walk and self.walk_scale != 1.0 else ""
         return f"phase1b_{self.structure}{tags}{k}"
 
 
@@ -160,6 +167,10 @@ def config_hash(spec: RunSpec) -> str:
         files[WARM_FILE] = _file_hash(WARM_FILE)
     else:  # and a cold spec hashes as before (P keeps its cached refits)
         del fields["warm"]
+    if fields["goal_walk"]:  # D123 A: its own file joins the hash
+        files[GOAL_WALK_FILE] = _file_hash(GOAL_WALK_FILE)
+    else:  # and a spec without it hashes as before
+        del fields["goal_walk"], fields["walk_scale"]
     blob = json.dumps({"spec": fields, "files": files}, sort_keys=True)
     return hashlib.sha256(blob.encode()).hexdigest()[:16]
 
@@ -222,11 +233,19 @@ def nuts_fitter(spec: RunSpec, train_means: bool = False) -> Fitter:
         from adatta.model import diagnostics as dg
 
         t0 = time.time()
-        idata = ts.sample(fd, seed, prior_scale=spec.prior_scale, draws=spec.draws,
-                          chains=spec.chains, target_accept=spec.target_accept,
-                          structure=spec.structure, tune=spec.tune,
-                          shifts=spec.shifts, form=spec.form, xg=spec.xg,
-                          manager=spec.manager, lineup=spec.lineup)  # fmt: skip
+        if spec.goal_walk:  # D123 A: P with the monthly level walk
+            from adatta.model import goal_walk as gw
+
+            gw.check_spec(spec)
+            idata = gw.sample(fd, seed, prior_scale=spec.prior_scale,
+                              walk_scale=spec.walk_scale, draws=spec.draws, chains=spec.chains,
+                              target_accept=spec.target_accept, tune=spec.tune)  # fmt: skip
+        else:
+            idata = ts.sample(fd, seed, prior_scale=spec.prior_scale, draws=spec.draws,
+                              chains=spec.chains, target_accept=spec.target_accept,
+                              structure=spec.structure, tune=spec.tune,
+                              shifts=spec.shifts, form=spec.form, xg=spec.xg,
+                              manager=spec.manager, lineup=spec.lineup)  # fmt: skip
         checks = dg.convergence(idata)
         conv = {c.name: c.value for c in checks}
         # parameter names only (metrics, no data): which parameter is slowest to mix
@@ -235,6 +254,8 @@ def nuts_fitter(spec: RunSpec, train_means: bool = False) -> Fitter:
         diag = {"rhat_max": conv["rhat"], "ess_bulk_min": conv["ess_bulk"],
                 "ess_tail_min": conv["ess_tail"], "divergences": conv["divergences"],
                 "fit_s": round(time.time() - t0)}  # fmt: skip
+        if spec.goal_walk:
+            diag |= gw.diag(idata, fd)
         out = ts.slim(idata, spec.max_pred_draws), diag
         if train_means:
             pp = ts.stacked(idata, "posterior_predictive")
@@ -1110,6 +1131,10 @@ def main() -> None:
         action="store_true",
         help="each refit from the previous one, parts as contiguous blocks (D68)",
     )
+    r.add_argument("--goal-walk", action="store_true",
+                   help="D123 A: the league goal level as a monthly random walk")  # fmt: skip
+    r.add_argument("--walk-scale", type=float, default=1.0,
+                   help="D123 A: multiplier on the walk's step-sd prior scale")  # fmt: skip
     r.add_argument(
         "--group",
         action="append",
@@ -1248,7 +1273,14 @@ def main() -> None:
                    form=args.form,
                    xg=args.structure == "strength_open" if args.xg is None else args.xg,
                    manager=args.manager, groups=cv.resolve(args.group),
-                   grid=args.grid, widen=args.widen, warm=args.warm)  # fmt: skip
+                   grid=args.grid, widen=args.widen, warm=args.warm,
+                   goal_walk=args.goal_walk, walk_scale=args.walk_scale)  # fmt: skip
+    if spec.goal_walk:
+        from adatta.model import goal_walk as gw
+
+        gw.check_spec(spec)
+    elif spec.walk_scale != 1.0:
+        raise SystemExit("--walk-scale needs --goal-walk")
     leagues = c2.leagues_of(args.bundle, cfg.bundles)
     df = _load(leagues, spec.xg, spec.manager)
     target_ctx, target_h = None, timedelta(hours=args.target_horizon_hours)

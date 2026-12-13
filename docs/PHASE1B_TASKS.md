@@ -1836,6 +1836,48 @@ T-24h forecasts, both built before the window, nothing served.
   can't be compared across machines: it hashes raw array bytes, so the check compares teams,
   counts and parameters instead.
 
+**A built (2026-12-13), dev run not yet dispatched.** The acceptance is fixed in
+`config/goal_walk_dev.yml` before the run (checks 1-7 above, made concrete).
+- **The model** (`adatta/model/goal_walk.py`): P's strength_open build with xG, with
+  `mu_league[l]` replaced by `level[l, m]`. `level[l, 0]` has today's prior; each month adds
+  `sigma_level[l] * z`, with `sigma_level ~ HalfNormal(0.03)`. A training match reads its
+  league's level in its weekly step's month (the month of the step's Thursday). Empty months
+  drift on the prior. The deterministic `mu_league` is the level in the as-of's month, so
+  prediction, scoring and the fit cache read it as they read P's level.
+- **P is untouched.** `team_strength.py` is in every fit hash, so the walk copies P's build
+  rather than changing it. Built with the walk off, it gives P's log density exactly; with the
+  walk on, the only extra terms are the walk's own priors (`tests/test_goal_walk_model.py`,
+  run on CI with the model tests). P's fit hash is unchanged (`efa6d7d31585afb4`). The walk's
+  specs (`RunSpec(goal_walk=True)`, model `phase1b_strength_open_xg_gw`) hash
+  `goal_walk.py` too, so its refits are cached apart.
+- **The dev run** (workflow `goal_walk.yml`, manual, never on a Monday, no other backtest
+  running):
+  - P's weekly walk-forward on the five bundles' dev seasons, 2,000 draws, each
+    bundle-season in two parts (50 jobs, at most 18 at once).
+  - Then one audit refit per bundle and season (25 jobs) at the walk's prior and at its
+    scale halved and doubled.
+  - Then `python -m adatta.eval.goal_walk dev`, which pairs W's warm targets one for one
+    with P's run 43421580602 (18,682 warm matches, 928 refits) and applies checks 1-7.
+- **How check 6 is made concrete:**
+  - Convergence: the share of weekly refits passing R-hat, ESS and divergences must be at
+    least P's share minus 2 points (D68's rule).
+  - Identifiability: |corr| of each league's as-of level with its teams' mean attack must
+    be at most 0.9 at every refit.
+  - The audits judge identifiability, the PPC (dispersion a warning) and prior sensitivity.
+    Their convergence is reported only.
+- **Detectable gain:** about ±0.05% on O/U 2.5 at this size, so a gain of about 0.05% or more
+  passes check 1; D110's −0.135% on the five is the scale to expect.
+- **Smoke runs (local, Docker, England, before any dev run):**
+  - The first 2022-23 refit (as of 2022-07-25) at 500 draws: the walk fitted in 674 s
+    against P's 516 s (1.31×). Both had R-hat just over 1.01 at that size (1.017, 1.019) and
+    no divergences.
+  - P's slowest half bundle-season in run 43421580602 (Spain 2022) took 3.4 h of fitting, so
+    the walk's should take about 4.5 h, inside the 6-hour job. A job that times out keeps its
+    cached refits, and a re-dispatch fits only the rest.
+  - The audit at 200 draws (England 2022): identifiability −0.03 in both leagues, every PPC
+    statistic inside its band, and prior sensitivity 0.50 and 0.37 posterior sds under the
+    halved and doubled scale. R-hat and ESS are short at 200 draws, which is reported only.
+
 ## Out of scope for 1b (spec places them later)
 Global cross-league layer / Q_league (§10.1; needs continental bridging data), neutral and host
 flags (needed with play-offs and cups), attendance modifier (`has_attendance_data` is absent),

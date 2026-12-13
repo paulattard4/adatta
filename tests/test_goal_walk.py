@@ -1,0 +1,163 @@
+"""D123 A without PyMC: the walk's months, its spec and hash, the leakage check and the dev
+judging (adatta/model/goal_walk.py, adatta/eval/goal_walk.py)."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+
+import numpy as np
+import polars as pl
+import pytest
+from test_backtest import LEAGUES, matches
+
+from adatta.eval import goal_walk as egw
+from adatta.eval import harness
+from adatta.model import backtest as bt
+from adatta.model import goal_walk as gw
+from adatta.model import team_strength as ts
+
+
+def _fd(as_of: datetime) -> ts.FitData:
+    return ts.prepare(matches(), LEAGUES, as_of, 1095, 3.0)
+
+
+def test_months_follow_the_steps_thursdays() -> None:
+    as_of = datetime(2019, 10, 7, tzinfo=UTC)  # a Monday
+    fd = _fd(as_of)
+    month, n = gw.month_index(fd)
+    assert len(month) == fd.n_steps and month[0] == 0
+    assert np.all(np.diff(month) >= 0) and np.all(np.diff(month) <= 1)
+    for s in (0, fd.n_steps // 2, fd.n_steps - 1):
+        mid = fd.start + timedelta(days=7 * s + 3)
+        first = fd.start + timedelta(days=3)
+        assert month[s] == (mid.year - first.year) * 12 + mid.month - first.month
+    assert n == month[-1] + 1
+    # the as-of's step: Monday 7 October, its Thursday in October
+    last = fd.start + timedelta(days=7 * (fd.n_steps - 1) + 3)
+    assert (last.year, last.month) == (2019, 10)
+
+
+def test_a_straddling_week_takes_its_thursdays_month() -> None:
+    fd = _fd(datetime(2019, 9, 30, tzinfo=UTC))  # Monday 30 September: Thursday 3 October
+    month, _ = gw.month_index(fd)
+    assert month[-1] == month[-2] + 1
+
+
+def test_the_walk_is_built_on_p_only() -> None:
+    cfg = harness.load_config()
+    p = replace(bt.production_spec(cfg), goal_walk=True)
+    gw.check_spec(p)
+    for bad in (replace(p, shifts=True), replace(p, xg=False), replace(p, groups=("rest",)),
+                replace(p, structure="independent"), replace(p, warm=True)):  # fmt: skip
+        with pytest.raises(ValueError):
+            gw.check_spec(bad)
+
+
+def test_the_walk_has_its_own_hash_and_p_keeps_its_own() -> None:
+    cfg = harness.load_config()
+    p = bt.production_spec(cfg)
+    w = replace(p, goal_walk=True)
+    assert bt.fit_hash(w) != bt.fit_hash(p)
+    assert bt.fit_hash(replace(w, walk_scale=2.0)) != bt.fit_hash(w)
+    # a spec without the walk ignores walk_scale, so P's cached refits stay valid
+    assert bt.config_hash(replace(p, walk_scale=2.0)) == bt.config_hash(p)
+    assert w.model_name == "phase1b_strength_open_xg_gw"
+    assert replace(w, walk_scale=0.5).model_name == "phase1b_strength_open_xg_gw_w0.5"
+    assert egw.load_gate()["model"] == w.model_name
+    assert egw.load_gate()["reference_model"] == p.model_name
+
+
+def test_no_leak_when_late_scores_change() -> None:
+    df = matches()
+    rng = np.random.default_rng(1)
+    df = df.with_columns(xg_home=pl.Series(rng.gamma(4, 0.35, df.height)),
+                         xg_away=pl.Series(rng.gamma(4, 0.3, df.height)))  # fmt: skip
+    as_of = datetime(2019, 3, 4, tzinfo=UTC)
+    assert not gw.leaks(df, LEAGUES, as_of, 1095, 3.0)
+
+
+def test_a_window_that_reads_a_late_score_is_a_leak(monkeypatch: pytest.MonkeyPatch) -> None:
+    df = matches()
+    as_of = datetime(2019, 3, 4, tzinfo=UTC)
+    real = ts.prepare
+
+    def leaky(d: pl.DataFrame, leagues: list[int], a: datetime, lb: int, lag: float
+              ) -> ts.FitData:  # fmt: skip
+        return real(d, leagues, a + timedelta(days=7), lb, lag)  # reads a week too far
+
+    monkeypatch.setattr(ts, "prepare", leaky)
+    assert gw.leaks(df, LEAGUES, as_of, 1095, 3.0)
+
+
+def _part(n: int, shift: float, seed: int) -> pl.DataFrame:
+    rng = np.random.default_rng(seed)
+    t0 = datetime(2020, 1, 6, tzinfo=UTC)
+    hg, ag = rng.poisson(1.5, n), rng.poisson(1.2, n)
+    base = {m: rng.uniform(0.5, 1.5, n) for m in egw.SCORES}
+    return pl.DataFrame({
+        "match_id": np.arange(n), "as_of": [t0 + timedelta(weeks=int(i) // 10) for i in range(n)],
+        "league_id": np.where(np.arange(n) % 2 == 0, 39, 40), "season": 2019,
+        "hg": hg, "ag": ag, "cold_start": np.arange(n) % 20 == 0,
+        "p_over25": rng.uniform(0.3, 0.7, n), "p_btts": rng.uniform(0.3, 0.7, n),
+        **{m: v * (1 + shift) for m, v in base.items()},
+        "refit_rhat_max": 1.005, "refit_ess_bulk_min": 900.0, "refit_ess_tail_min": 900.0,
+        "refit_divergences": 0.0,
+    })  # fmt: skip
+
+
+def test_the_pairing_refuses_different_targets() -> None:
+    w, p = _part(200, 0.0, 3), _part(200, 0.0, 3)
+    with pytest.raises(SystemExit):
+        egw.pair(w.head(150), p, "england 2019")
+    flipped = p.with_columns(cold_start=~pl.col("cold_start"))
+    with pytest.raises(SystemExit):
+        egw.pair(w, flipped, "england 2019")
+    assert egw.pair(w, p, "england 2019").height == 200
+
+
+def test_a_uniform_gain_passes_checks_1_to_4_and_a_loss_fails() -> None:
+    gate = egw.load_gate()
+    p = _part(4000, 0.0, 3)
+    good = egw.pair(_part(4000, -0.01, 3), p, "x").filter(~pl.col("cold_start"))
+    checks = {c["check"]: c for c in egw.judge(good, gate)}
+    for name in ("1 total:crps", "1 OU2.5:log_loss", "2 1X2:log_loss", "2 1X2:rps",
+                 "3 BTTS:log_loss", "4 league 39 OU2.5:log_loss"):  # fmt: skip
+        assert checks[name]["pass"], name
+    assert checks["1 OU2.5:log_loss"]["rel"] == pytest.approx(-0.01)
+    bad = egw.pair(_part(4000, 0.02, 3), p, "x").filter(~pl.col("cold_start"))
+    checks = {c["check"]: c for c in egw.judge(bad, gate)}
+    assert not checks["1 OU2.5:log_loss"]["pass"] and not checks["2 1X2:rps"]["pass"]
+    assert not checks["4 league 40 1X2:log_loss"]["pass"]
+
+
+def _audit(bundle: str, season: int, ok: bool = True) -> dict[str, object]:
+    return {"bundle": bundle, "season": season, "as_of": "2020-01-06", "sigma_level": {},
+            "checks": [
+                {"name": "rhat", "passed": False, "value": 1.02, "blocking": True},
+                {"name": "identifiability 39", "passed": ok, "value": 0.3, "blocking": True},
+                {"name": "ppc 39 total_dispersion", "passed": False, "value": 0.01,
+                 "blocking": False},
+            ]}  # fmt: skip
+
+
+def test_check_6_reads_the_refits_and_every_audit() -> None:
+    gate = egw.load_gate()
+    w = egw.refits(_part(200, 0.0, 3).with_columns(refit_ident_corr_max=0.4), "england")
+    p = egw.refits(_part(200, 0.0, 3), "england")
+    audits = [_audit(b, s) for b in gate["bundles"] for s in gate["seasons"]]
+    out = {c["check"]: c for c in egw.inference(w, p, audits, gate)}
+    assert out["6 refits passing the gates"]["pass"]
+    assert out["6 identifiability (every refit)"]["pass"]
+    a = out["6 audit england 2019"]
+    assert a["pass"] and a["warnings"] == ["ppc 39 total_dispersion"]  # R-hat: reported only
+    with pytest.raises(SystemExit):
+        egw.inference(w, p, audits[1:], gate)
+    audits[0] = _audit(gate["bundles"][0], gate["seasons"][0], ok=False)
+    out = {c["check"]: c for c in egw.inference(w, p, audits, gate)}
+    assert not out[f"6 audit {gate['bundles'][0]} {gate['seasons'][0]}"]["pass"]
+    slow = w.with_columns(refit_rhat_max=pl.when(pl.col("as_of") == pl.col("as_of").min())
+                          .then(1.2).otherwise(1.005), refit_ident_corr_max=0.95)  # fmt: skip
+    out = {c["check"]: c for c in egw.inference(slow, p, audits, gate)}
+    assert not out["6 refits passing the gates"]["pass"]  # 1 of 20 refits: 5 points under P
+    assert not out["6 identifiability (every refit)"]["pass"]

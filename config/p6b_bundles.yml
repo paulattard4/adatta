@@ -1,0 +1,427 @@
+# Phase 6 wave B step 2 (D108; docs/BEYOND_LEAGUES_PLAN.md "Phase 6 wave B, step 2"): the 25
+# bundles, each a country's top flight fitted jointly with its second tier(s) on wave A's route
+# (Phase 1a point fits). Kept apart from config/p6a_bundles.yml, whose digest is part of wave
+# A's live fit key (D105's window).
+#
+# targets: each bundle's top flight, its first league (D104: second tiers are history only).
+# A second tier is training rows only, as production sees it: loaded once after its season
+# (`second_tier_available`, month-day of the year after the season's start year; 1 January for
+# the calendar-year second tiers, D108 check (d)). Calendar-year leagues (every season's
+# matches inside its own year, 2019-2025): Belarus, Iceland, Finland, Georgia, Ireland,
+# Lithuania, Latvia, Kazakhstan. Moldova changed format after 2019 and Ukraine's 2021 and
+# Northern Ireland's 2020 seasons were cut short; they keep 1 July (later, never earlier).
+#
+# rounds: every round-label family seen 2016-2026 (the label with a trailing " - <n>" stripped),
+# classed as wave A's (config/p6a_bundles.yml):
+#   regular   the regular season, or a table that replaces it: Wales's "1st Phase" (to 2022),
+#             the regional second tiers (FBiH, RS; North, South; West, East), Wales's
+#             "Division 1 - Round <n>" (FAW Championship 2018, one 16-side table),
+#             Kazakhstan's 1. Division "Group 1" (2020), Andorra's "Stagione regolare" (2021)
+#   phase     a post-split phase between the same league's sides: counts only if both sides
+#             played that league-season's regular season, and a group of fewer than three
+#             sides is a tie (adatta.eval.c2.scope). Relegation rounds that are two-legged ties
+#             with the tier below (Belarus, Georgia, Lithuania, Latvia) fall out there.
+#             Bulgaria's "Conference League Play-off Group" is a four-side round robin.
+#   excluded  knockouts, finals, deciders and play-offs; Slovakia's 2. liga "2. Liga" (one
+#             match in 2025, unexplained, left out)
+# A label not listed fails loading (tests/test_p6b.py).
+#
+# no_home: leagues fitted with no home advantage (D108 choice 3 (a), the D109 rule): over
+# 2019-2023, at least half their in-scope matches with a venue were at a ground the away side
+# also used as home that season, with a venue listed on at least 80% of matches. Read from
+# venues before any score (`python -m adatta.eval.p6b grounds`).
+second_tier_available: "07-01"
+second_tier_by_league:
+  117: "01-01"   # Belarus 1. Division
+  165: "01-01"   # Iceland 1. Deild
+  245: "01-01"   # Finland Ykkönen
+  1087: "01-01"  # Finland Ykkösliiga
+  326: "01-01"   # Georgia Erovnuli Liga 2
+  358: "01-01"   # Ireland First Division
+  361: "01-01"   # Lithuania 1 Lyga
+  364: "01-01"   # Latvia 1. Liga
+  388: "01-01"   # Kazakhstan 1. Division
+
+bundles:
+  ukraine: [333, 334]
+  poland: [106, 107]
+  armenia: [342, 343]
+  bulgaria: [172, 173]
+  slovakia: [332, 506]
+  hungary: [271, 272]
+  finland: [244, 245, 1087]
+  bosnia: [315, 316, 317]
+  kazakhstan: [389, 388]
+  ireland: [357, 358]
+  israel: [383, 382]
+  latvia: [365, 364]
+  iceland: [164, 165]
+  azerbaijan: [419, 418]
+  gibraltar: [758]
+  moldova: [394, 395]
+  northern_ireland: [408, 407]
+  wales: [110, 111]
+  kosovo: [664, 1195]
+  north_macedonia: [371, 372]
+  lithuania: [362, 361]
+  georgia: [327, 326]
+  albania: [310, 311]
+  belarus: [116, 117]
+  andorra: [312, 313]
+
+# Read 2026-12-13 (reports/p6b/grounds_20261213T054323Z.json): Gibraltar's Premier Division 99%
+# (one national stadium), Andorra's 1a Divisió 94% and 2a Divisió 82%; every other league 16% or
+# less (Kazakhstan's Premier League the highest). Venues listed on 94-100% of matches, except
+# Ykkösliiga and Liga E Pare, which have no 2019-2023 seasons and keep their home term.
+no_home: [758, 312, 313]
+
+# max_goals_by_bundle: score matrices to more than D53's 20 goals a side (owner, 2026-12-13,
+# "30 goals"). Gibraltar's first dev run lost up to 8.8e-3 beyond 20 goals (two cold starts in
+# its first provider season, 2020; the worst warm match 1.004e-4), over (e)'s 1e-4; at 30 every
+# matrix is at 6.4e-7 or less. Only the matrix size changes: the fit is the same.
+max_goals_by_bundle:
+  gibraltar: 30
+
+rounds:
+  333:   # Ukraine Premier League
+    Regular Season: regular
+    Relegation Round: phase
+    Championship Round: phase
+    Final: excluded
+    Additional Qualification: excluded
+    Europa League Play-offs - Semi-finals: excluded
+    Europa League Play-offs - Final: excluded
+    Play-offs - Final: excluded
+  106:   # Poland Ekstraklasa
+    Regular Season: regular
+    Relegation Round: phase
+    Championship Round: phase
+  342:   # Armenia Premier League
+    Regular Season: regular
+    Championship Round: phase
+    Relegation Round: phase
+  172:   # Bulgaria First League
+    Regular Season: regular
+    Relegation Round: phase
+    Championship Round: phase
+    Conference League Play-off Group: phase
+    Relegation Group: phase
+    Championship Group: phase
+    Conference League Group: phase
+    Finals: excluded
+    Europa League Play-offs - 1st Round: excluded
+    Conference League Play-offs - Final: excluded
+    Relegation Play-offs: excluded
+    Europa League Play-offs - 2nd Round: excluded
+    Europa League Play-offs - Final: excluded
+    Final - Playoffs: excluded
+    Relegation - Final: excluded
+  332:   # Slovakia Super Liga
+    Regular Season: regular
+    Relegation Round: phase
+    Championship Round: phase
+    Championship Group: phase
+    Relegation Group: phase
+    Conference League Play-offs - Semi-finals: excluded
+    Conference League Play-offs - Final: excluded
+    Europa League Play-offs - Semi-finals: excluded
+    Europa League Play-offs - Final: excluded
+  271:   # Hungary NB I
+    Regular Season: regular
+  244:   # Finland Veikkausliiga
+    Championship Group: phase   # 2026
+    Relegation Group: phase     # 2026
+    Final: excluded             # 2026
+    Regular Season: regular
+    Championship Round: phase
+    Relegation Round: phase
+    Conference League Play-offs - 1st Round: excluded
+    Conference League Play-offs - Final: excluded
+    Conference League Play-offs - 2nd Round: excluded
+    Relegation: excluded
+    Europa League Play-offs - Finals: excluded
+    Europa League Play-offs - 1st Round: excluded
+    Europa League Play-offs - 2nd Round: excluded
+  315:   # Bosnia Premijer Liga
+    Regular Season: regular
+    Championship Round: phase
+    Relegation Round: phase
+  389:   # Kazakhstan Premier League
+    Regular Season: regular
+    Relegation Round: phase
+    Championship Round: phase
+  357:   # Ireland Premier Division
+    Regular Season: regular
+    Finals: excluded
+    Final: excluded
+  383:   # Israel Ligat Ha'al
+    Regular Season: regular
+    Championship Round: phase
+    Relegation Round: phase
+    Championship Group: phase
+    Relegation Group: phase
+  365:   # Latvia Virsliga
+    Regular Season: regular
+    Regular season: regular
+    Final: excluded
+    Relegation Round: phase
+  164:   # Iceland Úrvalsdeild
+    Championship Group: phase   # 2026
+    Relegation Group: phase     # 2026
+    Regular Season: regular
+    Relegation Round: phase
+    Championship Round: phase
+  419:   # Azerbaijan Premyer Liqa
+    Regular Season: regular
+    Relegation - Final: excluded
+  758:   # Gibraltar Premier Division
+    Regular Season: regular
+    Championship Round: phase
+    Lower Table Round: phase
+    Championship Group: phase
+  394:   # Moldova Super Liga
+    Regular Season: regular
+    Championship Round: phase
+    Promotion Group: phase
+    Championship Group: phase
+    Relegation Group: phase
+    Promotion Play-offs - 2nd Round: excluded
+    Promotion Play-offs - Semi-finals: excluded
+    Promotion Play-offs - 1st Round: excluded
+    Quarter-finals: excluded
+    Promotion Play-offs - Final: excluded
+    Semi-finals: excluded
+    Round of 16: excluded
+    Final: excluded
+    Championship Decider: excluded
+  408:   # Northern-Ireland Premiership
+    Regular Season: regular
+    Relegation Round: phase
+    Championship Round: phase
+    Championship Group: phase
+    Relegation Group: phase
+    Conference League Play-offs - Semi-finals: excluded
+    Conference League Play-offs - Final: excluded
+    Europa League Play-offs - Semi-finals: excluded
+    Final: excluded
+    Europa League Play-offs - Final: excluded
+    Quarter-finals: excluded
+    Semi-finals: excluded
+  110:   # Wales Premier League
+    "1st Phase": regular
+    Regular Season: regular
+    "2nd Phase": phase
+    Relegation Round: phase
+    Championship Round: phase
+    Relegation Group: phase
+    Championship Group: phase
+    Conference League Play-offs - Semi-finals: excluded
+    Europa League Play-offs - Semi-finals: excluded
+    Conference League Play-offs - Final: excluded
+    Europa League Play-offs - Final: excluded
+    Conference League Play-offs - 1st Round: excluded
+    Semi-finals: excluded
+    Final: excluded
+  664:   # Kosovo Superliga
+    Regular Season: regular
+    Finals: excluded
+    Final: excluded
+    Semi-finals: excluded
+  371:   # Macedonia First League
+    Regular Season: regular
+    Finals: excluded
+    Relegation - Final: excluded
+  362:   # Lithuania A Lyga
+    Regular Season: regular
+    Championship Round: phase
+    Relegation Round: phase
+    Final: excluded
+  327:   # Georgia Erovnuli Liga
+    Regular Season: regular
+    Relegation Round: phase
+    Europa League Play-offs - Semi-finals: excluded
+    Final: excluded
+    Relegation Play-offs - Finals: excluded
+    Championship - Final: excluded
+    Europa League Play-offs - Final: excluded
+  310:   # Albania Superliga
+    Regular Season: regular
+    Final Group: phase
+    Final: excluded
+    Championship - Semi-finals: excluded
+    Championship - 3rd Place Final: excluded
+    Quarter-finals: excluded
+    Championship - Final: excluded
+    Semi-finals: excluded
+  116:   # Belarus Premier League
+    Regular Season: regular
+    Relegation Round: phase
+    Final: excluded
+  312:   # Andorra 1a Divisió
+    Regular Season: regular
+    Stagione regolare: regular
+    Relegation Round: phase
+    Championship Round: phase
+    Relegation - Final: excluded
+  334:   # Ukraine Persha Liga
+    Regular Season: regular
+    Relegation Round: phase
+    Championship Round: phase
+    Relegation Round - Final: excluded
+  107:   # Poland I Liga
+    Regular Season: regular
+    Promotion Play-offs - Semi-finals: excluded
+    Promotion Play-offs - Final: excluded
+    Final: excluded
+  343:   # Armenia First League
+    Regular Season: regular
+  173:   # Bulgaria Second League
+    Regular Season: regular
+  506:   # Slovakia 2. liga
+    Regular Season: regular
+    Promotion Round: phase
+    Final: excluded
+    "2. Liga": excluded
+  272:   # Hungary NB II
+    Regular Season: regular
+    Relegation Round: phase
+  245:   # Finland Ykkönen
+    Regular Season: regular
+    Relegation Round: phase
+    Championship Round: phase
+    Promotion Group: phase
+    Promotion Play-offs - 1st Round: excluded
+    Promotion Play-offs - Final: excluded
+  1087:   # Finland Ykkösliiga
+    Regular Season: regular
+    Final: excluded
+    Relegation Round: phase
+  316:   # Bosnia 1st League - FBiH
+    FBiH: regular
+    Regular Season: regular
+  317:   # Bosnia 1st League - RS
+    RS: regular
+    Regular Season: regular
+    RS - Promotion Group 4: phase
+    RS - Relegation Group 3: phase
+    RS - Promotion Group 1: phase
+    RS - Relegation Group 6: phase
+    RS - Relegation Group 7: phase
+    RS - Promotion Group 5: phase
+    RS - Relegation Group 4: phase
+    RS - Relegation Group 5: phase
+    RS - Relegation Group 2: phase
+    RS - Relegation Group 1: phase
+    RS - Promotion Group 3: phase
+    RS - Promotion Group 2: phase
+  388:   # Kazakhstan 1. Division
+    Regular Season: regular
+    Group 1: regular
+    Promotion Round: phase
+    Relegation Round: phase
+  358:   # Ireland First Division
+    Regular Season: regular
+    Promotion Play-offs - Semi-finals: excluded
+    Promotion Play-offs - Finals: excluded
+    Semi-finals: excluded
+    Finals: excluded
+    Final: excluded
+  382:   # Israel Liga Leumit
+    Regular Season: regular
+    Relegation Round: phase
+    Promotion Round: phase
+    Promotion Group: phase
+    Final: excluded
+    Relegation Decider: excluded
+    Finals: excluded
+  364:   # Latvia 1. Liga
+    Regular Season: regular
+    Promotion Round: phase
+  165:   # Iceland 1. Deild
+    Regular Season: regular
+    Promotion Play-offs - Semi-finals: excluded
+    Promotion Play-offs - Final: excluded
+  418:   # Azerbaijan Birinci Dasta
+    Regular Season: regular
+    Final: excluded
+  395:   # Moldova Liga 1
+    Regular Season: regular
+    "2nd Phase": phase
+    Relegation Group: phase
+    Promotion Round: phase
+  407:   # Northern-Ireland Championship
+    Regular Season: regular
+    Relegation Round: phase
+    Promotion Group: phase
+    Promotion Round: phase
+    Relegation Group: phase
+    Promotion Play-offs: excluded
+  111:   # Wales FAW Championship
+    South: regular
+    North: regular
+    Division 1 - Round 19: regular
+    Division 1 - Round 30: regular
+    Division 1 - Round 11: regular
+    Division 1 - Round 4: regular
+    Division 1 - Round 7: regular
+    Division 1 - Round 24: regular
+    Division 1 - Round 28: regular
+    Division 1 - Round 26: regular
+    Division 1 - Round 6: regular
+    Division 1 - Round 20: regular
+    Division 1 - Round 10: regular
+    Division 1 - Round 16: regular
+    Division 1 - Round 18: regular
+    Division 1 - Round 15: regular
+    Division 1 - Round 21: regular
+    Division 1 - Round 2: regular
+    Division 1 - Round 13: regular
+    Division 1 - Round 17: regular
+    Division 1 - Round 29: regular
+    Division 1 - Round 8: regular
+    Division 1 - Round 27: regular
+    Division 1 - Round 1: regular
+    Division 1 - Round 22: regular
+    Division 1 - Round 12: regular
+    Division 1 - Round 5: regular
+    Division 1 - Round 23: regular
+    Division 1 - Round 3: regular
+    Division 1 - Round 9: regular
+    Division 1 - Round 14: regular
+    Division 1 - Round 25: regular
+  1195:   # Kosovo Liga E Pare
+    Regular Season: regular
+  372:   # Macedonia Second League
+    Regular Season: regular
+    West: regular
+    East: regular
+    Final: excluded
+    Promotion Play-offs - Final: excluded
+  361:   # Lithuania 1 Lyga
+    Regular Season: regular
+    Promotion Round: phase
+    Relegation Round: phase
+    Final: excluded
+    Championship Decider: excluded
+  326:   # Georgia Erovnuli Liga 2
+    Regular Season: regular
+    Relegation Round: phase
+    Relegation Play-offs - Semi-finals: excluded
+    Final: excluded
+    Relegation Play-offs - Finals: excluded
+  311:   # Albania 1st Division
+    Regular Season: regular
+    Relegation Round: phase
+    Promotion Round: phase
+    Finals: excluded
+    Promotion Play-offs - Semi-finals: excluded
+    Promotion Play-offs - Final: excluded
+    Championship - Final: excluded
+    Final: excluded
+  117:   # Belarus 1. Division
+    Regular Season: regular
+    Relegation Round: phase
+  313:   # Andorra 2a Divisió
+    Regular Season: regular
+    Promotion Round: phase
+    Championship Round: phase

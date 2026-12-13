@@ -35,6 +35,7 @@ MARKERS = {
     "uefa": "backtest/holdout/opened_uefa.json",  # C2 step 4 (e), D58: UEFA between bundles
     "p6a": "backtest/holdout/opened_p6a.json",  # Phase 6 wave A step 2 (f), D103
     "p6a_retest": "backtest/holdout/opened_p6a_retest.json",  # D105, after 2028-07-01
+    "p6b": "backtest/holdout/opened_p6b.json",  # Phase 6 wave B step 2 (f), D108
     "p6m": "backtest/holdout/opened_p6m.json",  # D109, after 2027-12-31
     "goal_level_1": "backtest/holdout/opened_goal_level_1.json",  # D110, after 2027-03-02
     "goal_level_2": "backtest/holdout/opened_goal_level_2.json",  # D110, after 2027-06-15

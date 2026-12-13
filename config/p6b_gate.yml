@@ -1,0 +1,73 @@
+# Phase 6 wave B holdout gate (D108 (f), approved 2026-12-07; docs/BEYOND_LEAGUES_PLAN.md
+# "Phase 6 wave B, step 2"). Written 2026-12-13, after the dev bar and before the holdout is
+# opened, and never edited. Opened once (opening "p6b"): the 2024 and 2025 seasons (2024/25 and
+# 2025/26; the calendar-year leagues' 2024 and 2025), the weekly plan, warm matches.
+#
+# The model: Phase 1a (results-only Dixon-Coles, half-life 365 days, team prior sd 0.5,
+# `phase1a_selected`), point fits, 90-minute markets, each country's top flight fitted jointly
+# with its second tier(s) (config/p6b_bundles.yml). Gibraltar's and Andorra's leagues have no
+# home term (D108 choice 3 (a), from venues: Gibraltar 99%, Andorra 94% and 82% shared;
+# every other league 16% or less). Gibraltar's matrices go to 30 goals (owner, 2026-12-13),
+# the rest to 20. Nothing about the model was chosen on these leagues.
+#
+# Each target league (the 25 top flights) is judged alone against its base rates (harness
+# model `base_rate`). It passes, and is served, when both hold:
+#   1. Phase 1a better on 1X2 log loss and on 1X2 RPS, each paired 95% interval below 0;
+#   2. D85: each 1X2 outcome passes adatta.eval.calibration.calibration_check against the
+#      base rates (slope and level; ECE reported only).
+# Goals markets, market by market (D108 choice 1 (a)): a passing league's over/under lines are
+# served only if its OU2.5 log loss is no more than 1.0% worse than the base rates' (point
+# estimate), and both teams to score likewise. A market over the limit is withheld; the league
+# is not rejected for it.
+# The pooled result over the 25 is reported and decides nothing. Expected lucky passes if no
+# league were better than its base rates: about 0.6 of 25.
+#
+# Each target is recorded in model_run as phase1a_p6b_<league>, champion or rejected, with its
+# reasons and served markets. A rejected league is not served, and the holdout is not
+# re-judged. A league that fails the holdout gets a live shadow retest with this same gate
+# (D108 choice 2 (a)): from the first Monday refit after the verdict to 2028-07-01, read once,
+# with wave A's four (D105). Its gate file is written before its first shadow forecast.
+#
+# Detectable gain (1X2 log loss against the base rates, 80% power at 95%): from each league's
+# own per-match spread on dev (reports/p6b/dev_bar/20261213T070059Z) and its warm holdout count
+# (check (b), counts only): 2.8 x sd / sqrt(n), relative to the base rates' mean. Median 4.9%.
+#   league (id)         warm n  detectable   dev gain (reported)
+#   Ukraine (333)          479     4.7%        10.9%
+#   Poland (106)           612     2.7%         1.9%   <- under its detectable gain
+#   Armenia (342)          296     5.1%         7.6%
+#   Bulgaria (172)         583     4.0%         9.7%
+#   Slovakia (332)         384     4.7%         7.9%
+#   Hungary (271)          396     3.7%         4.0%
+#   Finland (244)          339     4.2%         5.5%
+#   Bosnia (315)           378     4.5%         6.9%
+#   Kazakhstan (389)       338     4.9%         5.2%
+#   Ireland (357)          360     5.3%         8.7%
+#   Israel (383)           479     3.9%         6.7%
+#   Latvia (365)           360     6.4%        12.9%
+#   Iceland (164)          324     4.5%         6.9%
+#   Azerbaijan (419)       377     6.0%         9.6%
+#   Gibraltar (758)        262    11.0%        20.1%
+#   Moldova (394)          190     8.6%        21.5%
+#   Northern Ireland (408) 456     5.5%        13.3%
+#   Wales (110)            384     5.5%        12.6%
+#   Kosovo (664)           339     5.8%        10.3%
+#   North Macedonia (371)  389     3.9%         4.9%
+#   Lithuania (362)        360     5.4%        14.9%
+#   Georgia (327)          360     5.0%         7.5%
+#   Albania (310)          366     3.5%         4.7%
+#   Belarus (116)          480     4.4%         8.7%
+#   Andorra (312)          245     6.9%        18.6%
+# Poland, and to a lesser degree Hungary, Kazakhstan, North Macedonia and Albania, may fail for
+# lack of matches rather than lack of skill; that is stated now, not read from the holdout.
+p6b_gate:
+  decision: D108
+  opening: p6b
+  model: dixon_coles
+  comparator: base_rate
+  seasons: [2024, 2025]
+  paired_interval: 0.95
+  metrics: ["1X2:log_loss", "1X2:rps"]
+  calibration: d85
+  market_metrics: ["OU2.5:log_loss", "BTTS:log_loss"]
+  max_market_rel_worse: 0.010
+  retest_end: "2028-07-01T00:00:00Z"

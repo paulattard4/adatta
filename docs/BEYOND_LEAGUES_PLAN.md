@@ -6112,6 +6112,48 @@ fits adds two to three minutes (wave A's 11 took one).
    - (b) Every league's home advantage fitted, as wave A.
    - (c) As (a), with Ukraine and Israel left out of the targets.
 
+### Phase 6 wave B, step 2: dev run (2026-12-13): (a)-(e) pass; the gate is written, the holdout not opened
+
+Code: `adatta/eval/p6b.py` (new; wave A's `p6a.py` and its config are reused, not edited),
+`config/p6b_bundles.yml`, `tests/test_p6b.py` (11). `backtest._load` routes wave B bundles.
+The holdout marker `p6b` is added to `holdout.MARKERS`.
+
+- **(a) Data scope:** 286 round-label families across 51 leagues, each classed, 2016-2026
+  (the live 2026 seasons added Finland's and Iceland's split groups). Regular-season tables
+  that replace "Regular Season": Wales's "1st Phase" to 2022, the regional second tiers (FBiH
+  and RS; North and South; West and East), the FAW Championship's 2018 rounds, Kazakhstan's
+  1. Division "Group 1" (2020), Andorra 2021. Bulgaria's "Conference League Play-off Group" is a
+  four-side round robin, so a phase. Up to 2025: 88,762 rows kept (83,415 regular, 5,351 phase),
+  370 excluded, 256 cross-tier, 44 ties, 2 unscorable (`reports/p6b/scope_20261213T054313Z.csv`).
+- **(b) Enough matches:** all 25 targets meet it (`reports/p6b/counts_20261213T054342Z.json`).
+  Moldova is the narrowest, with 190 warm holdout matches; Gibraltar (from 2020) and Ireland
+  and Kosovo (from 2019) have three or four scored dev seasons.
+- **(c) No side effects:** the 24 bundles' `load_matches` rows and hashes are unchanged; `p6a.py`,
+  `c2.py` and their configs are untouched, so every live fit key is the same.
+- **(d) Second tiers:** loaded from 1 July after their season, or 1 January for the
+  calendar-year second tiers (Belarus, Iceland, Finland, Georgia, Ireland, Lithuania, Latvia,
+  Kazakhstan), tested.
+- **Choice 3, home advantage** (from venues, 2019-2023, before any score;
+  `reports/p6b/grounds_20261213T054323Z.json`): Gibraltar's Premier Division 99% shared,
+  Andorra's 1a Divisió 94% and 2a Divisió 82%, so fitted with no home term (D109's fit). Every
+  other league is at 16% or less (Kazakhstan the highest), with venues on 94-100% of matches.
+- **(e) Dev bar:** all 25 beat both their base rates and a league-only Poisson on 1X2 log loss,
+  each interval below 0 (`reports/p6b/dev_bar/20261213T070059Z/bar.json`). Gains over the
+  base rates: Poland 1.9% (the smallest), Hungary 4.0%, Albania 4.7%, North Macedonia 4.9%,
+  median 8.7%, up to Moldova 21.5% and Gibraltar 20.1%.
+  - **The tail failed first for Gibraltar,** at 20 goals: up to 8.8e-3 beyond the matrix (two
+    cold starts in its first provider season, 2020, with the favourite at 99.98%; the worst warm
+    match 1.004e-4). Owner, 2026-12-13: "30 goals". Gibraltar's matrices go to 30 goals (the
+    fit is unchanged); every other bundle stays at 20 (D53). On the rerun the largest tail is
+    6.4e-7.
+- **Gate:** `config/p6b_gate.yml`, written before the opening. Each league alone at 95% on 1X2
+  log loss and RPS, D85 calibration; the goals markets market by market (choice 1 (a)); a failed
+  league gets the live retest to 2028-07-01 (choice 2 (a)). Detectable gains from each
+  league's dev spread and warm count: 2.7% (Poland) to 11.0% (Gibraltar), median 4.9%.
+  Poland's dev gain (1.9%) is under its detectable gain, so it may fail for lack of matches.
+- **Next:** commit, then open the holdout once (`python -m adatta.eval.p6b holdout`), then
+  record the verdicts. Not on a Monday.
+
 ### Phase 6 wave A: a route for the four rejected leagues (draft 2026-12-06; D105, approved 2026-12-06)
 
 Owner, 2026-12-06: "yes do all" (item 4: draft a route back for the four). A draft only:

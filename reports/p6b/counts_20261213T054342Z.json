@@ -1,0 +1,348 @@
+{
+ "333": {
+  "bundle": "ukraine",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 479,
+  "holdout_warm": 479,
+  "pass": true
+ },
+ "106": {
+  "bundle": "poland",
+  "first_season": 2018,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 612,
+  "holdout_warm": 612,
+  "pass": true
+ },
+ "342": {
+  "bundle": "armenia",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 296,
+  "holdout_warm": 296,
+  "pass": true
+ },
+ "172": {
+  "bundle": "bulgaria",
+  "first_season": 2018,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 583,
+  "holdout_warm": 583,
+  "pass": true
+ },
+ "332": {
+  "bundle": "slovakia",
+  "first_season": 2018,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 384,
+  "holdout_warm": 384,
+  "pass": true
+ },
+ "271": {
+  "bundle": "hungary",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 396,
+  "holdout_warm": 396,
+  "pass": true
+ },
+ "244": {
+  "bundle": "finland",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 339,
+  "holdout_warm": 339,
+  "pass": true
+ },
+ "315": {
+  "bundle": "bosnia",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 378,
+  "holdout_warm": 378,
+  "pass": true
+ },
+ "389": {
+  "bundle": "kazakhstan",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 338,
+  "holdout_warm": 338,
+  "pass": true
+ },
+ "357": {
+  "bundle": "ireland",
+  "first_season": 2019,
+  "scored_dev_seasons": [
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 360,
+  "holdout_warm": 360,
+  "pass": true
+ },
+ "383": {
+  "bundle": "israel",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 479,
+  "holdout_warm": 479,
+  "pass": true
+ },
+ "365": {
+  "bundle": "latvia",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 360,
+  "holdout_warm": 360,
+  "pass": true
+ },
+ "164": {
+  "bundle": "iceland",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 324,
+  "holdout_warm": 324,
+  "pass": true
+ },
+ "419": {
+  "bundle": "azerbaijan",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 377,
+  "holdout_warm": 377,
+  "pass": true
+ },
+ "758": {
+  "bundle": "gibraltar",
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 272,
+  "holdout_warm": 262,
+  "pass": true
+ },
+ "394": {
+  "bundle": "moldova",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 200,
+  "holdout_warm": 190,
+  "pass": true
+ },
+ "408": {
+  "bundle": "northern_ireland",
+  "first_season": 2017,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 456,
+  "holdout_warm": 456,
+  "pass": true
+ },
+ "110": {
+  "bundle": "wales",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 384,
+  "holdout_warm": 384,
+  "pass": true
+ },
+ "664": {
+  "bundle": "kosovo",
+  "first_season": 2019,
+  "scored_dev_seasons": [
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 359,
+  "holdout_warm": 339,
+  "pass": true
+ },
+ "371": {
+  "bundle": "north_macedonia",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 389,
+  "holdout_warm": 389,
+  "pass": true
+ },
+ "362": {
+  "bundle": "lithuania",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 360,
+  "holdout_warm": 360,
+  "pass": true
+ },
+ "327": {
+  "bundle": "georgia",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 360,
+  "holdout_warm": 360,
+  "pass": true
+ },
+ "310": {
+  "bundle": "albania",
+  "first_season": 2017,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 366,
+  "holdout_warm": 366,
+  "pass": true
+ },
+ "116": {
+  "bundle": "belarus",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 480,
+  "holdout_warm": 480,
+  "pass": true
+ },
+ "312": {
+  "bundle": "andorra",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 245,
+  "holdout_warm": 245,
+  "pass": true
+ }
+}

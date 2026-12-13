@@ -6151,8 +6151,52 @@ The holdout marker `p6b` is added to `holdout.MARKERS`.
   league gets the live retest to 2028-07-01 (choice 2 (a)). Detectable gains from each
   league's dev spread and warm count: 2.7% (Poland) to 11.0% (Gibraltar), median 4.9%.
   Poland's dev gain (1.9%) is under its detectable gain, so it may fail for lack of matches.
-- **Next:** commit, then open the holdout once (`python -m adatta.eval.p6b holdout`), then
-  record the verdicts. Not on a Monday.
+- **Next:** done the same day: committed (6474022), then the holdout, below.
+
+### Phase 6 wave B, step 2: holdout (2026-12-13): 19 of 25 pass
+
+Opened once from 6474022 (run `local-20261213-p6b`, opening `p6b`), judged by
+`config/p6b_gate.yml`, recorded in `model_run` as `phase1a_p6b_<league>`
+(`reports/p6b/holdout/local-20261213-p6b/verdict.json`). Warm matches of 2024/25-2025/26 (the
+calendar-year leagues' 2024 and 2025), 1X2 against the base rates, 95% intervals.
+
+**Champions (19):** Ukraine, Armenia, Bulgaria, Slovakia, Hungary, Finland, Bosnia, Kazakhstan,
+Israel, Latvia, Iceland, Azerbaijan, Moldova, Northern Ireland, Wales, North Macedonia,
+Georgia, Belarus, Andorra. 1X2 log loss gains from 4.3% (Hungary) to 21.2% (Moldova); every
+D85 check passes.
+- **Goals markets withheld** (over 1.0% worse than the base rates, choice 1 (a)): both over/under
+  and both teams to score for Belarus (+1.7%, +1.4%) and Georgia (+1.3%, +1.6%); both teams to
+  score only for Andorra (+2.6%), Kazakhstan (+2.8%) and Northern Ireland (+1.01%). The other
+  14 serve both.
+
+**Rejected (6):**
+
+| League | n | 1X2 log loss [95%] | failed |
+|---|---|---|---|
+| Poland | 612 | −1.5% [−3.2, +0.2] | log loss and RPS intervals reach 0 |
+| Ireland | 360 | −2.7% [−5.3, −0.0] | RPS interval reaches 0 (+0.5%) |
+| Lithuania | 360 | −3.2% [−6.5, +0.2] | log loss interval reaches 0 |
+| Kosovo | 338 | −3.1% [−6.1, −0.0] | RPS interval reaches 0 (+0.5%) |
+| Albania | 366 | +0.8% [−0.9, +2.5] | worse than the base rates; D85 away |
+| Gibraltar | 262 | −23.4% [−30.4, −16.4] | D85 draw (level: draws under-forecast by 5.3 points) |
+
+- Poland was flagged before the opening: its dev gain (1.9%) was under its detectable gain.
+  Ireland, Lithuania and Kosovo are better on the point estimate, with intervals just reaching
+  0. Albania is no better than its base rates. Gibraltar is far better on log loss but
+  miscalibrated on draws.
+- **Pooled (reported, decides nothing):** 9,535 matches, 1X2 log loss −7.4%, RPS −12.1%,
+  OU2.5 −0.6%, BTTS +0.3%.
+- About 0.6 lucky passes were expected if no league were better than its base rates; 19
+  passed.
+
+**Next (D108 (g)-(h) and choice 2 (a)):**
+- The 19 champions: the serving check (a live refit that reproduces the scored predictions to
+  1e-9, a metrics-only shadow since the holdout, and the baseline label); the capture tick
+  kept within 15 minutes; the fixture list's load time measured before and after. Each
+  league joins `exclude_leagues` in `config/edge_live_gate.yml` before it is served.
+- The 6 rejected: a live shadow retest with this gate, from the first Monday refit after
+  today to 2028-07-01, read once with wave A's four. Its gate file is written before its first
+  shadow forecast.
 
 ### Phase 6 wave A: a route for the four rejected leagues (draft 2026-12-06; D105, approved 2026-12-06)
 

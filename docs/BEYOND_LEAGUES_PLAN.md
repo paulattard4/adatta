@@ -5969,6 +5969,44 @@ A) is taken out:
 youth: no restriction (D60), these are senior leagues; C2-level capture (D102 (3) (a));
 no money and no new service.
 
+### Phase 6 wave B, step 1 result (2026-12-13): (a)-(e) pass; (f) is due after a week of capture
+
+- **(a) Ids:** one `/leagues?country=` request per country, 2026-12-11; payloads kept. The
+  25 top flights and 27 second-tier ids are verified (`config/p6b_competitions.yml`,
+  `config/p6b_history.yml`). Recorded, not guessed:
+  - Finland's second tier is Ykkönen (245) to 2023, then Ykkösliiga (1087);
+  - Bosnia's is regional: FBiH (316) and RS (317), both loaded (D104 choice 3 (a));
+  - Wales has one FAW Championship (111), 2018-2025 without 2020;
+  - Gibraltar has no second tier on the provider, so it is top flight only;
+  - several leagues start after 2016 on the provider (listed in the files).
+- **(b) Audit:** 232 top-flight and 227 second-tier league-seasons (reports
+  `20261211T102812Z`, `20261211T104353Z`). The run crashed at the display grid before
+  writing its manifests; the grid was fixed the same day (5dd7305).
+  - **Top flights:** lineups median 1.0 (none in 20 of 232); player statistics none in 208,
+    xG none in 219.
+  - **Second tiers:** lineups median 0.05 (none in 112 of 227); no player statistics, shots
+    or xG anywhere.
+- **(c) Backfill:** all 459 league-seasons `done` with detail, over three days (11-13
+  December). 41,874 top-flight and 47,562 second-tier finished matches, every one with
+  detail stored, for 5,118 requests (estimate about 7,000). Day 3 (187 second-tier seasons,
+  2,186 requests) ran from 00:05 UTC on 13 December; the account ended that run at 2,232
+  (30%).
+- **(d) No side effects:** the 24 bundles' `load_matches` (the five, the eight C2, wave A's
+  11) give the same rows and hashes for kickoffs before 2026-12-11 before and after the
+  load. `evaluation.yml`, `c2_bundles.yml` and `p6a_bundles.yml` are untouched.
+- **(e) Capture:** `config/p6b_competitions.yml` is in `CAPTURE_FILES` from 5dd7305. No
+  forecasts.
+- **Flags for step 2** (league rules; none blocks the load):
+  - **No regular-season round labels:** Wales's Premier League (2016-2022), Andorra 2021,
+    Latvia 2025; the FAW Championship, both Bosnian regional leagues (2019-2025) and North
+    Macedonia's Second League (2017-2021).
+  - **More matches than a double round robin:** 129 top-flight and 57 second-tier seasons
+    (splits and three- or four-round leagues, as wave A's).
+  - **Finished matches without a 90' score:** at most 2 per league-season.
+  - **Duplicate fixtures:** Kazakhstan's Premier League 2020 (3) and Georgia's Erovnuli
+    Liga 2 2020 (3).
+  - Step 2 needs a rule for each before any fit, as wave A's did.
+
 ### Phase 6 wave B, step 2: the bundles on dev, then their holdouts (drafted 2026-12-07 before building; D108, approved 2026-12-07)
 
 Owner, 2026-12-07: "yes draft it", then "Approve both" (D108 and D109): (1) (a) market by

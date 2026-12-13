@@ -96,11 +96,13 @@ def milestones_ok(kickoff: datetime, first: datetime) -> bool:
 
 def shadow_bundle(df: pl.DataFrame, leagues: list[int], cfg: harness.EvalConfig, bundle: str,
                   now: datetime, season: int = LIVE_SEASON,
-                  markets: Any = None) -> pl.DataFrame:  # fmt: skip
+                  markets: Any = None, fit_as_of: Any = None) -> pl.DataFrame:  # fmt: skip
     """One row per finished top-flight match of `season` kicking off before `now`: the
     served 1X2 (Phase 1a, the serving code path), the league base rate from the same
     training rows, and the serving checks. `markets`: the serving path's markets function
-    (default C2's, `sim.c2_serve.markets`; Phase 6 wave A passes its own, D103 (g))."""
+    (default C2's, `sim.c2_serve.markets`; Phase 6 wave A passes its own, D103 (g)).
+    `fit_as_of`: the serving path's fit (default `c2_live.fit_as_of`; wave B passes its own,
+    with D109's fit for its no-home leagues, D108 (g))."""
     from adatta.eval import metrics
     from adatta.model import c2_live
     from adatta.sim import c2_serve as cs
@@ -114,7 +116,7 @@ def shadow_bundle(df: pl.DataFrame, leagues: list[int], cfg: harness.EvalConfig,
     rows = []
     weeks = sorted({harness.week_start(t) for t in top["kickoff"].to_list()})
     for as_of in weeks:
-        fit = c2_live.fit_as_of(df, leagues, cfg, as_of, bundle)
+        fit = (fit_as_of or c2_live.fit_as_of)(df, leagues, cfg, as_of, bundle)
         seen = df.filter(
             (pl.col("league_id") == leagues[0])
             & (pl.col("kickoff") + lag <= as_of)

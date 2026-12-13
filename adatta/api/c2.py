@@ -33,14 +33,14 @@ UNAVAILABLE = [
 
 
 def leagues(conf: c2.C2Config | None = None) -> dict[int, str]:
-    """Baseline league -> its bundle: the C2 top flights and Phase 6 wave A's target
-    leagues (D103; only champions are forecast, the rest say why not)."""
-    from adatta.eval import p6a
+    """Baseline league -> its bundle: the C2 top flights and Phase 6 waves A's and B's target
+    leagues (D103, D108; only champions are forecast, the rest say why not)."""
+    from adatta.eval import p6a, p6b
 
     conf = conf or c2.load_config()
     out = {ls[0]: b for b, ls in conf.bundles.items()}
-    pc = p6a.load_config()
-    out |= {lg: b for b in pc.bundles for lg in pc.targets_of(b)}
+    for pc in (p6a.load_config(), p6b.load_config()):
+        out |= {lg: b for b in pc.bundles for lg in pc.targets_of(b)}
     return out
 
 
@@ -48,12 +48,12 @@ def _family(session: Session, league: int) -> tuple[cs.Family, str]:
     got = cs.family_of(session, league)
     if got is not None:
         return got
-    from adatta.eval import p6a
+    from adatta.eval import p6a, p6b
 
-    pc = p6a.load_config()
-    for b in pc.bundles:
-        if league in pc.targets_of(b):
-            return cs.families()[1], b
+    for i, pc in ((1, p6a.load_config()), (2, p6b.load_config())):
+        for b in pc.bundles:
+            if league in pc.targets_of(b):
+                return cs.families()[i], b
     return cs.C2, leagues()[league]
 
 
@@ -122,7 +122,8 @@ def confidence(m: v.MatchRow, run: models.ModelRun | None, fit: c2_live.Fit | No
             value=f"served {champion.created_at:%Y-%m-%d} · fit {'ok' if ok else 'failed'}",
             detail=f"{champion.model_name}: beats league base rates and a league-only Poisson "
                    "on dev" + (" and its own holdout (D103)." if "p6a" in champion.model_name
-                               else " (D54)."),
+                               else " and its own holdout (D108)."
+                               if "p6b" in champion.model_name else " (D54)."),
         ))  # fmt: skip
     if fresh.refit_as_of is None:
         out.append(sc.Component(key="freshness", label="Data freshness", status="missing",

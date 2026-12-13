@@ -73,7 +73,7 @@ def test_baseline_families_keep_c2_first_and_serve_wave_a_champions_only() -> No
     from adatta.sim import c2_serve as cs
 
     fams = cs.families()
-    assert [f.name for f in fams] == ["c2", "p6a"] and fams[0] is cs.C2
+    assert [f.name for f in fams] == ["c2", "p6a", "p6b"] and fams[0] is cs.C2
     assert cs.C2.model == c2_live.MODEL and fams[1].model == p6a_live.MODEL
     conf = p6a.load_config()
     champs = {41: SimpleNamespace(), 197: SimpleNamespace()}  # League Two, Malta: rejected
@@ -87,11 +87,13 @@ def test_the_edge_test_leaves_wave_a_out() -> None:
     from datetime import timedelta as td
 
     from adatta.edge import clv, gate
+    from adatta.eval import p6b
 
     g = gate.load()
-    assert set(g.exclude_leagues) == {lg for ls in p6a.load_config().bundles.values()
-                                      for lg in ls if lg not in (198, 494, 208, 319, 104, 114,
-                                                                 211, 374, 284, 287)}  # fmt: skip
+    wave_a = {lg for ls in p6a.load_config().bundles.values() for lg in ls
+              if lg not in (198, 494, 208, 319, 104, 114, 211, 374, 284, 287)}  # fmt: skip
+    wave_b = {ls[0] for ls in p6b.load_config().bundles.values()}  # D108 (h)
+    assert set(g.exclude_leagues) == wave_a | wave_b and len(g.exclude_leagues) == 38
     k = g.window_from + td(days=1)
     sels = [clv.Selection(match_id=m, kickoff=k, milestone=g.milestone, generated_at=k,
                           source=g.close, market="1X2", selection="home", ours=0.5,

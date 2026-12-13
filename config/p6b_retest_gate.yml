@@ -1,0 +1,35 @@
+# Phase 6 wave B: the live retest of the six leagues D108's holdout rejected (D108 choice 2 (a),
+# approved 2026-12-07; docs/BEYOND_LEAGUES_PLAN.md "Phase 6 wave B, step 2"). Written
+# 2026-12-13, after the holdout verdict and before the first shadow forecast, and never edited.
+#
+# The same model (Phase 1a, `adatta.model.p6b_live`, the bundles' Monday refits: Gibraltar with
+# no home term and matrices to 30 goals) and the same gate as the holdout (config/p6b_gate.yml),
+# on live forecasts:
+#   - each Monday refit of a bundle with a retested league stores, once, the forecasts of that
+#     league's in-scope fixtures of the next 7 days that have not kicked off
+#     (`adatta.sim.p6b_serve.shadow`, under serving/p6b_shadow/), with the league's base rates
+#     from the same training rows. Never shown or served;
+#   - a match counts when it kicks off from `start` to before `end`, after its forecast was
+#     stored; the latest stored forecast before kickoff is used; warm matches only, as the
+#     holdout;
+#   - read once, after `end`, with wave A's four (D105, the same end), opening `opening`. Each
+#     league is judged alone. It passes when both hold against its base rates:
+#       1. 1X2 log loss and 1X2 RPS better, each paired 95% interval below 0;
+#       2. D85 calibration of each 1X2 outcome (slope and level).
+#     Goals markets market by market: a passing league's over/under lines are served only if
+#     OU2.5 log loss is no more than 1.0% worse than the base rates', and both teams to score
+#     likewise. On a pass the league is served as the 19 are; on a fail it stays unserved.
+#     Counts may be read at any time; scores only at the reading.
+p6b_retest:
+  decision: D108
+  opening: p6b_retest
+  leagues: [106, 357, 362, 664, 310, 758]   # Poland, Ireland, Lithuania, Kosovo, Albania, Gibraltar
+  start: "2026-12-14T00:00:00Z"   # the first Monday refit after the verdict (2026-12-13)
+  end: "2028-07-01T00:00:00Z"     # with wave A's four (D105)
+  model: dixon_coles
+  comparator: base_rate
+  paired_interval: 0.95
+  metrics: ["1X2:log_loss", "1X2:rps"]
+  calibration: d85
+  market_metrics: ["OU2.5:log_loss", "BTTS:log_loss"]
+  max_market_rel_worse: 0.010

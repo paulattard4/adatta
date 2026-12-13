@@ -45,4 +45,10 @@ edge_live_gate:
   seed: 20261130
   # Phase 6 wave A's target leagues (D103), served or rejected: League One, League Two, Malta's
   # two tiers, Switzerland, Greece, Cyprus, Norway, Sweden, Croatia, Slovenia, Romania, Serbia
-  exclude_leagues: [41, 42, 393, 392, 207, 197, 318, 103, 113, 210, 373, 283, 286]
+  # Phase 6 wave B's 25 target leagues (D108 (h)), served or rejected, added 2026-12-13 before
+  # any is served: Ukraine, Poland, Armenia, Bulgaria, Slovakia, Hungary, Finland, Bosnia,
+  # Kazakhstan, Ireland, Israel, Latvia, Iceland, Azerbaijan, Gibraltar, Moldova, Northern
+  # Ireland, Wales, Kosovo, North Macedonia, Lithuania, Georgia, Albania, Belarus, Andorra
+  exclude_leagues: [41, 42, 393, 392, 207, 197, 318, 103, 113, 210, 373, 283, 286,
+                    333, 106, 342, 172, 332, 271, 244, 315, 389, 357, 383, 365, 164, 419,
+                    758, 394, 408, 110, 664, 371, 362, 327, 310, 116, 312]

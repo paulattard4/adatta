@@ -185,6 +185,14 @@ jobs:
         run: >-
           uv run --frozen --group model python -m adatta.model.p6a_live refit
           ${AS_OF:+--as-of "$AS_OF"}
+      - name: Phase 6 wave B Phase 1a refits (D108)
+        # the bundles with a champion league or a retested one (D108 choice 2 (a): shadow
+        # forecasts stored once, never served), this Monday 00:00 UTC; seconds each
+        env:
+          AS_OF: ${{ inputs.as_of }}
+        run: >-
+          uv run --frozen --group model python -m adatta.model.p6b_live refit
+          ${AS_OF:+--as-of "$AS_OF"}
   alert:
     # P4-a (D86): any failed job above alerts through ALERT_WEBHOOK_URL with the run link
     needs: [refit, lineup_j, warm_twin, cards, share, c2]

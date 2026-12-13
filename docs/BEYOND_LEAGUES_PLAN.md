@@ -6198,6 +6198,63 @@ D85 check passes.
   today to 2028-07-01, read once with wave A's four. Its gate file is written before its first
   shadow forecast.
 
+### Phase 6 wave B, step 2 (g)-(h): the serving check (2026-12-13): passes; served from the first Monday refit
+
+**Built:**
+- `adatta/model/p6b_live.py`: live Phase 1a refits of the bundles with a champion or a retested
+  league, `phase1a_p6b` rows (component p6b, window live). A bundle with no no-home league is
+  fitted by `c2_live.fit_as_of` itself. Andorra's (a champion) and Gibraltar's (retested) use
+  the same arithmetic with D109's fitter. `c2_live.py`, `p6a_live.py` and `p6a.py` are
+  untouched, so C2's and wave A's live fit keys are the same.
+- `adatta/sim/p6b_serve.py`: the 90-minute markets the holdout judged, less the goals markets
+  it withheld for each league (read from the verdict file: over/under and both teams to score
+  for Belarus and Georgia; both teams to score for Andorra, Kazakhstan and Northern Ireland).
+  Gibraltar's matrices go to 30 goals. The baseline label.
+- **Serving family** "p6b" in `adatta/sim/c2_serve.py`, after C2 and wave A (both unchanged),
+  so the capture tick projects the 19 champions and the dashboard shows them as baseline
+  groups. `eval.c2_serve.shadow_bundle` takes the serving path's fit (default unchanged).
+- **`serve.yml`:** a wave B step after wave A's (`p6b_live refit`, Mondays only).
+- **The retest (D108 choice 2 (a)):** `config/p6b_retest_gate.yml`, written before the first
+  shadow forecast. It covers Poland, Ireland, Lithuania, Kosovo, Albania and Gibraltar, from
+  2026-12-14 to 2028-07-01, with the holdout's gate. Each Monday refit stores their week's
+  forecasts once under `serving/p6b_shadow/`, never served. The read-once marker
+  `p6b_retest` is added to `holdout.MARKERS`. The reading code comes before 2028-07-01 (wave
+  A's `retest_rows` is generic).
+- **API:** `api.c2` lists wave B's target leagues as baseline leagues (a rejected one says why
+  it is not forecast), and a champion's stability note cites its own holdout (D108).
+- **Tests:** `tests/test_p6b_live.py` (7, 9 cases); wave A's family and edge-test tests updated
+  for wave B.
+
+**(g) Checks:**
+- **Reproduction:** the live refit equals a cold one-week `walk_forward` refit of
+  `p6b.predictions` exactly (difference 0) on real dev weeks of Andorra, Ukraine, Moldova,
+  Gibraltar and Wales, and to 1e-9 in the synthetic tests (with no, one or both leagues
+  without a home term). **Stated plainly:** the holdout's scored forecasts came from a
+  walk-forward that warm-starts each week's fit from the previous week's, while the live refit
+  starts cold, as C2's and wave A's do. The two optimisers stop within their tolerance of each
+  other: up to 9.6e-5 apart on a 1X2 probability on dev weeks, 8.8e-5 on holdout weeks. So the
+  live forecasts reproduce the holdout's model and arithmetic exactly, and its scored numbers
+  to about 1e-4, not 1e-9. The same holds for C2 and wave A, whose checks used the same cold
+  reference.
+- **Shadow** (`reports/p6b/shadow/`), the serving path on the 19 champions' matches since the
+  holdout (2026/27 to date; the calendar-year leagues' 2026), as of each Monday: 2,482 matches,
+  40 Monday refits. Pooled 1X2 log loss against the base rates −0.111 [−0.125, −0.097] (warm
+  −0.112). Every milestone written, markets summing to 1 (1.1e-16), largest tail 6.0e-9. Per
+  league (reported, decides nothing): every point estimate better. Iceland, Finland, Andorra
+  (60 matches) and Georgia have intervals crossing 0 on this period alone.
+- **Label:** the baseline model, a point forecast with no interval (`p6b_serve.LABEL`).
+
+**(h) Edge test:** the 25 wave B target leagues are added to `exclude_leagues` in
+`config/edge_live_gate.yml` before any is served (the D80 amendment's rule); 38 leagues in all.
+
+**Budget, before wave B is served:** the capture tick's last 30 successful runs average 169 s
+(longest 469 s; limit 15 minutes). The dashboard fixture list takes 3.8-4.7 s on the local API
+(14 s on 2026-12-07). Both are measured again once the first wave B refits are projected
+(Monday 2026-12-14).
+
+**Served from:** the serve run of Monday 2026-12-14 (first wave B refits and the retest's first
+shadow forecasts), then the next capture tick's projection.
+
 ### Phase 6 wave A: a route for the four rejected leagues (draft 2026-12-06; D105, approved 2026-12-06)
 
 Owner, 2026-12-06: "yes do all" (item 4: draft a route back for the four). A draft only:

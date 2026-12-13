@@ -16,6 +16,7 @@ From `config/p6b_bundles.yml` (wave A's shape, plus `no_home`):
     python -m adatta.eval.p6b dev-bar    # (e): Phase 1a vs the baselines on dev
     python -m adatta.eval.p6b holdout --run-id <id>   # (f): once, after the gate is committed
     python -m adatta.eval.p6b record --verdict <json> --bar <json>
+    python -m adatta.eval.p6b shadow     # (g): the serving path since the holdout
 """
 
 from __future__ import annotations
@@ -294,6 +295,43 @@ def record(session: Session, res: dict[str, Any], bar: dict[str, Any],
     return out
 
 
+def shadow(out: Path, now: datetime | None = None) -> dict[str, Any]:
+    """(g): the serving code path (`p6b_live`'s fit, `sim.p6b_serve.markets`) on the champion
+    leagues' matches since the holdout (the 2026 season: 2026/27 to date, or the calendar-year
+    leagues' 2026), as of each Monday (C2's `shadow_bundle` and `shadow_verdict`): milestones,
+    markets summing to 1, truncation, and pooled 1X2 log loss below the base rates. Metrics
+    only."""
+    from functools import partial
+
+    from adatta.db.session import get_session
+    from adatta.eval import c2_serve
+    from adatta.model import backtest as bt
+    from adatta.model import p6b_live
+    from adatta.sim import p6b_serve
+
+    now = now or datetime.now(UTC)
+    conf, cfg = load_config(), p6b_live.scoring_config()
+    with get_session() as s:
+        champs = set(p6b_live.champions(s))
+        s.rollback()
+    frames = []
+    for name, leagues in conf.bundles.items():
+        if leagues[0] not in champs:
+            continue
+        fit = partial(p6b_live.fit_as_of, conf=conf)
+        pred = c2_serve.shadow_bundle(bt._load(leagues), leagues, cfg, name, now,
+                                      markets=p6b_serve.markets, fit_as_of=fit)  # fmt: skip
+        frames.append(pred)
+        print(f"{name}: {pred.height // 2} matches", flush=True)
+    pred = pl.concat([f for f in frames if f.height])
+    verdict = c2_serve.shadow_verdict(pred)
+    out.mkdir(parents=True, exist_ok=True)
+    pred.write_parquet(out / "predictions.parquet")  # match level: local only, not in git
+    (out / "verdict.json").write_text(json.dumps(verdict, indent=2, default=str))
+    print("\n".join(c2_serve.shadow_lines(verdict)))
+    return verdict
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="python -m adatta.eval.p6b")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -305,11 +343,16 @@ def main() -> None:
     h = sub.add_parser("holdout", help="(f): open the p6b holdout once and judge each league")
     h.add_argument("--run-id", required=True)
     h.add_argument("--out", default="reports/p6b/holdout")
+    sh = sub.add_parser("shadow", help="(g): the serving path since the holdout, metrics only")
+    sh.add_argument("--out", default="reports/p6b/shadow")
     rc = sub.add_parser("record", help="(f): champion or rejected rows from a holdout verdict")
     rc.add_argument("--verdict", required=True)
     rc.add_argument("--bar", required=True)
     args = ap.parse_args()
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    if args.cmd == "shadow":
+        shadow(Path(args.out) / stamp)
+        return
     if args.cmd == "holdout":
         got = holdout(args.run_id, Path(args.out) / args.run_id)
         print(f"passed {got['passed']}; rejected {got['rejected']}")

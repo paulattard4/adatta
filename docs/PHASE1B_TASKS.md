@@ -1268,6 +1268,30 @@ for J.
   figures (z_mc and 1X2 differences). The acceptance stays as registered and is applied
   once, after 2026-12-13.
 
+**Assessed 2026-12-14 (`warm_serving assess`, once): FAILS on the 1X2 check; serving stays
+cold.** All 17 passing live P refits of 2026-11-30 to 2026-12-13 have a twin (England 4,
+Spain 4, Italy 4, Germany 2, France 3): 10 warm, 2 late (D106), 5 cold-started.
+
+| check | result | limit | |
+|---|---|---|---|
+| largest z_mc | 3.33 | 5 | pass |
+| mean z_mc² | 0.73 | 1.5 | pass |
+| largest 1X2 difference | 0.0157 | 0.005 | **fail** |
+| gates, twins vs served | 100% vs 100% | twins at least served | pass |
+| median warm twin vs its cold refit (10 warm) | 422.5 s vs 571.5 s, 26.1% quicker | 25% | pass |
+
+- **Where it fails:** every warm twin, late or not: 0.0080 to 0.0157 (the non-late England
+  twin of 2026-12-07 alone is 0.0155), so the verdict does not depend on D106.
+- **Stated plainly, after the verdict:** the five cold-started twins are a second cold fit of
+  the same refit. Two match exactly; Spain, Germany and France differ by 0.0037, 0.0047 and
+  0.0068. So two cold fits can already differ by more than the 0.005 limit, and the warm
+  twins' differences are about twice that. The parameters agree within Monte Carlo error
+  (z_mc). The registered acceptance is applied as written and not re-judged.
+- Late twins (reported only): 994 s vs 753 s and 519 s vs 347 s.
+- **Closed 2026-12-14** (owner: "Close D75"): serving stays cold; no new shadow, no switch,
+  and J's warm adapter is not built. The gain was about 2.5 minutes a refit. The `warm_twin`
+  job in `serve.yml` has nothing due after the window and exits at once.
+
 ### 9. A dispersion tilt on the served score matrix (D82, approved 2026-11-30: "Approve D82"; dev check failed 2026-11-30, closed)
 
 *Code removed 2026-12-01 (owner: cleanup); it stays in git history at 9b67248, which the register's runs cite.*

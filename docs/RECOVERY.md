@@ -23,12 +23,13 @@ so that `git clean` can't reach it; readable by the owner only).
 | `last.json` | The last run's counts |
 
 A file deleted in R2 stays in `files/`. **Not copied:** `.env` and the GitHub secrets (keep
-those in a password manager).
+those in a password manager; done, owner, 2026-12-14).
 
 ## If Neon is lost or damaged
 
 1. **A recent mistake:** use Neon's own rewind first (Console, Restore). It reaches back as
-   far as the project's history window (Settings, Postgres), and loses the least.
+   far as the project's history window (Settings, Postgres; 7 days, set by the owner on
+   2026-12-14), and loses the least.
 2. **Otherwise, from the backup:**
    - Stop capture: disable the `capture`, `serve` and `national_serve` workflows on GitHub.
    - Create an **empty** Neon database and set `RESTORE_DATABASE_URL` to its connection string

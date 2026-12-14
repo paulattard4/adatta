@@ -2933,6 +2933,11 @@ Monday 2026-12-14.
   11% of the time at look 1 and about 26% by look 2.
 - **Checked on today's data:** the live x equals the dev definition on all 170 November 2026
   matches (111 with both trips).
+- **First Monday (2026-12-14):** no travel refit and no pair yet, as expected. No men's
+  national match is due before the March 2027 window (the week's only national fixtures are
+  women's friendlies), so no served refit is due and `national_serve` has not run since the
+  travel job was added. The travel arm beside the 2026-12-07 served refit (model_run 164) is
+  fitted the next time `national_serve` runs; the first pairs come with March's matches.
 
 ### Venue countries from the located grounds (D127; drafted 2026-12-10 before building)
 
@@ -6259,6 +6264,26 @@ D85 check passes.
 
 **Served from:** the serve run of Monday 2026-12-14 (first wave B refits and the retest's first
 shadow forecasts), then the next capture tick's projection.
+
+**First Monday (2026-12-14), checked:**
+- **Refits:** serve run 49182892072, every job passed. 24 of the 25 bundles refitted as of
+  2026-12-14 (model_run 241-264, all ok; the wave B step took 2 min 50 s). Ukraine was not
+  ready (one match before Monday without a result). Its result was in by 09:55 UTC, and serve
+  was dispatched at 09:58 (run 49259948007, owner's go-ahead) rather than waiting for the
+  13:17 schedule: Ukraine refitted (model_run 272, ok, 1,251 training matches) and the 10:07
+  capture tick projected both its matches of the day (kickoffs 11:00 and 16:00 UTC), all three
+  markets.
+- **Projected:** every champion with a fixture this week is projected, with only the markets
+  its holdout kept (Northern Ireland: 1X2 and over/under, no both teams to score). Georgia's
+  one fixture is a "Final" round, outside the scope, and is correctly not projected.
+- **Retest:** 6 shadow files, 18 forecasts (Poland 3, Kosovo 5, Albania 5, Gibraltar 5;
+  Ireland and Lithuania 0, their calendar-year seasons over). `p6b_retest status` agrees.
+- **Budget, after:** the capture tick's last 30 successful runs, all since wave B was
+  projected, average 165 s (longest 487 s; limit 15 minutes). The fixture list, on the
+  local API restarted on the current code (34 competitions, 378 fixtures), takes 5.8-8.3 s
+  warm (15.1 s on the first, cold request). The same day, the old process without wave B
+  took 3.9-7.3 s, so part of the rise from 3.8-4.7 s is the database's day-to-day variation.
+  Below the 14 s that was fixed on 2026-12-07; no change made.
 
 ### Phase 6 wave A: a route for the four rejected leagues (draft 2026-12-06; D105, approved 2026-12-06)
 

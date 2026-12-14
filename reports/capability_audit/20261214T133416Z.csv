@@ -1,0 +1,897 @@
+league_id,competition,season,n_finished,capability,declared,n_sampled,n_with,coverage_ratio,status,mismatch
+15,FIFA Club World Cup,2019,8,has_lineups,true,8,8,1.0,available,false
+15,FIFA Club World Cup,2019,8,has_player_match_stats,false,8,0,0.0,absent,false
+15,FIFA Club World Cup,2019,8,has_shot_stats,true,8,1,0.125,partial,false
+15,FIFA Club World Cup,2019,8,has_xg,,8,0,0.0,absent,false
+15,FIFA Club World Cup,2019,8,has_corners_data,true,8,1,0.125,partial,false
+15,FIFA Club World Cup,2019,8,has_cards_data,true,8,6,0.75,partial,false
+15,FIFA Club World Cup,2019,8,has_half_split_stats,,8,8,1.0,available,false
+15,FIFA Club World Cup,2019,8,has_substitution_timestamps,true,8,8,1.0,available,false
+15,FIFA Club World Cup,2019,8,has_referee_history,,8,8,1.0,available,false
+15,FIFA Club World Cup,2019,8,has_event_coordinates,,8,0,0.0,absent,false
+15,FIFA Club World Cup,2019,8,has_physical_load_data,,8,0,0.0,absent,false
+15,FIFA Club World Cup,2019,8,has_attendance_data,,8,0,0.0,absent,false
+15,FIFA Club World Cup,2019,8,supports_lineup_strength_adjustment,,0,0,,unknown,false
+15,FIFA Club World Cup,2019,8,supports_player_goal_props,,0,0,,unknown,false
+15,FIFA Club World Cup,2019,8,supports_player_shot_props,,0,0,,unknown,false
+15,FIFA Club World Cup,2019,8,supports_player_discipline_props,,0,0,,unknown,false
+15,FIFA Club World Cup,2020,7,has_lineups,true,7,7,1.0,available,false
+15,FIFA Club World Cup,2020,7,has_player_match_stats,true,7,7,1.0,available,false
+15,FIFA Club World Cup,2020,7,has_shot_stats,true,7,7,1.0,available,false
+15,FIFA Club World Cup,2020,7,has_xg,,7,0,0.0,absent,false
+15,FIFA Club World Cup,2020,7,has_corners_data,true,7,7,1.0,available,false
+15,FIFA Club World Cup,2020,7,has_cards_data,true,7,7,1.0,available,false
+15,FIFA Club World Cup,2020,7,has_half_split_stats,,7,7,1.0,available,false
+15,FIFA Club World Cup,2020,7,has_substitution_timestamps,true,7,7,1.0,available,false
+15,FIFA Club World Cup,2020,7,has_referee_history,,7,7,1.0,available,false
+15,FIFA Club World Cup,2020,7,has_event_coordinates,,7,0,0.0,absent,false
+15,FIFA Club World Cup,2020,7,has_physical_load_data,,7,0,0.0,absent,false
+15,FIFA Club World Cup,2020,7,has_attendance_data,,7,0,0.0,absent,false
+15,FIFA Club World Cup,2020,7,supports_lineup_strength_adjustment,,0,0,,unknown,false
+15,FIFA Club World Cup,2020,7,supports_player_goal_props,,0,0,,unknown,false
+15,FIFA Club World Cup,2020,7,supports_player_shot_props,,0,0,,unknown,false
+15,FIFA Club World Cup,2020,7,supports_player_discipline_props,,0,0,,unknown,false
+15,FIFA Club World Cup,2021,8,has_lineups,true,8,8,1.0,available,false
+15,FIFA Club World Cup,2021,8,has_player_match_stats,true,8,8,1.0,available,false
+15,FIFA Club World Cup,2021,8,has_shot_stats,true,8,8,1.0,available,false
+15,FIFA Club World Cup,2021,8,has_xg,,8,0,0.0,absent,false
+15,FIFA Club World Cup,2021,8,has_corners_data,true,8,8,1.0,available,false
+15,FIFA Club World Cup,2021,8,has_cards_data,true,8,8,1.0,available,false
+15,FIFA Club World Cup,2021,8,has_half_split_stats,,8,8,1.0,available,false
+15,FIFA Club World Cup,2021,8,has_substitution_timestamps,true,8,8,1.0,available,false
+15,FIFA Club World Cup,2021,8,has_referee_history,,8,8,1.0,available,false
+15,FIFA Club World Cup,2021,8,has_event_coordinates,,8,0,0.0,absent,false
+15,FIFA Club World Cup,2021,8,has_physical_load_data,,8,0,0.0,absent,false
+15,FIFA Club World Cup,2021,8,has_attendance_data,,8,0,0.0,absent,false
+15,FIFA Club World Cup,2021,8,supports_lineup_strength_adjustment,,0,0,,unknown,false
+15,FIFA Club World Cup,2021,8,supports_player_goal_props,,0,0,,unknown,false
+15,FIFA Club World Cup,2021,8,supports_player_shot_props,,0,0,,unknown,false
+15,FIFA Club World Cup,2021,8,supports_player_discipline_props,,0,0,,unknown,false
+15,FIFA Club World Cup,2022,7,has_lineups,true,7,7,1.0,available,false
+15,FIFA Club World Cup,2022,7,has_player_match_stats,true,7,7,1.0,available,false
+15,FIFA Club World Cup,2022,7,has_shot_stats,true,7,7,1.0,available,false
+15,FIFA Club World Cup,2022,7,has_xg,,7,0,0.0,absent,false
+15,FIFA Club World Cup,2022,7,has_corners_data,true,7,7,1.0,available,false
+15,FIFA Club World Cup,2022,7,has_cards_data,true,7,7,1.0,available,false
+15,FIFA Club World Cup,2022,7,has_half_split_stats,,7,7,1.0,available,false
+15,FIFA Club World Cup,2022,7,has_substitution_timestamps,true,7,7,1.0,available,false
+15,FIFA Club World Cup,2022,7,has_referee_history,,7,7,1.0,available,false
+15,FIFA Club World Cup,2022,7,has_event_coordinates,,7,0,0.0,absent,false
+15,FIFA Club World Cup,2022,7,has_physical_load_data,,7,0,0.0,absent,false
+15,FIFA Club World Cup,2022,7,has_attendance_data,,7,0,0.0,absent,false
+15,FIFA Club World Cup,2022,7,supports_lineup_strength_adjustment,,0,0,,unknown,false
+15,FIFA Club World Cup,2022,7,supports_player_goal_props,,0,0,,unknown,false
+15,FIFA Club World Cup,2022,7,supports_player_shot_props,,0,0,,unknown,false
+15,FIFA Club World Cup,2022,7,supports_player_discipline_props,,0,0,,unknown,false
+15,FIFA Club World Cup,2023,7,has_lineups,true,7,7,1.0,available,false
+15,FIFA Club World Cup,2023,7,has_player_match_stats,true,7,7,1.0,available,false
+15,FIFA Club World Cup,2023,7,has_shot_stats,true,7,7,1.0,available,false
+15,FIFA Club World Cup,2023,7,has_xg,,7,0,0.0,absent,false
+15,FIFA Club World Cup,2023,7,has_corners_data,true,7,7,1.0,available,false
+15,FIFA Club World Cup,2023,7,has_cards_data,true,7,7,1.0,available,false
+15,FIFA Club World Cup,2023,7,has_half_split_stats,,7,7,1.0,available,false
+15,FIFA Club World Cup,2023,7,has_substitution_timestamps,true,7,7,1.0,available,false
+15,FIFA Club World Cup,2023,7,has_referee_history,,7,7,1.0,available,false
+15,FIFA Club World Cup,2023,7,has_event_coordinates,,7,0,0.0,absent,false
+15,FIFA Club World Cup,2023,7,has_physical_load_data,,7,0,0.0,absent,false
+15,FIFA Club World Cup,2023,7,has_attendance_data,,7,0,0.0,absent,false
+15,FIFA Club World Cup,2023,7,supports_lineup_strength_adjustment,,0,0,,unknown,false
+15,FIFA Club World Cup,2023,7,supports_player_goal_props,,0,0,,unknown,false
+15,FIFA Club World Cup,2023,7,supports_player_shot_props,,0,0,,unknown,false
+15,FIFA Club World Cup,2023,7,supports_player_discipline_props,,0,0,,unknown,false
+15,FIFA Club World Cup,2025,63,has_lineups,true,40,40,1.0,available,false
+15,FIFA Club World Cup,2025,63,has_player_match_stats,true,40,40,1.0,available,false
+15,FIFA Club World Cup,2025,63,has_shot_stats,true,40,40,1.0,available,false
+15,FIFA Club World Cup,2025,63,has_xg,,40,0,0.0,absent,false
+15,FIFA Club World Cup,2025,63,has_corners_data,true,40,40,1.0,available,false
+15,FIFA Club World Cup,2025,63,has_cards_data,true,40,40,1.0,available,false
+15,FIFA Club World Cup,2025,63,has_half_split_stats,,40,40,1.0,available,false
+15,FIFA Club World Cup,2025,63,has_substitution_timestamps,true,40,40,1.0,available,false
+15,FIFA Club World Cup,2025,63,has_referee_history,,40,40,1.0,available,false
+15,FIFA Club World Cup,2025,63,has_event_coordinates,,40,0,0.0,absent,false
+15,FIFA Club World Cup,2025,63,has_physical_load_data,,40,0,0.0,absent,false
+15,FIFA Club World Cup,2025,63,has_attendance_data,,40,0,0.0,absent,false
+15,FIFA Club World Cup,2025,63,supports_lineup_strength_adjustment,,0,0,,unknown,false
+15,FIFA Club World Cup,2025,63,supports_player_goal_props,,0,0,,unknown,false
+15,FIFA Club World Cup,2025,63,supports_player_shot_props,,0,0,,unknown,false
+15,FIFA Club World Cup,2025,63,supports_player_discipline_props,,0,0,,unknown,false
+48,EFL Cup,2019,92,has_lineups,true,40,40,1.0,available,false
+48,EFL Cup,2019,92,has_player_match_stats,true,40,17,0.425,partial,false
+48,EFL Cup,2019,92,has_shot_stats,true,40,17,0.425,partial,false
+48,EFL Cup,2019,92,has_xg,,40,0,0.0,absent,false
+48,EFL Cup,2019,92,has_corners_data,true,40,17,0.425,partial,false
+48,EFL Cup,2019,92,has_cards_data,true,40,17,0.425,partial,false
+48,EFL Cup,2019,92,has_half_split_stats,,40,40,1.0,available,false
+48,EFL Cup,2019,92,has_substitution_timestamps,true,40,40,1.0,available,false
+48,EFL Cup,2019,92,has_referee_history,,40,40,1.0,available,false
+48,EFL Cup,2019,92,has_event_coordinates,,40,0,0.0,absent,false
+48,EFL Cup,2019,92,has_physical_load_data,,40,0,0.0,absent,false
+48,EFL Cup,2019,92,has_attendance_data,,40,0,0.0,absent,false
+48,EFL Cup,2019,92,supports_lineup_strength_adjustment,,0,0,,unknown,false
+48,EFL Cup,2019,92,supports_player_goal_props,,0,0,,unknown,false
+48,EFL Cup,2019,92,supports_player_shot_props,,0,0,,unknown,false
+48,EFL Cup,2019,92,supports_player_discipline_props,,0,0,,unknown,false
+48,EFL Cup,2020,90,has_lineups,true,40,40,1.0,available,false
+48,EFL Cup,2020,90,has_player_match_stats,true,40,40,1.0,available,false
+48,EFL Cup,2020,90,has_shot_stats,true,40,40,1.0,available,false
+48,EFL Cup,2020,90,has_xg,,40,0,0.0,absent,false
+48,EFL Cup,2020,90,has_corners_data,true,40,40,1.0,available,false
+48,EFL Cup,2020,90,has_cards_data,true,40,40,1.0,available,false
+48,EFL Cup,2020,90,has_half_split_stats,,40,40,1.0,available,false
+48,EFL Cup,2020,90,has_substitution_timestamps,true,40,40,1.0,available,false
+48,EFL Cup,2020,90,has_referee_history,,40,40,1.0,available,false
+48,EFL Cup,2020,90,has_event_coordinates,,40,0,0.0,absent,false
+48,EFL Cup,2020,90,has_physical_load_data,,40,0,0.0,absent,false
+48,EFL Cup,2020,90,has_attendance_data,,40,0,0.0,absent,false
+48,EFL Cup,2020,90,supports_lineup_strength_adjustment,,0,0,,unknown,false
+48,EFL Cup,2020,90,supports_player_goal_props,,0,0,,unknown,false
+48,EFL Cup,2020,90,supports_player_shot_props,,0,0,,unknown,false
+48,EFL Cup,2020,90,supports_player_discipline_props,,0,0,,unknown,false
+48,EFL Cup,2021,92,has_lineups,true,40,40,1.0,available,false
+48,EFL Cup,2021,92,has_player_match_stats,true,40,40,1.0,available,false
+48,EFL Cup,2021,92,has_shot_stats,true,40,40,1.0,available,false
+48,EFL Cup,2021,92,has_xg,,40,0,0.0,absent,false
+48,EFL Cup,2021,92,has_corners_data,true,40,40,1.0,available,false
+48,EFL Cup,2021,92,has_cards_data,true,40,40,1.0,available,false
+48,EFL Cup,2021,92,has_half_split_stats,,40,40,1.0,available,false
+48,EFL Cup,2021,92,has_substitution_timestamps,true,40,40,1.0,available,false
+48,EFL Cup,2021,92,has_referee_history,,40,40,1.0,available,false
+48,EFL Cup,2021,92,has_event_coordinates,,40,0,0.0,absent,false
+48,EFL Cup,2021,92,has_physical_load_data,,40,0,0.0,absent,false
+48,EFL Cup,2021,92,has_attendance_data,,40,0,0.0,absent,false
+48,EFL Cup,2021,92,supports_lineup_strength_adjustment,,0,0,,unknown,false
+48,EFL Cup,2021,92,supports_player_goal_props,,0,0,,unknown,false
+48,EFL Cup,2021,92,supports_player_shot_props,,0,0,,unknown,false
+48,EFL Cup,2021,92,supports_player_discipline_props,,0,0,,unknown,false
+48,EFL Cup,2022,93,has_lineups,true,40,40,1.0,available,false
+48,EFL Cup,2022,93,has_player_match_stats,true,40,40,1.0,available,false
+48,EFL Cup,2022,93,has_shot_stats,true,40,40,1.0,available,false
+48,EFL Cup,2022,93,has_xg,,40,0,0.0,absent,false
+48,EFL Cup,2022,93,has_corners_data,true,40,40,1.0,available,false
+48,EFL Cup,2022,93,has_cards_data,true,40,40,1.0,available,false
+48,EFL Cup,2022,93,has_half_split_stats,,40,40,1.0,available,false
+48,EFL Cup,2022,93,has_substitution_timestamps,true,40,40,1.0,available,false
+48,EFL Cup,2022,93,has_referee_history,,40,40,1.0,available,false
+48,EFL Cup,2022,93,has_event_coordinates,,40,0,0.0,absent,false
+48,EFL Cup,2022,93,has_physical_load_data,,40,0,0.0,absent,false
+48,EFL Cup,2022,93,has_attendance_data,,40,0,0.0,absent,false
+48,EFL Cup,2022,93,supports_lineup_strength_adjustment,,0,0,,unknown,false
+48,EFL Cup,2022,93,supports_player_goal_props,,0,0,,unknown,false
+48,EFL Cup,2022,93,supports_player_shot_props,,0,0,,unknown,false
+48,EFL Cup,2022,93,supports_player_discipline_props,,0,0,,unknown,false
+48,EFL Cup,2023,93,has_lineups,true,40,40,1.0,available,false
+48,EFL Cup,2023,93,has_player_match_stats,true,40,40,1.0,available,false
+48,EFL Cup,2023,93,has_shot_stats,true,40,40,1.0,available,false
+48,EFL Cup,2023,93,has_xg,,40,0,0.0,absent,false
+48,EFL Cup,2023,93,has_corners_data,true,40,40,1.0,available,false
+48,EFL Cup,2023,93,has_cards_data,true,40,40,1.0,available,false
+48,EFL Cup,2023,93,has_half_split_stats,,40,40,1.0,available,false
+48,EFL Cup,2023,93,has_substitution_timestamps,true,40,40,1.0,available,false
+48,EFL Cup,2023,93,has_referee_history,,40,40,1.0,available,false
+48,EFL Cup,2023,93,has_event_coordinates,,40,0,0.0,absent,false
+48,EFL Cup,2023,93,has_physical_load_data,,40,0,0.0,absent,false
+48,EFL Cup,2023,93,has_attendance_data,,40,0,0.0,absent,false
+48,EFL Cup,2023,93,supports_lineup_strength_adjustment,,0,0,,unknown,false
+48,EFL Cup,2023,93,supports_player_goal_props,,0,0,,unknown,false
+48,EFL Cup,2023,93,supports_player_shot_props,,0,0,,unknown,false
+48,EFL Cup,2023,93,supports_player_discipline_props,,0,0,,unknown,false
+48,EFL Cup,2024,93,has_lineups,true,40,40,1.0,available,false
+48,EFL Cup,2024,93,has_player_match_stats,true,40,40,1.0,available,false
+48,EFL Cup,2024,93,has_shot_stats,true,40,40,1.0,available,false
+48,EFL Cup,2024,93,has_xg,,40,0,0.0,absent,false
+48,EFL Cup,2024,93,has_corners_data,true,40,40,1.0,available,false
+48,EFL Cup,2024,93,has_cards_data,true,40,40,1.0,available,false
+48,EFL Cup,2024,93,has_half_split_stats,,40,40,1.0,available,false
+48,EFL Cup,2024,93,has_substitution_timestamps,true,40,40,1.0,available,false
+48,EFL Cup,2024,93,has_referee_history,,40,40,1.0,available,false
+48,EFL Cup,2024,93,has_event_coordinates,,40,0,0.0,absent,false
+48,EFL Cup,2024,93,has_physical_load_data,,40,0,0.0,absent,false
+48,EFL Cup,2024,93,has_attendance_data,,40,0,0.0,absent,false
+48,EFL Cup,2024,93,supports_lineup_strength_adjustment,,0,0,,unknown,false
+48,EFL Cup,2024,93,supports_player_goal_props,,0,0,,unknown,false
+48,EFL Cup,2024,93,supports_player_shot_props,,0,0,,unknown,false
+48,EFL Cup,2024,93,supports_player_discipline_props,,0,0,,unknown,false
+48,EFL Cup,2025,93,has_lineups,true,40,40,1.0,available,false
+48,EFL Cup,2025,93,has_player_match_stats,true,40,40,1.0,available,false
+48,EFL Cup,2025,93,has_shot_stats,true,40,40,1.0,available,false
+48,EFL Cup,2025,93,has_xg,,40,20,0.5,partial,false
+48,EFL Cup,2025,93,has_corners_data,true,40,40,1.0,available,false
+48,EFL Cup,2025,93,has_cards_data,true,40,40,1.0,available,false
+48,EFL Cup,2025,93,has_half_split_stats,,40,40,1.0,available,false
+48,EFL Cup,2025,93,has_substitution_timestamps,true,40,40,1.0,available,false
+48,EFL Cup,2025,93,has_referee_history,,40,40,1.0,available,false
+48,EFL Cup,2025,93,has_event_coordinates,,40,0,0.0,absent,false
+48,EFL Cup,2025,93,has_physical_load_data,,40,0,0.0,absent,false
+48,EFL Cup,2025,93,has_attendance_data,,40,0,0.0,absent,false
+48,EFL Cup,2025,93,supports_lineup_strength_adjustment,,0,0,,unknown,false
+48,EFL Cup,2025,93,supports_player_goal_props,,0,0,,unknown,false
+48,EFL Cup,2025,93,supports_player_shot_props,,0,0,,unknown,false
+48,EFL Cup,2025,93,supports_player_discipline_props,,0,0,,unknown,false
+65,Coupe de la Ligue,2019,44,has_lineups,true,40,40,1.0,available,false
+65,Coupe de la Ligue,2019,44,has_player_match_stats,true,40,32,0.8,partial,false
+65,Coupe de la Ligue,2019,44,has_shot_stats,true,40,33,0.825,partial,false
+65,Coupe de la Ligue,2019,44,has_xg,,40,0,0.0,absent,false
+65,Coupe de la Ligue,2019,44,has_corners_data,true,40,33,0.825,partial,false
+65,Coupe de la Ligue,2019,44,has_cards_data,true,40,37,0.925,partial,false
+65,Coupe de la Ligue,2019,44,has_half_split_stats,,40,40,1.0,available,false
+65,Coupe de la Ligue,2019,44,has_substitution_timestamps,true,40,40,1.0,available,false
+65,Coupe de la Ligue,2019,44,has_referee_history,,40,40,1.0,available,false
+65,Coupe de la Ligue,2019,44,has_event_coordinates,,40,0,0.0,absent,false
+65,Coupe de la Ligue,2019,44,has_physical_load_data,,40,0,0.0,absent,false
+65,Coupe de la Ligue,2019,44,has_attendance_data,,40,0,0.0,absent,false
+65,Coupe de la Ligue,2019,44,supports_lineup_strength_adjustment,,0,0,,unknown,false
+65,Coupe de la Ligue,2019,44,supports_player_goal_props,,0,0,,unknown,false
+65,Coupe de la Ligue,2019,44,supports_player_shot_props,,0,0,,unknown,false
+65,Coupe de la Ligue,2019,44,supports_player_discipline_props,,0,0,,unknown,false
+526,Trophee des Champions,2019,1,has_lineups,true,1,1,1.0,available,false
+526,Trophee des Champions,2019,1,has_player_match_stats,false,1,0,0.0,absent,false
+526,Trophee des Champions,2019,1,has_shot_stats,false,1,0,0.0,absent,false
+526,Trophee des Champions,2019,1,has_xg,,1,0,0.0,absent,false
+526,Trophee des Champions,2019,1,has_corners_data,false,1,0,0.0,absent,false
+526,Trophee des Champions,2019,1,has_cards_data,true,1,0,0.0,absent,true
+526,Trophee des Champions,2019,1,has_half_split_stats,,1,1,1.0,available,false
+526,Trophee des Champions,2019,1,has_substitution_timestamps,true,1,1,1.0,available,false
+526,Trophee des Champions,2019,1,has_referee_history,,1,1,1.0,available,false
+526,Trophee des Champions,2019,1,has_event_coordinates,,1,0,0.0,absent,false
+526,Trophee des Champions,2019,1,has_physical_load_data,,1,0,0.0,absent,false
+526,Trophee des Champions,2019,1,has_attendance_data,,1,0,0.0,absent,false
+526,Trophee des Champions,2019,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+526,Trophee des Champions,2019,1,supports_player_goal_props,,0,0,,unknown,false
+526,Trophee des Champions,2019,1,supports_player_shot_props,,0,0,,unknown,false
+526,Trophee des Champions,2019,1,supports_player_discipline_props,,0,0,,unknown,false
+526,Trophee des Champions,2020,1,has_lineups,true,1,1,1.0,available,false
+526,Trophee des Champions,2020,1,has_player_match_stats,true,1,1,1.0,available,false
+526,Trophee des Champions,2020,1,has_shot_stats,true,1,1,1.0,available,false
+526,Trophee des Champions,2020,1,has_xg,,1,0,0.0,absent,false
+526,Trophee des Champions,2020,1,has_corners_data,true,1,1,1.0,available,false
+526,Trophee des Champions,2020,1,has_cards_data,true,1,1,1.0,available,false
+526,Trophee des Champions,2020,1,has_half_split_stats,,1,1,1.0,available,false
+526,Trophee des Champions,2020,1,has_substitution_timestamps,true,1,1,1.0,available,false
+526,Trophee des Champions,2020,1,has_referee_history,,1,1,1.0,available,false
+526,Trophee des Champions,2020,1,has_event_coordinates,,1,0,0.0,absent,false
+526,Trophee des Champions,2020,1,has_physical_load_data,,1,0,0.0,absent,false
+526,Trophee des Champions,2020,1,has_attendance_data,,1,0,0.0,absent,false
+526,Trophee des Champions,2020,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+526,Trophee des Champions,2020,1,supports_player_goal_props,,0,0,,unknown,false
+526,Trophee des Champions,2020,1,supports_player_shot_props,,0,0,,unknown,false
+526,Trophee des Champions,2020,1,supports_player_discipline_props,,0,0,,unknown,false
+526,Trophee des Champions,2021,1,has_lineups,true,1,1,1.0,available,false
+526,Trophee des Champions,2021,1,has_player_match_stats,true,1,1,1.0,available,false
+526,Trophee des Champions,2021,1,has_shot_stats,true,1,1,1.0,available,false
+526,Trophee des Champions,2021,1,has_xg,,1,0,0.0,absent,false
+526,Trophee des Champions,2021,1,has_corners_data,true,1,1,1.0,available,false
+526,Trophee des Champions,2021,1,has_cards_data,true,1,1,1.0,available,false
+526,Trophee des Champions,2021,1,has_half_split_stats,,1,1,1.0,available,false
+526,Trophee des Champions,2021,1,has_substitution_timestamps,true,1,1,1.0,available,false
+526,Trophee des Champions,2021,1,has_referee_history,,1,1,1.0,available,false
+526,Trophee des Champions,2021,1,has_event_coordinates,,1,0,0.0,absent,false
+526,Trophee des Champions,2021,1,has_physical_load_data,,1,0,0.0,absent,false
+526,Trophee des Champions,2021,1,has_attendance_data,,1,0,0.0,absent,false
+526,Trophee des Champions,2021,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+526,Trophee des Champions,2021,1,supports_player_goal_props,,0,0,,unknown,false
+526,Trophee des Champions,2021,1,supports_player_shot_props,,0,0,,unknown,false
+526,Trophee des Champions,2021,1,supports_player_discipline_props,,0,0,,unknown,false
+526,Trophee des Champions,2022,1,has_lineups,true,1,1,1.0,available,false
+526,Trophee des Champions,2022,1,has_player_match_stats,true,1,1,1.0,available,false
+526,Trophee des Champions,2022,1,has_shot_stats,true,1,1,1.0,available,false
+526,Trophee des Champions,2022,1,has_xg,,1,0,0.0,absent,false
+526,Trophee des Champions,2022,1,has_corners_data,true,1,1,1.0,available,false
+526,Trophee des Champions,2022,1,has_cards_data,true,1,1,1.0,available,false
+526,Trophee des Champions,2022,1,has_half_split_stats,,1,1,1.0,available,false
+526,Trophee des Champions,2022,1,has_substitution_timestamps,true,1,1,1.0,available,false
+526,Trophee des Champions,2022,1,has_referee_history,,1,1,1.0,available,false
+526,Trophee des Champions,2022,1,has_event_coordinates,,1,0,0.0,absent,false
+526,Trophee des Champions,2022,1,has_physical_load_data,,1,0,0.0,absent,false
+526,Trophee des Champions,2022,1,has_attendance_data,,1,0,0.0,absent,false
+526,Trophee des Champions,2022,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+526,Trophee des Champions,2022,1,supports_player_goal_props,,0,0,,unknown,false
+526,Trophee des Champions,2022,1,supports_player_shot_props,,0,0,,unknown,false
+526,Trophee des Champions,2022,1,supports_player_discipline_props,,0,0,,unknown,false
+526,Trophee des Champions,2023,1,has_lineups,true,1,1,1.0,available,false
+526,Trophee des Champions,2023,1,has_player_match_stats,true,1,1,1.0,available,false
+526,Trophee des Champions,2023,1,has_shot_stats,true,1,1,1.0,available,false
+526,Trophee des Champions,2023,1,has_xg,,1,0,0.0,absent,false
+526,Trophee des Champions,2023,1,has_corners_data,true,1,1,1.0,available,false
+526,Trophee des Champions,2023,1,has_cards_data,true,1,1,1.0,available,false
+526,Trophee des Champions,2023,1,has_half_split_stats,,1,1,1.0,available,false
+526,Trophee des Champions,2023,1,has_substitution_timestamps,true,1,1,1.0,available,false
+526,Trophee des Champions,2023,1,has_referee_history,,1,1,1.0,available,false
+526,Trophee des Champions,2023,1,has_event_coordinates,,1,0,0.0,absent,false
+526,Trophee des Champions,2023,1,has_physical_load_data,,1,0,0.0,absent,false
+526,Trophee des Champions,2023,1,has_attendance_data,,1,0,0.0,absent,false
+526,Trophee des Champions,2023,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+526,Trophee des Champions,2023,1,supports_player_goal_props,,0,0,,unknown,false
+526,Trophee des Champions,2023,1,supports_player_shot_props,,0,0,,unknown,false
+526,Trophee des Champions,2023,1,supports_player_discipline_props,,0,0,,unknown,false
+526,Trophee des Champions,2024,1,has_lineups,true,1,1,1.0,available,false
+526,Trophee des Champions,2024,1,has_player_match_stats,true,1,1,1.0,available,false
+526,Trophee des Champions,2024,1,has_shot_stats,true,1,1,1.0,available,false
+526,Trophee des Champions,2024,1,has_xg,,1,0,0.0,absent,false
+526,Trophee des Champions,2024,1,has_corners_data,true,1,1,1.0,available,false
+526,Trophee des Champions,2024,1,has_cards_data,true,1,1,1.0,available,false
+526,Trophee des Champions,2024,1,has_half_split_stats,,1,1,1.0,available,false
+526,Trophee des Champions,2024,1,has_substitution_timestamps,true,1,1,1.0,available,false
+526,Trophee des Champions,2024,1,has_referee_history,,1,1,1.0,available,false
+526,Trophee des Champions,2024,1,has_event_coordinates,,1,0,0.0,absent,false
+526,Trophee des Champions,2024,1,has_physical_load_data,,1,0,0.0,absent,false
+526,Trophee des Champions,2024,1,has_attendance_data,,1,0,0.0,absent,false
+526,Trophee des Champions,2024,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+526,Trophee des Champions,2024,1,supports_player_goal_props,,0,0,,unknown,false
+526,Trophee des Champions,2024,1,supports_player_shot_props,,0,0,,unknown,false
+526,Trophee des Champions,2024,1,supports_player_discipline_props,,0,0,,unknown,false
+526,Trophee des Champions,2025,1,has_lineups,true,1,1,1.0,available,false
+526,Trophee des Champions,2025,1,has_player_match_stats,true,1,1,1.0,available,false
+526,Trophee des Champions,2025,1,has_shot_stats,true,1,1,1.0,available,false
+526,Trophee des Champions,2025,1,has_xg,,1,0,0.0,absent,false
+526,Trophee des Champions,2025,1,has_corners_data,true,1,1,1.0,available,false
+526,Trophee des Champions,2025,1,has_cards_data,true,1,1,1.0,available,false
+526,Trophee des Champions,2025,1,has_half_split_stats,,1,1,1.0,available,false
+526,Trophee des Champions,2025,1,has_substitution_timestamps,true,1,1,1.0,available,false
+526,Trophee des Champions,2025,1,has_referee_history,,1,1,1.0,available,false
+526,Trophee des Champions,2025,1,has_event_coordinates,,1,0,0.0,absent,false
+526,Trophee des Champions,2025,1,has_physical_load_data,,1,0,0.0,absent,false
+526,Trophee des Champions,2025,1,has_attendance_data,,1,0,0.0,absent,false
+526,Trophee des Champions,2025,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+526,Trophee des Champions,2025,1,supports_player_goal_props,,0,0,,unknown,false
+526,Trophee des Champions,2025,1,supports_player_shot_props,,0,0,,unknown,false
+526,Trophee des Champions,2025,1,supports_player_discipline_props,,0,0,,unknown,false
+528,Community Shield,2019,1,has_lineups,true,1,1,1.0,available,false
+528,Community Shield,2019,1,has_player_match_stats,true,1,1,1.0,available,false
+528,Community Shield,2019,1,has_shot_stats,true,1,1,1.0,available,false
+528,Community Shield,2019,1,has_xg,,1,0,0.0,absent,false
+528,Community Shield,2019,1,has_corners_data,true,1,1,1.0,available,false
+528,Community Shield,2019,1,has_cards_data,true,1,1,1.0,available,false
+528,Community Shield,2019,1,has_half_split_stats,,1,1,1.0,available,false
+528,Community Shield,2019,1,has_substitution_timestamps,true,1,1,1.0,available,false
+528,Community Shield,2019,1,has_referee_history,,1,1,1.0,available,false
+528,Community Shield,2019,1,has_event_coordinates,,1,0,0.0,absent,false
+528,Community Shield,2019,1,has_physical_load_data,,1,0,0.0,absent,false
+528,Community Shield,2019,1,has_attendance_data,,1,0,0.0,absent,false
+528,Community Shield,2019,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+528,Community Shield,2019,1,supports_player_goal_props,,0,0,,unknown,false
+528,Community Shield,2019,1,supports_player_shot_props,,0,0,,unknown,false
+528,Community Shield,2019,1,supports_player_discipline_props,,0,0,,unknown,false
+528,Community Shield,2020,1,has_lineups,true,1,1,1.0,available,false
+528,Community Shield,2020,1,has_player_match_stats,true,1,1,1.0,available,false
+528,Community Shield,2020,1,has_shot_stats,true,1,1,1.0,available,false
+528,Community Shield,2020,1,has_xg,,1,0,0.0,absent,false
+528,Community Shield,2020,1,has_corners_data,true,1,1,1.0,available,false
+528,Community Shield,2020,1,has_cards_data,true,1,1,1.0,available,false
+528,Community Shield,2020,1,has_half_split_stats,,1,1,1.0,available,false
+528,Community Shield,2020,1,has_substitution_timestamps,true,1,1,1.0,available,false
+528,Community Shield,2020,1,has_referee_history,,1,1,1.0,available,false
+528,Community Shield,2020,1,has_event_coordinates,,1,0,0.0,absent,false
+528,Community Shield,2020,1,has_physical_load_data,,1,0,0.0,absent,false
+528,Community Shield,2020,1,has_attendance_data,,1,0,0.0,absent,false
+528,Community Shield,2020,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+528,Community Shield,2020,1,supports_player_goal_props,,0,0,,unknown,false
+528,Community Shield,2020,1,supports_player_shot_props,,0,0,,unknown,false
+528,Community Shield,2020,1,supports_player_discipline_props,,0,0,,unknown,false
+528,Community Shield,2021,1,has_lineups,true,1,1,1.0,available,false
+528,Community Shield,2021,1,has_player_match_stats,true,1,1,1.0,available,false
+528,Community Shield,2021,1,has_shot_stats,true,1,1,1.0,available,false
+528,Community Shield,2021,1,has_xg,,1,0,0.0,absent,false
+528,Community Shield,2021,1,has_corners_data,true,1,1,1.0,available,false
+528,Community Shield,2021,1,has_cards_data,true,1,1,1.0,available,false
+528,Community Shield,2021,1,has_half_split_stats,,1,1,1.0,available,false
+528,Community Shield,2021,1,has_substitution_timestamps,true,1,1,1.0,available,false
+528,Community Shield,2021,1,has_referee_history,,1,1,1.0,available,false
+528,Community Shield,2021,1,has_event_coordinates,,1,0,0.0,absent,false
+528,Community Shield,2021,1,has_physical_load_data,,1,0,0.0,absent,false
+528,Community Shield,2021,1,has_attendance_data,,1,0,0.0,absent,false
+528,Community Shield,2021,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+528,Community Shield,2021,1,supports_player_goal_props,,0,0,,unknown,false
+528,Community Shield,2021,1,supports_player_shot_props,,0,0,,unknown,false
+528,Community Shield,2021,1,supports_player_discipline_props,,0,0,,unknown,false
+528,Community Shield,2022,1,has_lineups,true,1,1,1.0,available,false
+528,Community Shield,2022,1,has_player_match_stats,true,1,1,1.0,available,false
+528,Community Shield,2022,1,has_shot_stats,true,1,1,1.0,available,false
+528,Community Shield,2022,1,has_xg,,1,0,0.0,absent,false
+528,Community Shield,2022,1,has_corners_data,true,1,1,1.0,available,false
+528,Community Shield,2022,1,has_cards_data,true,1,1,1.0,available,false
+528,Community Shield,2022,1,has_half_split_stats,,1,1,1.0,available,false
+528,Community Shield,2022,1,has_substitution_timestamps,true,1,1,1.0,available,false
+528,Community Shield,2022,1,has_referee_history,,1,1,1.0,available,false
+528,Community Shield,2022,1,has_event_coordinates,,1,0,0.0,absent,false
+528,Community Shield,2022,1,has_physical_load_data,,1,0,0.0,absent,false
+528,Community Shield,2022,1,has_attendance_data,,1,0,0.0,absent,false
+528,Community Shield,2022,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+528,Community Shield,2022,1,supports_player_goal_props,,0,0,,unknown,false
+528,Community Shield,2022,1,supports_player_shot_props,,0,0,,unknown,false
+528,Community Shield,2022,1,supports_player_discipline_props,,0,0,,unknown,false
+528,Community Shield,2023,1,has_lineups,true,1,1,1.0,available,false
+528,Community Shield,2023,1,has_player_match_stats,true,1,1,1.0,available,false
+528,Community Shield,2023,1,has_shot_stats,true,1,1,1.0,available,false
+528,Community Shield,2023,1,has_xg,,1,0,0.0,absent,false
+528,Community Shield,2023,1,has_corners_data,true,1,1,1.0,available,false
+528,Community Shield,2023,1,has_cards_data,true,1,1,1.0,available,false
+528,Community Shield,2023,1,has_half_split_stats,,1,1,1.0,available,false
+528,Community Shield,2023,1,has_substitution_timestamps,true,1,1,1.0,available,false
+528,Community Shield,2023,1,has_referee_history,,1,1,1.0,available,false
+528,Community Shield,2023,1,has_event_coordinates,,1,0,0.0,absent,false
+528,Community Shield,2023,1,has_physical_load_data,,1,0,0.0,absent,false
+528,Community Shield,2023,1,has_attendance_data,,1,0,0.0,absent,false
+528,Community Shield,2023,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+528,Community Shield,2023,1,supports_player_goal_props,,0,0,,unknown,false
+528,Community Shield,2023,1,supports_player_shot_props,,0,0,,unknown,false
+528,Community Shield,2023,1,supports_player_discipline_props,,0,0,,unknown,false
+528,Community Shield,2024,1,has_lineups,true,1,1,1.0,available,false
+528,Community Shield,2024,1,has_player_match_stats,true,1,1,1.0,available,false
+528,Community Shield,2024,1,has_shot_stats,true,1,1,1.0,available,false
+528,Community Shield,2024,1,has_xg,,1,0,0.0,absent,false
+528,Community Shield,2024,1,has_corners_data,true,1,1,1.0,available,false
+528,Community Shield,2024,1,has_cards_data,true,1,1,1.0,available,false
+528,Community Shield,2024,1,has_half_split_stats,,1,1,1.0,available,false
+528,Community Shield,2024,1,has_substitution_timestamps,true,1,1,1.0,available,false
+528,Community Shield,2024,1,has_referee_history,,1,1,1.0,available,false
+528,Community Shield,2024,1,has_event_coordinates,,1,0,0.0,absent,false
+528,Community Shield,2024,1,has_physical_load_data,,1,0,0.0,absent,false
+528,Community Shield,2024,1,has_attendance_data,,1,0,0.0,absent,false
+528,Community Shield,2024,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+528,Community Shield,2024,1,supports_player_goal_props,,0,0,,unknown,false
+528,Community Shield,2024,1,supports_player_shot_props,,0,0,,unknown,false
+528,Community Shield,2024,1,supports_player_discipline_props,,0,0,,unknown,false
+528,Community Shield,2025,1,has_lineups,true,1,1,1.0,available,false
+528,Community Shield,2025,1,has_player_match_stats,true,1,1,1.0,available,false
+528,Community Shield,2025,1,has_shot_stats,true,1,1,1.0,available,false
+528,Community Shield,2025,1,has_xg,,1,0,0.0,absent,false
+528,Community Shield,2025,1,has_corners_data,true,1,1,1.0,available,false
+528,Community Shield,2025,1,has_cards_data,true,1,1,1.0,available,false
+528,Community Shield,2025,1,has_half_split_stats,,1,1,1.0,available,false
+528,Community Shield,2025,1,has_substitution_timestamps,true,1,1,1.0,available,false
+528,Community Shield,2025,1,has_referee_history,,1,1,1.0,available,false
+528,Community Shield,2025,1,has_event_coordinates,,1,0,0.0,absent,false
+528,Community Shield,2025,1,has_physical_load_data,,1,0,0.0,absent,false
+528,Community Shield,2025,1,has_attendance_data,,1,0,0.0,absent,false
+528,Community Shield,2025,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+528,Community Shield,2025,1,supports_player_goal_props,,0,0,,unknown,false
+528,Community Shield,2025,1,supports_player_shot_props,,0,0,,unknown,false
+528,Community Shield,2025,1,supports_player_discipline_props,,0,0,,unknown,false
+529,DFL Supercup,2019,1,has_lineups,true,1,1,1.0,available,false
+529,DFL Supercup,2019,1,has_player_match_stats,true,1,1,1.0,available,false
+529,DFL Supercup,2019,1,has_shot_stats,true,1,1,1.0,available,false
+529,DFL Supercup,2019,1,has_xg,,1,0,0.0,absent,false
+529,DFL Supercup,2019,1,has_corners_data,true,1,1,1.0,available,false
+529,DFL Supercup,2019,1,has_cards_data,true,1,1,1.0,available,false
+529,DFL Supercup,2019,1,has_half_split_stats,,1,1,1.0,available,false
+529,DFL Supercup,2019,1,has_substitution_timestamps,true,1,1,1.0,available,false
+529,DFL Supercup,2019,1,has_referee_history,,1,1,1.0,available,false
+529,DFL Supercup,2019,1,has_event_coordinates,,1,0,0.0,absent,false
+529,DFL Supercup,2019,1,has_physical_load_data,,1,0,0.0,absent,false
+529,DFL Supercup,2019,1,has_attendance_data,,1,0,0.0,absent,false
+529,DFL Supercup,2019,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+529,DFL Supercup,2019,1,supports_player_goal_props,,0,0,,unknown,false
+529,DFL Supercup,2019,1,supports_player_shot_props,,0,0,,unknown,false
+529,DFL Supercup,2019,1,supports_player_discipline_props,,0,0,,unknown,false
+529,DFL Supercup,2020,1,has_lineups,true,1,1,1.0,available,false
+529,DFL Supercup,2020,1,has_player_match_stats,true,1,1,1.0,available,false
+529,DFL Supercup,2020,1,has_shot_stats,true,1,1,1.0,available,false
+529,DFL Supercup,2020,1,has_xg,,1,0,0.0,absent,false
+529,DFL Supercup,2020,1,has_corners_data,true,1,1,1.0,available,false
+529,DFL Supercup,2020,1,has_cards_data,true,1,1,1.0,available,false
+529,DFL Supercup,2020,1,has_half_split_stats,,1,1,1.0,available,false
+529,DFL Supercup,2020,1,has_substitution_timestamps,true,1,1,1.0,available,false
+529,DFL Supercup,2020,1,has_referee_history,,1,1,1.0,available,false
+529,DFL Supercup,2020,1,has_event_coordinates,,1,0,0.0,absent,false
+529,DFL Supercup,2020,1,has_physical_load_data,,1,0,0.0,absent,false
+529,DFL Supercup,2020,1,has_attendance_data,,1,0,0.0,absent,false
+529,DFL Supercup,2020,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+529,DFL Supercup,2020,1,supports_player_goal_props,,0,0,,unknown,false
+529,DFL Supercup,2020,1,supports_player_shot_props,,0,0,,unknown,false
+529,DFL Supercup,2020,1,supports_player_discipline_props,,0,0,,unknown,false
+529,DFL Supercup,2021,1,has_lineups,true,1,1,1.0,available,false
+529,DFL Supercup,2021,1,has_player_match_stats,true,1,1,1.0,available,false
+529,DFL Supercup,2021,1,has_shot_stats,true,1,1,1.0,available,false
+529,DFL Supercup,2021,1,has_xg,,1,0,0.0,absent,false
+529,DFL Supercup,2021,1,has_corners_data,true,1,1,1.0,available,false
+529,DFL Supercup,2021,1,has_cards_data,true,1,1,1.0,available,false
+529,DFL Supercup,2021,1,has_half_split_stats,,1,1,1.0,available,false
+529,DFL Supercup,2021,1,has_substitution_timestamps,true,1,1,1.0,available,false
+529,DFL Supercup,2021,1,has_referee_history,,1,1,1.0,available,false
+529,DFL Supercup,2021,1,has_event_coordinates,,1,0,0.0,absent,false
+529,DFL Supercup,2021,1,has_physical_load_data,,1,0,0.0,absent,false
+529,DFL Supercup,2021,1,has_attendance_data,,1,0,0.0,absent,false
+529,DFL Supercup,2021,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+529,DFL Supercup,2021,1,supports_player_goal_props,,0,0,,unknown,false
+529,DFL Supercup,2021,1,supports_player_shot_props,,0,0,,unknown,false
+529,DFL Supercup,2021,1,supports_player_discipline_props,,0,0,,unknown,false
+529,DFL Supercup,2022,1,has_lineups,true,1,1,1.0,available,false
+529,DFL Supercup,2022,1,has_player_match_stats,true,1,1,1.0,available,false
+529,DFL Supercup,2022,1,has_shot_stats,true,1,1,1.0,available,false
+529,DFL Supercup,2022,1,has_xg,,1,0,0.0,absent,false
+529,DFL Supercup,2022,1,has_corners_data,true,1,1,1.0,available,false
+529,DFL Supercup,2022,1,has_cards_data,true,1,1,1.0,available,false
+529,DFL Supercup,2022,1,has_half_split_stats,,1,1,1.0,available,false
+529,DFL Supercup,2022,1,has_substitution_timestamps,true,1,1,1.0,available,false
+529,DFL Supercup,2022,1,has_referee_history,,1,1,1.0,available,false
+529,DFL Supercup,2022,1,has_event_coordinates,,1,0,0.0,absent,false
+529,DFL Supercup,2022,1,has_physical_load_data,,1,0,0.0,absent,false
+529,DFL Supercup,2022,1,has_attendance_data,,1,0,0.0,absent,false
+529,DFL Supercup,2022,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+529,DFL Supercup,2022,1,supports_player_goal_props,,0,0,,unknown,false
+529,DFL Supercup,2022,1,supports_player_shot_props,,0,0,,unknown,false
+529,DFL Supercup,2022,1,supports_player_discipline_props,,0,0,,unknown,false
+529,DFL Supercup,2023,1,has_lineups,true,1,1,1.0,available,false
+529,DFL Supercup,2023,1,has_player_match_stats,true,1,1,1.0,available,false
+529,DFL Supercup,2023,1,has_shot_stats,true,1,1,1.0,available,false
+529,DFL Supercup,2023,1,has_xg,,1,0,0.0,absent,false
+529,DFL Supercup,2023,1,has_corners_data,true,1,1,1.0,available,false
+529,DFL Supercup,2023,1,has_cards_data,true,1,1,1.0,available,false
+529,DFL Supercup,2023,1,has_half_split_stats,,1,1,1.0,available,false
+529,DFL Supercup,2023,1,has_substitution_timestamps,true,1,1,1.0,available,false
+529,DFL Supercup,2023,1,has_referee_history,,1,1,1.0,available,false
+529,DFL Supercup,2023,1,has_event_coordinates,,1,0,0.0,absent,false
+529,DFL Supercup,2023,1,has_physical_load_data,,1,0,0.0,absent,false
+529,DFL Supercup,2023,1,has_attendance_data,,1,0,0.0,absent,false
+529,DFL Supercup,2023,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+529,DFL Supercup,2023,1,supports_player_goal_props,,0,0,,unknown,false
+529,DFL Supercup,2023,1,supports_player_shot_props,,0,0,,unknown,false
+529,DFL Supercup,2023,1,supports_player_discipline_props,,0,0,,unknown,false
+529,DFL Supercup,2024,1,has_lineups,true,1,1,1.0,available,false
+529,DFL Supercup,2024,1,has_player_match_stats,true,1,1,1.0,available,false
+529,DFL Supercup,2024,1,has_shot_stats,true,1,1,1.0,available,false
+529,DFL Supercup,2024,1,has_xg,,1,0,0.0,absent,false
+529,DFL Supercup,2024,1,has_corners_data,true,1,1,1.0,available,false
+529,DFL Supercup,2024,1,has_cards_data,true,1,1,1.0,available,false
+529,DFL Supercup,2024,1,has_half_split_stats,,1,1,1.0,available,false
+529,DFL Supercup,2024,1,has_substitution_timestamps,true,1,1,1.0,available,false
+529,DFL Supercup,2024,1,has_referee_history,,1,1,1.0,available,false
+529,DFL Supercup,2024,1,has_event_coordinates,,1,0,0.0,absent,false
+529,DFL Supercup,2024,1,has_physical_load_data,,1,0,0.0,absent,false
+529,DFL Supercup,2024,1,has_attendance_data,,1,0,0.0,absent,false
+529,DFL Supercup,2024,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+529,DFL Supercup,2024,1,supports_player_goal_props,,0,0,,unknown,false
+529,DFL Supercup,2024,1,supports_player_shot_props,,0,0,,unknown,false
+529,DFL Supercup,2024,1,supports_player_discipline_props,,0,0,,unknown,false
+529,DFL Supercup,2025,1,has_lineups,true,1,1,1.0,available,false
+529,DFL Supercup,2025,1,has_player_match_stats,true,1,1,1.0,available,false
+529,DFL Supercup,2025,1,has_shot_stats,true,1,1,1.0,available,false
+529,DFL Supercup,2025,1,has_xg,,1,0,0.0,absent,false
+529,DFL Supercup,2025,1,has_corners_data,true,1,1,1.0,available,false
+529,DFL Supercup,2025,1,has_cards_data,true,1,1,1.0,available,false
+529,DFL Supercup,2025,1,has_half_split_stats,,1,1,1.0,available,false
+529,DFL Supercup,2025,1,has_substitution_timestamps,true,1,1,1.0,available,false
+529,DFL Supercup,2025,1,has_referee_history,,1,1,1.0,available,false
+529,DFL Supercup,2025,1,has_event_coordinates,,1,0,0.0,absent,false
+529,DFL Supercup,2025,1,has_physical_load_data,,1,0,0.0,absent,false
+529,DFL Supercup,2025,1,has_attendance_data,,1,0,0.0,absent,false
+529,DFL Supercup,2025,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+529,DFL Supercup,2025,1,supports_player_goal_props,,0,0,,unknown,false
+529,DFL Supercup,2025,1,supports_player_shot_props,,0,0,,unknown,false
+529,DFL Supercup,2025,1,supports_player_discipline_props,,0,0,,unknown,false
+531,UEFA Super Cup,2019,1,has_lineups,true,1,1,1.0,available,false
+531,UEFA Super Cup,2019,1,has_player_match_stats,true,1,1,1.0,available,false
+531,UEFA Super Cup,2019,1,has_shot_stats,true,1,1,1.0,available,false
+531,UEFA Super Cup,2019,1,has_xg,,1,0,0.0,absent,false
+531,UEFA Super Cup,2019,1,has_corners_data,true,1,1,1.0,available,false
+531,UEFA Super Cup,2019,1,has_cards_data,true,1,1,1.0,available,false
+531,UEFA Super Cup,2019,1,has_half_split_stats,,1,1,1.0,available,false
+531,UEFA Super Cup,2019,1,has_substitution_timestamps,true,1,1,1.0,available,false
+531,UEFA Super Cup,2019,1,has_referee_history,,1,1,1.0,available,false
+531,UEFA Super Cup,2019,1,has_event_coordinates,,1,0,0.0,absent,false
+531,UEFA Super Cup,2019,1,has_physical_load_data,,1,0,0.0,absent,false
+531,UEFA Super Cup,2019,1,has_attendance_data,,1,0,0.0,absent,false
+531,UEFA Super Cup,2019,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+531,UEFA Super Cup,2019,1,supports_player_goal_props,,0,0,,unknown,false
+531,UEFA Super Cup,2019,1,supports_player_shot_props,,0,0,,unknown,false
+531,UEFA Super Cup,2019,1,supports_player_discipline_props,,0,0,,unknown,false
+531,UEFA Super Cup,2020,1,has_lineups,true,1,1,1.0,available,false
+531,UEFA Super Cup,2020,1,has_player_match_stats,true,1,1,1.0,available,false
+531,UEFA Super Cup,2020,1,has_shot_stats,true,1,1,1.0,available,false
+531,UEFA Super Cup,2020,1,has_xg,,1,0,0.0,absent,false
+531,UEFA Super Cup,2020,1,has_corners_data,true,1,1,1.0,available,false
+531,UEFA Super Cup,2020,1,has_cards_data,true,1,1,1.0,available,false
+531,UEFA Super Cup,2020,1,has_half_split_stats,,1,1,1.0,available,false
+531,UEFA Super Cup,2020,1,has_substitution_timestamps,true,1,1,1.0,available,false
+531,UEFA Super Cup,2020,1,has_referee_history,,1,1,1.0,available,false
+531,UEFA Super Cup,2020,1,has_event_coordinates,,1,0,0.0,absent,false
+531,UEFA Super Cup,2020,1,has_physical_load_data,,1,0,0.0,absent,false
+531,UEFA Super Cup,2020,1,has_attendance_data,,1,0,0.0,absent,false
+531,UEFA Super Cup,2020,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+531,UEFA Super Cup,2020,1,supports_player_goal_props,,0,0,,unknown,false
+531,UEFA Super Cup,2020,1,supports_player_shot_props,,0,0,,unknown,false
+531,UEFA Super Cup,2020,1,supports_player_discipline_props,,0,0,,unknown,false
+531,UEFA Super Cup,2021,1,has_lineups,true,1,1,1.0,available,false
+531,UEFA Super Cup,2021,1,has_player_match_stats,true,1,1,1.0,available,false
+531,UEFA Super Cup,2021,1,has_shot_stats,true,1,1,1.0,available,false
+531,UEFA Super Cup,2021,1,has_xg,,1,0,0.0,absent,false
+531,UEFA Super Cup,2021,1,has_corners_data,true,1,1,1.0,available,false
+531,UEFA Super Cup,2021,1,has_cards_data,true,1,1,1.0,available,false
+531,UEFA Super Cup,2021,1,has_half_split_stats,,1,1,1.0,available,false
+531,UEFA Super Cup,2021,1,has_substitution_timestamps,true,1,1,1.0,available,false
+531,UEFA Super Cup,2021,1,has_referee_history,,1,1,1.0,available,false
+531,UEFA Super Cup,2021,1,has_event_coordinates,,1,0,0.0,absent,false
+531,UEFA Super Cup,2021,1,has_physical_load_data,,1,0,0.0,absent,false
+531,UEFA Super Cup,2021,1,has_attendance_data,,1,0,0.0,absent,false
+531,UEFA Super Cup,2021,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+531,UEFA Super Cup,2021,1,supports_player_goal_props,,0,0,,unknown,false
+531,UEFA Super Cup,2021,1,supports_player_shot_props,,0,0,,unknown,false
+531,UEFA Super Cup,2021,1,supports_player_discipline_props,,0,0,,unknown,false
+531,UEFA Super Cup,2022,1,has_lineups,true,1,1,1.0,available,false
+531,UEFA Super Cup,2022,1,has_player_match_stats,true,1,1,1.0,available,false
+531,UEFA Super Cup,2022,1,has_shot_stats,true,1,1,1.0,available,false
+531,UEFA Super Cup,2022,1,has_xg,,1,0,0.0,absent,false
+531,UEFA Super Cup,2022,1,has_corners_data,true,1,1,1.0,available,false
+531,UEFA Super Cup,2022,1,has_cards_data,true,1,1,1.0,available,false
+531,UEFA Super Cup,2022,1,has_half_split_stats,,1,1,1.0,available,false
+531,UEFA Super Cup,2022,1,has_substitution_timestamps,true,1,1,1.0,available,false
+531,UEFA Super Cup,2022,1,has_referee_history,,1,1,1.0,available,false
+531,UEFA Super Cup,2022,1,has_event_coordinates,,1,0,0.0,absent,false
+531,UEFA Super Cup,2022,1,has_physical_load_data,,1,0,0.0,absent,false
+531,UEFA Super Cup,2022,1,has_attendance_data,,1,0,0.0,absent,false
+531,UEFA Super Cup,2022,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+531,UEFA Super Cup,2022,1,supports_player_goal_props,,0,0,,unknown,false
+531,UEFA Super Cup,2022,1,supports_player_shot_props,,0,0,,unknown,false
+531,UEFA Super Cup,2022,1,supports_player_discipline_props,,0,0,,unknown,false
+531,UEFA Super Cup,2023,1,has_lineups,true,1,1,1.0,available,false
+531,UEFA Super Cup,2023,1,has_player_match_stats,true,1,1,1.0,available,false
+531,UEFA Super Cup,2023,1,has_shot_stats,true,1,1,1.0,available,false
+531,UEFA Super Cup,2023,1,has_xg,,1,0,0.0,absent,false
+531,UEFA Super Cup,2023,1,has_corners_data,true,1,1,1.0,available,false
+531,UEFA Super Cup,2023,1,has_cards_data,true,1,1,1.0,available,false
+531,UEFA Super Cup,2023,1,has_half_split_stats,,1,1,1.0,available,false
+531,UEFA Super Cup,2023,1,has_substitution_timestamps,true,1,1,1.0,available,false
+531,UEFA Super Cup,2023,1,has_referee_history,,1,1,1.0,available,false
+531,UEFA Super Cup,2023,1,has_event_coordinates,,1,0,0.0,absent,false
+531,UEFA Super Cup,2023,1,has_physical_load_data,,1,0,0.0,absent,false
+531,UEFA Super Cup,2023,1,has_attendance_data,,1,0,0.0,absent,false
+531,UEFA Super Cup,2023,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+531,UEFA Super Cup,2023,1,supports_player_goal_props,,0,0,,unknown,false
+531,UEFA Super Cup,2023,1,supports_player_shot_props,,0,0,,unknown,false
+531,UEFA Super Cup,2023,1,supports_player_discipline_props,,0,0,,unknown,false
+531,UEFA Super Cup,2024,1,has_lineups,true,1,1,1.0,available,false
+531,UEFA Super Cup,2024,1,has_player_match_stats,true,1,1,1.0,available,false
+531,UEFA Super Cup,2024,1,has_shot_stats,true,1,1,1.0,available,false
+531,UEFA Super Cup,2024,1,has_xg,,1,0,0.0,absent,false
+531,UEFA Super Cup,2024,1,has_corners_data,true,1,1,1.0,available,false
+531,UEFA Super Cup,2024,1,has_cards_data,true,1,1,1.0,available,false
+531,UEFA Super Cup,2024,1,has_half_split_stats,,1,1,1.0,available,false
+531,UEFA Super Cup,2024,1,has_substitution_timestamps,true,1,1,1.0,available,false
+531,UEFA Super Cup,2024,1,has_referee_history,,1,1,1.0,available,false
+531,UEFA Super Cup,2024,1,has_event_coordinates,,1,0,0.0,absent,false
+531,UEFA Super Cup,2024,1,has_physical_load_data,,1,0,0.0,absent,false
+531,UEFA Super Cup,2024,1,has_attendance_data,,1,0,0.0,absent,false
+531,UEFA Super Cup,2024,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+531,UEFA Super Cup,2024,1,supports_player_goal_props,,0,0,,unknown,false
+531,UEFA Super Cup,2024,1,supports_player_shot_props,,0,0,,unknown,false
+531,UEFA Super Cup,2024,1,supports_player_discipline_props,,0,0,,unknown,false
+531,UEFA Super Cup,2025,1,has_lineups,true,1,1,1.0,available,false
+531,UEFA Super Cup,2025,1,has_player_match_stats,true,1,1,1.0,available,false
+531,UEFA Super Cup,2025,1,has_shot_stats,true,1,1,1.0,available,false
+531,UEFA Super Cup,2025,1,has_xg,,1,0,0.0,absent,false
+531,UEFA Super Cup,2025,1,has_corners_data,true,1,1,1.0,available,false
+531,UEFA Super Cup,2025,1,has_cards_data,true,1,1,1.0,available,false
+531,UEFA Super Cup,2025,1,has_half_split_stats,,1,1,1.0,available,false
+531,UEFA Super Cup,2025,1,has_substitution_timestamps,true,1,1,1.0,available,false
+531,UEFA Super Cup,2025,1,has_referee_history,,1,1,1.0,available,false
+531,UEFA Super Cup,2025,1,has_event_coordinates,,1,0,0.0,absent,false
+531,UEFA Super Cup,2025,1,has_physical_load_data,,1,0,0.0,absent,false
+531,UEFA Super Cup,2025,1,has_attendance_data,,1,0,0.0,absent,false
+531,UEFA Super Cup,2025,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+531,UEFA Super Cup,2025,1,supports_player_goal_props,,0,0,,unknown,false
+531,UEFA Super Cup,2025,1,supports_player_shot_props,,0,0,,unknown,false
+531,UEFA Super Cup,2025,1,supports_player_discipline_props,,0,0,,unknown,false
+547,Supercoppa Italiana,2019,1,has_lineups,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2019,1,has_player_match_stats,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2019,1,has_shot_stats,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2019,1,has_xg,,1,0,0.0,absent,false
+547,Supercoppa Italiana,2019,1,has_corners_data,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2019,1,has_cards_data,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2019,1,has_half_split_stats,,1,1,1.0,available,false
+547,Supercoppa Italiana,2019,1,has_substitution_timestamps,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2019,1,has_referee_history,,1,1,1.0,available,false
+547,Supercoppa Italiana,2019,1,has_event_coordinates,,1,0,0.0,absent,false
+547,Supercoppa Italiana,2019,1,has_physical_load_data,,1,0,0.0,absent,false
+547,Supercoppa Italiana,2019,1,has_attendance_data,,1,0,0.0,absent,false
+547,Supercoppa Italiana,2019,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+547,Supercoppa Italiana,2019,1,supports_player_goal_props,,0,0,,unknown,false
+547,Supercoppa Italiana,2019,1,supports_player_shot_props,,0,0,,unknown,false
+547,Supercoppa Italiana,2019,1,supports_player_discipline_props,,0,0,,unknown,false
+547,Supercoppa Italiana,2020,1,has_lineups,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2020,1,has_player_match_stats,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2020,1,has_shot_stats,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2020,1,has_xg,,1,0,0.0,absent,false
+547,Supercoppa Italiana,2020,1,has_corners_data,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2020,1,has_cards_data,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2020,1,has_half_split_stats,,1,1,1.0,available,false
+547,Supercoppa Italiana,2020,1,has_substitution_timestamps,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2020,1,has_referee_history,,1,1,1.0,available,false
+547,Supercoppa Italiana,2020,1,has_event_coordinates,,1,0,0.0,absent,false
+547,Supercoppa Italiana,2020,1,has_physical_load_data,,1,0,0.0,absent,false
+547,Supercoppa Italiana,2020,1,has_attendance_data,,1,0,0.0,absent,false
+547,Supercoppa Italiana,2020,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+547,Supercoppa Italiana,2020,1,supports_player_goal_props,,0,0,,unknown,false
+547,Supercoppa Italiana,2020,1,supports_player_shot_props,,0,0,,unknown,false
+547,Supercoppa Italiana,2020,1,supports_player_discipline_props,,0,0,,unknown,false
+547,Supercoppa Italiana,2021,1,has_lineups,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2021,1,has_player_match_stats,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2021,1,has_shot_stats,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2021,1,has_xg,,1,0,0.0,absent,false
+547,Supercoppa Italiana,2021,1,has_corners_data,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2021,1,has_cards_data,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2021,1,has_half_split_stats,,1,1,1.0,available,false
+547,Supercoppa Italiana,2021,1,has_substitution_timestamps,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2021,1,has_referee_history,,1,1,1.0,available,false
+547,Supercoppa Italiana,2021,1,has_event_coordinates,,1,0,0.0,absent,false
+547,Supercoppa Italiana,2021,1,has_physical_load_data,,1,0,0.0,absent,false
+547,Supercoppa Italiana,2021,1,has_attendance_data,,1,0,0.0,absent,false
+547,Supercoppa Italiana,2021,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+547,Supercoppa Italiana,2021,1,supports_player_goal_props,,0,0,,unknown,false
+547,Supercoppa Italiana,2021,1,supports_player_shot_props,,0,0,,unknown,false
+547,Supercoppa Italiana,2021,1,supports_player_discipline_props,,0,0,,unknown,false
+547,Supercoppa Italiana,2022,1,has_lineups,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2022,1,has_player_match_stats,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2022,1,has_shot_stats,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2022,1,has_xg,,1,0,0.0,absent,false
+547,Supercoppa Italiana,2022,1,has_corners_data,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2022,1,has_cards_data,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2022,1,has_half_split_stats,,1,1,1.0,available,false
+547,Supercoppa Italiana,2022,1,has_substitution_timestamps,true,1,1,1.0,available,false
+547,Supercoppa Italiana,2022,1,has_referee_history,,1,1,1.0,available,false
+547,Supercoppa Italiana,2022,1,has_event_coordinates,,1,0,0.0,absent,false
+547,Supercoppa Italiana,2022,1,has_physical_load_data,,1,0,0.0,absent,false
+547,Supercoppa Italiana,2022,1,has_attendance_data,,1,0,0.0,absent,false
+547,Supercoppa Italiana,2022,1,supports_lineup_strength_adjustment,,0,0,,unknown,false
+547,Supercoppa Italiana,2022,1,supports_player_goal_props,,0,0,,unknown,false
+547,Supercoppa Italiana,2022,1,supports_player_shot_props,,0,0,,unknown,false
+547,Supercoppa Italiana,2022,1,supports_player_discipline_props,,0,0,,unknown,false
+547,Supercoppa Italiana,2023,3,has_lineups,true,3,3,1.0,available,false
+547,Supercoppa Italiana,2023,3,has_player_match_stats,true,3,3,1.0,available,false
+547,Supercoppa Italiana,2023,3,has_shot_stats,true,3,3,1.0,available,false
+547,Supercoppa Italiana,2023,3,has_xg,,3,0,0.0,absent,false
+547,Supercoppa Italiana,2023,3,has_corners_data,true,3,3,1.0,available,false
+547,Supercoppa Italiana,2023,3,has_cards_data,true,3,3,1.0,available,false
+547,Supercoppa Italiana,2023,3,has_half_split_stats,,3,3,1.0,available,false
+547,Supercoppa Italiana,2023,3,has_substitution_timestamps,true,3,3,1.0,available,false
+547,Supercoppa Italiana,2023,3,has_referee_history,,3,3,1.0,available,false
+547,Supercoppa Italiana,2023,3,has_event_coordinates,,3,0,0.0,absent,false
+547,Supercoppa Italiana,2023,3,has_physical_load_data,,3,0,0.0,absent,false
+547,Supercoppa Italiana,2023,3,has_attendance_data,,3,0,0.0,absent,false
+547,Supercoppa Italiana,2023,3,supports_lineup_strength_adjustment,,0,0,,unknown,false
+547,Supercoppa Italiana,2023,3,supports_player_goal_props,,0,0,,unknown,false
+547,Supercoppa Italiana,2023,3,supports_player_shot_props,,0,0,,unknown,false
+547,Supercoppa Italiana,2023,3,supports_player_discipline_props,,0,0,,unknown,false
+547,Supercoppa Italiana,2024,3,has_lineups,true,3,3,1.0,available,false
+547,Supercoppa Italiana,2024,3,has_player_match_stats,true,3,3,1.0,available,false
+547,Supercoppa Italiana,2024,3,has_shot_stats,true,3,3,1.0,available,false
+547,Supercoppa Italiana,2024,3,has_xg,,3,0,0.0,absent,false
+547,Supercoppa Italiana,2024,3,has_corners_data,true,3,3,1.0,available,false
+547,Supercoppa Italiana,2024,3,has_cards_data,true,3,3,1.0,available,false
+547,Supercoppa Italiana,2024,3,has_half_split_stats,,3,3,1.0,available,false
+547,Supercoppa Italiana,2024,3,has_substitution_timestamps,true,3,3,1.0,available,false
+547,Supercoppa Italiana,2024,3,has_referee_history,,3,3,1.0,available,false
+547,Supercoppa Italiana,2024,3,has_event_coordinates,,3,0,0.0,absent,false
+547,Supercoppa Italiana,2024,3,has_physical_load_data,,3,0,0.0,absent,false
+547,Supercoppa Italiana,2024,3,has_attendance_data,,3,0,0.0,absent,false
+547,Supercoppa Italiana,2024,3,supports_lineup_strength_adjustment,,0,0,,unknown,false
+547,Supercoppa Italiana,2024,3,supports_player_goal_props,,0,0,,unknown,false
+547,Supercoppa Italiana,2024,3,supports_player_shot_props,,0,0,,unknown,false
+547,Supercoppa Italiana,2024,3,supports_player_discipline_props,,0,0,,unknown,false
+547,Supercoppa Italiana,2025,3,has_lineups,true,3,3,1.0,available,false
+547,Supercoppa Italiana,2025,3,has_player_match_stats,true,3,3,1.0,available,false
+547,Supercoppa Italiana,2025,3,has_shot_stats,true,3,3,1.0,available,false
+547,Supercoppa Italiana,2025,3,has_xg,,3,0,0.0,absent,false
+547,Supercoppa Italiana,2025,3,has_corners_data,true,3,3,1.0,available,false
+547,Supercoppa Italiana,2025,3,has_cards_data,true,3,3,1.0,available,false
+547,Supercoppa Italiana,2025,3,has_half_split_stats,,3,3,1.0,available,false
+547,Supercoppa Italiana,2025,3,has_substitution_timestamps,true,3,3,1.0,available,false
+547,Supercoppa Italiana,2025,3,has_referee_history,,3,3,1.0,available,false
+547,Supercoppa Italiana,2025,3,has_event_coordinates,,3,0,0.0,absent,false
+547,Supercoppa Italiana,2025,3,has_physical_load_data,,3,0,0.0,absent,false
+547,Supercoppa Italiana,2025,3,has_attendance_data,,3,0,0.0,absent,false
+547,Supercoppa Italiana,2025,3,supports_lineup_strength_adjustment,,0,0,,unknown,false
+547,Supercoppa Italiana,2025,3,supports_player_goal_props,,0,0,,unknown,false
+547,Supercoppa Italiana,2025,3,supports_player_shot_props,,0,0,,unknown,false
+547,Supercoppa Italiana,2025,3,supports_player_discipline_props,,0,0,,unknown,false
+556,Supercopa de Espana,2019,3,has_lineups,true,3,3,1.0,available,false
+556,Supercopa de Espana,2019,3,has_player_match_stats,true,3,3,1.0,available,false
+556,Supercopa de Espana,2019,3,has_shot_stats,true,3,3,1.0,available,false
+556,Supercopa de Espana,2019,3,has_xg,,3,0,0.0,absent,false
+556,Supercopa de Espana,2019,3,has_corners_data,true,3,3,1.0,available,false
+556,Supercopa de Espana,2019,3,has_cards_data,true,3,3,1.0,available,false
+556,Supercopa de Espana,2019,3,has_half_split_stats,,3,3,1.0,available,false
+556,Supercopa de Espana,2019,3,has_substitution_timestamps,true,3,3,1.0,available,false
+556,Supercopa de Espana,2019,3,has_referee_history,,3,3,1.0,available,false
+556,Supercopa de Espana,2019,3,has_event_coordinates,,3,0,0.0,absent,false
+556,Supercopa de Espana,2019,3,has_physical_load_data,,3,0,0.0,absent,false
+556,Supercopa de Espana,2019,3,has_attendance_data,,3,0,0.0,absent,false
+556,Supercopa de Espana,2019,3,supports_lineup_strength_adjustment,,0,0,,unknown,false
+556,Supercopa de Espana,2019,3,supports_player_goal_props,,0,0,,unknown,false
+556,Supercopa de Espana,2019,3,supports_player_shot_props,,0,0,,unknown,false
+556,Supercopa de Espana,2019,3,supports_player_discipline_props,,0,0,,unknown,false
+556,Supercopa de Espana,2020,3,has_lineups,true,3,3,1.0,available,false
+556,Supercopa de Espana,2020,3,has_player_match_stats,true,3,3,1.0,available,false
+556,Supercopa de Espana,2020,3,has_shot_stats,true,3,3,1.0,available,false
+556,Supercopa de Espana,2020,3,has_xg,,3,0,0.0,absent,false
+556,Supercopa de Espana,2020,3,has_corners_data,true,3,3,1.0,available,false
+556,Supercopa de Espana,2020,3,has_cards_data,true,3,3,1.0,available,false
+556,Supercopa de Espana,2020,3,has_half_split_stats,,3,3,1.0,available,false
+556,Supercopa de Espana,2020,3,has_substitution_timestamps,true,3,3,1.0,available,false
+556,Supercopa de Espana,2020,3,has_referee_history,,3,3,1.0,available,false
+556,Supercopa de Espana,2020,3,has_event_coordinates,,3,0,0.0,absent,false
+556,Supercopa de Espana,2020,3,has_physical_load_data,,3,0,0.0,absent,false
+556,Supercopa de Espana,2020,3,has_attendance_data,,3,0,0.0,absent,false
+556,Supercopa de Espana,2020,3,supports_lineup_strength_adjustment,,0,0,,unknown,false
+556,Supercopa de Espana,2020,3,supports_player_goal_props,,0,0,,unknown,false
+556,Supercopa de Espana,2020,3,supports_player_shot_props,,0,0,,unknown,false
+556,Supercopa de Espana,2020,3,supports_player_discipline_props,,0,0,,unknown,false
+556,Supercopa de Espana,2021,3,has_lineups,true,3,3,1.0,available,false
+556,Supercopa de Espana,2021,3,has_player_match_stats,true,3,3,1.0,available,false
+556,Supercopa de Espana,2021,3,has_shot_stats,true,3,3,1.0,available,false
+556,Supercopa de Espana,2021,3,has_xg,,3,0,0.0,absent,false
+556,Supercopa de Espana,2021,3,has_corners_data,true,3,3,1.0,available,false
+556,Supercopa de Espana,2021,3,has_cards_data,true,3,3,1.0,available,false
+556,Supercopa de Espana,2021,3,has_half_split_stats,,3,3,1.0,available,false
+556,Supercopa de Espana,2021,3,has_substitution_timestamps,true,3,3,1.0,available,false
+556,Supercopa de Espana,2021,3,has_referee_history,,3,3,1.0,available,false
+556,Supercopa de Espana,2021,3,has_event_coordinates,,3,0,0.0,absent,false
+556,Supercopa de Espana,2021,3,has_physical_load_data,,3,0,0.0,absent,false
+556,Supercopa de Espana,2021,3,has_attendance_data,,3,0,0.0,absent,false
+556,Supercopa de Espana,2021,3,supports_lineup_strength_adjustment,,0,0,,unknown,false
+556,Supercopa de Espana,2021,3,supports_player_goal_props,,0,0,,unknown,false
+556,Supercopa de Espana,2021,3,supports_player_shot_props,,0,0,,unknown,false
+556,Supercopa de Espana,2021,3,supports_player_discipline_props,,0,0,,unknown,false
+556,Supercopa de Espana,2022,3,has_lineups,true,3,3,1.0,available,false
+556,Supercopa de Espana,2022,3,has_player_match_stats,true,3,3,1.0,available,false
+556,Supercopa de Espana,2022,3,has_shot_stats,true,3,3,1.0,available,false
+556,Supercopa de Espana,2022,3,has_xg,,3,0,0.0,absent,false
+556,Supercopa de Espana,2022,3,has_corners_data,true,3,3,1.0,available,false
+556,Supercopa de Espana,2022,3,has_cards_data,true,3,3,1.0,available,false
+556,Supercopa de Espana,2022,3,has_half_split_stats,,3,3,1.0,available,false
+556,Supercopa de Espana,2022,3,has_substitution_timestamps,true,3,3,1.0,available,false
+556,Supercopa de Espana,2022,3,has_referee_history,,3,3,1.0,available,false
+556,Supercopa de Espana,2022,3,has_event_coordinates,,3,0,0.0,absent,false
+556,Supercopa de Espana,2022,3,has_physical_load_data,,3,0,0.0,absent,false
+556,Supercopa de Espana,2022,3,has_attendance_data,,3,0,0.0,absent,false
+556,Supercopa de Espana,2022,3,supports_lineup_strength_adjustment,,0,0,,unknown,false
+556,Supercopa de Espana,2022,3,supports_player_goal_props,,0,0,,unknown,false
+556,Supercopa de Espana,2022,3,supports_player_shot_props,,0,0,,unknown,false
+556,Supercopa de Espana,2022,3,supports_player_discipline_props,,0,0,,unknown,false
+556,Supercopa de Espana,2023,3,has_lineups,true,3,3,1.0,available,false
+556,Supercopa de Espana,2023,3,has_player_match_stats,true,3,3,1.0,available,false
+556,Supercopa de Espana,2023,3,has_shot_stats,true,3,3,1.0,available,false
+556,Supercopa de Espana,2023,3,has_xg,,3,0,0.0,absent,false
+556,Supercopa de Espana,2023,3,has_corners_data,true,3,3,1.0,available,false
+556,Supercopa de Espana,2023,3,has_cards_data,true,3,3,1.0,available,false
+556,Supercopa de Espana,2023,3,has_half_split_stats,,3,3,1.0,available,false
+556,Supercopa de Espana,2023,3,has_substitution_timestamps,true,3,3,1.0,available,false
+556,Supercopa de Espana,2023,3,has_referee_history,,3,3,1.0,available,false
+556,Supercopa de Espana,2023,3,has_event_coordinates,,3,0,0.0,absent,false
+556,Supercopa de Espana,2023,3,has_physical_load_data,,3,0,0.0,absent,false
+556,Supercopa de Espana,2023,3,has_attendance_data,,3,0,0.0,absent,false
+556,Supercopa de Espana,2023,3,supports_lineup_strength_adjustment,,0,0,,unknown,false
+556,Supercopa de Espana,2023,3,supports_player_goal_props,,0,0,,unknown,false
+556,Supercopa de Espana,2023,3,supports_player_shot_props,,0,0,,unknown,false
+556,Supercopa de Espana,2023,3,supports_player_discipline_props,,0,0,,unknown,false
+556,Supercopa de Espana,2024,3,has_lineups,true,3,3,1.0,available,false
+556,Supercopa de Espana,2024,3,has_player_match_stats,true,3,3,1.0,available,false
+556,Supercopa de Espana,2024,3,has_shot_stats,true,3,3,1.0,available,false
+556,Supercopa de Espana,2024,3,has_xg,,3,0,0.0,absent,false
+556,Supercopa de Espana,2024,3,has_corners_data,true,3,3,1.0,available,false
+556,Supercopa de Espana,2024,3,has_cards_data,true,3,3,1.0,available,false
+556,Supercopa de Espana,2024,3,has_half_split_stats,,3,3,1.0,available,false
+556,Supercopa de Espana,2024,3,has_substitution_timestamps,true,3,3,1.0,available,false
+556,Supercopa de Espana,2024,3,has_referee_history,,3,3,1.0,available,false
+556,Supercopa de Espana,2024,3,has_event_coordinates,,3,0,0.0,absent,false
+556,Supercopa de Espana,2024,3,has_physical_load_data,,3,0,0.0,absent,false
+556,Supercopa de Espana,2024,3,has_attendance_data,,3,0,0.0,absent,false
+556,Supercopa de Espana,2024,3,supports_lineup_strength_adjustment,,0,0,,unknown,false
+556,Supercopa de Espana,2024,3,supports_player_goal_props,,0,0,,unknown,false
+556,Supercopa de Espana,2024,3,supports_player_shot_props,,0,0,,unknown,false
+556,Supercopa de Espana,2024,3,supports_player_discipline_props,,0,0,,unknown,false
+556,Supercopa de Espana,2025,3,has_lineups,true,3,3,1.0,available,false
+556,Supercopa de Espana,2025,3,has_player_match_stats,true,3,3,1.0,available,false
+556,Supercopa de Espana,2025,3,has_shot_stats,true,3,3,1.0,available,false
+556,Supercopa de Espana,2025,3,has_xg,,3,0,0.0,absent,false
+556,Supercopa de Espana,2025,3,has_corners_data,true,3,3,1.0,available,false
+556,Supercopa de Espana,2025,3,has_cards_data,true,3,3,1.0,available,false
+556,Supercopa de Espana,2025,3,has_half_split_stats,,3,3,1.0,available,false
+556,Supercopa de Espana,2025,3,has_substitution_timestamps,true,3,3,1.0,available,false
+556,Supercopa de Espana,2025,3,has_referee_history,,3,3,1.0,available,false
+556,Supercopa de Espana,2025,3,has_event_coordinates,,3,0,0.0,absent,false
+556,Supercopa de Espana,2025,3,has_physical_load_data,,3,0,0.0,absent,false
+556,Supercopa de Espana,2025,3,has_attendance_data,,3,0,0.0,absent,false
+556,Supercopa de Espana,2025,3,supports_lineup_strength_adjustment,,0,0,,unknown,false
+556,Supercopa de Espana,2025,3,supports_player_goal_props,,0,0,,unknown,false
+556,Supercopa de Espana,2025,3,supports_player_shot_props,,0,0,,unknown,false
+556,Supercopa de Espana,2025,3,supports_player_discipline_props,,0,0,,unknown,false

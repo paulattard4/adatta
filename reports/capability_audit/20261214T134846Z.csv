@@ -1,0 +1,17 @@
+league_id,competition,season,n_finished,capability,declared,n_sampled,n_with,coverage_ratio,status,mismatch
+7,Asian Cup,2027,0,has_lineups,false,0,0,,unknown,false
+7,Asian Cup,2027,0,has_player_match_stats,false,0,0,,unknown,false
+7,Asian Cup,2027,0,has_shot_stats,false,0,0,,unknown,false
+7,Asian Cup,2027,0,has_xg,,0,0,,unknown,false
+7,Asian Cup,2027,0,has_corners_data,false,0,0,,unknown,false
+7,Asian Cup,2027,0,has_cards_data,false,0,0,,unknown,false
+7,Asian Cup,2027,0,has_half_split_stats,,0,0,,unknown,false
+7,Asian Cup,2027,0,has_substitution_timestamps,false,0,0,,unknown,false
+7,Asian Cup,2027,0,has_referee_history,,0,0,,unknown,false
+7,Asian Cup,2027,0,has_event_coordinates,,0,0,,unknown,false
+7,Asian Cup,2027,0,has_physical_load_data,,0,0,,unknown,false
+7,Asian Cup,2027,0,has_attendance_data,,0,0,,unknown,false
+7,Asian Cup,2027,0,supports_lineup_strength_adjustment,,0,0,,unknown,false
+7,Asian Cup,2027,0,supports_player_goal_props,,0,0,,unknown,false
+7,Asian Cup,2027,0,supports_player_shot_props,,0,0,,unknown,false
+7,Asian Cup,2027,0,supports_player_discipline_props,,0,0,,unknown,false

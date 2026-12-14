@@ -1,0 +1,593 @@
+league_id,competition,season,n_finished,capability,declared,n_sampled,n_with,coverage_ratio,status,mismatch
+24,ASEAN Championship,2014,28,has_lineups,true,28,28,1.0,available,false
+24,ASEAN Championship,2014,28,has_player_match_stats,false,28,0,0.0,absent,false
+24,ASEAN Championship,2014,28,has_shot_stats,false,28,0,0.0,absent,false
+24,ASEAN Championship,2014,28,has_xg,,28,0,0.0,absent,false
+24,ASEAN Championship,2014,28,has_corners_data,false,28,0,0.0,absent,false
+24,ASEAN Championship,2014,28,has_cards_data,true,28,0,0.0,absent,true
+24,ASEAN Championship,2014,28,has_half_split_stats,,28,28,1.0,available,false
+24,ASEAN Championship,2014,28,has_substitution_timestamps,true,28,28,1.0,available,false
+24,ASEAN Championship,2014,28,has_referee_history,,28,0,0.0,absent,false
+24,ASEAN Championship,2014,28,has_event_coordinates,,28,0,0.0,absent,false
+24,ASEAN Championship,2014,28,has_physical_load_data,,28,0,0.0,absent,false
+24,ASEAN Championship,2014,28,has_attendance_data,,28,0,0.0,absent,false
+24,ASEAN Championship,2014,28,supports_lineup_strength_adjustment,,0,0,,unknown,false
+24,ASEAN Championship,2014,28,supports_player_goal_props,,0,0,,unknown,false
+24,ASEAN Championship,2014,28,supports_player_shot_props,,0,0,,unknown,false
+24,ASEAN Championship,2014,28,supports_player_discipline_props,,0,0,,unknown,false
+24,ASEAN Championship,2016,24,has_lineups,true,24,24,1.0,available,false
+24,ASEAN Championship,2016,24,has_player_match_stats,false,24,0,0.0,absent,false
+24,ASEAN Championship,2016,24,has_shot_stats,false,24,0,0.0,absent,false
+24,ASEAN Championship,2016,24,has_xg,,24,0,0.0,absent,false
+24,ASEAN Championship,2016,24,has_corners_data,false,24,0,0.0,absent,false
+24,ASEAN Championship,2016,24,has_cards_data,true,24,0,0.0,absent,true
+24,ASEAN Championship,2016,24,has_half_split_stats,,24,24,1.0,available,false
+24,ASEAN Championship,2016,24,has_substitution_timestamps,true,24,24,1.0,available,false
+24,ASEAN Championship,2016,24,has_referee_history,,24,0,0.0,absent,false
+24,ASEAN Championship,2016,24,has_event_coordinates,,24,0,0.0,absent,false
+24,ASEAN Championship,2016,24,has_physical_load_data,,24,0,0.0,absent,false
+24,ASEAN Championship,2016,24,has_attendance_data,,24,0,0.0,absent,false
+24,ASEAN Championship,2016,24,supports_lineup_strength_adjustment,,0,0,,unknown,false
+24,ASEAN Championship,2016,24,supports_player_goal_props,,0,0,,unknown,false
+24,ASEAN Championship,2016,24,supports_player_shot_props,,0,0,,unknown,false
+24,ASEAN Championship,2016,24,supports_player_discipline_props,,0,0,,unknown,false
+24,ASEAN Championship,2018,28,has_lineups,true,28,28,1.0,available,false
+24,ASEAN Championship,2018,28,has_player_match_stats,false,28,0,0.0,absent,false
+24,ASEAN Championship,2018,28,has_shot_stats,false,28,0,0.0,absent,false
+24,ASEAN Championship,2018,28,has_xg,,28,0,0.0,absent,false
+24,ASEAN Championship,2018,28,has_corners_data,false,28,0,0.0,absent,false
+24,ASEAN Championship,2018,28,has_cards_data,true,28,0,0.0,absent,true
+24,ASEAN Championship,2018,28,has_half_split_stats,,28,28,1.0,available,false
+24,ASEAN Championship,2018,28,has_substitution_timestamps,true,28,28,1.0,available,false
+24,ASEAN Championship,2018,28,has_referee_history,,28,24,0.8571428571428571,partial,false
+24,ASEAN Championship,2018,28,has_event_coordinates,,28,0,0.0,absent,false
+24,ASEAN Championship,2018,28,has_physical_load_data,,28,0,0.0,absent,false
+24,ASEAN Championship,2018,28,has_attendance_data,,28,0,0.0,absent,false
+24,ASEAN Championship,2018,28,supports_lineup_strength_adjustment,,0,0,,unknown,false
+24,ASEAN Championship,2018,28,supports_player_goal_props,,0,0,,unknown,false
+24,ASEAN Championship,2018,28,supports_player_shot_props,,0,0,,unknown,false
+24,ASEAN Championship,2018,28,supports_player_discipline_props,,0,0,,unknown,false
+24,ASEAN Championship,2020,26,has_lineups,true,26,26,1.0,available,false
+24,ASEAN Championship,2020,26,has_player_match_stats,false,26,0,0.0,absent,false
+24,ASEAN Championship,2020,26,has_shot_stats,false,26,0,0.0,absent,false
+24,ASEAN Championship,2020,26,has_xg,,26,0,0.0,absent,false
+24,ASEAN Championship,2020,26,has_corners_data,false,26,0,0.0,absent,false
+24,ASEAN Championship,2020,26,has_cards_data,true,26,24,0.9230769230769231,partial,false
+24,ASEAN Championship,2020,26,has_half_split_stats,,26,26,1.0,available,false
+24,ASEAN Championship,2020,26,has_substitution_timestamps,true,26,26,1.0,available,false
+24,ASEAN Championship,2020,26,has_referee_history,,26,26,1.0,available,false
+24,ASEAN Championship,2020,26,has_event_coordinates,,26,0,0.0,absent,false
+24,ASEAN Championship,2020,26,has_physical_load_data,,26,0,0.0,absent,false
+24,ASEAN Championship,2020,26,has_attendance_data,,26,0,0.0,absent,false
+24,ASEAN Championship,2020,26,supports_lineup_strength_adjustment,,0,0,,unknown,false
+24,ASEAN Championship,2020,26,supports_player_goal_props,,0,0,,unknown,false
+24,ASEAN Championship,2020,26,supports_player_shot_props,,0,0,,unknown,false
+24,ASEAN Championship,2020,26,supports_player_discipline_props,,0,0,,unknown,false
+24,ASEAN Championship,2022,28,has_lineups,true,28,28,1.0,available,false
+24,ASEAN Championship,2022,28,has_player_match_stats,false,28,0,0.0,absent,false
+24,ASEAN Championship,2022,28,has_shot_stats,false,28,0,0.0,absent,false
+24,ASEAN Championship,2022,28,has_xg,,28,0,0.0,absent,false
+24,ASEAN Championship,2022,28,has_corners_data,false,28,0,0.0,absent,false
+24,ASEAN Championship,2022,28,has_cards_data,true,28,25,0.8928571428571429,partial,false
+24,ASEAN Championship,2022,28,has_half_split_stats,,28,28,1.0,available,false
+24,ASEAN Championship,2022,28,has_substitution_timestamps,true,28,28,1.0,available,false
+24,ASEAN Championship,2022,28,has_referee_history,,28,28,1.0,available,false
+24,ASEAN Championship,2022,28,has_event_coordinates,,28,0,0.0,absent,false
+24,ASEAN Championship,2022,28,has_physical_load_data,,28,0,0.0,absent,false
+24,ASEAN Championship,2022,28,has_attendance_data,,28,0,0.0,absent,false
+24,ASEAN Championship,2022,28,supports_lineup_strength_adjustment,,0,0,,unknown,false
+24,ASEAN Championship,2022,28,supports_player_goal_props,,0,0,,unknown,false
+24,ASEAN Championship,2022,28,supports_player_shot_props,,0,0,,unknown,false
+24,ASEAN Championship,2022,28,supports_player_discipline_props,,0,0,,unknown,false
+24,ASEAN Championship,2024,28,has_lineups,true,28,28,1.0,available,false
+24,ASEAN Championship,2024,28,has_player_match_stats,false,28,0,0.0,absent,false
+24,ASEAN Championship,2024,28,has_shot_stats,false,28,0,0.0,absent,false
+24,ASEAN Championship,2024,28,has_xg,,28,0,0.0,absent,false
+24,ASEAN Championship,2024,28,has_corners_data,false,28,0,0.0,absent,false
+24,ASEAN Championship,2024,28,has_cards_data,true,28,28,1.0,available,false
+24,ASEAN Championship,2024,28,has_half_split_stats,,28,28,1.0,available,false
+24,ASEAN Championship,2024,28,has_substitution_timestamps,true,28,28,1.0,available,false
+24,ASEAN Championship,2024,28,has_referee_history,,28,28,1.0,available,false
+24,ASEAN Championship,2024,28,has_event_coordinates,,28,0,0.0,absent,false
+24,ASEAN Championship,2024,28,has_physical_load_data,,28,0,0.0,absent,false
+24,ASEAN Championship,2024,28,has_attendance_data,,28,0,0.0,absent,false
+24,ASEAN Championship,2024,28,supports_lineup_strength_adjustment,,0,0,,unknown,false
+24,ASEAN Championship,2024,28,supports_player_goal_props,,0,0,,unknown,false
+24,ASEAN Championship,2024,28,supports_player_shot_props,,0,0,,unknown,false
+24,ASEAN Championship,2024,28,supports_player_discipline_props,,0,0,,unknown,false
+24,ASEAN Championship,2025,28,has_lineups,true,28,26,0.9285714285714286,partial,false
+24,ASEAN Championship,2025,28,has_player_match_stats,false,28,0,0.0,absent,false
+24,ASEAN Championship,2025,28,has_shot_stats,false,28,0,0.0,absent,false
+24,ASEAN Championship,2025,28,has_xg,,28,0,0.0,absent,false
+24,ASEAN Championship,2025,28,has_corners_data,false,28,0,0.0,absent,false
+24,ASEAN Championship,2025,28,has_cards_data,true,28,28,1.0,available,false
+24,ASEAN Championship,2025,28,has_half_split_stats,,28,28,1.0,available,false
+24,ASEAN Championship,2025,28,has_substitution_timestamps,true,28,28,1.0,available,false
+24,ASEAN Championship,2025,28,has_referee_history,,28,25,0.8928571428571429,partial,false
+24,ASEAN Championship,2025,28,has_event_coordinates,,28,0,0.0,absent,false
+24,ASEAN Championship,2025,28,has_physical_load_data,,28,0,0.0,absent,false
+24,ASEAN Championship,2025,28,has_attendance_data,,28,0,0.0,absent,false
+24,ASEAN Championship,2025,28,supports_lineup_strength_adjustment,,0,0,,unknown,false
+24,ASEAN Championship,2025,28,supports_player_goal_props,,0,0,,unknown,false
+24,ASEAN Championship,2025,28,supports_player_shot_props,,0,0,,unknown,false
+24,ASEAN Championship,2025,28,supports_player_discipline_props,,0,0,,unknown,false
+25,Gulf Cup of Nations,2016,15,has_lineups,true,15,15,1.0,available,false
+25,Gulf Cup of Nations,2016,15,has_player_match_stats,false,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2016,15,has_shot_stats,false,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2016,15,has_xg,,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2016,15,has_corners_data,false,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2016,15,has_cards_data,true,15,0,0.0,absent,true
+25,Gulf Cup of Nations,2016,15,has_half_split_stats,,15,15,1.0,available,false
+25,Gulf Cup of Nations,2016,15,has_substitution_timestamps,true,15,15,1.0,available,false
+25,Gulf Cup of Nations,2016,15,has_referee_history,,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2016,15,has_event_coordinates,,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2016,15,has_physical_load_data,,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2016,15,has_attendance_data,,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2016,15,supports_lineup_strength_adjustment,,0,0,,unknown,false
+25,Gulf Cup of Nations,2016,15,supports_player_goal_props,,0,0,,unknown,false
+25,Gulf Cup of Nations,2016,15,supports_player_shot_props,,0,0,,unknown,false
+25,Gulf Cup of Nations,2016,15,supports_player_discipline_props,,0,0,,unknown,false
+25,Gulf Cup of Nations,2019,15,has_lineups,true,15,15,1.0,available,false
+25,Gulf Cup of Nations,2019,15,has_player_match_stats,false,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2019,15,has_shot_stats,false,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2019,15,has_xg,,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2019,15,has_corners_data,false,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2019,15,has_cards_data,true,15,15,1.0,available,false
+25,Gulf Cup of Nations,2019,15,has_half_split_stats,,15,15,1.0,available,false
+25,Gulf Cup of Nations,2019,15,has_substitution_timestamps,true,15,15,1.0,available,false
+25,Gulf Cup of Nations,2019,15,has_referee_history,,15,15,1.0,available,false
+25,Gulf Cup of Nations,2019,15,has_event_coordinates,,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2019,15,has_physical_load_data,,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2019,15,has_attendance_data,,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2019,15,supports_lineup_strength_adjustment,,0,0,,unknown,false
+25,Gulf Cup of Nations,2019,15,supports_player_goal_props,,0,0,,unknown,false
+25,Gulf Cup of Nations,2019,15,supports_player_shot_props,,0,0,,unknown,false
+25,Gulf Cup of Nations,2019,15,supports_player_discipline_props,,0,0,,unknown,false
+25,Gulf Cup of Nations,2023,15,has_lineups,true,15,15,1.0,available,false
+25,Gulf Cup of Nations,2023,15,has_player_match_stats,false,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2023,15,has_shot_stats,false,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2023,15,has_xg,,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2023,15,has_corners_data,false,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2023,15,has_cards_data,true,15,15,1.0,available,false
+25,Gulf Cup of Nations,2023,15,has_half_split_stats,,15,15,1.0,available,false
+25,Gulf Cup of Nations,2023,15,has_substitution_timestamps,true,15,15,1.0,available,false
+25,Gulf Cup of Nations,2023,15,has_referee_history,,15,15,1.0,available,false
+25,Gulf Cup of Nations,2023,15,has_event_coordinates,,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2023,15,has_physical_load_data,,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2023,15,has_attendance_data,,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2023,15,supports_lineup_strength_adjustment,,0,0,,unknown,false
+25,Gulf Cup of Nations,2023,15,supports_player_goal_props,,0,0,,unknown,false
+25,Gulf Cup of Nations,2023,15,supports_player_shot_props,,0,0,,unknown,false
+25,Gulf Cup of Nations,2023,15,supports_player_discipline_props,,0,0,,unknown,false
+25,Gulf Cup of Nations,2024,15,has_lineups,true,15,15,1.0,available,false
+25,Gulf Cup of Nations,2024,15,has_player_match_stats,false,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2024,15,has_shot_stats,false,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2024,15,has_xg,,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2024,15,has_corners_data,false,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2024,15,has_cards_data,true,15,14,0.9333333333333333,partial,false
+25,Gulf Cup of Nations,2024,15,has_half_split_stats,,15,15,1.0,available,false
+25,Gulf Cup of Nations,2024,15,has_substitution_timestamps,true,15,15,1.0,available,false
+25,Gulf Cup of Nations,2024,15,has_referee_history,,15,15,1.0,available,false
+25,Gulf Cup of Nations,2024,15,has_event_coordinates,,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2024,15,has_physical_load_data,,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2024,15,has_attendance_data,,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2024,15,supports_lineup_strength_adjustment,,0,0,,unknown,false
+25,Gulf Cup of Nations,2024,15,supports_player_goal_props,,0,0,,unknown,false
+25,Gulf Cup of Nations,2024,15,supports_player_shot_props,,0,0,,unknown,false
+25,Gulf Cup of Nations,2024,15,supports_player_discipline_props,,0,0,,unknown,false
+25,Gulf Cup of Nations,2026,15,has_lineups,true,15,15,1.0,available,false
+25,Gulf Cup of Nations,2026,15,has_player_match_stats,false,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2026,15,has_shot_stats,false,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2026,15,has_xg,,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2026,15,has_corners_data,false,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2026,15,has_cards_data,true,15,14,0.9333333333333333,partial,false
+25,Gulf Cup of Nations,2026,15,has_half_split_stats,,15,15,1.0,available,false
+25,Gulf Cup of Nations,2026,15,has_substitution_timestamps,true,15,15,1.0,available,false
+25,Gulf Cup of Nations,2026,15,has_referee_history,,15,14,0.9333333333333333,partial,false
+25,Gulf Cup of Nations,2026,15,has_event_coordinates,,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2026,15,has_physical_load_data,,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2026,15,has_attendance_data,,15,0,0.0,absent,false
+25,Gulf Cup of Nations,2026,15,supports_lineup_strength_adjustment,,0,0,,unknown,false
+25,Gulf Cup of Nations,2026,15,supports_player_goal_props,,0,0,,unknown,false
+25,Gulf Cup of Nations,2026,15,supports_player_shot_props,,0,0,,unknown,false
+25,Gulf Cup of Nations,2026,15,supports_player_discipline_props,,0,0,,unknown,false
+28,SAFF Championship,2015,12,has_lineups,true,12,12,1.0,available,false
+28,SAFF Championship,2015,12,has_player_match_stats,false,12,0,0.0,absent,false
+28,SAFF Championship,2015,12,has_shot_stats,false,12,0,0.0,absent,false
+28,SAFF Championship,2015,12,has_xg,,12,0,0.0,absent,false
+28,SAFF Championship,2015,12,has_corners_data,false,12,0,0.0,absent,false
+28,SAFF Championship,2015,12,has_cards_data,true,12,0,0.0,absent,true
+28,SAFF Championship,2015,12,has_half_split_stats,,12,12,1.0,available,false
+28,SAFF Championship,2015,12,has_substitution_timestamps,true,12,12,1.0,available,false
+28,SAFF Championship,2015,12,has_referee_history,,12,0,0.0,absent,false
+28,SAFF Championship,2015,12,has_event_coordinates,,12,0,0.0,absent,false
+28,SAFF Championship,2015,12,has_physical_load_data,,12,0,0.0,absent,false
+28,SAFF Championship,2015,12,has_attendance_data,,12,0,0.0,absent,false
+28,SAFF Championship,2015,12,supports_lineup_strength_adjustment,,0,0,,unknown,false
+28,SAFF Championship,2015,12,supports_player_goal_props,,0,0,,unknown,false
+28,SAFF Championship,2015,12,supports_player_shot_props,,0,0,,unknown,false
+28,SAFF Championship,2015,12,supports_player_discipline_props,,0,0,,unknown,false
+28,SAFF Championship,2018,12,has_lineups,true,12,12,1.0,available,false
+28,SAFF Championship,2018,12,has_player_match_stats,false,12,0,0.0,absent,false
+28,SAFF Championship,2018,12,has_shot_stats,false,12,0,0.0,absent,false
+28,SAFF Championship,2018,12,has_xg,,12,0,0.0,absent,false
+28,SAFF Championship,2018,12,has_corners_data,false,12,0,0.0,absent,false
+28,SAFF Championship,2018,12,has_cards_data,true,12,0,0.0,absent,true
+28,SAFF Championship,2018,12,has_half_split_stats,,12,12,1.0,available,false
+28,SAFF Championship,2018,12,has_substitution_timestamps,true,12,12,1.0,available,false
+28,SAFF Championship,2018,12,has_referee_history,,12,0,0.0,absent,false
+28,SAFF Championship,2018,12,has_event_coordinates,,12,0,0.0,absent,false
+28,SAFF Championship,2018,12,has_physical_load_data,,12,0,0.0,absent,false
+28,SAFF Championship,2018,12,has_attendance_data,,12,0,0.0,absent,false
+28,SAFF Championship,2018,12,supports_lineup_strength_adjustment,,0,0,,unknown,false
+28,SAFF Championship,2018,12,supports_player_goal_props,,0,0,,unknown,false
+28,SAFF Championship,2018,12,supports_player_shot_props,,0,0,,unknown,false
+28,SAFF Championship,2018,12,supports_player_discipline_props,,0,0,,unknown,false
+28,SAFF Championship,2021,11,has_lineups,true,11,11,1.0,available,false
+28,SAFF Championship,2021,11,has_player_match_stats,false,11,0,0.0,absent,false
+28,SAFF Championship,2021,11,has_shot_stats,false,11,0,0.0,absent,false
+28,SAFF Championship,2021,11,has_xg,,11,0,0.0,absent,false
+28,SAFF Championship,2021,11,has_corners_data,false,11,0,0.0,absent,false
+28,SAFF Championship,2021,11,has_cards_data,true,11,10,0.9090909090909091,partial,false
+28,SAFF Championship,2021,11,has_half_split_stats,,11,11,1.0,available,false
+28,SAFF Championship,2021,11,has_substitution_timestamps,true,11,11,1.0,available,false
+28,SAFF Championship,2021,11,has_referee_history,,11,11,1.0,available,false
+28,SAFF Championship,2021,11,has_event_coordinates,,11,0,0.0,absent,false
+28,SAFF Championship,2021,11,has_physical_load_data,,11,0,0.0,absent,false
+28,SAFF Championship,2021,11,has_attendance_data,,11,0,0.0,absent,false
+28,SAFF Championship,2021,11,supports_lineup_strength_adjustment,,0,0,,unknown,false
+28,SAFF Championship,2021,11,supports_player_goal_props,,0,0,,unknown,false
+28,SAFF Championship,2021,11,supports_player_shot_props,,0,0,,unknown,false
+28,SAFF Championship,2021,11,supports_player_discipline_props,,0,0,,unknown,false
+28,SAFF Championship,2023,15,has_lineups,true,15,15,1.0,available,false
+28,SAFF Championship,2023,15,has_player_match_stats,false,15,0,0.0,absent,false
+28,SAFF Championship,2023,15,has_shot_stats,false,15,0,0.0,absent,false
+28,SAFF Championship,2023,15,has_xg,,15,0,0.0,absent,false
+28,SAFF Championship,2023,15,has_corners_data,false,15,0,0.0,absent,false
+28,SAFF Championship,2023,15,has_cards_data,true,15,14,0.9333333333333333,partial,false
+28,SAFF Championship,2023,15,has_half_split_stats,,15,15,1.0,available,false
+28,SAFF Championship,2023,15,has_substitution_timestamps,true,15,15,1.0,available,false
+28,SAFF Championship,2023,15,has_referee_history,,15,15,1.0,available,false
+28,SAFF Championship,2023,15,has_event_coordinates,,15,0,0.0,absent,false
+28,SAFF Championship,2023,15,has_physical_load_data,,15,0,0.0,absent,false
+28,SAFF Championship,2023,15,has_attendance_data,,15,0,0.0,absent,false
+28,SAFF Championship,2023,15,supports_lineup_strength_adjustment,,0,0,,unknown,false
+28,SAFF Championship,2023,15,supports_player_goal_props,,0,0,,unknown,false
+28,SAFF Championship,2023,15,supports_player_shot_props,,0,0,,unknown,false
+28,SAFF Championship,2023,15,supports_player_discipline_props,,0,0,,unknown,false
+28,SAFF Championship,2026,9,has_lineups,true,9,9,1.0,available,false
+28,SAFF Championship,2026,9,has_player_match_stats,false,9,0,0.0,absent,false
+28,SAFF Championship,2026,9,has_shot_stats,false,9,0,0.0,absent,false
+28,SAFF Championship,2026,9,has_xg,,9,0,0.0,absent,false
+28,SAFF Championship,2026,9,has_corners_data,false,9,0,0.0,absent,false
+28,SAFF Championship,2026,9,has_cards_data,true,9,7,0.7777777777777778,partial,false
+28,SAFF Championship,2026,9,has_half_split_stats,,9,9,1.0,available,false
+28,SAFF Championship,2026,9,has_substitution_timestamps,true,9,9,1.0,available,false
+28,SAFF Championship,2026,9,has_referee_history,,9,8,0.8888888888888888,partial,false
+28,SAFF Championship,2026,9,has_event_coordinates,,9,0,0.0,absent,false
+28,SAFF Championship,2026,9,has_physical_load_data,,9,0,0.0,absent,false
+28,SAFF Championship,2026,9,has_attendance_data,,9,0,0.0,absent,false
+28,SAFF Championship,2026,9,supports_lineup_strength_adjustment,,0,0,,unknown,false
+28,SAFF Championship,2026,9,supports_player_goal_props,,0,0,,unknown,false
+28,SAFF Championship,2026,9,supports_player_shot_props,,0,0,,unknown,false
+28,SAFF Championship,2026,9,supports_player_discipline_props,,0,0,,unknown,false
+766,China Cup,2017,4,has_lineups,true,4,4,1.0,available,false
+766,China Cup,2017,4,has_player_match_stats,false,4,0,0.0,absent,false
+766,China Cup,2017,4,has_shot_stats,false,4,0,0.0,absent,false
+766,China Cup,2017,4,has_xg,,4,0,0.0,absent,false
+766,China Cup,2017,4,has_corners_data,false,4,0,0.0,absent,false
+766,China Cup,2017,4,has_cards_data,true,4,0,0.0,absent,true
+766,China Cup,2017,4,has_half_split_stats,,4,4,1.0,available,false
+766,China Cup,2017,4,has_substitution_timestamps,true,4,4,1.0,available,false
+766,China Cup,2017,4,has_referee_history,,4,4,1.0,available,false
+766,China Cup,2017,4,has_event_coordinates,,4,0,0.0,absent,false
+766,China Cup,2017,4,has_physical_load_data,,4,0,0.0,absent,false
+766,China Cup,2017,4,has_attendance_data,,4,0,0.0,absent,false
+766,China Cup,2017,4,supports_lineup_strength_adjustment,,0,0,,unknown,false
+766,China Cup,2017,4,supports_player_goal_props,,0,0,,unknown,false
+766,China Cup,2017,4,supports_player_shot_props,,0,0,,unknown,false
+766,China Cup,2017,4,supports_player_discipline_props,,0,0,,unknown,false
+766,China Cup,2018,4,has_lineups,true,4,4,1.0,available,false
+766,China Cup,2018,4,has_player_match_stats,false,4,0,0.0,absent,false
+766,China Cup,2018,4,has_shot_stats,false,4,0,0.0,absent,false
+766,China Cup,2018,4,has_xg,,4,0,0.0,absent,false
+766,China Cup,2018,4,has_corners_data,false,4,0,0.0,absent,false
+766,China Cup,2018,4,has_cards_data,true,4,0,0.0,absent,true
+766,China Cup,2018,4,has_half_split_stats,,4,4,1.0,available,false
+766,China Cup,2018,4,has_substitution_timestamps,true,4,4,1.0,available,false
+766,China Cup,2018,4,has_referee_history,,4,4,1.0,available,false
+766,China Cup,2018,4,has_event_coordinates,,4,0,0.0,absent,false
+766,China Cup,2018,4,has_physical_load_data,,4,0,0.0,absent,false
+766,China Cup,2018,4,has_attendance_data,,4,0,0.0,absent,false
+766,China Cup,2018,4,supports_lineup_strength_adjustment,,0,0,,unknown,false
+766,China Cup,2018,4,supports_player_goal_props,,0,0,,unknown,false
+766,China Cup,2018,4,supports_player_shot_props,,0,0,,unknown,false
+766,China Cup,2018,4,supports_player_discipline_props,,0,0,,unknown,false
+766,China Cup,2019,4,has_lineups,true,4,4,1.0,available,false
+766,China Cup,2019,4,has_player_match_stats,false,4,0,0.0,absent,false
+766,China Cup,2019,4,has_shot_stats,false,4,0,0.0,absent,false
+766,China Cup,2019,4,has_xg,,4,0,0.0,absent,false
+766,China Cup,2019,4,has_corners_data,false,4,0,0.0,absent,false
+766,China Cup,2019,4,has_cards_data,true,4,0,0.0,absent,true
+766,China Cup,2019,4,has_half_split_stats,,4,4,1.0,available,false
+766,China Cup,2019,4,has_substitution_timestamps,true,4,4,1.0,available,false
+766,China Cup,2019,4,has_referee_history,,4,4,1.0,available,false
+766,China Cup,2019,4,has_event_coordinates,,4,0,0.0,absent,false
+766,China Cup,2019,4,has_physical_load_data,,4,0,0.0,absent,false
+766,China Cup,2019,4,has_attendance_data,,4,0,0.0,absent,false
+766,China Cup,2019,4,supports_lineup_strength_adjustment,,0,0,,unknown,false
+766,China Cup,2019,4,supports_player_goal_props,,0,0,,unknown,false
+766,China Cup,2019,4,supports_player_shot_props,,0,0,,unknown,false
+766,China Cup,2019,4,supports_player_discipline_props,,0,0,,unknown,false
+806,OFC Nations Cup,2016,3,has_lineups,true,3,3,1.0,available,false
+806,OFC Nations Cup,2016,3,has_player_match_stats,false,3,0,0.0,absent,false
+806,OFC Nations Cup,2016,3,has_shot_stats,false,3,0,0.0,absent,false
+806,OFC Nations Cup,2016,3,has_xg,,3,0,0.0,absent,false
+806,OFC Nations Cup,2016,3,has_corners_data,false,3,0,0.0,absent,false
+806,OFC Nations Cup,2016,3,has_cards_data,true,3,0,0.0,absent,true
+806,OFC Nations Cup,2016,3,has_half_split_stats,,3,3,1.0,available,false
+806,OFC Nations Cup,2016,3,has_substitution_timestamps,true,3,3,1.0,available,false
+806,OFC Nations Cup,2016,3,has_referee_history,,3,3,1.0,available,false
+806,OFC Nations Cup,2016,3,has_event_coordinates,,3,0,0.0,absent,false
+806,OFC Nations Cup,2016,3,has_physical_load_data,,3,0,0.0,absent,false
+806,OFC Nations Cup,2016,3,has_attendance_data,,3,0,0.0,absent,false
+806,OFC Nations Cup,2016,3,supports_lineup_strength_adjustment,,0,0,,unknown,false
+806,OFC Nations Cup,2016,3,supports_player_goal_props,,0,0,,unknown,false
+806,OFC Nations Cup,2016,3,supports_player_shot_props,,0,0,,unknown,false
+806,OFC Nations Cup,2016,3,supports_player_discipline_props,,0,0,,unknown,false
+806,OFC Nations Cup,2024,16,has_lineups,true,16,16,1.0,available,false
+806,OFC Nations Cup,2024,16,has_player_match_stats,false,16,0,0.0,absent,false
+806,OFC Nations Cup,2024,16,has_shot_stats,false,16,0,0.0,absent,false
+806,OFC Nations Cup,2024,16,has_xg,,16,0,0.0,absent,false
+806,OFC Nations Cup,2024,16,has_corners_data,false,16,0,0.0,absent,false
+806,OFC Nations Cup,2024,16,has_cards_data,true,16,12,0.75,partial,false
+806,OFC Nations Cup,2024,16,has_half_split_stats,,16,16,1.0,available,false
+806,OFC Nations Cup,2024,16,has_substitution_timestamps,true,16,16,1.0,available,false
+806,OFC Nations Cup,2024,16,has_referee_history,,16,16,1.0,available,false
+806,OFC Nations Cup,2024,16,has_event_coordinates,,16,0,0.0,absent,false
+806,OFC Nations Cup,2024,16,has_physical_load_data,,16,0,0.0,absent,false
+806,OFC Nations Cup,2024,16,has_attendance_data,,16,0,0.0,absent,false
+806,OFC Nations Cup,2024,16,supports_lineup_strength_adjustment,,0,0,,unknown,false
+806,OFC Nations Cup,2024,16,supports_player_goal_props,,0,0,,unknown,false
+806,OFC Nations Cup,2024,16,supports_player_shot_props,,0,0,,unknown,false
+806,OFC Nations Cup,2024,16,supports_player_discipline_props,,0,0,,unknown,false
+849,Baltic Cup,2020,3,has_lineups,true,3,3,1.0,available,false
+849,Baltic Cup,2020,3,has_player_match_stats,false,3,0,0.0,absent,false
+849,Baltic Cup,2020,3,has_shot_stats,false,3,0,0.0,absent,false
+849,Baltic Cup,2020,3,has_xg,,3,0,0.0,absent,false
+849,Baltic Cup,2020,3,has_corners_data,false,3,0,0.0,absent,false
+849,Baltic Cup,2020,3,has_cards_data,true,3,0,0.0,absent,true
+849,Baltic Cup,2020,3,has_half_split_stats,,3,3,1.0,available,false
+849,Baltic Cup,2020,3,has_substitution_timestamps,true,3,3,1.0,available,false
+849,Baltic Cup,2020,3,has_referee_history,,3,3,1.0,available,false
+849,Baltic Cup,2020,3,has_event_coordinates,,3,0,0.0,absent,false
+849,Baltic Cup,2020,3,has_physical_load_data,,3,0,0.0,absent,false
+849,Baltic Cup,2020,3,has_attendance_data,,3,0,0.0,absent,false
+849,Baltic Cup,2020,3,supports_lineup_strength_adjustment,,0,0,,unknown,false
+849,Baltic Cup,2020,3,supports_player_goal_props,,0,0,,unknown,false
+849,Baltic Cup,2020,3,supports_player_shot_props,,0,0,,unknown,false
+849,Baltic Cup,2020,3,supports_player_discipline_props,,0,0,,unknown,false
+849,Baltic Cup,2022,4,has_lineups,true,4,4,1.0,available,false
+849,Baltic Cup,2022,4,has_player_match_stats,false,4,0,0.0,absent,false
+849,Baltic Cup,2022,4,has_shot_stats,false,4,0,0.0,absent,false
+849,Baltic Cup,2022,4,has_xg,,4,0,0.0,absent,false
+849,Baltic Cup,2022,4,has_corners_data,false,4,0,0.0,absent,false
+849,Baltic Cup,2022,4,has_cards_data,true,4,4,1.0,available,false
+849,Baltic Cup,2022,4,has_half_split_stats,,4,4,1.0,available,false
+849,Baltic Cup,2022,4,has_substitution_timestamps,true,4,4,1.0,available,false
+849,Baltic Cup,2022,4,has_referee_history,,4,4,1.0,available,false
+849,Baltic Cup,2022,4,has_event_coordinates,,4,0,0.0,absent,false
+849,Baltic Cup,2022,4,has_physical_load_data,,4,0,0.0,absent,false
+849,Baltic Cup,2022,4,has_attendance_data,,4,0,0.0,absent,false
+849,Baltic Cup,2022,4,supports_lineup_strength_adjustment,,0,0,,unknown,false
+849,Baltic Cup,2022,4,supports_player_goal_props,,0,0,,unknown,false
+849,Baltic Cup,2022,4,supports_player_shot_props,,0,0,,unknown,false
+849,Baltic Cup,2022,4,supports_player_discipline_props,,0,0,,unknown,false
+849,Baltic Cup,2024,4,has_lineups,true,4,4,1.0,available,false
+849,Baltic Cup,2024,4,has_player_match_stats,false,4,0,0.0,absent,false
+849,Baltic Cup,2024,4,has_shot_stats,false,4,0,0.0,absent,false
+849,Baltic Cup,2024,4,has_xg,,4,0,0.0,absent,false
+849,Baltic Cup,2024,4,has_corners_data,false,4,0,0.0,absent,false
+849,Baltic Cup,2024,4,has_cards_data,true,4,3,0.75,partial,false
+849,Baltic Cup,2024,4,has_half_split_stats,,4,4,1.0,available,false
+849,Baltic Cup,2024,4,has_substitution_timestamps,true,4,4,1.0,available,false
+849,Baltic Cup,2024,4,has_referee_history,,4,4,1.0,available,false
+849,Baltic Cup,2024,4,has_event_coordinates,,4,0,0.0,absent,false
+849,Baltic Cup,2024,4,has_physical_load_data,,4,0,0.0,absent,false
+849,Baltic Cup,2024,4,has_attendance_data,,4,0,0.0,absent,false
+849,Baltic Cup,2024,4,supports_lineup_strength_adjustment,,0,0,,unknown,false
+849,Baltic Cup,2024,4,supports_player_goal_props,,0,0,,unknown,false
+849,Baltic Cup,2024,4,supports_player_shot_props,,0,0,,unknown,false
+849,Baltic Cup,2024,4,supports_player_discipline_props,,0,0,,unknown,false
+849,Baltic Cup,2025,4,has_lineups,true,4,4,1.0,available,false
+849,Baltic Cup,2025,4,has_player_match_stats,false,4,0,0.0,absent,false
+849,Baltic Cup,2025,4,has_shot_stats,false,4,0,0.0,absent,false
+849,Baltic Cup,2025,4,has_xg,,4,0,0.0,absent,false
+849,Baltic Cup,2025,4,has_corners_data,false,4,0,0.0,absent,false
+849,Baltic Cup,2025,4,has_cards_data,true,4,3,0.75,partial,false
+849,Baltic Cup,2025,4,has_half_split_stats,,4,4,1.0,available,false
+849,Baltic Cup,2025,4,has_substitution_timestamps,true,4,4,1.0,available,false
+849,Baltic Cup,2025,4,has_referee_history,,4,4,1.0,available,false
+849,Baltic Cup,2025,4,has_event_coordinates,,4,0,0.0,absent,false
+849,Baltic Cup,2025,4,has_physical_load_data,,4,0,0.0,absent,false
+849,Baltic Cup,2025,4,has_attendance_data,,4,0,0.0,absent,false
+849,Baltic Cup,2025,4,supports_lineup_strength_adjustment,,0,0,,unknown,false
+849,Baltic Cup,2025,4,supports_player_goal_props,,0,0,,unknown,false
+849,Baltic Cup,2025,4,supports_player_shot_props,,0,0,,unknown,false
+849,Baltic Cup,2025,4,supports_player_discipline_props,,0,0,,unknown,false
+916,Kirin Cup,2022,3,has_lineups,true,3,2,0.6666666666666666,partial,false
+916,Kirin Cup,2022,3,has_player_match_stats,false,3,0,0.0,absent,false
+916,Kirin Cup,2022,3,has_shot_stats,false,3,0,0.0,absent,false
+916,Kirin Cup,2022,3,has_xg,,3,0,0.0,absent,false
+916,Kirin Cup,2022,3,has_corners_data,false,3,0,0.0,absent,false
+916,Kirin Cup,2022,3,has_cards_data,true,3,0,0.0,absent,true
+916,Kirin Cup,2022,3,has_half_split_stats,,3,2,0.6666666666666666,partial,false
+916,Kirin Cup,2022,3,has_substitution_timestamps,true,3,2,0.6666666666666666,partial,false
+916,Kirin Cup,2022,3,has_referee_history,,3,2,0.6666666666666666,partial,false
+916,Kirin Cup,2022,3,has_event_coordinates,,3,0,0.0,absent,false
+916,Kirin Cup,2022,3,has_physical_load_data,,3,0,0.0,absent,false
+916,Kirin Cup,2022,3,has_attendance_data,,3,0,0.0,absent,false
+916,Kirin Cup,2022,3,supports_lineup_strength_adjustment,,0,0,,unknown,false
+916,Kirin Cup,2022,3,supports_player_goal_props,,0,0,,unknown,false
+916,Kirin Cup,2022,3,supports_player_shot_props,,0,0,,unknown,false
+916,Kirin Cup,2022,3,supports_player_discipline_props,,0,0,,unknown,false
+916,Kirin Cup,2026,4,has_lineups,true,4,4,1.0,available,false
+916,Kirin Cup,2026,4,has_player_match_stats,true,4,4,1.0,available,false
+916,Kirin Cup,2026,4,has_shot_stats,true,4,4,1.0,available,false
+916,Kirin Cup,2026,4,has_xg,,4,0,0.0,absent,false
+916,Kirin Cup,2026,4,has_corners_data,true,4,4,1.0,available,false
+916,Kirin Cup,2026,4,has_cards_data,true,4,4,1.0,available,false
+916,Kirin Cup,2026,4,has_half_split_stats,,4,4,1.0,available,false
+916,Kirin Cup,2026,4,has_substitution_timestamps,true,4,4,1.0,available,false
+916,Kirin Cup,2026,4,has_referee_history,,4,3,0.75,partial,false
+916,Kirin Cup,2026,4,has_event_coordinates,,4,0,0.0,absent,false
+916,Kirin Cup,2026,4,has_physical_load_data,,4,0,0.0,absent,false
+916,Kirin Cup,2026,4,has_attendance_data,,4,0,0.0,absent,false
+916,Kirin Cup,2026,4,supports_lineup_strength_adjustment,,0,0,,unknown,false
+916,Kirin Cup,2026,4,supports_player_goal_props,,0,0,,unknown,false
+916,Kirin Cup,2026,4,supports_player_shot_props,,0,0,,unknown,false
+916,Kirin Cup,2026,4,supports_player_discipline_props,,0,0,,unknown,false
+1008,CAFA Nations Cup,2023,11,has_lineups,false,11,0,0.0,absent,false
+1008,CAFA Nations Cup,2023,11,has_player_match_stats,false,11,0,0.0,absent,false
+1008,CAFA Nations Cup,2023,11,has_shot_stats,false,11,0,0.0,absent,false
+1008,CAFA Nations Cup,2023,11,has_xg,,11,0,0.0,absent,false
+1008,CAFA Nations Cup,2023,11,has_corners_data,false,11,0,0.0,absent,false
+1008,CAFA Nations Cup,2023,11,has_cards_data,true,11,9,0.8181818181818182,partial,false
+1008,CAFA Nations Cup,2023,11,has_half_split_stats,,11,10,0.9090909090909091,partial,false
+1008,CAFA Nations Cup,2023,11,has_substitution_timestamps,true,11,7,0.6363636363636364,partial,false
+1008,CAFA Nations Cup,2023,11,has_referee_history,,11,0,0.0,absent,false
+1008,CAFA Nations Cup,2023,11,has_event_coordinates,,11,0,0.0,absent,false
+1008,CAFA Nations Cup,2023,11,has_physical_load_data,,11,0,0.0,absent,false
+1008,CAFA Nations Cup,2023,11,has_attendance_data,,11,0,0.0,absent,false
+1008,CAFA Nations Cup,2023,11,supports_lineup_strength_adjustment,,0,0,,unknown,false
+1008,CAFA Nations Cup,2023,11,supports_player_goal_props,,0,0,,unknown,false
+1008,CAFA Nations Cup,2023,11,supports_player_shot_props,,0,0,,unknown,false
+1008,CAFA Nations Cup,2023,11,supports_player_discipline_props,,0,0,,unknown,false
+1008,CAFA Nations Cup,2025,14,has_lineups,true,14,9,0.6428571428571429,partial,false
+1008,CAFA Nations Cup,2025,14,has_player_match_stats,false,14,0,0.0,absent,false
+1008,CAFA Nations Cup,2025,14,has_shot_stats,false,14,0,0.0,absent,false
+1008,CAFA Nations Cup,2025,14,has_xg,,14,0,0.0,absent,false
+1008,CAFA Nations Cup,2025,14,has_corners_data,false,14,0,0.0,absent,false
+1008,CAFA Nations Cup,2025,14,has_cards_data,true,14,14,1.0,available,false
+1008,CAFA Nations Cup,2025,14,has_half_split_stats,,14,14,1.0,available,false
+1008,CAFA Nations Cup,2025,14,has_substitution_timestamps,true,14,14,1.0,available,false
+1008,CAFA Nations Cup,2025,14,has_referee_history,,14,0,0.0,absent,false
+1008,CAFA Nations Cup,2025,14,has_event_coordinates,,14,0,0.0,absent,false
+1008,CAFA Nations Cup,2025,14,has_physical_load_data,,14,0,0.0,absent,false
+1008,CAFA Nations Cup,2025,14,has_attendance_data,,14,0,0.0,absent,false
+1008,CAFA Nations Cup,2025,14,supports_lineup_strength_adjustment,,0,0,,unknown,false
+1008,CAFA Nations Cup,2025,14,supports_player_goal_props,,0,0,,unknown,false
+1008,CAFA Nations Cup,2025,14,supports_player_shot_props,,0,0,,unknown,false
+1008,CAFA Nations Cup,2025,14,supports_player_discipline_props,,0,0,,unknown,false
+1038,King's Cup,2023,4,has_lineups,true,4,4,1.0,available,false
+1038,King's Cup,2023,4,has_player_match_stats,false,4,0,0.0,absent,false
+1038,King's Cup,2023,4,has_shot_stats,false,4,0,0.0,absent,false
+1038,King's Cup,2023,4,has_xg,,4,0,0.0,absent,false
+1038,King's Cup,2023,4,has_corners_data,false,4,0,0.0,absent,false
+1038,King's Cup,2023,4,has_cards_data,true,4,2,0.5,partial,false
+1038,King's Cup,2023,4,has_half_split_stats,,4,4,1.0,available,false
+1038,King's Cup,2023,4,has_substitution_timestamps,true,4,4,1.0,available,false
+1038,King's Cup,2023,4,has_referee_history,,4,4,1.0,available,false
+1038,King's Cup,2023,4,has_event_coordinates,,4,0,0.0,absent,false
+1038,King's Cup,2023,4,has_physical_load_data,,4,0,0.0,absent,false
+1038,King's Cup,2023,4,has_attendance_data,,4,0,0.0,absent,false
+1038,King's Cup,2023,4,supports_lineup_strength_adjustment,,0,0,,unknown,false
+1038,King's Cup,2023,4,supports_player_goal_props,,0,0,,unknown,false
+1038,King's Cup,2023,4,supports_player_shot_props,,0,0,,unknown,false
+1038,King's Cup,2023,4,supports_player_discipline_props,,0,0,,unknown,false
+1038,King's Cup,2024,4,has_lineups,true,4,4,1.0,available,false
+1038,King's Cup,2024,4,has_player_match_stats,false,4,0,0.0,absent,false
+1038,King's Cup,2024,4,has_shot_stats,false,4,0,0.0,absent,false
+1038,King's Cup,2024,4,has_xg,,4,0,0.0,absent,false
+1038,King's Cup,2024,4,has_corners_data,false,4,0,0.0,absent,false
+1038,King's Cup,2024,4,has_cards_data,true,4,4,1.0,available,false
+1038,King's Cup,2024,4,has_half_split_stats,,4,4,1.0,available,false
+1038,King's Cup,2024,4,has_substitution_timestamps,true,4,4,1.0,available,false
+1038,King's Cup,2024,4,has_referee_history,,4,4,1.0,available,false
+1038,King's Cup,2024,4,has_event_coordinates,,4,0,0.0,absent,false
+1038,King's Cup,2024,4,has_physical_load_data,,4,0,0.0,absent,false
+1038,King's Cup,2024,4,has_attendance_data,,4,0,0.0,absent,false
+1038,King's Cup,2024,4,supports_lineup_strength_adjustment,,0,0,,unknown,false
+1038,King's Cup,2024,4,supports_player_goal_props,,0,0,,unknown,false
+1038,King's Cup,2024,4,supports_player_shot_props,,0,0,,unknown,false
+1038,King's Cup,2024,4,supports_player_discipline_props,,0,0,,unknown,false
+1038,King's Cup,2025,4,has_lineups,true,4,4,1.0,available,false
+1038,King's Cup,2025,4,has_player_match_stats,false,4,0,0.0,absent,false
+1038,King's Cup,2025,4,has_shot_stats,false,4,0,0.0,absent,false
+1038,King's Cup,2025,4,has_xg,,4,0,0.0,absent,false
+1038,King's Cup,2025,4,has_corners_data,false,4,0,0.0,absent,false
+1038,King's Cup,2025,4,has_cards_data,true,4,4,1.0,available,false
+1038,King's Cup,2025,4,has_half_split_stats,,4,4,1.0,available,false
+1038,King's Cup,2025,4,has_substitution_timestamps,true,4,4,1.0,available,false
+1038,King's Cup,2025,4,has_referee_history,,4,4,1.0,available,false
+1038,King's Cup,2025,4,has_event_coordinates,,4,0,0.0,absent,false
+1038,King's Cup,2025,4,has_physical_load_data,,4,0,0.0,absent,false
+1038,King's Cup,2025,4,has_attendance_data,,4,0,0.0,absent,false
+1038,King's Cup,2025,4,supports_lineup_strength_adjustment,,0,0,,unknown,false
+1038,King's Cup,2025,4,supports_player_goal_props,,0,0,,unknown,false
+1038,King's Cup,2025,4,supports_player_shot_props,,0,0,,unknown,false
+1038,King's Cup,2025,4,supports_player_discipline_props,,0,0,,unknown,false
+1038,King's Cup,2026,4,has_lineups,false,4,0,0.0,absent,false
+1038,King's Cup,2026,4,has_player_match_stats,false,4,0,0.0,absent,false
+1038,King's Cup,2026,4,has_shot_stats,false,4,0,0.0,absent,false
+1038,King's Cup,2026,4,has_xg,,4,0,0.0,absent,false
+1038,King's Cup,2026,4,has_corners_data,false,4,0,0.0,absent,false
+1038,King's Cup,2026,4,has_cards_data,true,4,3,0.75,partial,false
+1038,King's Cup,2026,4,has_half_split_stats,,4,4,1.0,available,false
+1038,King's Cup,2026,4,has_substitution_timestamps,true,4,3,0.75,partial,false
+1038,King's Cup,2026,4,has_referee_history,,4,0,0.0,absent,false
+1038,King's Cup,2026,4,has_event_coordinates,,4,0,0.0,absent,false
+1038,King's Cup,2026,4,has_physical_load_data,,4,0,0.0,absent,false
+1038,King's Cup,2026,4,has_attendance_data,,4,0,0.0,absent,false
+1038,King's Cup,2026,4,supports_lineup_strength_adjustment,,0,0,,unknown,false
+1038,King's Cup,2026,4,supports_player_goal_props,,0,0,,unknown,false
+1038,King's Cup,2026,4,supports_player_shot_props,,0,0,,unknown,false
+1038,King's Cup,2026,4,supports_player_discipline_props,,0,0,,unknown,false
+1207,CONCACAF Series,2026,35,has_lineups,true,35,0,0.0,absent,true
+1207,CONCACAF Series,2026,35,has_player_match_stats,false,35,0,0.0,absent,false
+1207,CONCACAF Series,2026,35,has_shot_stats,false,35,0,0.0,absent,false
+1207,CONCACAF Series,2026,35,has_xg,,35,0,0.0,absent,false
+1207,CONCACAF Series,2026,35,has_corners_data,false,35,0,0.0,absent,false
+1207,CONCACAF Series,2026,35,has_cards_data,true,35,3,0.08571428571428572,partial,false
+1207,CONCACAF Series,2026,35,has_half_split_stats,,35,35,1.0,available,false
+1207,CONCACAF Series,2026,35,has_substitution_timestamps,true,35,0,0.0,absent,true
+1207,CONCACAF Series,2026,35,has_referee_history,,35,0,0.0,absent,false
+1207,CONCACAF Series,2026,35,has_event_coordinates,,35,0,0.0,absent,false
+1207,CONCACAF Series,2026,35,has_physical_load_data,,35,0,0.0,absent,false
+1207,CONCACAF Series,2026,35,has_attendance_data,,35,0,0.0,absent,false
+1207,CONCACAF Series,2026,35,supports_lineup_strength_adjustment,,0,0,,unknown,false
+1207,CONCACAF Series,2026,35,supports_player_goal_props,,0,0,,unknown,false
+1207,CONCACAF Series,2026,35,supports_player_shot_props,,0,0,,unknown,false
+1207,CONCACAF Series,2026,35,supports_player_discipline_props,,0,0,,unknown,false
+1222,FIFA Series,2026,33,has_lineups,true,33,33,1.0,available,false
+1222,FIFA Series,2026,33,has_player_match_stats,false,33,0,0.0,absent,false
+1222,FIFA Series,2026,33,has_shot_stats,false,33,0,0.0,absent,false
+1222,FIFA Series,2026,33,has_xg,,33,0,0.0,absent,false
+1222,FIFA Series,2026,33,has_corners_data,false,33,0,0.0,absent,false
+1222,FIFA Series,2026,33,has_cards_data,true,33,29,0.8787878787878788,partial,false
+1222,FIFA Series,2026,33,has_half_split_stats,,33,33,1.0,available,false
+1222,FIFA Series,2026,33,has_substitution_timestamps,true,33,33,1.0,available,false
+1222,FIFA Series,2026,33,has_referee_history,,33,0,0.0,absent,false
+1222,FIFA Series,2026,33,has_event_coordinates,,33,0,0.0,absent,false
+1222,FIFA Series,2026,33,has_physical_load_data,,33,0,0.0,absent,false
+1222,FIFA Series,2026,33,has_attendance_data,,33,0,0.0,absent,false
+1222,FIFA Series,2026,33,supports_lineup_strength_adjustment,,0,0,,unknown,false
+1222,FIFA Series,2026,33,supports_player_goal_props,,0,0,,unknown,false
+1222,FIFA Series,2026,33,supports_player_shot_props,,0,0,,unknown,false
+1222,FIFA Series,2026,33,supports_player_discipline_props,,0,0,,unknown,false
+1247,FIFA Asean Cup,2026,21,has_lineups,true,21,21,1.0,available,false
+1247,FIFA Asean Cup,2026,21,has_player_match_stats,true,21,21,1.0,available,false
+1247,FIFA Asean Cup,2026,21,has_shot_stats,true,21,21,1.0,available,false
+1247,FIFA Asean Cup,2026,21,has_xg,,21,0,0.0,absent,false
+1247,FIFA Asean Cup,2026,21,has_corners_data,true,21,21,1.0,available,false
+1247,FIFA Asean Cup,2026,21,has_cards_data,true,21,21,1.0,available,false
+1247,FIFA Asean Cup,2026,21,has_half_split_stats,,21,21,1.0,available,false
+1247,FIFA Asean Cup,2026,21,has_substitution_timestamps,true,21,21,1.0,available,false
+1247,FIFA Asean Cup,2026,21,has_referee_history,,21,16,0.7619047619047619,partial,false
+1247,FIFA Asean Cup,2026,21,has_event_coordinates,,21,0,0.0,absent,false
+1247,FIFA Asean Cup,2026,21,has_physical_load_data,,21,0,0.0,absent,false
+1247,FIFA Asean Cup,2026,21,has_attendance_data,,21,0,0.0,absent,false
+1247,FIFA Asean Cup,2026,21,supports_lineup_strength_adjustment,,0,0,,unknown,false
+1247,FIFA Asean Cup,2026,21,supports_player_goal_props,,0,0,,unknown,false
+1247,FIFA Asean Cup,2026,21,supports_player_shot_props,,0,0,,unknown,false
+1247,FIFA Asean Cup,2026,21,supports_player_discipline_props,,0,0,,unknown,false

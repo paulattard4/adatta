@@ -1,0 +1,705 @@
+league_id,competition,season,n_finished,capability,declared,n_sampled,n_with,coverage_ratio,status,mismatch
+8,World Cup - Women,2015,52,has_lineups,false,40,0,0.0,absent,false
+8,World Cup - Women,2015,52,has_player_match_stats,false,40,0,0.0,absent,false
+8,World Cup - Women,2015,52,has_shot_stats,false,40,0,0.0,absent,false
+8,World Cup - Women,2015,52,has_xg,,40,0,0.0,absent,false
+8,World Cup - Women,2015,52,has_corners_data,false,40,0,0.0,absent,false
+8,World Cup - Women,2015,52,has_cards_data,false,40,0,0.0,absent,false
+8,World Cup - Women,2015,52,has_half_split_stats,,40,40,1.0,available,false
+8,World Cup - Women,2015,52,has_substitution_timestamps,false,40,0,0.0,absent,false
+8,World Cup - Women,2015,52,has_referee_history,,40,0,0.0,absent,false
+8,World Cup - Women,2015,52,has_event_coordinates,,40,0,0.0,absent,false
+8,World Cup - Women,2015,52,has_physical_load_data,,40,0,0.0,absent,false
+8,World Cup - Women,2015,52,has_attendance_data,,40,0,0.0,absent,false
+8,World Cup - Women,2015,52,supports_lineup_strength_adjustment,,0,0,,unknown,false
+8,World Cup - Women,2015,52,supports_player_goal_props,,0,0,,unknown,false
+8,World Cup - Women,2015,52,supports_player_shot_props,,0,0,,unknown,false
+8,World Cup - Women,2015,52,supports_player_discipline_props,,0,0,,unknown,false
+8,World Cup - Women,2019,52,has_lineups,true,40,40,1.0,available,false
+8,World Cup - Women,2019,52,has_player_match_stats,false,40,0,0.0,absent,false
+8,World Cup - Women,2019,52,has_shot_stats,false,40,0,0.0,absent,false
+8,World Cup - Women,2019,52,has_xg,,40,0,0.0,absent,false
+8,World Cup - Women,2019,52,has_corners_data,false,40,0,0.0,absent,false
+8,World Cup - Women,2019,52,has_cards_data,true,40,37,0.925,partial,false
+8,World Cup - Women,2019,52,has_half_split_stats,,40,40,1.0,available,false
+8,World Cup - Women,2019,52,has_substitution_timestamps,true,40,40,1.0,available,false
+8,World Cup - Women,2019,52,has_referee_history,,40,40,1.0,available,false
+8,World Cup - Women,2019,52,has_event_coordinates,,40,0,0.0,absent,false
+8,World Cup - Women,2019,52,has_physical_load_data,,40,0,0.0,absent,false
+8,World Cup - Women,2019,52,has_attendance_data,,40,0,0.0,absent,false
+8,World Cup - Women,2019,52,supports_lineup_strength_adjustment,,0,0,,unknown,false
+8,World Cup - Women,2019,52,supports_player_goal_props,,0,0,,unknown,false
+8,World Cup - Women,2019,52,supports_player_shot_props,,0,0,,unknown,false
+8,World Cup - Women,2019,52,supports_player_discipline_props,,0,0,,unknown,false
+8,World Cup - Women,2023,64,has_lineups,true,40,40,1.0,available,false
+8,World Cup - Women,2023,64,has_player_match_stats,true,40,40,1.0,available,false
+8,World Cup - Women,2023,64,has_shot_stats,true,40,40,1.0,available,false
+8,World Cup - Women,2023,64,has_xg,,40,0,0.0,absent,false
+8,World Cup - Women,2023,64,has_corners_data,true,40,40,1.0,available,false
+8,World Cup - Women,2023,64,has_cards_data,true,40,40,1.0,available,false
+8,World Cup - Women,2023,64,has_half_split_stats,,40,40,1.0,available,false
+8,World Cup - Women,2023,64,has_substitution_timestamps,true,40,40,1.0,available,false
+8,World Cup - Women,2023,64,has_referee_history,,40,40,1.0,available,false
+8,World Cup - Women,2023,64,has_event_coordinates,,40,0,0.0,absent,false
+8,World Cup - Women,2023,64,has_physical_load_data,,40,0,0.0,absent,false
+8,World Cup - Women,2023,64,has_attendance_data,,40,0,0.0,absent,false
+8,World Cup - Women,2023,64,supports_lineup_strength_adjustment,,0,0,,unknown,false
+8,World Cup - Women,2023,64,supports_player_goal_props,,0,0,,unknown,false
+8,World Cup - Women,2023,64,supports_player_shot_props,,0,0,,unknown,false
+8,World Cup - Women,2023,64,supports_player_discipline_props,,0,0,,unknown,false
+524,Olympics Women,2016,26,has_lineups,true,26,26,1.0,available,false
+524,Olympics Women,2016,26,has_player_match_stats,false,26,0,0.0,absent,false
+524,Olympics Women,2016,26,has_shot_stats,false,26,0,0.0,absent,false
+524,Olympics Women,2016,26,has_xg,,26,0,0.0,absent,false
+524,Olympics Women,2016,26,has_corners_data,false,26,0,0.0,absent,false
+524,Olympics Women,2016,26,has_cards_data,true,26,0,0.0,absent,true
+524,Olympics Women,2016,26,has_half_split_stats,,26,26,1.0,available,false
+524,Olympics Women,2016,26,has_substitution_timestamps,true,26,26,1.0,available,false
+524,Olympics Women,2016,26,has_referee_history,,26,26,1.0,available,false
+524,Olympics Women,2016,26,has_event_coordinates,,26,0,0.0,absent,false
+524,Olympics Women,2016,26,has_physical_load_data,,26,0,0.0,absent,false
+524,Olympics Women,2016,26,has_attendance_data,,26,0,0.0,absent,false
+524,Olympics Women,2016,26,supports_lineup_strength_adjustment,,0,0,,unknown,false
+524,Olympics Women,2016,26,supports_player_goal_props,,0,0,,unknown,false
+524,Olympics Women,2016,26,supports_player_shot_props,,0,0,,unknown,false
+524,Olympics Women,2016,26,supports_player_discipline_props,,0,0,,unknown,false
+524,Olympics Women,2020,26,has_lineups,true,26,26,1.0,available,false
+524,Olympics Women,2020,26,has_player_match_stats,false,26,0,0.0,absent,false
+524,Olympics Women,2020,26,has_shot_stats,false,26,0,0.0,absent,false
+524,Olympics Women,2020,26,has_xg,,26,0,0.0,absent,false
+524,Olympics Women,2020,26,has_corners_data,false,26,0,0.0,absent,false
+524,Olympics Women,2020,26,has_cards_data,true,26,20,0.7692307692307693,partial,false
+524,Olympics Women,2020,26,has_half_split_stats,,26,26,1.0,available,false
+524,Olympics Women,2020,26,has_substitution_timestamps,true,26,26,1.0,available,false
+524,Olympics Women,2020,26,has_referee_history,,26,26,1.0,available,false
+524,Olympics Women,2020,26,has_event_coordinates,,26,0,0.0,absent,false
+524,Olympics Women,2020,26,has_physical_load_data,,26,0,0.0,absent,false
+524,Olympics Women,2020,26,has_attendance_data,,26,0,0.0,absent,false
+524,Olympics Women,2020,26,supports_lineup_strength_adjustment,,0,0,,unknown,false
+524,Olympics Women,2020,26,supports_player_goal_props,,0,0,,unknown,false
+524,Olympics Women,2020,26,supports_player_shot_props,,0,0,,unknown,false
+524,Olympics Women,2020,26,supports_player_discipline_props,,0,0,,unknown,false
+524,Olympics Women,2024,26,has_lineups,true,26,26,1.0,available,false
+524,Olympics Women,2024,26,has_player_match_stats,false,26,0,0.0,absent,false
+524,Olympics Women,2024,26,has_shot_stats,false,26,0,0.0,absent,false
+524,Olympics Women,2024,26,has_xg,,26,0,0.0,absent,false
+524,Olympics Women,2024,26,has_corners_data,false,26,0,0.0,absent,false
+524,Olympics Women,2024,26,has_cards_data,true,26,25,0.9615384615384616,available,false
+524,Olympics Women,2024,26,has_half_split_stats,,26,26,1.0,available,false
+524,Olympics Women,2024,26,has_substitution_timestamps,true,26,26,1.0,available,false
+524,Olympics Women,2024,26,has_referee_history,,26,26,1.0,available,false
+524,Olympics Women,2024,26,has_event_coordinates,,26,0,0.0,absent,false
+524,Olympics Women,2024,26,has_physical_load_data,,26,0,0.0,absent,false
+524,Olympics Women,2024,26,has_attendance_data,,26,0,0.0,absent,false
+524,Olympics Women,2024,26,supports_lineup_strength_adjustment,,0,0,,unknown,false
+524,Olympics Women,2024,26,supports_player_goal_props,,0,0,,unknown,false
+524,Olympics Women,2024,26,supports_player_shot_props,,0,0,,unknown,false
+524,Olympics Women,2024,26,supports_player_discipline_props,,0,0,,unknown,false
+666,Friendlies Women,2020,24,has_lineups,true,24,4,0.16666666666666666,partial,false
+666,Friendlies Women,2020,24,has_player_match_stats,false,24,0,0.0,absent,false
+666,Friendlies Women,2020,24,has_shot_stats,false,24,0,0.0,absent,false
+666,Friendlies Women,2020,24,has_xg,,24,0,0.0,absent,false
+666,Friendlies Women,2020,24,has_corners_data,false,24,0,0.0,absent,false
+666,Friendlies Women,2020,24,has_cards_data,true,24,0,0.0,absent,true
+666,Friendlies Women,2020,24,has_half_split_stats,,24,4,0.16666666666666666,partial,false
+666,Friendlies Women,2020,24,has_substitution_timestamps,true,24,4,0.16666666666666666,partial,false
+666,Friendlies Women,2020,24,has_referee_history,,24,4,0.16666666666666666,partial,false
+666,Friendlies Women,2020,24,has_event_coordinates,,24,0,0.0,absent,false
+666,Friendlies Women,2020,24,has_physical_load_data,,24,0,0.0,absent,false
+666,Friendlies Women,2020,24,has_attendance_data,,24,0,0.0,absent,false
+666,Friendlies Women,2020,24,supports_lineup_strength_adjustment,,0,0,,unknown,false
+666,Friendlies Women,2020,24,supports_player_goal_props,,0,0,,unknown,false
+666,Friendlies Women,2020,24,supports_player_shot_props,,0,0,,unknown,false
+666,Friendlies Women,2020,24,supports_player_discipline_props,,0,0,,unknown,false
+666,Friendlies Women,2021,201,has_lineups,true,40,21,0.525,partial,false
+666,Friendlies Women,2021,201,has_player_match_stats,false,40,0,0.0,absent,false
+666,Friendlies Women,2021,201,has_shot_stats,false,40,0,0.0,absent,false
+666,Friendlies Women,2021,201,has_xg,,40,0,0.0,absent,false
+666,Friendlies Women,2021,201,has_corners_data,false,40,0,0.0,absent,false
+666,Friendlies Women,2021,201,has_cards_data,true,40,15,0.375,partial,false
+666,Friendlies Women,2021,201,has_half_split_stats,,40,22,0.55,partial,false
+666,Friendlies Women,2021,201,has_substitution_timestamps,true,40,23,0.575,partial,false
+666,Friendlies Women,2021,201,has_referee_history,,40,19,0.475,partial,false
+666,Friendlies Women,2021,201,has_event_coordinates,,40,0,0.0,absent,false
+666,Friendlies Women,2021,201,has_physical_load_data,,40,0,0.0,absent,false
+666,Friendlies Women,2021,201,has_attendance_data,,40,0,0.0,absent,false
+666,Friendlies Women,2021,201,supports_lineup_strength_adjustment,,0,0,,unknown,false
+666,Friendlies Women,2021,201,supports_player_goal_props,,0,0,,unknown,false
+666,Friendlies Women,2021,201,supports_player_shot_props,,0,0,,unknown,false
+666,Friendlies Women,2021,201,supports_player_discipline_props,,0,0,,unknown,false
+666,Friendlies Women,2022,229,has_lineups,true,40,17,0.425,partial,false
+666,Friendlies Women,2022,229,has_player_match_stats,false,40,0,0.0,absent,false
+666,Friendlies Women,2022,229,has_shot_stats,false,40,0,0.0,absent,false
+666,Friendlies Women,2022,229,has_xg,,40,0,0.0,absent,false
+666,Friendlies Women,2022,229,has_corners_data,false,40,0,0.0,absent,false
+666,Friendlies Women,2022,229,has_cards_data,true,40,12,0.3,partial,false
+666,Friendlies Women,2022,229,has_half_split_stats,,40,23,0.575,partial,false
+666,Friendlies Women,2022,229,has_substitution_timestamps,true,40,19,0.475,partial,false
+666,Friendlies Women,2022,229,has_referee_history,,40,17,0.425,partial,false
+666,Friendlies Women,2022,229,has_event_coordinates,,40,0,0.0,absent,false
+666,Friendlies Women,2022,229,has_physical_load_data,,40,0,0.0,absent,false
+666,Friendlies Women,2022,229,has_attendance_data,,40,0,0.0,absent,false
+666,Friendlies Women,2022,229,supports_lineup_strength_adjustment,,0,0,,unknown,false
+666,Friendlies Women,2022,229,supports_player_goal_props,,0,0,,unknown,false
+666,Friendlies Women,2022,229,supports_player_shot_props,,0,0,,unknown,false
+666,Friendlies Women,2022,229,supports_player_discipline_props,,0,0,,unknown,false
+666,Friendlies Women,2023,250,has_lineups,true,40,10,0.25,partial,false
+666,Friendlies Women,2023,250,has_player_match_stats,false,40,0,0.0,absent,false
+666,Friendlies Women,2023,250,has_shot_stats,false,40,0,0.0,absent,false
+666,Friendlies Women,2023,250,has_xg,,40,0,0.0,absent,false
+666,Friendlies Women,2023,250,has_corners_data,false,40,0,0.0,absent,false
+666,Friendlies Women,2023,250,has_cards_data,true,40,18,0.45,partial,false
+666,Friendlies Women,2023,250,has_half_split_stats,,40,29,0.725,partial,false
+666,Friendlies Women,2023,250,has_substitution_timestamps,true,40,19,0.475,partial,false
+666,Friendlies Women,2023,250,has_referee_history,,40,8,0.2,partial,false
+666,Friendlies Women,2023,250,has_event_coordinates,,40,0,0.0,absent,false
+666,Friendlies Women,2023,250,has_physical_load_data,,40,0,0.0,absent,false
+666,Friendlies Women,2023,250,has_attendance_data,,40,0,0.0,absent,false
+666,Friendlies Women,2023,250,supports_lineup_strength_adjustment,,0,0,,unknown,false
+666,Friendlies Women,2023,250,supports_player_goal_props,,0,0,,unknown,false
+666,Friendlies Women,2023,250,supports_player_shot_props,,0,0,,unknown,false
+666,Friendlies Women,2023,250,supports_player_discipline_props,,0,0,,unknown,false
+666,Friendlies Women,2024,251,has_lineups,true,40,15,0.375,partial,false
+666,Friendlies Women,2024,251,has_player_match_stats,false,40,0,0.0,absent,false
+666,Friendlies Women,2024,251,has_shot_stats,false,40,0,0.0,absent,false
+666,Friendlies Women,2024,251,has_xg,,40,0,0.0,absent,false
+666,Friendlies Women,2024,251,has_corners_data,false,40,0,0.0,absent,false
+666,Friendlies Women,2024,251,has_cards_data,true,40,26,0.65,partial,false
+666,Friendlies Women,2024,251,has_half_split_stats,,40,37,0.925,partial,false
+666,Friendlies Women,2024,251,has_substitution_timestamps,true,40,23,0.575,partial,false
+666,Friendlies Women,2024,251,has_referee_history,,40,13,0.325,partial,false
+666,Friendlies Women,2024,251,has_event_coordinates,,40,0,0.0,absent,false
+666,Friendlies Women,2024,251,has_physical_load_data,,40,0,0.0,absent,false
+666,Friendlies Women,2024,251,has_attendance_data,,40,0,0.0,absent,false
+666,Friendlies Women,2024,251,supports_lineup_strength_adjustment,,0,0,,unknown,false
+666,Friendlies Women,2024,251,supports_player_goal_props,,0,0,,unknown,false
+666,Friendlies Women,2024,251,supports_player_shot_props,,0,0,,unknown,false
+666,Friendlies Women,2024,251,supports_player_discipline_props,,0,0,,unknown,false
+666,Friendlies Women,2025,789,has_lineups,true,40,21,0.525,partial,false
+666,Friendlies Women,2025,789,has_player_match_stats,false,40,0,0.0,absent,false
+666,Friendlies Women,2025,789,has_shot_stats,false,40,0,0.0,absent,false
+666,Friendlies Women,2025,789,has_xg,,40,0,0.0,absent,false
+666,Friendlies Women,2025,789,has_corners_data,false,40,0,0.0,absent,false
+666,Friendlies Women,2025,789,has_cards_data,true,40,7,0.175,partial,false
+666,Friendlies Women,2025,789,has_half_split_stats,,40,39,0.975,available,false
+666,Friendlies Women,2025,789,has_substitution_timestamps,true,40,13,0.325,partial,false
+666,Friendlies Women,2025,789,has_referee_history,,40,5,0.125,partial,false
+666,Friendlies Women,2025,789,has_event_coordinates,,40,0,0.0,absent,false
+666,Friendlies Women,2025,789,has_physical_load_data,,40,0,0.0,absent,false
+666,Friendlies Women,2025,789,has_attendance_data,,40,0,0.0,absent,false
+666,Friendlies Women,2025,789,supports_lineup_strength_adjustment,,0,0,,unknown,false
+666,Friendlies Women,2025,789,supports_player_goal_props,,0,0,,unknown,false
+666,Friendlies Women,2025,789,supports_player_shot_props,,0,0,,unknown,false
+666,Friendlies Women,2025,789,supports_player_discipline_props,,0,0,,unknown,false
+666,Friendlies Women,2026,523,has_lineups,true,40,12,0.3,partial,false
+666,Friendlies Women,2026,523,has_player_match_stats,false,40,0,0.0,absent,false
+666,Friendlies Women,2026,523,has_shot_stats,false,40,0,0.0,absent,false
+666,Friendlies Women,2026,523,has_xg,,40,0,0.0,absent,false
+666,Friendlies Women,2026,523,has_corners_data,false,40,0,0.0,absent,false
+666,Friendlies Women,2026,523,has_cards_data,true,40,10,0.25,partial,false
+666,Friendlies Women,2026,523,has_half_split_stats,,40,39,0.975,available,false
+666,Friendlies Women,2026,523,has_substitution_timestamps,true,40,7,0.175,partial,false
+666,Friendlies Women,2026,523,has_referee_history,,40,2,0.05,partial,false
+666,Friendlies Women,2026,523,has_event_coordinates,,40,0,0.0,absent,false
+666,Friendlies Women,2026,523,has_physical_load_data,,40,0,0.0,absent,false
+666,Friendlies Women,2026,523,has_attendance_data,,40,0,0.0,absent,false
+666,Friendlies Women,2026,523,supports_lineup_strength_adjustment,,0,0,,unknown,false
+666,Friendlies Women,2026,523,supports_player_goal_props,,0,0,,unknown,false
+666,Friendlies Women,2026,523,supports_player_shot_props,,0,0,,unknown,false
+666,Friendlies Women,2026,523,supports_player_discipline_props,,0,0,,unknown,false
+743,UEFA Championship - Women,2021,235,has_lineups,true,40,40,1.0,available,false
+743,UEFA Championship - Women,2021,235,has_player_match_stats,false,40,0,0.0,absent,false
+743,UEFA Championship - Women,2021,235,has_shot_stats,false,40,0,0.0,absent,false
+743,UEFA Championship - Women,2021,235,has_xg,,40,0,0.0,absent,false
+743,UEFA Championship - Women,2021,235,has_corners_data,false,40,0,0.0,absent,false
+743,UEFA Championship - Women,2021,235,has_cards_data,true,40,8,0.2,partial,false
+743,UEFA Championship - Women,2021,235,has_half_split_stats,,40,40,1.0,available,false
+743,UEFA Championship - Women,2021,235,has_substitution_timestamps,true,40,40,1.0,available,false
+743,UEFA Championship - Women,2021,235,has_referee_history,,40,40,1.0,available,false
+743,UEFA Championship - Women,2021,235,has_event_coordinates,,40,0,0.0,absent,false
+743,UEFA Championship - Women,2021,235,has_physical_load_data,,40,0,0.0,absent,false
+743,UEFA Championship - Women,2021,235,has_attendance_data,,40,0,0.0,absent,false
+743,UEFA Championship - Women,2021,235,supports_lineup_strength_adjustment,,0,0,,unknown,false
+743,UEFA Championship - Women,2021,235,supports_player_goal_props,,0,0,,unknown,false
+743,UEFA Championship - Women,2021,235,supports_player_shot_props,,0,0,,unknown,false
+743,UEFA Championship - Women,2021,235,supports_player_discipline_props,,0,0,,unknown,false
+743,UEFA Championship - Women,2025,31,has_lineups,true,31,31,1.0,available,false
+743,UEFA Championship - Women,2025,31,has_player_match_stats,true,31,31,1.0,available,false
+743,UEFA Championship - Women,2025,31,has_shot_stats,true,31,31,1.0,available,false
+743,UEFA Championship - Women,2025,31,has_xg,,31,0,0.0,absent,false
+743,UEFA Championship - Women,2025,31,has_corners_data,true,31,31,1.0,available,false
+743,UEFA Championship - Women,2025,31,has_cards_data,true,31,31,1.0,available,false
+743,UEFA Championship - Women,2025,31,has_half_split_stats,,31,31,1.0,available,false
+743,UEFA Championship - Women,2025,31,has_substitution_timestamps,true,31,31,1.0,available,false
+743,UEFA Championship - Women,2025,31,has_referee_history,,31,31,1.0,available,false
+743,UEFA Championship - Women,2025,31,has_event_coordinates,,31,0,0.0,absent,false
+743,UEFA Championship - Women,2025,31,has_physical_load_data,,31,0,0.0,absent,false
+743,UEFA Championship - Women,2025,31,has_attendance_data,,31,0,0.0,absent,false
+743,UEFA Championship - Women,2025,31,supports_lineup_strength_adjustment,,0,0,,unknown,false
+743,UEFA Championship - Women,2025,31,supports_player_goal_props,,0,0,,unknown,false
+743,UEFA Championship - Women,2025,31,supports_player_shot_props,,0,0,,unknown,false
+743,UEFA Championship - Women,2025,31,supports_player_discipline_props,,0,0,,unknown,false
+880,World Cup - Women - Qualification Europe,2027,225,has_lineups,true,40,38,0.95,available,false
+880,World Cup - Women - Qualification Europe,2027,225,has_player_match_stats,true,40,18,0.45,partial,false
+880,World Cup - Women - Qualification Europe,2027,225,has_shot_stats,true,40,22,0.55,partial,false
+880,World Cup - Women - Qualification Europe,2027,225,has_xg,,40,10,0.25,partial,false
+880,World Cup - Women - Qualification Europe,2027,225,has_corners_data,true,40,22,0.55,partial,false
+880,World Cup - Women - Qualification Europe,2027,225,has_cards_data,true,40,37,0.925,partial,false
+880,World Cup - Women - Qualification Europe,2027,225,has_half_split_stats,,40,40,1.0,available,false
+880,World Cup - Women - Qualification Europe,2027,225,has_substitution_timestamps,true,40,38,0.95,available,false
+880,World Cup - Women - Qualification Europe,2027,225,has_referee_history,,40,38,0.95,available,false
+880,World Cup - Women - Qualification Europe,2027,225,has_event_coordinates,,40,0,0.0,absent,false
+880,World Cup - Women - Qualification Europe,2027,225,has_physical_load_data,,40,0,0.0,absent,false
+880,World Cup - Women - Qualification Europe,2027,225,has_attendance_data,,40,0,0.0,absent,false
+880,World Cup - Women - Qualification Europe,2027,225,supports_lineup_strength_adjustment,,0,0,,unknown,false
+880,World Cup - Women - Qualification Europe,2027,225,supports_player_goal_props,,0,0,,unknown,false
+880,World Cup - Women - Qualification Europe,2027,225,supports_player_shot_props,,0,0,,unknown,false
+880,World Cup - Women - Qualification Europe,2027,225,supports_player_discipline_props,,0,0,,unknown,false
+882,Olympics Women - Qualification Asia,2020,56,has_lineups,true,40,8,0.2,partial,false
+882,Olympics Women - Qualification Asia,2020,56,has_player_match_stats,false,40,0,0.0,absent,false
+882,Olympics Women - Qualification Asia,2020,56,has_shot_stats,false,40,0,0.0,absent,false
+882,Olympics Women - Qualification Asia,2020,56,has_xg,,40,0,0.0,absent,false
+882,Olympics Women - Qualification Asia,2020,56,has_corners_data,false,40,0,0.0,absent,false
+882,Olympics Women - Qualification Asia,2020,56,has_cards_data,true,40,0,0.0,absent,true
+882,Olympics Women - Qualification Asia,2020,56,has_half_split_stats,,40,8,0.2,partial,false
+882,Olympics Women - Qualification Asia,2020,56,has_substitution_timestamps,true,40,8,0.2,partial,false
+882,Olympics Women - Qualification Asia,2020,56,has_referee_history,,40,8,0.2,partial,false
+882,Olympics Women - Qualification Asia,2020,56,has_event_coordinates,,40,0,0.0,absent,false
+882,Olympics Women - Qualification Asia,2020,56,has_physical_load_data,,40,0,0.0,absent,false
+882,Olympics Women - Qualification Asia,2020,56,has_attendance_data,,40,0,0.0,absent,false
+882,Olympics Women - Qualification Asia,2020,56,supports_lineup_strength_adjustment,,0,0,,unknown,false
+882,Olympics Women - Qualification Asia,2020,56,supports_player_goal_props,,0,0,,unknown,false
+882,Olympics Women - Qualification Asia,2020,56,supports_player_shot_props,,0,0,,unknown,false
+882,Olympics Women - Qualification Asia,2020,56,supports_player_discipline_props,,0,0,,unknown,false
+882,Olympics Women - Qualification Asia,2024,46,has_lineups,true,40,9,0.225,partial,false
+882,Olympics Women - Qualification Asia,2024,46,has_player_match_stats,false,40,0,0.0,absent,false
+882,Olympics Women - Qualification Asia,2024,46,has_shot_stats,false,40,0,0.0,absent,false
+882,Olympics Women - Qualification Asia,2024,46,has_xg,,40,0,0.0,absent,false
+882,Olympics Women - Qualification Asia,2024,46,has_corners_data,false,40,0,0.0,absent,false
+882,Olympics Women - Qualification Asia,2024,46,has_cards_data,true,40,0,0.0,absent,true
+882,Olympics Women - Qualification Asia,2024,46,has_half_split_stats,,40,24,0.6,partial,false
+882,Olympics Women - Qualification Asia,2024,46,has_substitution_timestamps,true,40,9,0.225,partial,false
+882,Olympics Women - Qualification Asia,2024,46,has_referee_history,,40,18,0.45,partial,false
+882,Olympics Women - Qualification Asia,2024,46,has_event_coordinates,,40,0,0.0,absent,false
+882,Olympics Women - Qualification Asia,2024,46,has_physical_load_data,,40,0,0.0,absent,false
+882,Olympics Women - Qualification Asia,2024,46,has_attendance_data,,40,0,0.0,absent,false
+882,Olympics Women - Qualification Asia,2024,46,supports_lineup_strength_adjustment,,0,0,,unknown,false
+882,Olympics Women - Qualification Asia,2024,46,supports_player_goal_props,,0,0,,unknown,false
+882,Olympics Women - Qualification Asia,2024,46,supports_player_shot_props,,0,0,,unknown,false
+882,Olympics Women - Qualification Asia,2024,46,supports_player_discipline_props,,0,0,,unknown,false
+894,Asian Cup Women - Qualification,2022,26,has_lineups,false,26,0,0.0,absent,false
+894,Asian Cup Women - Qualification,2022,26,has_player_match_stats,false,26,0,0.0,absent,false
+894,Asian Cup Women - Qualification,2022,26,has_shot_stats,false,26,0,0.0,absent,false
+894,Asian Cup Women - Qualification,2022,26,has_xg,,26,0,0.0,absent,false
+894,Asian Cup Women - Qualification,2022,26,has_corners_data,false,26,0,0.0,absent,false
+894,Asian Cup Women - Qualification,2022,26,has_cards_data,false,26,0,0.0,absent,false
+894,Asian Cup Women - Qualification,2022,26,has_half_split_stats,,26,1,0.038461538461538464,partial,false
+894,Asian Cup Women - Qualification,2022,26,has_substitution_timestamps,false,26,0,0.0,absent,false
+894,Asian Cup Women - Qualification,2022,26,has_referee_history,,26,0,0.0,absent,false
+894,Asian Cup Women - Qualification,2022,26,has_event_coordinates,,26,0,0.0,absent,false
+894,Asian Cup Women - Qualification,2022,26,has_physical_load_data,,26,0,0.0,absent,false
+894,Asian Cup Women - Qualification,2022,26,has_attendance_data,,26,0,0.0,absent,false
+894,Asian Cup Women - Qualification,2022,26,supports_lineup_strength_adjustment,,0,0,,unknown,false
+894,Asian Cup Women - Qualification,2022,26,supports_player_goal_props,,0,0,,unknown,false
+894,Asian Cup Women - Qualification,2022,26,supports_player_shot_props,,0,0,,unknown,false
+894,Asian Cup Women - Qualification,2022,26,supports_player_discipline_props,,0,0,,unknown,false
+894,Asian Cup Women - Qualification,2026,56,has_lineups,false,40,0,0.0,absent,false
+894,Asian Cup Women - Qualification,2026,56,has_player_match_stats,false,40,0,0.0,absent,false
+894,Asian Cup Women - Qualification,2026,56,has_shot_stats,false,40,0,0.0,absent,false
+894,Asian Cup Women - Qualification,2026,56,has_xg,,40,0,0.0,absent,false
+894,Asian Cup Women - Qualification,2026,56,has_corners_data,false,40,0,0.0,absent,false
+894,Asian Cup Women - Qualification,2026,56,has_cards_data,true,40,2,0.05,partial,false
+894,Asian Cup Women - Qualification,2026,56,has_half_split_stats,,40,40,1.0,available,false
+894,Asian Cup Women - Qualification,2026,56,has_substitution_timestamps,true,40,0,0.0,absent,true
+894,Asian Cup Women - Qualification,2026,56,has_referee_history,,40,0,0.0,absent,false
+894,Asian Cup Women - Qualification,2026,56,has_event_coordinates,,40,0,0.0,absent,false
+894,Asian Cup Women - Qualification,2026,56,has_physical_load_data,,40,0,0.0,absent,false
+894,Asian Cup Women - Qualification,2026,56,has_attendance_data,,40,0,0.0,absent,false
+894,Asian Cup Women - Qualification,2026,56,supports_lineup_strength_adjustment,,0,0,,unknown,false
+894,Asian Cup Women - Qualification,2026,56,supports_player_goal_props,,0,0,,unknown,false
+894,Asian Cup Women - Qualification,2026,56,supports_player_shot_props,,0,0,,unknown,false
+894,Asian Cup Women - Qualification,2026,56,supports_player_discipline_props,,0,0,,unknown,false
+897,Asian Cup Women,2022,25,has_lineups,true,25,25,1.0,available,false
+897,Asian Cup Women,2022,25,has_player_match_stats,false,25,0,0.0,absent,false
+897,Asian Cup Women,2022,25,has_shot_stats,false,25,0,0.0,absent,false
+897,Asian Cup Women,2022,25,has_xg,,25,0,0.0,absent,false
+897,Asian Cup Women,2022,25,has_corners_data,false,25,0,0.0,absent,false
+897,Asian Cup Women,2022,25,has_cards_data,true,25,23,0.92,partial,false
+897,Asian Cup Women,2022,25,has_half_split_stats,,25,25,1.0,available,false
+897,Asian Cup Women,2022,25,has_substitution_timestamps,true,25,25,1.0,available,false
+897,Asian Cup Women,2022,25,has_referee_history,,25,25,1.0,available,false
+897,Asian Cup Women,2022,25,has_event_coordinates,,25,0,0.0,absent,false
+897,Asian Cup Women,2022,25,has_physical_load_data,,25,0,0.0,absent,false
+897,Asian Cup Women,2022,25,has_attendance_data,,25,0,0.0,absent,false
+897,Asian Cup Women,2022,25,supports_lineup_strength_adjustment,,0,0,,unknown,false
+897,Asian Cup Women,2022,25,supports_player_goal_props,,0,0,,unknown,false
+897,Asian Cup Women,2022,25,supports_player_shot_props,,0,0,,unknown,false
+897,Asian Cup Women,2022,25,supports_player_discipline_props,,0,0,,unknown,false
+897,Asian Cup Women,2026,27,has_lineups,true,27,27,1.0,available,false
+897,Asian Cup Women,2026,27,has_player_match_stats,false,27,0,0.0,absent,false
+897,Asian Cup Women,2026,27,has_shot_stats,false,27,0,0.0,absent,false
+897,Asian Cup Women,2026,27,has_xg,,27,0,0.0,absent,false
+897,Asian Cup Women,2026,27,has_corners_data,false,27,0,0.0,absent,false
+897,Asian Cup Women,2026,27,has_cards_data,true,27,22,0.8148148148148148,partial,false
+897,Asian Cup Women,2026,27,has_half_split_stats,,27,27,1.0,available,false
+897,Asian Cup Women,2026,27,has_substitution_timestamps,true,27,27,1.0,available,false
+897,Asian Cup Women,2026,27,has_referee_history,,27,0,0.0,absent,false
+897,Asian Cup Women,2026,27,has_event_coordinates,,27,0,0.0,absent,false
+897,Asian Cup Women,2026,27,has_physical_load_data,,27,0,0.0,absent,false
+897,Asian Cup Women,2026,27,has_attendance_data,,27,0,0.0,absent,false
+897,Asian Cup Women,2026,27,supports_lineup_strength_adjustment,,0,0,,unknown,false
+897,Asian Cup Women,2026,27,supports_player_goal_props,,0,0,,unknown,false
+897,Asian Cup Women,2026,27,supports_player_shot_props,,0,0,,unknown,false
+897,Asian Cup Women,2026,27,supports_player_discipline_props,,0,0,,unknown,false
+902,Algarve Cup,2021,6,has_lineups,true,6,6,1.0,available,false
+902,Algarve Cup,2021,6,has_player_match_stats,false,6,0,0.0,absent,false
+902,Algarve Cup,2021,6,has_shot_stats,false,6,0,0.0,absent,false
+902,Algarve Cup,2021,6,has_xg,,6,0,0.0,absent,false
+902,Algarve Cup,2021,6,has_corners_data,false,6,0,0.0,absent,false
+902,Algarve Cup,2021,6,has_cards_data,true,6,4,0.6666666666666666,partial,false
+902,Algarve Cup,2021,6,has_half_split_stats,,6,6,1.0,available,false
+902,Algarve Cup,2021,6,has_substitution_timestamps,true,6,6,1.0,available,false
+902,Algarve Cup,2021,6,has_referee_history,,6,6,1.0,available,false
+902,Algarve Cup,2021,6,has_event_coordinates,,6,0,0.0,absent,false
+902,Algarve Cup,2021,6,has_physical_load_data,,6,0,0.0,absent,false
+902,Algarve Cup,2021,6,has_attendance_data,,6,0,0.0,absent,false
+902,Algarve Cup,2021,6,supports_lineup_strength_adjustment,,0,0,,unknown,false
+902,Algarve Cup,2021,6,supports_player_goal_props,,0,0,,unknown,false
+902,Algarve Cup,2021,6,supports_player_shot_props,,0,0,,unknown,false
+902,Algarve Cup,2021,6,supports_player_discipline_props,,0,0,,unknown,false
+904,SheBelieves Cup,2022,6,has_lineups,true,6,6,1.0,available,false
+904,SheBelieves Cup,2022,6,has_player_match_stats,false,6,0,0.0,absent,false
+904,SheBelieves Cup,2022,6,has_shot_stats,false,6,0,0.0,absent,false
+904,SheBelieves Cup,2022,6,has_xg,,6,0,0.0,absent,false
+904,SheBelieves Cup,2022,6,has_corners_data,false,6,0,0.0,absent,false
+904,SheBelieves Cup,2022,6,has_cards_data,true,6,5,0.8333333333333334,partial,false
+904,SheBelieves Cup,2022,6,has_half_split_stats,,6,6,1.0,available,false
+904,SheBelieves Cup,2022,6,has_substitution_timestamps,true,6,6,1.0,available,false
+904,SheBelieves Cup,2022,6,has_referee_history,,6,6,1.0,available,false
+904,SheBelieves Cup,2022,6,has_event_coordinates,,6,0,0.0,absent,false
+904,SheBelieves Cup,2022,6,has_physical_load_data,,6,0,0.0,absent,false
+904,SheBelieves Cup,2022,6,has_attendance_data,,6,0,0.0,absent,false
+904,SheBelieves Cup,2022,6,supports_lineup_strength_adjustment,,0,0,,unknown,false
+904,SheBelieves Cup,2022,6,supports_player_goal_props,,0,0,,unknown,false
+904,SheBelieves Cup,2022,6,supports_player_shot_props,,0,0,,unknown,false
+904,SheBelieves Cup,2022,6,supports_player_discipline_props,,0,0,,unknown,false
+904,SheBelieves Cup,2023,6,has_lineups,true,6,6,1.0,available,false
+904,SheBelieves Cup,2023,6,has_player_match_stats,false,6,0,0.0,absent,false
+904,SheBelieves Cup,2023,6,has_shot_stats,false,6,0,0.0,absent,false
+904,SheBelieves Cup,2023,6,has_xg,,6,0,0.0,absent,false
+904,SheBelieves Cup,2023,6,has_corners_data,false,6,0,0.0,absent,false
+904,SheBelieves Cup,2023,6,has_cards_data,true,6,6,1.0,available,false
+904,SheBelieves Cup,2023,6,has_half_split_stats,,6,6,1.0,available,false
+904,SheBelieves Cup,2023,6,has_substitution_timestamps,true,6,6,1.0,available,false
+904,SheBelieves Cup,2023,6,has_referee_history,,6,6,1.0,available,false
+904,SheBelieves Cup,2023,6,has_event_coordinates,,6,0,0.0,absent,false
+904,SheBelieves Cup,2023,6,has_physical_load_data,,6,0,0.0,absent,false
+904,SheBelieves Cup,2023,6,has_attendance_data,,6,0,0.0,absent,false
+904,SheBelieves Cup,2023,6,supports_lineup_strength_adjustment,,0,0,,unknown,false
+904,SheBelieves Cup,2023,6,supports_player_goal_props,,0,0,,unknown,false
+904,SheBelieves Cup,2023,6,supports_player_shot_props,,0,0,,unknown,false
+904,SheBelieves Cup,2023,6,supports_player_discipline_props,,0,0,,unknown,false
+904,SheBelieves Cup,2024,4,has_lineups,true,4,4,1.0,available,false
+904,SheBelieves Cup,2024,4,has_player_match_stats,false,4,0,0.0,absent,false
+904,SheBelieves Cup,2024,4,has_shot_stats,false,4,0,0.0,absent,false
+904,SheBelieves Cup,2024,4,has_xg,,4,0,0.0,absent,false
+904,SheBelieves Cup,2024,4,has_corners_data,false,4,0,0.0,absent,false
+904,SheBelieves Cup,2024,4,has_cards_data,true,4,3,0.75,partial,false
+904,SheBelieves Cup,2024,4,has_half_split_stats,,4,4,1.0,available,false
+904,SheBelieves Cup,2024,4,has_substitution_timestamps,true,4,4,1.0,available,false
+904,SheBelieves Cup,2024,4,has_referee_history,,4,4,1.0,available,false
+904,SheBelieves Cup,2024,4,has_event_coordinates,,4,0,0.0,absent,false
+904,SheBelieves Cup,2024,4,has_physical_load_data,,4,0,0.0,absent,false
+904,SheBelieves Cup,2024,4,has_attendance_data,,4,0,0.0,absent,false
+904,SheBelieves Cup,2024,4,supports_lineup_strength_adjustment,,0,0,,unknown,false
+904,SheBelieves Cup,2024,4,supports_player_goal_props,,0,0,,unknown,false
+904,SheBelieves Cup,2024,4,supports_player_shot_props,,0,0,,unknown,false
+904,SheBelieves Cup,2024,4,supports_player_discipline_props,,0,0,,unknown,false
+904,SheBelieves Cup,2025,6,has_lineups,true,6,6,1.0,available,false
+904,SheBelieves Cup,2025,6,has_player_match_stats,false,6,0,0.0,absent,false
+904,SheBelieves Cup,2025,6,has_shot_stats,false,6,0,0.0,absent,false
+904,SheBelieves Cup,2025,6,has_xg,,6,0,0.0,absent,false
+904,SheBelieves Cup,2025,6,has_corners_data,false,6,0,0.0,absent,false
+904,SheBelieves Cup,2025,6,has_cards_data,true,6,4,0.6666666666666666,partial,false
+904,SheBelieves Cup,2025,6,has_half_split_stats,,6,6,1.0,available,false
+904,SheBelieves Cup,2025,6,has_substitution_timestamps,true,6,6,1.0,available,false
+904,SheBelieves Cup,2025,6,has_referee_history,,6,6,1.0,available,false
+904,SheBelieves Cup,2025,6,has_event_coordinates,,6,0,0.0,absent,false
+904,SheBelieves Cup,2025,6,has_physical_load_data,,6,0,0.0,absent,false
+904,SheBelieves Cup,2025,6,has_attendance_data,,6,0,0.0,absent,false
+904,SheBelieves Cup,2025,6,supports_lineup_strength_adjustment,,0,0,,unknown,false
+904,SheBelieves Cup,2025,6,supports_player_goal_props,,0,0,,unknown,false
+904,SheBelieves Cup,2025,6,supports_player_shot_props,,0,0,,unknown,false
+904,SheBelieves Cup,2025,6,supports_player_discipline_props,,0,0,,unknown,false
+904,SheBelieves Cup,2026,6,has_lineups,false,6,0,0.0,absent,false
+904,SheBelieves Cup,2026,6,has_player_match_stats,false,6,0,0.0,absent,false
+904,SheBelieves Cup,2026,6,has_shot_stats,false,6,0,0.0,absent,false
+904,SheBelieves Cup,2026,6,has_xg,,6,0,0.0,absent,false
+904,SheBelieves Cup,2026,6,has_corners_data,false,6,0,0.0,absent,false
+904,SheBelieves Cup,2026,6,has_cards_data,true,6,6,1.0,available,false
+904,SheBelieves Cup,2026,6,has_half_split_stats,,6,6,1.0,available,false
+904,SheBelieves Cup,2026,6,has_substitution_timestamps,true,6,6,1.0,available,false
+904,SheBelieves Cup,2026,6,has_referee_history,,6,0,0.0,absent,false
+904,SheBelieves Cup,2026,6,has_event_coordinates,,6,0,0.0,absent,false
+904,SheBelieves Cup,2026,6,has_physical_load_data,,6,0,0.0,absent,false
+904,SheBelieves Cup,2026,6,has_attendance_data,,6,0,0.0,absent,false
+904,SheBelieves Cup,2026,6,supports_lineup_strength_adjustment,,0,0,,unknown,false
+904,SheBelieves Cup,2026,6,supports_player_goal_props,,0,0,,unknown,false
+904,SheBelieves Cup,2026,6,supports_player_shot_props,,0,0,,unknown,false
+904,SheBelieves Cup,2026,6,supports_player_discipline_props,,0,0,,unknown,false
+922,Africa Cup of Nations - Women,2022,28,has_lineups,true,28,28,1.0,available,false
+922,Africa Cup of Nations - Women,2022,28,has_player_match_stats,false,28,0,0.0,absent,false
+922,Africa Cup of Nations - Women,2022,28,has_shot_stats,false,28,0,0.0,absent,false
+922,Africa Cup of Nations - Women,2022,28,has_xg,,28,0,0.0,absent,false
+922,Africa Cup of Nations - Women,2022,28,has_corners_data,false,28,0,0.0,absent,false
+922,Africa Cup of Nations - Women,2022,28,has_cards_data,true,28,5,0.17857142857142858,partial,false
+922,Africa Cup of Nations - Women,2022,28,has_half_split_stats,,28,28,1.0,available,false
+922,Africa Cup of Nations - Women,2022,28,has_substitution_timestamps,true,28,28,1.0,available,false
+922,Africa Cup of Nations - Women,2022,28,has_referee_history,,28,28,1.0,available,false
+922,Africa Cup of Nations - Women,2022,28,has_event_coordinates,,28,0,0.0,absent,false
+922,Africa Cup of Nations - Women,2022,28,has_physical_load_data,,28,0,0.0,absent,false
+922,Africa Cup of Nations - Women,2022,28,has_attendance_data,,28,0,0.0,absent,false
+922,Africa Cup of Nations - Women,2022,28,supports_lineup_strength_adjustment,,0,0,,unknown,false
+922,Africa Cup of Nations - Women,2022,28,supports_player_goal_props,,0,0,,unknown,false
+922,Africa Cup of Nations - Women,2022,28,supports_player_shot_props,,0,0,,unknown,false
+922,Africa Cup of Nations - Women,2022,28,supports_player_discipline_props,,0,0,,unknown,false
+922,Africa Cup of Nations - Women,2024,26,has_lineups,true,26,26,1.0,available,false
+922,Africa Cup of Nations - Women,2024,26,has_player_match_stats,false,26,0,0.0,absent,false
+922,Africa Cup of Nations - Women,2024,26,has_shot_stats,false,26,0,0.0,absent,false
+922,Africa Cup of Nations - Women,2024,26,has_xg,,26,0,0.0,absent,false
+922,Africa Cup of Nations - Women,2024,26,has_corners_data,false,26,0,0.0,absent,false
+922,Africa Cup of Nations - Women,2024,26,has_cards_data,true,26,0,0.0,absent,true
+922,Africa Cup of Nations - Women,2024,26,has_half_split_stats,,26,26,1.0,available,false
+922,Africa Cup of Nations - Women,2024,26,has_substitution_timestamps,true,26,26,1.0,available,false
+922,Africa Cup of Nations - Women,2024,26,has_referee_history,,26,26,1.0,available,false
+922,Africa Cup of Nations - Women,2024,26,has_event_coordinates,,26,0,0.0,absent,false
+922,Africa Cup of Nations - Women,2024,26,has_physical_load_data,,26,0,0.0,absent,false
+922,Africa Cup of Nations - Women,2024,26,has_attendance_data,,26,0,0.0,absent,false
+922,Africa Cup of Nations - Women,2024,26,supports_lineup_strength_adjustment,,0,0,,unknown,false
+922,Africa Cup of Nations - Women,2024,26,supports_player_goal_props,,0,0,,unknown,false
+922,Africa Cup of Nations - Women,2024,26,supports_player_shot_props,,0,0,,unknown,false
+922,Africa Cup of Nations - Women,2024,26,supports_player_discipline_props,,0,0,,unknown,false
+922,Africa Cup of Nations - Women,2025,34,has_lineups,true,34,34,1.0,available,false
+922,Africa Cup of Nations - Women,2025,34,has_player_match_stats,false,34,0,0.0,absent,false
+922,Africa Cup of Nations - Women,2025,34,has_shot_stats,false,34,0,0.0,absent,false
+922,Africa Cup of Nations - Women,2025,34,has_xg,,34,0,0.0,absent,false
+922,Africa Cup of Nations - Women,2025,34,has_corners_data,false,34,0,0.0,absent,false
+922,Africa Cup of Nations - Women,2025,34,has_cards_data,true,34,4,0.11764705882352941,partial,false
+922,Africa Cup of Nations - Women,2025,34,has_half_split_stats,,34,34,1.0,available,false
+922,Africa Cup of Nations - Women,2025,34,has_substitution_timestamps,true,34,34,1.0,available,false
+922,Africa Cup of Nations - Women,2025,34,has_referee_history,,34,27,0.7941176470588235,partial,false
+922,Africa Cup of Nations - Women,2025,34,has_event_coordinates,,34,0,0.0,absent,false
+922,Africa Cup of Nations - Women,2025,34,has_physical_load_data,,34,0,0.0,absent,false
+922,Africa Cup of Nations - Women,2025,34,has_attendance_data,,34,0,0.0,absent,false
+922,Africa Cup of Nations - Women,2025,34,supports_lineup_strength_adjustment,,0,0,,unknown,false
+922,Africa Cup of Nations - Women,2025,34,supports_player_goal_props,,0,0,,unknown,false
+922,Africa Cup of Nations - Women,2025,34,supports_player_shot_props,,0,0,,unknown,false
+922,Africa Cup of Nations - Women,2025,34,supports_player_discipline_props,,0,0,,unknown,false
+926,Copa America Femenina,2022,25,has_lineups,true,25,25,1.0,available,false
+926,Copa America Femenina,2022,25,has_player_match_stats,false,25,0,0.0,absent,false
+926,Copa America Femenina,2022,25,has_shot_stats,false,25,0,0.0,absent,false
+926,Copa America Femenina,2022,25,has_xg,,25,0,0.0,absent,false
+926,Copa America Femenina,2022,25,has_corners_data,false,25,0,0.0,absent,false
+926,Copa America Femenina,2022,25,has_cards_data,true,25,24,0.96,available,false
+926,Copa America Femenina,2022,25,has_half_split_stats,,25,25,1.0,available,false
+926,Copa America Femenina,2022,25,has_substitution_timestamps,true,25,25,1.0,available,false
+926,Copa America Femenina,2022,25,has_referee_history,,25,25,1.0,available,false
+926,Copa America Femenina,2022,25,has_event_coordinates,,25,0,0.0,absent,false
+926,Copa America Femenina,2022,25,has_physical_load_data,,25,0,0.0,absent,false
+926,Copa America Femenina,2022,25,has_attendance_data,,25,0,0.0,absent,false
+926,Copa America Femenina,2022,25,supports_lineup_strength_adjustment,,0,0,,unknown,false
+926,Copa America Femenina,2022,25,supports_player_goal_props,,0,0,,unknown,false
+926,Copa America Femenina,2022,25,supports_player_shot_props,,0,0,,unknown,false
+926,Copa America Femenina,2022,25,supports_player_discipline_props,,0,0,,unknown,false
+926,Copa America Femenina,2025,25,has_lineups,true,25,25,1.0,available,false
+926,Copa America Femenina,2025,25,has_player_match_stats,false,25,0,0.0,absent,false
+926,Copa America Femenina,2025,25,has_shot_stats,false,25,0,0.0,absent,false
+926,Copa America Femenina,2025,25,has_xg,,25,0,0.0,absent,false
+926,Copa America Femenina,2025,25,has_corners_data,false,25,0,0.0,absent,false
+926,Copa America Femenina,2025,25,has_cards_data,true,25,24,0.96,available,false
+926,Copa America Femenina,2025,25,has_half_split_stats,,25,25,1.0,available,false
+926,Copa America Femenina,2025,25,has_substitution_timestamps,true,25,25,1.0,available,false
+926,Copa America Femenina,2025,25,has_referee_history,,25,25,1.0,available,false
+926,Copa America Femenina,2025,25,has_event_coordinates,,25,0,0.0,absent,false
+926,Copa America Femenina,2025,25,has_physical_load_data,,25,0,0.0,absent,false
+926,Copa America Femenina,2025,25,has_attendance_data,,25,0,0.0,absent,false
+926,Copa America Femenina,2025,25,supports_lineup_strength_adjustment,,0,0,,unknown,false
+926,Copa America Femenina,2025,25,supports_player_goal_props,,0,0,,unknown,false
+926,Copa America Femenina,2025,25,supports_player_shot_props,,0,0,,unknown,false
+926,Copa America Femenina,2025,25,supports_player_discipline_props,,0,0,,unknown,false
+927,World Cup - Women - Qualification Concacaf,2022,78,has_lineups,true,40,40,1.0,available,false
+927,World Cup - Women - Qualification Concacaf,2022,78,has_player_match_stats,false,40,0,0.0,absent,false
+927,World Cup - Women - Qualification Concacaf,2022,78,has_shot_stats,false,40,0,0.0,absent,false
+927,World Cup - Women - Qualification Concacaf,2022,78,has_xg,,40,0,0.0,absent,false
+927,World Cup - Women - Qualification Concacaf,2022,78,has_corners_data,false,40,0,0.0,absent,false
+927,World Cup - Women - Qualification Concacaf,2022,78,has_cards_data,true,40,1,0.025,partial,false
+927,World Cup - Women - Qualification Concacaf,2022,78,has_half_split_stats,,40,39,0.975,available,false
+927,World Cup - Women - Qualification Concacaf,2022,78,has_substitution_timestamps,true,40,40,1.0,available,false
+927,World Cup - Women - Qualification Concacaf,2022,78,has_referee_history,,40,40,1.0,available,false
+927,World Cup - Women - Qualification Concacaf,2022,78,has_event_coordinates,,40,0,0.0,absent,false
+927,World Cup - Women - Qualification Concacaf,2022,78,has_physical_load_data,,40,0,0.0,absent,false
+927,World Cup - Women - Qualification Concacaf,2022,78,has_attendance_data,,40,0,0.0,absent,false
+927,World Cup - Women - Qualification Concacaf,2022,78,supports_lineup_strength_adjustment,,0,0,,unknown,false
+927,World Cup - Women - Qualification Concacaf,2022,78,supports_player_goal_props,,0,0,,unknown,false
+927,World Cup - Women - Qualification Concacaf,2022,78,supports_player_shot_props,,0,0,,unknown,false
+927,World Cup - Women - Qualification Concacaf,2022,78,supports_player_discipline_props,,0,0,,unknown,false
+927,World Cup - Women - Qualification Concacaf,2026,66,has_lineups,true,40,6,0.15,partial,false
+927,World Cup - Women - Qualification Concacaf,2026,66,has_player_match_stats,true,40,3,0.075,partial,false
+927,World Cup - Women - Qualification Concacaf,2026,66,has_shot_stats,true,40,1,0.025,partial,false
+927,World Cup - Women - Qualification Concacaf,2026,66,has_xg,,40,0,0.0,absent,false
+927,World Cup - Women - Qualification Concacaf,2026,66,has_corners_data,true,40,1,0.025,partial,false
+927,World Cup - Women - Qualification Concacaf,2026,66,has_cards_data,true,40,6,0.15,partial,false
+927,World Cup - Women - Qualification Concacaf,2026,66,has_half_split_stats,,40,40,1.0,available,false
+927,World Cup - Women - Qualification Concacaf,2026,66,has_substitution_timestamps,true,40,6,0.15,partial,false
+927,World Cup - Women - Qualification Concacaf,2026,66,has_referee_history,,40,4,0.1,partial,false
+927,World Cup - Women - Qualification Concacaf,2026,66,has_event_coordinates,,40,0,0.0,absent,false
+927,World Cup - Women - Qualification Concacaf,2026,66,has_physical_load_data,,40,0,0.0,absent,false
+927,World Cup - Women - Qualification Concacaf,2026,66,has_attendance_data,,40,0,0.0,absent,false
+927,World Cup - Women - Qualification Concacaf,2026,66,supports_lineup_strength_adjustment,,0,0,,unknown,false
+927,World Cup - Women - Qualification Concacaf,2026,66,supports_player_goal_props,,0,0,,unknown,false
+927,World Cup - Women - Qualification Concacaf,2026,66,supports_player_shot_props,,0,0,,unknown,false
+927,World Cup - Women - Qualification Concacaf,2026,66,supports_player_discipline_props,,0,0,,unknown,false
+1040,UEFA Nations League - Women,2023,168,has_lineups,true,40,40,1.0,available,false
+1040,UEFA Nations League - Women,2023,168,has_player_match_stats,false,40,0,0.0,absent,false
+1040,UEFA Nations League - Women,2023,168,has_shot_stats,false,40,0,0.0,absent,false
+1040,UEFA Nations League - Women,2023,168,has_xg,,40,0,0.0,absent,false
+1040,UEFA Nations League - Women,2023,168,has_corners_data,false,40,0,0.0,absent,false
+1040,UEFA Nations League - Women,2023,168,has_cards_data,true,40,34,0.85,partial,false
+1040,UEFA Nations League - Women,2023,168,has_half_split_stats,,40,40,1.0,available,false
+1040,UEFA Nations League - Women,2023,168,has_substitution_timestamps,true,40,40,1.0,available,false
+1040,UEFA Nations League - Women,2023,168,has_referee_history,,40,40,1.0,available,false
+1040,UEFA Nations League - Women,2023,168,has_event_coordinates,,40,0,0.0,absent,false
+1040,UEFA Nations League - Women,2023,168,has_physical_load_data,,40,0,0.0,absent,false
+1040,UEFA Nations League - Women,2023,168,has_attendance_data,,40,0,0.0,absent,false
+1040,UEFA Nations League - Women,2023,168,supports_lineup_strength_adjustment,,0,0,,unknown,false
+1040,UEFA Nations League - Women,2023,168,supports_player_goal_props,,0,0,,unknown,false
+1040,UEFA Nations League - Women,2023,168,supports_player_shot_props,,0,0,,unknown,false
+1040,UEFA Nations League - Women,2023,168,supports_player_discipline_props,,0,0,,unknown,false
+1040,UEFA Nations League - Women,2025,170,has_lineups,true,40,40,1.0,available,false
+1040,UEFA Nations League - Women,2025,170,has_player_match_stats,false,40,0,0.0,absent,false
+1040,UEFA Nations League - Women,2025,170,has_shot_stats,false,40,0,0.0,absent,false
+1040,UEFA Nations League - Women,2025,170,has_xg,,40,0,0.0,absent,false
+1040,UEFA Nations League - Women,2025,170,has_corners_data,false,40,0,0.0,absent,false
+1040,UEFA Nations League - Women,2025,170,has_cards_data,true,40,37,0.925,partial,false
+1040,UEFA Nations League - Women,2025,170,has_half_split_stats,,40,40,1.0,available,false
+1040,UEFA Nations League - Women,2025,170,has_substitution_timestamps,true,40,40,1.0,available,false
+1040,UEFA Nations League - Women,2025,170,has_referee_history,,40,34,0.85,partial,false
+1040,UEFA Nations League - Women,2025,170,has_event_coordinates,,40,0,0.0,absent,false
+1040,UEFA Nations League - Women,2025,170,has_physical_load_data,,40,0,0.0,absent,false
+1040,UEFA Nations League - Women,2025,170,has_attendance_data,,40,0,0.0,absent,false
+1040,UEFA Nations League - Women,2025,170,supports_lineup_strength_adjustment,,0,0,,unknown,false
+1040,UEFA Nations League - Women,2025,170,supports_player_goal_props,,0,0,,unknown,false
+1040,UEFA Nations League - Women,2025,170,supports_player_shot_props,,0,0,,unknown,false
+1040,UEFA Nations League - Women,2025,170,supports_player_discipline_props,,0,0,,unknown,false
+1040,UEFA Nations League - Women,2027,0,has_lineups,false,0,0,,unknown,false
+1040,UEFA Nations League - Women,2027,0,has_player_match_stats,false,0,0,,unknown,false
+1040,UEFA Nations League - Women,2027,0,has_shot_stats,false,0,0,,unknown,false
+1040,UEFA Nations League - Women,2027,0,has_xg,,0,0,,unknown,false
+1040,UEFA Nations League - Women,2027,0,has_corners_data,false,0,0,,unknown,false
+1040,UEFA Nations League - Women,2027,0,has_cards_data,false,0,0,,unknown,false
+1040,UEFA Nations League - Women,2027,0,has_half_split_stats,,0,0,,unknown,false
+1040,UEFA Nations League - Women,2027,0,has_substitution_timestamps,false,0,0,,unknown,false
+1040,UEFA Nations League - Women,2027,0,has_referee_history,,0,0,,unknown,false
+1040,UEFA Nations League - Women,2027,0,has_event_coordinates,,0,0,,unknown,false
+1040,UEFA Nations League - Women,2027,0,has_physical_load_data,,0,0,,unknown,false
+1040,UEFA Nations League - Women,2027,0,has_attendance_data,,0,0,,unknown,false
+1040,UEFA Nations League - Women,2027,0,supports_lineup_strength_adjustment,,0,0,,unknown,false
+1040,UEFA Nations League - Women,2027,0,supports_player_goal_props,,0,0,,unknown,false
+1040,UEFA Nations League - Women,2027,0,supports_player_shot_props,,0,0,,unknown,false
+1040,UEFA Nations League - Women,2027,0,supports_player_discipline_props,,0,0,,unknown,false
+1046,CONCACAF Gold Cup - Qualification - Women,2024,86,has_lineups,true,40,40,1.0,available,false
+1046,CONCACAF Gold Cup - Qualification - Women,2024,86,has_player_match_stats,false,40,0,0.0,absent,false
+1046,CONCACAF Gold Cup - Qualification - Women,2024,86,has_shot_stats,false,40,0,0.0,absent,false
+1046,CONCACAF Gold Cup - Qualification - Women,2024,86,has_xg,,40,0,0.0,absent,false
+1046,CONCACAF Gold Cup - Qualification - Women,2024,86,has_corners_data,false,40,0,0.0,absent,false
+1046,CONCACAF Gold Cup - Qualification - Women,2024,86,has_cards_data,true,40,1,0.025,partial,false
+1046,CONCACAF Gold Cup - Qualification - Women,2024,86,has_half_split_stats,,40,40,1.0,available,false
+1046,CONCACAF Gold Cup - Qualification - Women,2024,86,has_substitution_timestamps,true,40,40,1.0,available,false
+1046,CONCACAF Gold Cup - Qualification - Women,2024,86,has_referee_history,,40,40,1.0,available,false
+1046,CONCACAF Gold Cup - Qualification - Women,2024,86,has_event_coordinates,,40,0,0.0,absent,false
+1046,CONCACAF Gold Cup - Qualification - Women,2024,86,has_physical_load_data,,40,0,0.0,absent,false
+1046,CONCACAF Gold Cup - Qualification - Women,2024,86,has_attendance_data,,40,0,0.0,absent,false
+1046,CONCACAF Gold Cup - Qualification - Women,2024,86,supports_lineup_strength_adjustment,,0,0,,unknown,false
+1046,CONCACAF Gold Cup - Qualification - Women,2024,86,supports_player_goal_props,,0,0,,unknown,false
+1046,CONCACAF Gold Cup - Qualification - Women,2024,86,supports_player_shot_props,,0,0,,unknown,false
+1046,CONCACAF Gold Cup - Qualification - Women,2024,86,supports_player_discipline_props,,0,0,,unknown,false
+1047,Olympics Women - Qualification CAF,2024,36,has_lineups,false,36,0,0.0,absent,false
+1047,Olympics Women - Qualification CAF,2024,36,has_player_match_stats,false,36,0,0.0,absent,false
+1047,Olympics Women - Qualification CAF,2024,36,has_shot_stats,false,36,0,0.0,absent,false
+1047,Olympics Women - Qualification CAF,2024,36,has_xg,,36,0,0.0,absent,false
+1047,Olympics Women - Qualification CAF,2024,36,has_corners_data,false,36,0,0.0,absent,false
+1047,Olympics Women - Qualification CAF,2024,36,has_cards_data,true,36,2,0.05555555555555555,partial,false
+1047,Olympics Women - Qualification CAF,2024,36,has_half_split_stats,,36,19,0.5277777777777778,partial,false
+1047,Olympics Women - Qualification CAF,2024,36,has_substitution_timestamps,true,36,0,0.0,absent,true
+1047,Olympics Women - Qualification CAF,2024,36,has_referee_history,,36,0,0.0,absent,false
+1047,Olympics Women - Qualification CAF,2024,36,has_event_coordinates,,36,0,0.0,absent,false
+1047,Olympics Women - Qualification CAF,2024,36,has_physical_load_data,,36,0,0.0,absent,false
+1047,Olympics Women - Qualification CAF,2024,36,has_attendance_data,,36,0,0.0,absent,false
+1047,Olympics Women - Qualification CAF,2024,36,supports_lineup_strength_adjustment,,0,0,,unknown,false
+1047,Olympics Women - Qualification CAF,2024,36,supports_player_goal_props,,0,0,,unknown,false
+1047,Olympics Women - Qualification CAF,2024,36,supports_player_shot_props,,0,0,,unknown,false
+1047,Olympics Women - Qualification CAF,2024,36,supports_player_discipline_props,,0,0,,unknown,false
+1047,Olympics Women - Qualification CAF,2028,34,has_lineups,true,34,0,0.0,absent,true
+1047,Olympics Women - Qualification CAF,2028,34,has_player_match_stats,false,34,0,0.0,absent,false
+1047,Olympics Women - Qualification CAF,2028,34,has_shot_stats,false,34,0,0.0,absent,false
+1047,Olympics Women - Qualification CAF,2028,34,has_xg,,34,0,0.0,absent,false
+1047,Olympics Women - Qualification CAF,2028,34,has_corners_data,false,34,0,0.0,absent,false
+1047,Olympics Women - Qualification CAF,2028,34,has_cards_data,true,34,0,0.0,absent,true
+1047,Olympics Women - Qualification CAF,2028,34,has_half_split_stats,,34,34,1.0,available,false
+1047,Olympics Women - Qualification CAF,2028,34,has_substitution_timestamps,true,34,0,0.0,absent,true
+1047,Olympics Women - Qualification CAF,2028,34,has_referee_history,,34,0,0.0,absent,false
+1047,Olympics Women - Qualification CAF,2028,34,has_event_coordinates,,34,0,0.0,absent,false
+1047,Olympics Women - Qualification CAF,2028,34,has_physical_load_data,,34,0,0.0,absent,false
+1047,Olympics Women - Qualification CAF,2028,34,has_attendance_data,,34,0,0.0,absent,false
+1047,Olympics Women - Qualification CAF,2028,34,supports_lineup_strength_adjustment,,0,0,,unknown,false
+1047,Olympics Women - Qualification CAF,2028,34,supports_player_goal_props,,0,0,,unknown,false
+1047,Olympics Women - Qualification CAF,2028,34,supports_player_shot_props,,0,0,,unknown,false
+1047,Olympics Women - Qualification CAF,2028,34,supports_player_discipline_props,,0,0,,unknown,false
+1057,CONCACAF Gold Cup - Women,2024,25,has_lineups,true,25,25,1.0,available,false
+1057,CONCACAF Gold Cup - Women,2024,25,has_player_match_stats,false,25,0,0.0,absent,false
+1057,CONCACAF Gold Cup - Women,2024,25,has_shot_stats,false,25,0,0.0,absent,false
+1057,CONCACAF Gold Cup - Women,2024,25,has_xg,,25,0,0.0,absent,false
+1057,CONCACAF Gold Cup - Women,2024,25,has_corners_data,false,25,0,0.0,absent,false
+1057,CONCACAF Gold Cup - Women,2024,25,has_cards_data,true,25,25,1.0,available,false
+1057,CONCACAF Gold Cup - Women,2024,25,has_half_split_stats,,25,25,1.0,available,false
+1057,CONCACAF Gold Cup - Women,2024,25,has_substitution_timestamps,true,25,25,1.0,available,false
+1057,CONCACAF Gold Cup - Women,2024,25,has_referee_history,,25,25,1.0,available,false
+1057,CONCACAF Gold Cup - Women,2024,25,has_event_coordinates,,25,0,0.0,absent,false
+1057,CONCACAF Gold Cup - Women,2024,25,has_physical_load_data,,25,0,0.0,absent,false
+1057,CONCACAF Gold Cup - Women,2024,25,has_attendance_data,,25,0,0.0,absent,false
+1057,CONCACAF Gold Cup - Women,2024,25,supports_lineup_strength_adjustment,,0,0,,unknown,false
+1057,CONCACAF Gold Cup - Women,2024,25,supports_player_goal_props,,0,0,,unknown,false
+1057,CONCACAF Gold Cup - Women,2024,25,supports_player_shot_props,,0,0,,unknown,false
+1057,CONCACAF Gold Cup - Women,2024,25,supports_player_discipline_props,,0,0,,unknown,false
+1083,UEFA Championship - Women - Qualification,2025,190,has_lineups,true,40,40,1.0,available,false
+1083,UEFA Championship - Women - Qualification,2025,190,has_player_match_stats,false,40,0,0.0,absent,false
+1083,UEFA Championship - Women - Qualification,2025,190,has_shot_stats,false,40,0,0.0,absent,false
+1083,UEFA Championship - Women - Qualification,2025,190,has_xg,,40,0,0.0,absent,false
+1083,UEFA Championship - Women - Qualification,2025,190,has_corners_data,false,40,0,0.0,absent,false
+1083,UEFA Championship - Women - Qualification,2025,190,has_cards_data,true,40,34,0.85,partial,false
+1083,UEFA Championship - Women - Qualification,2025,190,has_half_split_stats,,40,40,1.0,available,false
+1083,UEFA Championship - Women - Qualification,2025,190,has_substitution_timestamps,true,40,40,1.0,available,false
+1083,UEFA Championship - Women - Qualification,2025,190,has_referee_history,,40,40,1.0,available,false
+1083,UEFA Championship - Women - Qualification,2025,190,has_event_coordinates,,40,0,0.0,absent,false
+1083,UEFA Championship - Women - Qualification,2025,190,has_physical_load_data,,40,0,0.0,absent,false
+1083,UEFA Championship - Women - Qualification,2025,190,has_attendance_data,,40,0,0.0,absent,false
+1083,UEFA Championship - Women - Qualification,2025,190,supports_lineup_strength_adjustment,,0,0,,unknown,false
+1083,UEFA Championship - Women - Qualification,2025,190,supports_player_goal_props,,0,0,,unknown,false
+1083,UEFA Championship - Women - Qualification,2025,190,supports_player_shot_props,,0,0,,unknown,false
+1083,UEFA Championship - Women - Qualification,2025,190,supports_player_discipline_props,,0,0,,unknown,false
+1206,CONMEBOL Nations League Women,2025,36,has_lineups,true,36,36,1.0,available,false
+1206,CONMEBOL Nations League Women,2025,36,has_player_match_stats,false,36,0,0.0,absent,false
+1206,CONMEBOL Nations League Women,2025,36,has_shot_stats,false,36,0,0.0,absent,false
+1206,CONMEBOL Nations League Women,2025,36,has_xg,,36,0,0.0,absent,false
+1206,CONMEBOL Nations League Women,2025,36,has_corners_data,false,36,0,0.0,absent,false
+1206,CONMEBOL Nations League Women,2025,36,has_cards_data,true,36,34,0.9444444444444444,partial,false
+1206,CONMEBOL Nations League Women,2025,36,has_half_split_stats,,36,36,1.0,available,false
+1206,CONMEBOL Nations League Women,2025,36,has_substitution_timestamps,true,36,36,1.0,available,false
+1206,CONMEBOL Nations League Women,2025,36,has_referee_history,,36,1,0.027777777777777776,partial,false
+1206,CONMEBOL Nations League Women,2025,36,has_event_coordinates,,36,0,0.0,absent,false
+1206,CONMEBOL Nations League Women,2025,36,has_physical_load_data,,36,0,0.0,absent,false
+1206,CONMEBOL Nations League Women,2025,36,has_attendance_data,,36,0,0.0,absent,false
+1206,CONMEBOL Nations League Women,2025,36,supports_lineup_strength_adjustment,,0,0,,unknown,false
+1206,CONMEBOL Nations League Women,2025,36,supports_player_goal_props,,0,0,,unknown,false
+1206,CONMEBOL Nations League Women,2025,36,supports_player_shot_props,,0,0,,unknown,false
+1206,CONMEBOL Nations League Women,2025,36,supports_player_discipline_props,,0,0,,unknown,false

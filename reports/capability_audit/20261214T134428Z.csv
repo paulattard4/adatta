@@ -1,0 +1,17 @@
+league_id,competition,season,n_finished,capability,declared,n_sampled,n_with,coverage_ratio,status,mismatch
+137,Coppa Italia,2026,31,has_lineups,true,31,31,1.0,available,false
+137,Coppa Italia,2026,31,has_player_match_stats,true,31,27,0.8709677419354839,partial,false
+137,Coppa Italia,2026,31,has_shot_stats,true,31,31,1.0,available,false
+137,Coppa Italia,2026,31,has_xg,,31,3,0.0967741935483871,partial,false
+137,Coppa Italia,2026,31,has_corners_data,true,31,31,1.0,available,false
+137,Coppa Italia,2026,31,has_cards_data,true,31,31,1.0,available,false
+137,Coppa Italia,2026,31,has_half_split_stats,,31,31,1.0,available,false
+137,Coppa Italia,2026,31,has_substitution_timestamps,true,31,31,1.0,available,false
+137,Coppa Italia,2026,31,has_referee_history,,31,27,0.8709677419354839,partial,false
+137,Coppa Italia,2026,31,has_event_coordinates,,31,0,0.0,absent,false
+137,Coppa Italia,2026,31,has_physical_load_data,,31,0,0.0,absent,false
+137,Coppa Italia,2026,31,has_attendance_data,,31,0,0.0,absent,false
+137,Coppa Italia,2026,31,supports_lineup_strength_adjustment,,0,0,,unknown,false
+137,Coppa Italia,2026,31,supports_player_goal_props,,0,0,,unknown,false
+137,Coppa Italia,2026,31,supports_player_shot_props,,0,0,,unknown,false
+137,Coppa Italia,2026,31,supports_player_discipline_props,,0,0,,unknown,false

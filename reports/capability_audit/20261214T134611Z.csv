@@ -1,0 +1,17 @@
+league_id,competition,season,n_finished,capability,declared,n_sampled,n_with,coverage_ratio,status,mismatch
+116,Premier League,2026,242,has_lineups,true,40,40,1.0,available,false
+116,Premier League,2026,242,has_player_match_stats,false,40,0,0.0,absent,false
+116,Premier League,2026,242,has_shot_stats,true,40,2,0.05,partial,false
+116,Premier League,2026,242,has_xg,,40,0,0.0,absent,false
+116,Premier League,2026,242,has_corners_data,true,40,22,0.55,partial,false
+116,Premier League,2026,242,has_cards_data,true,40,39,0.975,available,false
+116,Premier League,2026,242,has_half_split_stats,,40,40,1.0,available,false
+116,Premier League,2026,242,has_substitution_timestamps,true,40,40,1.0,available,false
+116,Premier League,2026,242,has_referee_history,,40,40,1.0,available,false
+116,Premier League,2026,242,has_event_coordinates,,40,0,0.0,absent,false
+116,Premier League,2026,242,has_physical_load_data,,40,0,0.0,absent,false
+116,Premier League,2026,242,has_attendance_data,,40,0,0.0,absent,false
+116,Premier League,2026,242,supports_lineup_strength_adjustment,,0,0,,unknown,false
+116,Premier League,2026,242,supports_player_goal_props,,0,0,,unknown,false
+116,Premier League,2026,242,supports_player_shot_props,,0,0,,unknown,false
+116,Premier League,2026,242,supports_player_discipline_props,,0,0,,unknown,false

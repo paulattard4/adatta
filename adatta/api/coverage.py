@@ -63,6 +63,7 @@ GROUPS: tuple[tuple[str, str, str], ...] = (
         "Women's national teams",
         "women's national-team competitions",
     ),
+    ("config/regional_cups.yml", "Regional cups", "senior men's regional cups (D116)"),
     ("config/calendar_competitions.yml", "Calendar only", "fixture calendars for congestion"),
 )
 NOT_SERVED = {

@@ -2938,6 +2938,14 @@ Monday 2026-12-14.
   women's friendlies), so no served refit is due and `national_serve` has not run since the
   travel job was added. The travel arm beside the 2026-12-07 served refit (model_run 164) is
   fitted the next time `national_serve` runs; the first pairs come with March's matches.
+- **The 2026-12-07 arm (2026-12-15):** the travel job failed on 14 and 15 December on a time
+  zone mismatch (the as-of read back as GMT; fixed in 2963e22). Run by hand on 15 December
+  (run 49513250608): model_run 280, sampler clean (R-hat 1.003, no divergences, tau +0.0155,
+  sd 0.0025), recorded **failed** on "data differ from the served refit": the same 8,617
+  training matches as model_run 164, but their hashed fields (scores, role, type) differ,
+  most likely the venue-country refreshes of 10 December (D122, D127) moving some matches'
+  home or neutral role. The guard works as meant: this week has no pair, and no D126 pair
+  was due before March. The job does not retry a recorded refit.
 
 ### Venue countries from the located grounds (D127; drafted 2026-12-10 before building)
 

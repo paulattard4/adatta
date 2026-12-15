@@ -59,6 +59,7 @@ def load_inputs(session: Session, store: RawStore, leagues: Sequence[str],
     `live` allows max_season up to the live season (`check_max_season`)."""
     check_max_season(max_season, live)
     groups = [g for g in ap.targets(session) if g[1] <= max_season]
+    session.rollback()  # end the read transaction before the slow store reads (Neon's idle timeout)
     app = ap.load(store, sorted(groups))
     T = models.Team
     clubs = {t for (t,) in session.execute(

@@ -42,6 +42,7 @@ import unicodedata
 from bisect import bisect_right
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -199,6 +200,11 @@ def fixture_referees(
 ) -> dict[str, str]:
     """{fixture source_ref: referee} from the newest stored /fixtures list of each
     league-season given."""
+    return read_fixture_referees(store, fixture_list_keys(session, season_ids))
+
+
+def fixture_list_keys(session: Session, season_ids: Iterable[int]) -> list[str]:
+    """Storage keys of the newest stored /fixtures list of each league-season given."""
     S, C, R = models.Season, models.Competition, models.RawPayload
     keys = {
         (str(ref), int(year))
@@ -216,11 +222,21 @@ def fixture_referees(
             k = (str(params["league"]), int(params["season"]))
             if k in keys:
                 newest[k] = key
+    return list(newest.values())
+
+
+def read_fixture_referees(store: RawStore, keys: list[str], workers: int = 8) -> dict[str, str]:
+    """{fixture source_ref: referee} from the given fixture lists (store reads only)."""
+
+    def one(key: str) -> list[tuple[str, str]]:
+        return [(str(f["fixture"]["id"]), f["fixture"]["referee"])
+                for f in json.loads(gzip.decompress(store.get(key)))["response"]
+                if f["fixture"].get("referee")]  # fmt: skip
+
     out: dict[str, str] = {}
-    for key in newest.values():
-        for f in json.loads(gzip.decompress(store.get(key)))["response"]:
-            if f["fixture"].get("referee"):
-                out[str(f["fixture"]["id"])] = f["fixture"]["referee"]
+    with ThreadPoolExecutor(workers) as pool:
+        for pairs in pool.map(one, keys):  # in key order, as a sequential read
+            out.update(pairs)
     return out
 
 
@@ -329,9 +345,11 @@ class RefereeHistory:
         return self._by_comp[competition_id].window(end - timedelta(days=POOL_DAYS), end)
 
     @classmethod
-    def load(cls, session: Session, store: RawStore) -> RefereeHistory:
+    def load(cls, session: Session, store: RawStore, end_reads: bool = False) -> RefereeHistory:
         """Every finished match of the domestic competitions with team card and foul counts
-        for both sides; referee from the season fixture lists, else the newest snapshot."""
+        for both sides; referee from the season fixture lists, else the newest snapshot.
+        `end_reads` ends the read transaction before the store reads (minutes, past Neon's
+        idle-in-transaction timeout), for a caller with nothing uncommitted."""
         M, S, C, T, F = (
             models.Match, models.Season, models.Competition, models.TeamMatchStat,
             models.FixtureSnapshot,
@@ -345,12 +363,13 @@ class RefereeHistory:
             )
             if country not in CONTINENTAL
         }
-        names = fixture_referees(session, store, seasons)
+        keys = fixture_list_keys(session, seasons)
+        snaps: dict[str, str] = {}
         for match_id, name in session.execute(
             select(F.match_id, F.referee).where(F.referee.is_not(None)).order_by(F.observed_at)
         ):
             if name:
-                names[f"snap:{match_id}"] = name
+                snaps[f"snap:{match_id}"] = name
         totals: dict[int, list[float]] = {}
         counts: dict[int, int] = defaultdict(int)
         for match_id, yellow, red, fouls in session.execute(
@@ -364,18 +383,24 @@ class RefereeHistory:
             t[0] += (yellow or 0) + (red or 0)
             t[1] += fouls
             counts[match_id] += 1
-        rows: list[Officiated] = []
-        for part in normalize.chunks(list(seasons)):
+        finished = [
+            (match_id, ref, sid, ko)
+            for part in normalize.chunks(list(seasons))
             for match_id, ref, sid, ko in session.execute(
                 select(M.match_id, M.source_ref, M.season_id, M.kickoff_time).where(
                     M.season_id.in_(part), M.status.in_(normalize.FINISHED)
                 )
-            ):
-                if counts.get(match_id) != 2:
-                    continue
-                country, cid, league = seasons[sid]
-                name = names.get(ref) or names.get(f"snap:{match_id}")
-                ko = ko if ko.tzinfo else ko.replace(tzinfo=UTC)
-                n_cards, n_fouls = totals[match_id]
-                rows.append(Officiated(country, cid, ko, name, n_cards, n_fouls, league))
+            )
+            if counts.get(match_id) == 2
+        ]
+        if end_reads:
+            session.rollback()
+        names = read_fixture_referees(store, keys) | snaps
+        rows: list[Officiated] = []
+        for match_id, ref, sid, ko in finished:
+            country, cid, league = seasons[sid]
+            name = names.get(ref) or names.get(f"snap:{match_id}")
+            ko = ko if ko.tzinfo else ko.replace(tzinfo=UTC)
+            n_cards, n_fouls = totals[match_id]
+            rows.append(Officiated(country, cid, ko, name, n_cards, n_fouls, league))
         return cls(rows, load_overrides(), load_league_overrides())

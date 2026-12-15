@@ -33,6 +33,7 @@ from adatta.adapters.open_meteo import (
     DEFAULT_TIMEZONE,
     SOURCE_ID,
     OpenMeteoClient,
+    RateLimited,
     city_query,
     match_weather,
 )
@@ -232,7 +233,13 @@ def capture_weather(
         if m.status not in afc.NO_MATCH and m.status != "TBD"
     ]
     venue_ids = sorted({m.venue_id for m in upcoming if m.venue_id is not None})
-    counts.update(geocode_venues(session, om, venue_ids, now))
+    try:
+        counts.update(geocode_venues(session, om, venue_ids, now))
+    except RateLimited:  # the next tick geocodes and forecasts what this one couldn't
+        session.rollback()
+        counts["rate_limited"] += 1
+        counts["requests"] = om.requests_made
+        return +counts
     venues = {
         v.venue_id: v
         for part in normalize.chunks(venue_ids)
@@ -271,7 +278,12 @@ def capture_weather(
             break
         v = venues[venue_id]
         assert v.latitude is not None and v.longitude is not None
-        payload: dict[str, Any] = om.forecast(session, v.latitude, v.longitude)
+        try:
+            payload: dict[str, Any] = om.forecast(session, v.latitude, v.longitude)
+        except RateLimited:  # left for the next tick, like the deferred ones
+            counts["rate_limited"] += 1
+            counts["forecast_deferred"] += len(due) - n
+            break
         observed = om.last_response_at or (clock() if clock else now)
         for match_id, kickoff in matches:
             if observed >= kickoff:

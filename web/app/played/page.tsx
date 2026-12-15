@@ -128,7 +128,7 @@ function MarketScores({ summary, decision }: { summary: ScoreSummary[]; decision
           </thead>
           <tbody>
             {rows.map((s) => (
-              <tr key={s.segment}>
+              <tr key={s.competition_id ?? s.segment}>
                 <td>{s.segment === "all" ? "All" : <>{s.segment} <span className="tier">{tierLabel(s.tier)}</span></>}</td>
                 <td className="num">{s.vs_market[0]?.n ?? 0} <span className="dim">of {s.n}</span></td>
                 {keys.map((k) => {
@@ -183,7 +183,7 @@ function LineupScores({ summary }: { summary: ScoreSummary[] }) {
             {rows.map((s) => {
               const l = s.lineup!;
               return (
-                <tr key={s.segment}>
+                <tr key={s.competition_id ?? s.segment}>
                   <td>{s.segment === "all" ? "All" : <>{s.segment} <span className="tier">{tierLabel(s.tier)}</span></>}</td>
                   <td className="num">{l.n}</td>
                   <td className="num">{l.xi_mean.toFixed(2)}</td>
@@ -477,7 +477,7 @@ export default function Played() {
               </thead>
               <tbody>
                 {data.summary.map((s) => (
-                  <tr key={s.segment}>
+                  <tr key={s.competition_id ?? s.segment}>
                     <td>{s.segment === "all" ? "All" : <>{s.segment} <span className="tier">{tierLabel(s.tier)}</span></>}</td><td className="num">{s.n}</td>
                     {Object.keys(METRIC_LABEL).map((k) => <td key={k}>{score(s.scores.find((x) => x.metric === k))}</td>)}
                   </tr>

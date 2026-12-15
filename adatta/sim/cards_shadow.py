@@ -171,7 +171,7 @@ def _identifier(session: Session, store: RawStore) -> Any:
     country = {int(ref): c for ref, c in session.execute(
         select(C.source_ref, C.country).where(C.source_id == SOURCE_ID))
         if str(ref).isdigit()}  # fmt: skip
-    hist = rf.RefereeHistory.load(session, store)
+    hist = rf.RefereeHistory.load(session, store, end_reads=True)  # nothing written yet
 
     def identify(league_id: int, raw: str) -> str:
         return hist.identify(country.get(league_id, ""), raw, str(league_id))

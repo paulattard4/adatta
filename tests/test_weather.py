@@ -221,3 +221,29 @@ def test_unplaced_venue_borrows_a_placed_namesake(tmp_path: Path) -> None:
         # Lezama's namesake is itself ambiguous: nothing to borrow
         other = s.scalar(select(models.Venue).where(models.Venue.city == "Elsewhere"))
         assert other is not None and other.latitude is None
+
+
+def test_rate_limit_defers_to_the_next_tick(tmp_path: Path) -> None:
+    """A 429 is not an error: no retry storm, the forecast waits for the next tick."""
+    h = Harness(tmp_path)
+    h.tick(T0)  # geocodes Leeds
+    limited = FakeMeteo()
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        limited.calls.append(req.url.path)
+        return httpx.Response(429, json={"error": True, "reason": "Minutely limit exceeded"})
+
+    h.api.handler = handler  # type: ignore[method-assign]
+    out = h.tick(T0 + timedelta(hours=7))  # the 168 h bucket is due
+    assert out["rate_limited"] == 1 and out["forecast_deferred"] == 1
+    assert out.get("snapshots", 0) == 0 and limited.calls == ["/v1/forecast"]  # tried once
+    h.api = FakeMeteo()
+    h.api.calls = []
+    assert h.tick(T0 + timedelta(hours=8))["snapshots"] == 1  # picked up next tick
+
+
+def test_rate_limit_while_geocoding_stops_the_tick(tmp_path: Path) -> None:
+    h = Harness(tmp_path)
+    h.api.handler = lambda req: httpx.Response(429, text="Hourly limit exceeded")  # type: ignore[method-assign]
+    out = h.tick(T0)
+    assert out["rate_limited"] == 1 and out.get("snapshots", 0) == 0

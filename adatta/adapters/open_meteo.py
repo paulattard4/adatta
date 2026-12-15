@@ -16,7 +16,7 @@ from typing import Any
 import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from tenacity import retry, stop_after_attempt, wait_exponential
+from tenacity import retry, retry_if_not_exception_type, stop_after_attempt, wait_exponential
 
 from adatta.adapters.normalize import name_key
 from adatta.adapters.storage import RawStore, encode_payload, storage_key
@@ -248,6 +248,11 @@ def ensure_source(session: Session) -> None:
         session.flush()
 
 
+class RateLimited(Exception):
+    """Open-Meteo answered 429: the free tier's minutely, hourly or daily limit is spent (on a
+    hosted runner the address is shared, so others' calls count too). Not retried at once."""
+
+
 class OpenMeteoClient:
     def __init__(
         self,
@@ -264,9 +269,16 @@ class OpenMeteoClient:
         self._geocodes: dict[tuple[str, str], Geocode] = {}  # one search per city per run
         self._places: dict[str, list[Place]] = {}
 
-    @retry(stop=stop_after_attempt(3), wait=wait_exponential(min=1, max=10), reraise=True)
+    @retry(
+        stop=stop_after_attempt(3),
+        wait=wait_exponential(min=1, max=10),
+        reraise=True,
+        retry=retry_if_not_exception_type(RateLimited),
+    )
     def _get(self, url: str, params: dict[str, Any]) -> httpx.Response:
         resp = self._http.get(url, params=params)
+        if resp.status_code == 429:
+            raise RateLimited(f"{httpx.URL(url).host}: {resp.text[:200]}")
         resp.raise_for_status()
         return resp
 

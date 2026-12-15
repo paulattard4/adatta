@@ -99,6 +99,9 @@ def refit(session: Session, store: RawStore, as_of: datetime, git_commit: str = 
           now: datetime | None = None) -> models.ModelRun:  # fmt: skip
     """The travel refit as of `as_of` beside the served one (which must be recorded and
     passing), recorded in model_run. An existing row for the same refit is returned."""
+    # as UTC: a time read back from the database carries the session's zone (GMT), which
+    # Polars won't compare with the UTC kickoffs
+    as_of = nl._utc(as_of).astimezone(UTC)
     if as_of > (now or datetime.now(UTC)):
         raise ValueError(f"a refit as of {as_of:%Y-%m-%d %H:%M} is in the future")
     have = recorded(session, as_of)

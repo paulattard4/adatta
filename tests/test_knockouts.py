@@ -148,14 +148,14 @@ def test_cups_get_no_going_through_and_nothing_computes_b3() -> None:
 
 def test_uefa_rules_load_and_cover_the_knockout_rounds() -> None:
     rules = ko.load_rules()
-    assert set(rules.uefa) == {2, 3, 848}
+    assert set(rules.uefa) == {2, 3, 848, 531}  # D130: the UEFA Super Cup
     r = rules.rule(ko.UEFA, 2, 2026, "Round of 32")
     assert r == knockout.Rule(legs=2, extra_time=True, away_goals=knockout.NONE)
     assert rules.rule(ko.UEFA, 2, 2019, "Round of 16") == TWO_AWAY_ET
     assert rules.rule(ko.UEFA, 3, 2026, "Final") == ONE
     assert not ko.is_tie_round(ko.UEFA, "League Stage - 6")
     assert ko.is_tie_round(ko.UEFA, "Play-offs")
-    assert cup_ties.load_formats(ko.UEFA_PATH) == {2: "leg", 3: "leg", 848: "leg"}
+    assert cup_ties.load_formats(ko.UEFA_PATH) == {2: "leg", 3: "leg", 848: "leg", 531: "none"}
 
 
 def test_national_card_is_the_match_page_panel(tmp_path: Path) -> None:

@@ -65,6 +65,7 @@ GROUPS: tuple[tuple[str, str, str], ...] = (
     ),
     ("config/regional_cups.yml", "Regional cups", "senior men's regional cups (D116)"),
     ("config/calendar_competitions.yml", "Calendar only", "fixture calendars for congestion"),
+    ("config/baseline_cups.yml", "Baseline countries' cups", "the data check of D130 Part B"),
 )
 NOT_SERVED = {
     "C2 second tiers": "Not forecast: history in its C2 bundle, so a promoted club arrives "
@@ -73,6 +74,8 @@ NOT_SERVED = {
     "Women's national teams": "Not forecast yet: the women's model is being tested (D117).",
     "Third tiers": "Not modelled: stored as history for cup ties (Stage A).",
     "Calendar only": "Never modelled: loaded for the fixture calendar only (congestion, §6.2).",
+    "Baseline countries' cups": "Not modelled yet: fixtures for D130's data check; each "
+                                "country's model check follows it.",
     "Not in a config": "Not modelled, and no config file loads it now.",
 }  # fmt: skip
 
@@ -267,6 +270,11 @@ def _serving(c: Comp, group: str, d: dict[str, Any], bundles: dict[str, list[int
         ch = d["champs"].get(("national", "national"))
         return "national", ch, f"The national model ({ch.model if ch else 'none'})."
     if group == "Domestic cups":
+        from adatta.eval import more_cups
+
+        why = more_cups.pending_reason(ref)  # D130: captured, not served yet
+        if why is not None:
+            return more_cups.cups().get(ref), None, why
         tops = {comp.country: b for b, ids in bundles.items() for comp in d["comps"]
                 if comp.source_ref == str(ids[0])}  # fmt: skip
         cup = tops.get(c.country)

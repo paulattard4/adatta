@@ -1,0 +1,89 @@
+# D130 Part B step 1 (docs/BEYOND_LEAGUES_PLAN.md "More cups"): the served baseline countries'
+# main cup, league cup and super cup, as the provider lists them (`python -m
+# adatta.eval.more_cups find`, /leagues?country&type=cup, 2026-12-16). Calendar competitions:
+# fixtures only, no detail, no live capture, never modelled; loaded for the data check
+# (`python -m adatta.eval.more_cups data-check`).
+#   uv run adatta backfill-run --config config/baseline_cups.yml
+# Left out: women's, youth and reserve cups, lower-league cups (Scottish Challenge Cup,
+# Finland's Kakkosen and Ykkoscup, Malta's Challenge Cup, Switzerland's Erste Liga Cup),
+# pre-season tournaments (Reykjavik Cup, Fotbolti.net Cup) and cups with no season in
+# 2016-2025 (the Czech, Greek and Bulgarian Pro super cups, Norway's Obos Supercup).
+competitions:
+  - {name: "Albania Cup", country: Albania, league_id: 707, level: senior, tier: cup, priority: 9, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Albania Super Cup", country: Albania, league_id: 708, level: senior, tier: cup, priority: 9, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Copa Constitució", country: Andorra, league_id: 655, level: senior, tier: cup, priority: 9, detail: false, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Andorra Super Cup", country: Andorra, league_id: 809, level: senior, tier: cup, priority: 9, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Armenia Super Cup", country: Armenia, league_id: 654, level: senior, tier: cup, priority: 9, detail: false, seasons: [2020, 2021, 2022, 2024, 2025]}
+  - {name: "Armenia Cup", country: Armenia, league_id: 709, level: senior, tier: cup, priority: 9, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Austria Cup", country: Austria, league_id: 220, level: senior, tier: cup, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Azerbaijan Cup", country: Azerbaijan, league_id: 420, level: senior, tier: cup, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Belarus Coppa", country: Belarus, league_id: 486, level: senior, tier: cup, priority: 9, detail: false, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Belarus Super Cup", country: Belarus, league_id: 812, level: senior, tier: cup, priority: 9, detail: false, seasons: [2021, 2022, 2023, 2024, 2025]}
+  - {name: "Belgium Super Cup", country: Belgium, league_id: 519, level: senior, tier: cup, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024]}
+  - {name: "Belgium Cup", country: Belgium, league_id: 147, level: senior, tier: cup, priority: 9, detail: false, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Bosnia Cup", country: Bosnia, league_id: 314, level: senior, tier: cup, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Bosnia Super Cup", country: Bosnia, league_id: 1221, level: senior, tier: cup, priority: 9, detail: false, seasons: [2025]}
+  - {name: "Bulgaria Cup", country: Bulgaria, league_id: 174, level: senior, tier: cup, priority: 9, detail: false, seasons: [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Bulgaria Super Cup", country: Bulgaria, league_id: 656, level: senior, tier: cup, priority: 9, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Croatia Cup", country: Croatia, league_id: 212, level: senior, tier: cup, priority: 9, detail: false, seasons: [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Croatia Super Cup", country: Croatia, league_id: 1021, level: senior, tier: cup, priority: 9, detail: false, seasons: [2023]}
+  - {name: "Cyprus Cup", country: Cyprus, league_id: 321, level: senior, tier: cup, priority: 9, detail: false, seasons: [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Cyprus Super Cup", country: Cyprus, league_id: 852, level: senior, tier: cup, priority: 9, detail: false, seasons: [2021, 2022, 2023, 2024, 2025]}
+  - {name: "Czech-Republic Cup", country: Czech-Republic, league_id: 347, level: senior, tier: cup, priority: 9, detail: false, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "DBU Pokalen", country: Denmark, league_id: 121, level: senior, tier: cup, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Suomen Cup", country: Finland, league_id: 246, level: senior, tier: cup, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Finland League Cup", country: Finland, league_id: 899, level: senior, tier: cup, priority: 9, detail: false, seasons: [2022, 2023, 2024, 2025]}
+  - {name: "Georgia Super Cup", country: Georgia, league_id: 530, level: senior, tier: cup, priority: 9, detail: false, seasons: [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "David Kipiani Cup", country: Georgia, league_id: 672, level: senior, tier: cup, priority: 9, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Rock Cup", country: Gibraltar, league_id: 837, level: senior, tier: cup, priority: 9, detail: false, seasons: [2020, 2022, 2023, 2024, 2025]}
+  - {name: "Gibraltar Super Cup", country: Gibraltar, league_id: 1042, level: senior, tier: cup, priority: 9, detail: false, seasons: [2023, 2024, 2025]}
+  - {name: "Greece Cup", country: Greece, league_id: 199, level: senior, tier: cup, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Magyar Kupa", country: Hungary, league_id: 273, level: senior, tier: cup, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Iceland Cup", country: Iceland, league_id: 167, level: senior, tier: cup, priority: 9, detail: false, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Iceland League Cup", country: Iceland, league_id: 168, level: senior, tier: cup, priority: 9, detail: false, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Iceland Super Cup", country: Iceland, league_id: 639, level: senior, tier: cup, priority: 9, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "FAI Cup", country: Ireland, league_id: 359, level: senior, tier: cup, priority: 9, detail: false, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Ireland League Cup", country: Ireland, league_id: 360, level: senior, tier: cup, priority: 9, detail: false, seasons: [2019, 2020]}
+  - {name: "FAI President's Cup", country: Ireland, league_id: 546, level: senior, tier: cup, priority: 9, detail: false, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "State Cup", country: Israel, league_id: 384, level: senior, tier: cup, priority: 9, detail: false, seasons: [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Toto Cup Ligat Al", country: Israel, league_id: 385, level: senior, tier: cup, priority: 9, detail: false, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Israel Super Cup", country: Israel, league_id: 659, level: senior, tier: cup, priority: 9, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Kazakhstan Cup", country: Kazakhstan, league_id: 498, level: senior, tier: cup, priority: 9, detail: false, seasons: [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Kazakhstan Super Cup", country: Kazakhstan, league_id: 818, level: senior, tier: cup, priority: 9, detail: false, seasons: [2021, 2022, 2023, 2024, 2025]}
+  - {name: "Kosovo Cup", country: Kosovo, league_id: 665, level: senior, tier: cup, priority: 9, detail: false, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Kosovo Super Cup", country: Kosovo, league_id: 819, level: senior, tier: cup, priority: 9, detail: false, seasons: [2020, 2021, 2023, 2024]}
+  - {name: "Latvia Cup", country: Latvia, league_id: 658, level: senior, tier: cup, priority: 9, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Latvia Super Cup", country: Latvia, league_id: 1176, level: senior, tier: cup, priority: 9, detail: false, seasons: [2025]}
+  - {name: "Lithuania Cup", country: Lithuania, league_id: 661, level: senior, tier: cup, priority: 9, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Lithuania Super Cup", country: Lithuania, league_id: 839, level: senior, tier: cup, priority: 9, detail: false, seasons: [2021, 2022, 2023, 2024, 2025]}
+  - {name: "Macedonia Cup", country: Macedonia, league_id: 756, level: senior, tier: cup, priority: 9, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "FA Trophy", country: Malta, league_id: 821, level: senior, tier: cup, priority: 9, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Malta Super Cup", country: Malta, league_id: 1050, level: senior, tier: cup, priority: 9, detail: false, seasons: [2023, 2024, 2025]}
+  - {name: "Moldova Cupa", country: Moldova, league_id: 674, level: senior, tier: cup, priority: 9, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "KNVB Beker", country: Netherlands, league_id: 90, level: senior, tier: cup, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Netherlands Super Cup", country: Netherlands, league_id: 543, level: senior, tier: cup, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Northern-Ireland League Cup", country: Northern-Ireland, league_id: 559, level: senior, tier: cup, priority: 9, detail: false, seasons: [2017, 2018, 2019, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Irish Cup", country: Northern-Ireland, league_id: 757, level: senior, tier: cup, priority: 9, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Charity Shield", country: Northern-Ireland, league_id: 1019, level: senior, tier: cup, priority: 9, detail: false, seasons: [2023, 2024, 2025]}
+  - {name: "Norway Super Cup", country: Norway, league_id: 557, level: senior, tier: cup, priority: 9, detail: false, seasons: [2018, 2019]}
+  - {name: "NM Cupen", country: Norway, league_id: 105, level: senior, tier: cup, priority: 9, detail: false, seasons: [2019, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Poland Cup", country: Poland, league_id: 108, level: senior, tier: cup, priority: 9, detail: false, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Poland Super Cup", country: Poland, league_id: 727, level: senior, tier: cup, priority: 9, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Taça de Portugal", country: Portugal, league_id: 96, level: senior, tier: cup, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Portugal Super Cup", country: Portugal, league_id: 550, level: senior, tier: cup, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Taça da Liga", country: Portugal, league_id: 97, level: senior, tier: cup, priority: 9, detail: false, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Supercupa", country: Romania, league_id: 555, level: senior, tier: cup, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Cupa României", country: Romania, league_id: 285, level: senior, tier: cup, priority: 9, detail: false, seasons: [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Scotland League Cup", country: Scotland, league_id: 185, level: senior, tier: cup, priority: 9, detail: false, seasons: [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "FA Cup", country: Scotland, league_id: 181, level: senior, tier: cup, priority: 9, detail: false, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Serbia Cup", country: Serbia, league_id: 732, level: senior, tier: cup, priority: 9, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Slovakia Cup", country: Slovakia, league_id: 680, level: senior, tier: cup, priority: 9, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Slovenia Cup", country: Slovenia, league_id: 375, level: senior, tier: cup, priority: 9, detail: false, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Svenska Cupen", country: Sweden, league_id: 115, level: senior, tier: cup, priority: 9, detail: false, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Schweizer Cup", country: Switzerland, league_id: 209, level: senior, tier: cup, priority: 9, detail: false, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Türkiye Kupası", country: Turkey, league_id: 206, level: senior, tier: cup, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Turkey Super Cup", country: Turkey, league_id: 551, level: senior, tier: cup, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Ukraine Cup", country: Ukraine, league_id: 335, level: senior, tier: cup, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2023, 2024, 2025]}
+  - {name: "Ukraine Super Cup", country: Ukraine, league_id: 678, level: senior, tier: cup, priority: 9, detail: false, seasons: [2020, 2021]}
+  - {name: "Welsh Cup", country: Wales, league_id: 112, level: senior, tier: cup, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "Wales League Cup", country: Wales, league_id: 738, level: senior, tier: cup, priority: 9, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}

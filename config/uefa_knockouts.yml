@@ -30,6 +30,7 @@ formats:
   2: {name: UEFA Champions League, second_meeting: leg}
   3: {name: UEFA Europa League, second_meeting: leg}
   848: {name: UEFA Europa Conference League, second_meeting: leg}
+  531: {name: UEFA Super Cup, second_meeting: none}  # D130, added 2026-12-16
 
 rules:
   2:  # Champions League
@@ -48,3 +49,6 @@ rules:
   848:  # Conference League (from 2021/22)
     - {seasons: [2021, 2026], rounds: ["Final"], legs: 1, extra_time: true}
     - {seasons: [2021, 2026], rounds: ["*"], legs: 2, extra_time: true, away_goals: none}
+  531:  # UEFA Super Cup: one match, extra time and penalties (D130; checked 2026-12-16 against
+        # the 8 stored matches of 2016-2023: all fit)
+    - {seasons: [2016, 2099], rounds: ["*"], legs: 1, extra_time: true}

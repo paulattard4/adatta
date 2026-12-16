@@ -185,9 +185,11 @@ def _projector(session: Session, settings: Any) -> Any:
     spec = production_spec(cfg)
     walk = hz.Walk(spec.seed, spec.structure) if spec.widen else None
 
+    from adatta.eval import more_cups
     from adatta.features import cup_ties
 
-    cups = cup_ties.cup_bundles()  # Stage A's 90' cup forecasts (served 2026-11-21)
+    # Stage A's 90' cup forecasts (served 2026-11-21), and D130's cups once served
+    cups = cup_ties.cup_bundles() | more_cups.served()
 
     from adatta.api import overrides as aov
     from adatta.api import views

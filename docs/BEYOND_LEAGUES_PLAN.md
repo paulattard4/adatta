@@ -6634,7 +6634,11 @@ live capture, never modelled. No other country's cup is captured.
 - **Dev reference:** A1 on the 2019-2023 EFL Cup and super cup ties from the stored
   refits, reported by competition. Served on A1's footing if each competition's ECE per
   outcome is at most 0.06 (A1's promotion margin), else shown as a trial until a look
-  stated then.
+  stated then. *Amended 2026-12-16, before any score (owner: "Pool them, null ECE"): the
+  six domestic cups are judged together on their dev ties; served on A1's footing if the
+  pooled 1X2 ECE per outcome is within its noise floor (the 95th percentile of a perfectly
+  calibrated forecast's ECE on the same forecasts, 2,000 draws, as Stage B's A1 check), else
+  a trial until a look is stated. Per-cup ECE is reported, not gated.*
 
 **Part B, the other leagues' cups (the baseline countries), in two steps:**
 1. **Data check (no model):** each served baseline country's main cup, and its league cup
@@ -6658,6 +6662,59 @@ Both well inside the daily quota. No money.
 2. **The UEFA Super Cup:**
    - (a) C1 v3 as a trial, like other UEFA matches **(recommended)**;
    - (b) left out until O4 is read.
+
+**Built 2026-12-16 (Part A, and Part B's data check):**
+- **Capture:** the seven cups moved from `config/calendar_competitions.yml` to
+  `config/competitions.yml` (live capture and detail). Their 49 calendar jobs were set back
+  to the detail stage and `adatta backfill-run` run: 70 jobs (2016-2025), detail for 1,006
+  matches, 130 requests (not the 1,000 estimated: most were already loaded).
+- **90' scores:** `adatta results-nt-repair --write` then gave 88 of the cups' matches the
+  90' score from their goal events (shoot-outs and extra time the provider stores without a
+  90' split; the EFL Cup's straight-to-penalties ties of 2018/19-2019/20 above all). The same
+  run gave 53 matches elsewhere their event score, all detail stored since its last run:
+  play-off knock-outs of wave A and B leagues (every one excluded or cross-tier in those
+  fits' scope, so no training row changes), international friendlies and four 2026/27
+  early-round FA Cup and Coupe de France matches (read only by C1's Elo history).
+- **Rules:** `config/more_cups.yml` (formats and rules; apart from `config/cup_formats.yml`,
+  so the served cups and C1's Elo history are unchanged until a cup is served). Checked with
+  `python -m adatta.eval.more_cups rules`: all 776 stored ties of 2016-2023 and 2026 fit
+  (EFL Cup 725, Supercopa 18, Supercoppa 9, Community Shield, DFL Supercup and Trophee des
+  Champions 8 each), after one exception was written in (the 2020/21 EFL Cup's one-match
+  semi-finals). Not testable from the stored ties and taken from published accounts: the
+  Supercoppa had no extra time in its four-club seasons (2023/24-2025/26) and has it again
+  from 2026/27 (Inter v Lazio, 22 December 2026, one match); the EFL Cup's semi-final extra
+  time returned by 2022/23 at the latest (sources differ). The UEFA Super Cup's rule is in
+  `config/uefa_knockouts.yml` (one match, extra time and penalties; its 8 stored matches fit).
+- **Serving:** each cup has a status (`pending`, `served`, `trial`). All six are pending:
+  their ties are listed on the bundle's page with "Not forecast yet: the <cup> is forecast
+  once its dev check passes (D130)", never projected, and the coverage page says the same.
+  A served cup joins the five in the capture tick and the pages.
+- **UEFA Super Cup:** in C1 v3's trial scope (`uefa_trial.SUPER_CUP`), shown like other
+  UEFA matches; C1's own competitions (`continental.COMPS`) are unchanged.
+- **Dev reference:** `python -m adatta.eval.more_cups run|assemble`,
+  `.github/workflows/more_cups.yml`, not dispatched. `plan`: 196 dev ties (EFL Cup 159,
+  Supercopa 15, Supercoppa 7, Community Shield, DFL Supercup and Trophee des Champions 5
+  each) in 67 refit weeks, none cached under the served model's hash, so it needs CI fits,
+  as D129's did.
+- **The acceptance can't be met as approved (raised, not changed).** "Each competition's
+  ECE per outcome at most 0.06" was A1's margin on about 800 ties. Simulated, a perfectly
+  calibrated forecast's ECE (10 equal-count bins) has a median of about 0.09 at 159 ties
+  (it passes about 5% of the time) and 0.3-0.5 at 5-15 (it never passes). Every cup would
+  become a trial whatever the model does. Amended the same day, before any score: the six
+  cups pooled against the noise floor (above; `more_cups.verdict`).
+- **Part B, step 1 (data check):** `python -m adatta.eval.more_cups find` listed the cups of
+  the 43 served baseline countries (43 requests); 78 kept (each country's main cup, league
+  cup and super cup; women's, youth, lower-league and pre-season cups left out) in
+  `config/baseline_cups.yml` (calendar only), loaded with `adatta backfill-run`: 524
+  cup-seasons, 524 requests. `data-check` (seasons 2016-2023 and 2026, counts only,
+  `reports/more_cups/data_check.csv`, not committed):
+  - 51 cups, 22,540 finished matches, 7,291 between two sides of the country's fitted
+    leagues (32%; from 7% in Belgium's cup to 100% in the league cups of Portugal, Israel,
+    Iceland and Finland, and in Cyprus's and Andorra's cups);
+  - 33 cups have at least 100 such matches; 3 have under 50 (Ireland's League Cup 21,
+    Gibraltar's Rock Cup 30, Kosovo's Cup 41);
+  - 27 super cups, 106 matches in all (at most 9 each).
+  Step 2 (the per-country model check) is drafted next, with these numbers.
 
 ### Team to qualify for every knockout, sooner (drafted 2026-12-16 before building; D131, approved 2026-12-16: "approve all four")
 

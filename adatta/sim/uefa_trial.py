@@ -38,7 +38,8 @@ Arr = NDArray[np.float64]
 NOTE = "Not proven: an earlier version of this model failed its test on draws."
 MAX_AGE = timedelta(days=56)  # a fit serves this long after its as-of (two grid steps)
 SHOWN_GOALS = 6  # the stored matrix, as the match page shows it
-LEAGUES = tuple(int(x) for x in ct.COMPS)
+SUPER_CUP = 531  # D130: the UEFA Super Cup, a one-match final between two clubs of the 13
+LEAGUES = (*(int(x) for x in ct.COMPS), SUPER_CUP)
 
 NO_FIT = "No current fit of the trial European model yet."
 NOT_YET = "Not projected yet: the next capture tick writes it."
@@ -146,7 +147,7 @@ def scope(session: Session, where: list[Any]) -> dict[int, Scoped]:
         select(M, C.source_ref, S.year).join(S, S.season_id == M.season_id)
         .join(C, C.competition_id == S.competition_id)
         .where(C.source_id == SOURCE_ID, C.is_national.is_(False),
-               C.source_ref.in_(list(ct.COMPS)), *where)
+               C.source_ref.in_([str(x) for x in LEAGUES]), *where)
         .order_by(M.kickoff_time, M.match_id)
     ).all() if r[0].status not in serve.NO_MATCH]  # fmt: skip
     if not rows:

@@ -189,7 +189,7 @@ def congestion_view(session: Session, ctx: views.Context, now: datetime,
         select(models.Competition.country).where(models.Competition.tier == "cup",
                                                  models.Competition.country.not_in(
                                                      ("Europe", "World"))).distinct())}  # fmt: skip
-    overridable = set(ctx.league_bundle)
+    overridable = set(ctx.league_bundle) - set(ctx.pending_cups)  # D130: never forecast
     fx = {t: _fixtures(t, rows, now, end, overridable) for t in every}
     picked = {t: h for t in every if (h := heavy(fx[t])) is not None}
     leagues = []

@@ -99,13 +99,24 @@ class Context:
         """Provider id -> bundle, for the bundle leagues and their cups (Stage A's 90' cup
         forecasts are served from the bundle's refit)."""
         out = {lid: b for b, ls in self.bundles.items() for lid in ls}
-        return out | {c: b for c, b in self.cups.items() if b in self.bundles}
+        cups = self.cups | self.pending_cups  # D130: pending cups are listed with a reason
+        return out | {c: b for c, b in cups.items() if b in self.bundles}
 
     @property
     def cups(self) -> dict[int, str]:
+        """The served cups: the five, and D130's once their dev check passes."""
+        from adatta.eval import more_cups
         from adatta.features import cup_ties
 
-        return cup_ties.cup_bundles()
+        return cup_ties.cup_bundles() | more_cups.served()
+
+    @property
+    def pending_cups(self) -> dict[int, str]:
+        """D130's captured cups that are not served (listed, never forecast)."""
+        from adatta.eval import more_cups
+
+        served = more_cups.served()
+        return {c: b for c, b in more_cups.cups().items() if c not in served}
 
 
 def horizon_weeks(fd: FitData, kickoff: datetime) -> int:
@@ -308,11 +319,26 @@ def _matches(session: Session, ctx: Context, where: list[Any], national: bool = 
 
 
 def _cup_reasons(session: Session, ctx: Context, ids: list[int]) -> dict[int, str]:
-    """Why a cup tie is not forecast (a side outside the bundle, a swapped venue)."""
+    """Why a cup tie is not forecast (a side outside the bundle, a swapped venue, or, D130, a
+    cup not served yet)."""
     if not ids:
         return {}
-    return {t.match_id: t.reason for t in serve.cup_ties(session, ctx.cups, ctx.bundles,
-                                                         match_ids=ids) if t.reason}  # fmt: skip
+    out = {t.match_id: t.reason for t in serve.cup_ties(session, ctx.cups, ctx.bundles,
+                                                        match_ids=ids) if t.reason}  # fmt: skip
+    pending = ctx.pending_cups
+    if pending:
+        from adatta.eval import more_cups
+
+        M, S, C = models.Match, models.Season, models.Competition
+        for i in range(0, len(ids), 500):
+            for mid, ref in session.execute(
+                select(M.match_id, C.source_ref).join(S, S.season_id == M.season_id)
+                .join(C, C.competition_id == S.competition_id)
+                .where(M.match_id.in_(ids[i : i + 500]),
+                       C.source_ref.in_([str(c) for c in pending]))
+            ):  # fmt: skip
+                out[mid] = more_cups.pending_reason(int(ref)) or ""
+    return out
 
 
 HEADLINE_MARKETS = ("1X2", "OU", "BTTS")  # all a list row reads (every milestone has its 1X2)

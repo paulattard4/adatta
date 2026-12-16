@@ -25,3 +25,13 @@ competitions:
   - {name: UEFA Champions League,         country: Europe, league_id: 2,   level: senior, tier: cup, priority: 4, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
   - {name: UEFA Europa League,            country: Europe, league_id: 3,   level: senior, tier: cup, priority: 4, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
   - {name: UEFA Europa Conference League, country: Europe, league_id: 848, level: senior, tier: cup, priority: 4, seasons: [2021, 2022, 2023, 2024, 2025]}
+  # D130 Part A (docs/BEYOND_LEAGUES_PLAN.md "More cups"): the five countries' league cup and
+  # super cups and the UEFA Super Cup, moved from the calendar list on 2026-12-16 for live
+  # capture and detail (2016-2025 backfilled). Forecast only as config/cup_formats.yml says.
+  - {name: EFL Cup,                country: England, league_id: 48,  level: senior, tier: cup, priority: 4, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Community Shield,       country: England, league_id: 528, level: senior, tier: cup, priority: 4, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Supercopa de Espana,    country: Spain,   league_id: 556, level: senior, tier: cup, priority: 4, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Supercoppa Italiana,    country: Italy,   league_id: 547, level: senior, tier: cup, priority: 4, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: DFL Supercup,           country: Germany, league_id: 529, level: senior, tier: cup, priority: 4, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Trophee des Champions,  country: France,  league_id: 526, level: senior, tier: cup, priority: 4, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: UEFA Super Cup,         country: Europe,  league_id: 531, level: senior, tier: cup, priority: 4, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}

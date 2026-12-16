@@ -1,0 +1,54 @@
+# D130 Part A (docs/BEYOND_LEAGUES_PLAN.md "More cups"): the five countries' league cup and
+# super cups. Kept apart from config/cup_formats.yml so the served cups (`cup_ties.cup_bundles`)
+# and the European model's Elo history, which reads them, are unchanged until a cup here
+# passes its dev reference.
+#
+# status: pending  captured, not forecast: its dev reference (A1 on 2019-2023, ECE per
+#                  outcome at most 0.06) is still to be judged
+#         served   A1's 90' forecasts served as the five cups' are
+#         trial    failed the dev reference: shown as a trial once a look is stated
+# Other fields as config/cup_formats.yml (adatta/features/knockout.py reads the rules).
+formats:
+  48: {name: EFL Cup, bundle: england, second_meeting: leg, status: pending}
+  528: {name: Community Shield, bundle: england, second_meeting: none, status: pending}
+  556: {name: Supercopa de Espana, bundle: spain, second_meeting: leg, status: pending}
+  547: {name: Supercoppa Italiana, bundle: italy, second_meeting: none, status: pending}
+  529: {name: DFL Supercup, bundle: germany, second_meeting: none, status: pending}
+  526: {name: Trophee des Champions, bundle: france, second_meeting: none, status: pending}
+
+# Written 2026-12-16 from the competitions' rules, then checked against every stored tie of
+# 2016-2023 and 2026 (`python -m adatta.eval.more_cups rules`; the holdout seasons are not
+# read): all 776 ties fit (EFL Cup 725, Supercopa 18, Supercoppa 9, the other three 8 each).
+# The first matching entry wins; penalties decide what is still level.
+rules:
+  48:  # EFL Cup: single matches, two-legged semi-finals, a one-match final with extra time.
+       # Until 2017/18 extra time in every round; from 2018/19 none before the final
+       # (straight to penalties) and no away goals. In 2016/17-2017/18 away goals counted in
+       # the semi-finals only after extra time, which the rule fields can't express; no
+       # stored semi-final reached it. Sources differ on when semi-final extra time came
+       # back (2022/23 is the earliest report); no stored semi-final tests it. 2020/21
+       # (COVID-19): one-match semi-finals.
+    - {seasons: [2020, 2020], rounds: ["Semi-finals"], legs: 1, replay: false, extra_time: false}
+    - {seasons: [2016, 2099], rounds: ["Final"], legs: 1, replay: false, extra_time: true}
+    - {seasons: [2016, 2017], rounds: ["Semi-finals"], legs: 2, away_goals: none, extra_time: true}
+    - {seasons: [2018, 2021], rounds: ["Semi-finals"], legs: 2, away_goals: none, extra_time: false}
+    - {seasons: [2022, 2099], rounds: ["Semi-finals"], legs: 2, away_goals: none, extra_time: true}
+    - {seasons: [2016, 2017], rounds: ["*"], legs: 1, replay: false, extra_time: true}
+    - {seasons: [2018, 2099], rounds: ["*"], legs: 1, replay: false, extra_time: false}
+  528:  # Community Shield: one match, straight to penalties
+    - {seasons: [2016, 2099], rounds: ["*"], legs: 1, replay: false, extra_time: false}
+  556:  # Supercopa: a two-legged final until 2017/18 (away goals, also after extra time); one
+        # final in 2018/19; from 2019/20 four clubs, single-match semi-finals and final, all
+        # with extra time
+    - {seasons: [2016, 2017], rounds: ["Finals"], legs: 2, away_goals: also_et, extra_time: true}
+    - {seasons: [2018, 2099], rounds: ["*"], legs: 1, replay: false, extra_time: true}
+  547:  # Supercoppa: one match with extra time; four clubs and no extra time in 2023/24-2025/26
+        # (semi-finals and final straight to penalties); one match with extra time again
+        # from 2026/27 (Inter v Lazio, 22 December 2026)
+    - {seasons: [2016, 2022], rounds: ["*"], legs: 1, replay: false, extra_time: true}
+    - {seasons: [2023, 2025], rounds: ["*"], legs: 1, replay: false, extra_time: false}
+    - {seasons: [2026, 2099], rounds: ["*"], legs: 1, replay: false, extra_time: true}
+  529:  # DFL Supercup: one match, straight to penalties
+    - {seasons: [2016, 2099], rounds: ["*"], legs: 1, replay: false, extra_time: false}
+  526:  # Trophee des Champions: one match, straight to penalties
+    - {seasons: [2016, 2099], rounds: ["*"], legs: 1, replay: false, extra_time: false}

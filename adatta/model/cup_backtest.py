@@ -311,9 +311,10 @@ def markdown(rep: dict[str, Any]) -> str:
 # --------------------------------------------------------------------------- database
 
 
-def load_ties(session: Any, cup_id: int) -> pl.DataFrame:
+def load_ties(session: Any, cup_id: int,
+              formats: Path | str = cup_ties.FORMATS_PATH) -> pl.DataFrame:  # fmt: skip
     """Finished ties of one cup with a 90' score (TIE_SCHEMA), with the venue role
-    (`features.neutral`) and the tie kind (`features.cup_ties`)."""
+    (`features.neutral`) and the tie kind (`features.cup_ties`, from `formats`)."""
     from sqlalchemy import select
 
     from adatta.db import models
@@ -332,7 +333,7 @@ def load_ties(session: Any, cup_id: int) -> pl.DataFrame:
     labels, _ = cup_ties.label(
         [cup_ties.CupMatch(m.match_id, cup_id, y, m.round or "", m.home_team_id, m.away_team_id,
                            m.kickoff_time) for m, y, _, _ in rows],
-        cup_ties.load_formats(),
+        cup_ties.load_formats(formats),
     )  # fmt: skip
     from adatta.cli import _bundle_competition_ids
 

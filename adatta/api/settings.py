@@ -363,7 +363,7 @@ def areas(ctx: views.Context) -> list[Area]:
     from adatta.eval import c2
     from adatta.model import c2_live
 
-    lb = ctx.league_bundle
+    lb = {k: b for k, b in ctx.league_bundle.items() if k not in ctx.pending_cups}
     out = [Area(f"{b} bundle", serve.COMPONENT, ctx.model_name, b,
                 frozenset(lg for lg, x in lb.items() if x == b)) for b in ctx.bundles]  # fmt: skip
     out += [Area(f"{b} (C2)", c2_live.COMPONENT, c2_live.MODEL, b,

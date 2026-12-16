@@ -359,6 +359,28 @@ def test_parts_split_the_plan_and_reassemble(tmp_path: Path) -> None:
         bt.assemble(parts, tmp_path / "out", cfg, lambda _: df)
 
 
+def test_only_refits_the_listed_dates(tmp_path: Path) -> None:
+    """D128's redo: `only` keeps the listed refits, and every listed date must be planned."""
+    df, cfg = matches(), config()
+    spec, store = bt.RunSpec(every_days=28), LocalStore(tmp_path / "c")
+    whole = bt.run(df, LEAGUES, "england", cfg, [2019], spec, store, FakeFitter(),
+                   log=lambda _: None)  # fmt: skip
+    dates = sorted({a.date().isoformat() for a in whole["as_of"].to_list()})
+    pick = frozenset(dates[1:3])
+    some = bt.run(df, LEAGUES, "england", cfg, [2019], spec, store, FakeFitter(),
+                  log=lambda _: None, only=pick)  # fmt: skip
+    assert {a.date().isoformat() for a in some["as_of"].to_list()} == pick
+    same = whole.filter(pl.col("as_of").dt.date().cast(pl.Utf8).is_in(list(pick)))
+    assert (
+        some.drop("cached")
+        .sort("match_id", "as_of")
+        .equals(same.drop("cached").sort("match_id", "as_of"))
+    )
+    with pytest.raises(SystemExit, match="not in the plan"):
+        bt.run(df, LEAGUES, "england", cfg, [2019], spec, store, FakeFitter(),
+               log=lambda _: None, only=frozenset({"2019-01-02"}))  # fmt: skip
+
+
 def test_fetch_part_finds_the_pieces_of_a_split_run(tmp_path: Path) -> None:
     store = LocalStore(tmp_path)
     assert bt.part_suffix((0, 1)) == "" and bt.part_suffix((1, 2)) == "_s1of2"

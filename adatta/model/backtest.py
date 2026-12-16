@@ -395,6 +395,7 @@ def run(df: pl.DataFrame, leagues: list[int], bundle: str, cfg: harness.EvalConf
         target_context: pl.DataFrame | None = None,
         target_horizon: timedelta = cv.HEADLINE_HORIZON,
         part: tuple[int, int] = (0, 1), cache_hash: str | None = None,
+        only: frozenset[str] | None = None,
         ) -> pl.DataFrame:  # fmt: skip
     """Score `seasons` of one bundle on the shared refit plan. Holdout seasons raise
     HoldoutLocked (inside refit_plan) unless `holdout` is given, and then only for the
@@ -405,7 +406,8 @@ def run(df: pl.DataFrame, leagues: list[int], bundle: str, cfg: harness.EvalConf
     jobs together score the plan (the refits are independent; a weekly bundle-season can
     outlast one 6-hour job). A warm spec (D68) takes the k-th of n contiguous blocks
     instead, each refit starting from the one before it, and stores its warm state next to
-    its cached draws."""
+    its cached draws. `only` keeps the refits whose as-of date (YYYY-MM-DD) is listed, every
+    one of them required (a redo, D128)."""
     k_part, n_part = part
     if not 0 <= k_part < n_part:
         raise ValueError(f"part {k_part}/{n_part}: need 0 <= k < n")
@@ -427,6 +429,13 @@ def run(df: pl.DataFrame, leagues: list[int], bundle: str, cfg: harness.EvalConf
     walk = hz.Walk(spec.seed, spec.structure) if spec.widen else None
     cfg = scoring_config(cfg, bundle)  # C2: score matrices to 20 a side (D53)
     plan = harness.refit_plan(df, cfg, seasons, spec.every_days, holdout, spec.grid)[:limit]
+    if only is not None:
+        if spec.warm:
+            raise ValueError("a warm chain cannot refit a subset of its refits")
+        plan = [x for x in plan if x[0].date().isoformat() in only]
+        if len(plan) != len(only):
+            have = {x[0].date().isoformat() for x in plan}
+            raise SystemExit(f"refits not in the plan: {sorted(only - have)}")
     if spec.warm:
         from adatta.model import warm as wm
 
@@ -1162,6 +1171,12 @@ def main() -> None:
     )
     r.add_argument("--draws", type=int, default=2000)
     r.add_argument("--chains", type=int, default=4)
+    r.add_argument("--target-accept", type=float, default=RunSpec.target_accept)
+    r.add_argument("--only", default="", metavar="DATE,...",
+                   help="refit only these as-of dates, YYYY-MM-DD (a redo, D128)")  # fmt: skip
+    r.add_argument("--only-tag", default="", metavar="TAG",
+                   help="with --only: the part's file-name tag, so a redo's chunks never "
+                        "overwrite each other")  # fmt: skip
     r.add_argument("--limit", type=int, default=None, help="first N refits only (smoke test)")
     r.add_argument(
         "--part",
@@ -1269,7 +1284,8 @@ def main() -> None:
         args.group, args.context = list(promo.groups), cfg.promotion.context
     every = args.every_days or cfg.dev_iteration_refit_every_days
     spec = RunSpec(structure=args.structure, prior_scale=args.prior_scale, draws=args.draws,
-                   chains=args.chains, every_days=every, shifts=args.shifts,
+                   chains=args.chains, target_accept=args.target_accept,
+                   every_days=every, shifts=args.shifts,
                    form=args.form,
                    xg=args.structure == "strength_open" if args.xg is None else args.xg,
                    manager=args.manager, groups=cv.resolve(args.group),
@@ -1302,6 +1318,9 @@ def main() -> None:
             target_ctx, _ = context_table.load(_store(args.cache), target_h)
     k_part, n_part = (int(x) for x in args.part.split("/"))
     part = (k_part, n_part)
+    only = frozenset(filter(None, args.only.split(","))) or None
+    if bool(only) != bool(args.only_tag):
+        raise SystemExit("--only and --only-tag go together")
     t0 = time.time()
     if args.holdout and spec.groups and args.context != cfg.promotion.context:
         raise SystemExit("a holdout run reads the pinned snapshot only")
@@ -1314,7 +1333,7 @@ def main() -> None:
     pred = run(df, leagues, args.bundle, cfg, args.season, spec, _store(args.cache),
                cache_hash=args.fit_hash or None,
                limit=args.limit, holdout=key, target_context=target_ctx,
-               target_horizon=target_h, part=part)  # fmt: skip
+               target_horizon=target_h, part=part, only=only)  # fmt: skip
     pred = pred.with_columns(
         refit_every_days=pl.lit(every),
         plan_seasons=pl.lit("-".join(str(s) for s in sorted(args.season))),
@@ -1322,7 +1341,8 @@ def main() -> None:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     seasons = "-".join(str(s) for s in args.season)
-    path = out / f"{spec.model_name}_{args.bundle}_{seasons}{part_suffix(part)}.parquet"
+    tag = f"_{args.only_tag}" if only else ""
+    path = out / f"{spec.model_name}_{args.bundle}_{seasons}{part_suffix(part)}{tag}.parquet"
     pred.write_parquet(path)
     if args.upload:
         _store(args.cache).put(f"{CACHE_PREFIX}/parts/{args.upload}/{path.name}",

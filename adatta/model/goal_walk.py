@@ -247,11 +247,13 @@ def headline(idata: Any) -> dict[str, tuple[float, float]]:
     return out
 
 
-def audit(bundle: str, season: int, draws: int, chains: int) -> dict[str, Any]:
+def audit(bundle: str, season: int, draws: int, chains: int,
+          walk_scale: float = 1.0) -> dict[str, Any]:  # fmt: skip
     """Check 6 on the audit refit of one dev bundle-season (the first weekly refit on or
     after 1 January, as P's gate): convergence, identifiability and the PPC at the walk's
     prior, then sigma_level's scale halved and doubled (headline shift under 1 posterior sd).
-    Metrics only."""
+    `walk_scale` is the challenger's own multiplier on WALK_SD (D128's W2: 2); the halving and
+    doubling are relative to it. Metrics only."""
     from dataclasses import replace
 
     from adatta.eval import harness
@@ -263,7 +265,7 @@ def audit(bundle: str, season: int, draws: int, chains: int) -> dict[str, Any]:
     if season not in DEV:
         raise HoldoutRefused(f"season {season} is not a dev season")
     cfg = harness.load_config()
-    spec = replace(bt.production_spec(cfg), goal_walk=True)
+    spec = replace(bt.production_spec(cfg), goal_walk=True, walk_scale=walk_scale)
     leagues = cfg.bundles[bundle]
     df = bt._load(leagues, xg=True)
     as_of = gate.audit_date(df, cfg, season)
@@ -273,7 +275,7 @@ def audit(bundle: str, season: int, draws: int, chains: int) -> dict[str, Any]:
     fit_s: dict[str, float] = {}
     for scale in (1.0, 0.5, 2.0):
         t0 = datetime.now()
-        idata = sample(fd, spec.seed, walk_scale=scale, draws=draws, chains=chains)
+        idata = sample(fd, spec.seed, walk_scale=walk_scale * scale, draws=draws, chains=chains)
         fit_s[f"x{scale:g}"] = (datetime.now() - t0).total_seconds()
         heads[scale] = headline(idata)
         if scale == 1.0:
@@ -299,6 +301,7 @@ def audit(bundle: str, season: int, draws: int, chains: int) -> dict[str, Any]:
     _, n_months = month_index(fd)
     return {"bundle": bundle, "season": season, "as_of": as_of.isoformat(),
             "n_matches": len(fd.hg), "n_months": n_months, "draws": draws, "chains": chains,
+            "walk_scale": walk_scale,
             "fit_s": fit_s,
             "sigma_level": {k: v for k, v in base.items() if k.startswith("sigma_level")},
             "checks": [c.as_dict() for c in checks],
@@ -316,10 +319,12 @@ def main() -> None:
     a.add_argument("--season", type=int, required=True)
     a.add_argument("--draws", type=int, default=2000)
     a.add_argument("--chains", type=int, default=4)
+    a.add_argument("--walk-scale", type=float, default=1.0,
+                   help="the walk's multiplier on its step-sd prior (D128's W2: 2)")  # fmt: skip
     a.add_argument("--upload", default=None, metavar="RUN_ID",
                    help=f"put the report in the store under {AUDIT_PREFIX}/RUN_ID/")  # fmt: skip
     args = ap.parse_args()
-    rep = audit(args.bundle, args.season, args.draws, args.chains)
+    rep = audit(args.bundle, args.season, args.draws, args.chains, args.walk_scale)
     for c in rep["checks"]:
         if c["blocking"] or not c["passed"]:
             mark = "yes" if c["passed"] else ("NO" if c["blocking"] else "warn")

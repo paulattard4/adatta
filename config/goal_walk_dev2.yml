@@ -1,0 +1,56 @@
+# D128: D123 A's second dev attempt (docs/PHASE1B_TASKS.md section 11, "A's second attempt").
+# Drafted and approved 2026-12-16 (owner: "Approve"), before the run; never edited after it
+# is committed. A's first dev run (49493447012, config/goal_walk_dev.yml) failed check 6 only.
+#
+# Challenger W2: A's model with sigma_level ~ HalfNormal(0.06), twice A's 0.03 (backtest spec
+# goal_walk, walk_scale 2: model phase1b_strength_open_xg_gw_w2), on P's weekly walk-forward
+# over the five bundles' dev seasons (workflow goal_walk.yml). Reference: P's stored weekly
+# dev run, whose refits W2's targets must match one for one. Warm targets only.
+# Both sides get the project's standard redo (D73, as A3, P3-j and C1 v2): every weekly refit
+# failing R-hat, ESS or divergences is refitted once at target_accept 0.99 and 4,000 draws,
+# and the redone refit (diagnostics and predictions) replaces the first. P's redo runs on P's
+# failing refits in run 43421580602 under the same settings, so check 6 compares like with like.
+#
+# The dev scores and A's audits have been seen. 0.06 is chosen from them: A's doubled-scale
+# audit is a fit at 0.06, and every one passed. So the halving check below (0.03 against 0.06)
+# repeats a comparison already read; the doubling (0.12) is fresh. Thresholds, metrics and
+# rules are A's, unchanged. The live window (after D110's second look) is the real test.
+goal_walk_dev:
+  decision: D128 (D123 A, second attempt)
+  model: phase1b_strength_open_xg_gw_w2
+  walk_scale: 2.0  # sigma_level's prior scale 0.03 x 2 = 0.06
+  reference_run: "43421580602"  # P's weekly dev run (2,000 draws), as A
+  reference_model: phase1b_strength_open_xg
+  bundles: [england, spain, italy, germany, france]
+  seasons: [2019, 2020, 2021, 2022, 2023]
+  interval: 0.95
+  # 1: total-goals CRPS and O/U 2.5 log loss better on the point estimate, each upper bound
+  #    below +0.10% (route 2T)
+  # 2: 1X2 log loss and RPS, each upper bound below +0.10%
+  max_rel_hi: 0.0010
+  # 3: BTTS log loss no worse on the point estimate (its interval reported)
+  # 4: no league worse than 1.0% on these
+  league_metrics: ["OU2.5:log_loss", "BTTS:log_loss", "total:crps", "1X2:log_loss"]
+  max_league_rel: 0.010
+  # 5: D85's calibration check on over 2.5 and on BTTS
+  calibration: [OU2.5, BTTS]
+  # 6: inference gates, as A, after the redo on both sides:
+  #    - weekly refits passing R-hat <= 1.01, bulk and tail ESS >= 400, 0 divergences: W2's
+  #      share at least P's share minus gates_slack (D68);
+  #    - every weekly refit: |posterior corr| of each league's as-of level with its teams'
+  #      mean attack at most corr_max;
+  #    - one audit refit per bundle and dev season (the first weekly refit on or after
+  #      1 January) at W2's prior: identifiability, the PPC (dispersion a warning, D20), and
+  #      sigma_level's scale halved (0.03) and doubled (0.12), every headline parameter moving
+  #      under sens_shift_sd posterior sds. Its convergence is reported only.
+  redo_target_accept: 0.99
+  redo_draws: 4000
+  gates_slack: 0.02
+  corr_max: 0.9
+  sens_shift_sd: 1.0
+  walk_scales: [0.5, 2.0]  # relative to W2's 0.06
+  # 7: leakage, 50 refits sampled with this seed
+  leakage_refits: 50
+  seed: 20261216
+  # Detectable gain: as A, about +-0.05% on O/U 2.5 over 18,682 warm matches. A's dev gain
+  # (-0.184%) has been seen; W2 is judged on its own run, once.

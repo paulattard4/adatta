@@ -1,10 +1,16 @@
 # D123 A dev check (docs/PHASE1B_TASKS.md section 11, part A; acceptance
-# config/goal_walk_dev.yml): the production model with the league goal level as a monthly
-# random walk (adatta/model/goal_walk.py), on the production weekly walk-forward over the five
-# bundles' dev seasons, judged once against P's stored weekly dev run. Manual dispatch only.
-# fit: each bundle-season's weekly refits (cached in R2 under the walk's own hash, so a
-# re-dispatch only fits what is missing). audit: one refit per bundle-season at the walk's
-# prior and at its scale halved and doubled (check 6). assemble: checks 1-7.
+# config/goal_walk_dev.yml) and D128's second attempt, W2 (config/goal_walk_dev2.yml): the
+# production model with the league goal level as a monthly random walk
+# (adatta/model/goal_walk.py), on the production weekly walk-forward over the five bundles'
+# dev seasons, judged once against P's stored weekly dev run. Manual dispatch only, one
+# stage per run:
+#   dev   fit: each bundle-season's weekly refits (cached in R2 under the walk's own hash, so
+#         a re-dispatch only fits what is missing). audit: one refit per bundle-season at the
+#         walk's prior and at its scale halved and doubled (check 6). assemble: checks 1-7
+#         (A's gate; for D128, assemble false: W2 is judged after its redo).
+#   redo  D128 (D73's standard second attempt): the failing refits of the dev run (input
+#         base) and of P's reference run, each refitted once with the gate's redo settings;
+#         then checks 1-7 once, with the redone refits in place of the first fits.
 # The repo is public: logs and artifacts carry metrics only. Per-match rows go to R2
 # (backtest/parts/...), never to workflow artifacts. Holdout seasons are refused.
 # One backtest-type run at a time (backtest, gate, holdout, timing, cups, selection,
@@ -14,6 +20,18 @@ name: goal_walk
 on:
   workflow_dispatch:
     inputs:
+      stage:
+        description: "dev | redo"
+        default: "dev"
+      walk_scale:
+        description: "dev: multiplier on the walk's step-sd prior (A: 1; D128's W2: 2)"
+        default: "1"
+      gate:
+        description: "redo: the acceptance file"
+        default: "config/goal_walk_dev2.yml"
+      base:
+        description: "redo: the finished dev run whose failing refits are redone"
+        default: ""
       bundles:
         description: "JSON list of bundles"
         default: '["england","spain","italy","germany","france"]'
@@ -24,7 +42,7 @@ on:
         description: "JSON list of pieces per bundle-season, K/N (as P's run 43421580602)"
         default: '["0/2","1/2"]'
       assemble:
-        description: "judge the run after the fits (false for a pilot)"
+        description: "dev: judge the run after the fits (A's gate only; false for W2 or a pilot)"
         default: "true"
 permissions:
   contents: read
@@ -40,6 +58,7 @@ env:
   STORAGE_BACKEND: r2
 jobs:
   fit:
+    if: ${{ inputs.stage == 'dev' }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     strategy:
@@ -60,11 +79,12 @@ jobs:
       - name: refit and score
         run: >-
           uv run --frozen --group model python -m adatta.model.backtest run --goal-walk
+          --walk-scale ${{ inputs.walk_scale }}
           --bundle ${{ matrix.bundle }} --season ${{ matrix.season }} --part ${{ matrix.part }}
           --every-days 7 --draws 2000 --upload ${{ github.run_id }}
   audit:
     needs: fit
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && inputs.stage == 'dev' }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     strategy:
@@ -82,11 +102,12 @@ jobs:
       - name: audit refit, sigma_level's scale x1, x0.5, x2 (metrics only)
         run: >-
           uv run --frozen --group model python -m adatta.model.goal_walk audit
+          --walk-scale ${{ inputs.walk_scale }}
           --bundle ${{ matrix.bundle }} --season ${{ matrix.season }}
           --upload ${{ github.run_id }}
   assemble:
     needs: [fit, audit]
-    if: ${{ !cancelled() && inputs.assemble == 'true' }}
+    if: ${{ !cancelled() && inputs.stage == 'dev' && inputs.assemble == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -98,4 +119,65 @@ jobs:
       - name: checks 1-7 against P's dev run (metrics only)
         run: >-
           uv run --frozen python -m adatta.eval.goal_walk dev --fetch ${{ github.run_id }}
+          | tee -a "$GITHUB_STEP_SUMMARY"
+  plan:
+    if: ${{ inputs.stage == 'redo' && inputs.base != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      refits: ${{ steps.failing.outputs.refits }}
+    steps:
+      - name: not on a Monday (the live refits run)
+        run: '[ "$(date -u +%u)" != 1 ] || { echo "no backtest on a Monday"; exit 1; }'
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: failing refits of the base run and of P's reference run
+        id: failing
+        run: |
+          uv run --frozen python -m adatta.eval.goal_walk failing \
+            --base ${{ inputs.base }} --gate ${{ inputs.gate }} > plan.txt
+          head -n -1 plan.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "refits=$(tail -1 plan.txt)" >> "$GITHUB_OUTPUT"
+  redo:
+    needs: plan
+    if: ${{ inputs.stage == 'redo' && needs.plan.outputs.refits != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.refits) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: redo once (D128, as D73)
+        env:
+          ONLY: ${{ matrix.only }}
+          FLAGS: ${{ matrix.flags }}
+        run: >-
+          uv run --frozen --group model python -m adatta.model.backtest run $FLAGS
+          --bundle ${{ matrix.bundle }} --season ${{ matrix.season }} --every-days 7
+          --only "$ONLY" --only-tag ${{ matrix.tag }} --upload ${{ github.run_id }}
+  assemble_redo:
+    needs: redo
+    if: ${{ !cancelled() && inputs.stage == 'redo' && needs.redo.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: checks 1-7 with the redone refits, once (metrics only)
+        run: >-
+          uv run --frozen python -m adatta.eval.goal_walk dev --fetch ${{ inputs.base }}
+          --gate ${{ inputs.gate }} --redo ${{ github.run_id }}
           | tee -a "$GITHUB_STEP_SUMMARY"

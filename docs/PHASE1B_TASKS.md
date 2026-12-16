@@ -1902,6 +1902,84 @@ T-24h forecasts, both built before the window, nothing served.
     statistic inside its band, and prior sensitivity 0.50 and 0.37 posterior sds under the
     halved and doubled scale. R-hat and ESS are short at 200 draws, which is reported only.
 
+**A's dev run, 2026-12-15 (run 49493447012, against P's 43421580602): FAIL, on check 6
+only.** 18,682 warm matches, 928 weekly refits. Relative to P (negative is better):
+- 1: total-goals CRPS −0.192% [−0.297, −0.087]; O/U 2.5 log loss −0.184% [−0.296, −0.072].
+  Pass.
+- 2: 1X2 log loss +0.005% [−0.024, +0.035]; RPS −0.014% [−0.049, +0.021]. Pass.
+- 3: BTTS log loss −0.100% [−0.186, −0.013]. Pass.
+- 4: no league worse than 1.0% (the worst, 136 on O/U 2.5, +0.103%). Pass.
+- 5: D85's calibration, O/U 2.5 (slope 0.954, P 0.971) and BTTS (0.856, P 0.856). Pass.
+- 6: **fail.**
+  - Weekly refits passing the gates: 94.1% against P's 99.2%. The rule needs at least 97.2%.
+    W had 41 refits with R-hat over 1.01, 13 with divergences, and 1 each short on bulk and
+    tail ESS; P had 7 over on R-hat and nothing else. 30 of W's 55 failures are Spain 2022,
+    all R-hat between 1.011 and 1.018.
+  - Identifiability: the largest |corr| was 0.256. Pass.
+  - Audits: 23 of 25 pass. Spain 2022 and 2023 fail prior sensitivity under the halved scale
+    (0.015): Segunda's step sd moves 1.03 and 1.01 posterior sds (the limit is 1.0). Its
+    posterior there is about 0.04, above the prior's 0.03 scale. Under the doubled scale
+    (0.06) it moves 0.64 and 0.53.
+- 7: leakage, 0 of 50. Pass.
+
+A's checks need every part to pass, so A's dev run fails as committed. Its live window does
+not open on this run.
+
+**A's second attempt (D128; drafted 2026-12-16, approved 2026-12-16: "Approve").** Owner, 2026-12-16:
+"Draft a second attempt."
+- **The model, W2:** A unchanged except sigma_level ~ HalfNormal(0.06), twice A's scale
+  (backtest spec `goal_walk`, `walk_scale` 2, model `phase1b_strength_open_xg_gw_w2`).
+- **Why 0.06:** the data in Segunda want a step near 0.04, which 0.03's halving squeezes.
+  This choice reads A's audits: A's doubled-scale audit is already a fit at 0.06, and all 25
+  passed. So W2's halving check (0.03 against 0.06) repeats a comparison already read; only
+  the doubling (0.12) is fresh. That is allowed on dev, and is stated here so it is not
+  mistaken for an independent pass. The live window stays the real test.
+- **The redo, both sides (D73's standard second attempt, as A3, P3-j and C1 v2):** every
+  weekly refit failing R-hat, ESS or divergences is refitted once at target_accept 0.99 and
+  4,000 draws, and the redone refit (diagnostics and predictions) replaces the first. P's 7
+  failing refits in 43421580602 get the same redo, so check 6 compares like with like.
+- **Acceptance:** `config/goal_walk_dev2.yml`, A's seven checks with every threshold
+  unchanged, on W2's own run, judged once.
+- **To build (about half a day):**
+  - `goal_walk audit --walk-scale`, so the audit's prior and its halving and doubling are
+    relative to W2's scale;
+  - a redo stage: list each run's failing refits, refit them once with the redo settings,
+    and merge them into the run (as `cards.merge_redo`);
+  - `eval.goal_walk dev --gate config/goal_walk_dev2.yml`, reading both runs with their
+    redos;
+  - `goal_walk.yml` inputs for the walk scale and the redo stage.
+- **Cost:** 0 API requests, no money. One CI run of about 10 hours (A's took 9.6 h), plus
+  about 2-3 hours of redo, not on a Monday, with no other backtest running.
+- **If W2 passes:** the live gate (`config/goal_walk_gate.yml`) is drafted for approval, and
+  the window opens after D110's second look, as D123 (2)(a). **If it fails:** A closes. There
+  is no third attempt.
+
+**Owner choices (D128):**
+1. **Shape:**
+   - (a) the wider prior and the redo on both sides **(recommended)**;
+   - (b) the wider prior only, with no redo (the convergence gap may remain);
+   - (c) close A now.
+2. **The step's prior scale:**
+   - (a) 0.06, twice A's **(recommended: the one scale A's audits already fitted)**;
+   - (b) 0.05.
+
+Owner, 2026-12-16: "Approve", the recommended choice in each: (1) (a) the wider prior and
+the redo on both sides; (2) (a) 0.06.
+
+**D128 built, 2026-12-16:**
+- `backtest run --only DATES --only-tag TAG --target-accept X`: refits only the listed as-of
+  dates (every one must be in the plan) into a part tagged so a redo's chunks never collide.
+- `goal_walk audit --walk-scale 2`: the audit at W2's prior, halved and doubled from it; the
+  report records its scale, and the judge refuses an audit at another scale than the gate's.
+- `eval.goal_walk failing --base RUN --gate config/goal_walk_dev2.yml`: the redo's matrix,
+  every failing refit of W2's run and of P's 43421580602, in jobs of at most 6, in date order.
+  Read on A's run in place of W2's, it finds A's 55 and P's 7.
+- `eval.goal_walk dev --gate config/goal_walk_dev2.yml --redo REDO_RUN`: rebuilds that plan,
+  puts each redone refit's rows in place of the first fit's (the same targets, or it stops)
+  and applies checks 1-7 once. A gate with a redo refuses to be judged without one.
+- `goal_walk.yml`: stage `dev` (inputs `walk_scale` 2, `assemble` false for W2), then stage
+  `redo` with `base` = the dev run (plan, redo, judge).
+
 ## Out of scope for 1b (spec places them later)
 Global cross-league layer / Q_league (§10.1; needs continental bridging data), neutral and host
 flags (needed with play-offs and cups), attendance modifier (`has_attendance_data` is absent),

@@ -161,3 +161,58 @@ def test_check_6_reads_the_refits_and_every_audit() -> None:
     out = {c["check"]: c for c in egw.inference(slow, p, audits, gate)}
     assert not out["6 refits passing the gates"]["pass"]  # 1 of 20 refits: 5 points under P
     assert not out["6 identifiability (every refit)"]["pass"]
+
+
+def test_the_redo_plan_covers_both_sides_in_chunks(monkeypatch: pytest.MonkeyPatch) -> None:
+    """D128: every failing refit of W2's run and of P's reference run, in jobs of at most
+    REDO_CHUNK refits, in date order."""
+    gate = egw.load_gate("config/goal_walk_dev2.yml")
+    assert gate["model"] == "phase1b_strength_open_xg_gw_w2" and gate["walk_scale"] == 2.0
+    slow = pl.col("as_of") < datetime(2020, 2, 24, tzinfo=UTC)  # the first 7 weekly refits
+
+    def parts(store: object, run: str, model: str, b: str, s: int) -> pl.DataFrame:
+        df = _part(200, 0.0, 3)
+        if (run, b, s) == ("w2", "spain", 2022):
+            return df.with_columns(refit_rhat_max=pl.when(slow).then(1.02).otherwise(1.005))
+        if run == gate["reference_run"] and (b, s) == ("italy", 2019):
+            return df.with_columns(refit_divergences=pl.when(slow).then(3.0).otherwise(0.0))
+        return df
+
+    monkeypatch.setattr(egw, "_parts", parts)
+    plan = egw.redo_plan(None, gate, "w2", chunk=4)  # type: ignore[arg-type]
+    assert [(e["side"], e["bundle"], e["season"], e["tag"]) for e in plan] == [
+        ("w", "spain", 2022, "redo0"), ("w", "spain", 2022, "redo1"),
+        ("p", "italy", 2019, "redo0"), ("p", "italy", 2019, "redo1"),
+    ]  # fmt: skip
+    assert plan[0]["only"].split(",") == ["2020-01-06", "2020-01-13", "2020-01-20", "2020-01-27"]
+    assert plan[1]["only"].split(",") == ["2020-02-03", "2020-02-10", "2020-02-17"]
+    assert plan[2]["model"] == gate["reference_model"]
+    assert plan[0]["flags"] == "--goal-walk --walk-scale 2.0 --draws 4000 --target-accept 0.99"
+    assert plan[2]["flags"] == "--draws 4000 --target-accept 0.99"
+
+
+def test_the_redo_replaces_the_failing_refits_rows() -> None:
+    base = _part(200, 0.0, 3)
+    dates = {"2020-01-06", "2020-01-13"}
+    day = pl.col("as_of").dt.date().cast(pl.Utf8)
+    redo = base.filter(day.is_in(list(dates))).with_columns(
+        refit_rhat_max=1.001, **{m: pl.col(m) * 0.5 for m in egw.SCORES}
+    )
+    out = egw.merge_redo(base, redo, dates, "x")
+    assert out.height == base.height and out.select(egw.KEY).sort(egw.KEY).equals(
+        base.select(egw.KEY).sort(egw.KEY)
+    )
+    assert out.filter(pl.col("redone")).height == 20
+    assert (out.filter(pl.col("redone"))["refit_rhat_max"] == 1.001).all()
+    assert out.filter(~pl.col("redone"))["refit_rhat_max"].to_list() == [1.005] * 180
+    with pytest.raises(SystemExit, match="wanted"):
+        egw.merge_redo(base, redo, dates | {"2020-01-20"}, "x")
+    with pytest.raises(SystemExit, match="other targets"):
+        egw.merge_redo(base, redo.head(15), dates, "x")
+
+
+def test_a_gate_with_a_redo_needs_the_redo_run() -> None:
+    with pytest.raises(SystemExit, match="needs --redo"):
+        egw.dev("1", None, gate_file="config/goal_walk_dev2.yml")  # type: ignore[arg-type]
+    with pytest.raises(SystemExit, match="takes no --redo"):
+        egw.dev("1", None, redo="2")  # type: ignore[arg-type]

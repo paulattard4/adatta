@@ -1,7 +1,14 @@
 """D123 A's dev check: the monthly goal-level walk (`adatta.model.goal_walk`) against P's
-stored weekly dev run, judged once against config/goal_walk_dev.yml.
+stored weekly dev run, judged once against config/goal_walk_dev.yml; D128's second attempt
+(W2) against config/goal_walk_dev2.yml, after the redo on both sides.
 
     python -m adatta.eval.goal_walk dev --fetch RUN_ID     # CI assemble, or local after it
+    python -m adatta.eval.goal_walk failing --base RUN_ID --gate G   # D128: the redo's matrix
+    python -m adatta.eval.goal_walk dev --fetch RUN_ID --gate G --redo REDO_RUN_ID
+
+D128's redo (D73's standard second attempt): every weekly refit failing the gates, in W2's run
+and in P's reference run alike, is refitted once with the gate's redo settings; the redone
+refit's rows (predictions and diagnostics) replace the first's before checks 1-7.
 
 Reads W's parts (backtest/parts/RUN_ID/) and its audit reports (goal_walk/audit/RUN_ID/),
 and P's parts from the reference run. Every bundle-season must be complete: W's warm targets
@@ -40,6 +47,9 @@ def happened(market: str, hg: np.ndarray, ag: np.ndarray) -> np.ndarray:
     return np.asarray(hg + ag > 2 if market == "OU2.5" else (hg > 0) & (ag > 0))
 
 
+REDO_CHUNK = 6  # redone refits per job: 6 at 4,000 draws fit well inside the 6-hour job
+
+
 def load_gate(path: str = GATE_FILE) -> dict[str, Any]:
     gate: dict[str, Any] = yaml.safe_load(Path(path).read_text())["goal_walk_dev"]
     if set(gate["seasons"]) - set(DEV):
@@ -54,6 +64,82 @@ def _parts(store: RawStore, run: str, model: str, bundle: str, season: int) -> p
     if not got:
         raise SystemExit(f"run {run} has no {model} part for {bundle} {season}")
     return pl.concat([pl.read_parquet(io.BytesIO(b)) for _, b in got], how="diagonal_relaxed")
+
+
+def sides(gate: dict[str, Any], base: str) -> dict[str, tuple[str, str]]:
+    """The two runs a redo covers: side -> (run, model)."""
+    return {"w": (base, gate["model"]), "p": (gate["reference_run"], gate["reference_model"])}
+
+
+def failing_dates(df: pl.DataFrame, bundle: str) -> list[str]:
+    """The as-of dates (YYYY-MM-DD) of a part's refits failing the gates, in order."""
+    r = refits(df, bundle).sort("as_of")
+    bad = r.filter(~gates_ok(r))["as_of"]
+    return [d.date().isoformat() for d in bad.to_list()]
+
+
+def redo_plan(store: RawStore, gate: dict[str, Any], base: str,
+              chunk: int = REDO_CHUNK) -> list[dict[str, Any]]:  # fmt: skip
+    """D128: one entry per job of the redo: side (w, p), its model, bundle, season, the
+    chunk's tag and its as-of dates. Deterministic from the stored runs, so the judge
+    rebuilds it to find every redone piece."""
+    redo = f"--draws {gate['redo_draws']} --target-accept {gate['redo_target_accept']}"
+    walk = f"--goal-walk --walk-scale {gate.get('walk_scale', 1.0)}"
+    flags = {"w": f"{walk} {redo}", "p": redo}  # the backtest's flags for each side's refits
+    out = []
+    for side, (run, model) in sides(gate, base).items():
+        for b in gate["bundles"]:
+            for s in gate["seasons"]:
+                dates = failing_dates(_parts(store, run, model, b, s), b)
+                for k in range(0, len(dates), chunk):
+                    out.append({"side": side, "model": model, "bundle": b, "season": s,
+                                "tag": f"redo{k // chunk}", "flags": flags[side],
+                                "only": ",".join(dates[k:k + chunk])})  # fmt: skip
+    return out
+
+
+def merge_redo(base: pl.DataFrame, redo: pl.DataFrame, dates: set[str],
+               label: str) -> pl.DataFrame:  # fmt: skip
+    """The base part with the redone refits' rows in place of the first fits' rows. Every
+    redone refit must bring the same targets as the one it replaces."""
+    day = pl.col("as_of").dt.date().cast(pl.Utf8)
+    old, new = base.filter(day.is_in(list(dates))), redo
+    got = set(new.select(day.alias("d"))["d"].to_list())
+    if got != dates:
+        raise SystemExit(f"{label}: redo has refits {sorted(got)}, wanted {sorted(dates)}")
+    if not old.select(KEY).sort(KEY).equals(new.select(KEY).sort(KEY)):
+        raise SystemExit(f"{label}: the redone refits score other targets than the first fits")
+    kept = base.filter(~day.is_in(list(dates))).with_columns(redone=pl.lit(False))
+    return pl.concat([kept, new.with_columns(redone=pl.lit(True))], how="diagonal_relaxed")
+
+
+def with_redo(store: RawStore, gate: dict[str, Any], base: str, redo: str,
+              ) -> dict[tuple[str, str, int], pl.DataFrame]:  # fmt: skip
+    """Every bundle-season of both sides, with the redo merged in: (side, bundle, season)."""
+    from adatta.model import backtest as bt
+
+    plan = redo_plan(store, gate, base)
+    out: dict[tuple[str, str, int], pl.DataFrame] = {}
+    for side, (run, model) in sides(gate, base).items():
+        for b in gate["bundles"]:
+            for s in gate["seasons"]:
+                df = _parts(store, run, model, b, s)
+                mine = [e for e in plan if (e["side"], e["bundle"], e["season"]) == (side, b, s)]
+                if mine:
+                    pieces = []
+                    for e in mine:
+                        key = f"{bt.CACHE_PREFIX}/parts/{redo}/{model}_{b}_{s}_{e['tag']}.parquet"
+                        raw = try_get(store, key)
+                        if raw is None:
+                            raise SystemExit(f"redo run {redo} has no {key}")
+                        pieces.append(pl.read_parquet(io.BytesIO(raw)))
+                    dates = {d for e in mine for d in e["only"].split(",")}
+                    df = merge_redo(df, pl.concat(pieces, how="diagonal_relaxed"), dates,
+                                    f"{side} {b} {s}")  # fmt: skip
+                else:
+                    df = df.with_columns(redone=pl.lit(False))
+                out[(side, b, s)] = df
+    return out
 
 
 def pair(w: pl.DataFrame, p: pl.DataFrame, label: str) -> pl.DataFrame:
@@ -176,15 +262,25 @@ def leakage(w_refits: pl.DataFrame, gate: dict[str, Any]) -> dict[str, Any]:
     return {"check": "7 leakage", "refits": len(pick), "leaks": bad, "pass": bad == 0}
 
 
-def dev(run: str, store: RawStore, out: Path = OUT, db: bool = True) -> dict[str, Any]:
+def dev(run: str, store: RawStore, out: Path = OUT, db: bool = True, gate_file: str = GATE_FILE,
+        redo: str | None = None) -> dict[str, Any]:  # fmt: skip
     from adatta.model import goal_walk as gw
 
-    gate = load_gate()
+    gate = load_gate(gate_file)
+    if ("redo_draws" in gate) != (redo is not None):
+        raise SystemExit(f"{gate_file} {'needs' if 'redo_draws' in gate else 'takes no'} --redo")
+    merged = with_redo(store, gate, run, redo) if redo is not None else None
     pairs, w_ref, p_ref = [], [], []
+    redone = {"w": 0, "p": 0}
     for b in gate["bundles"]:
         for s in gate["seasons"]:
-            w = _parts(store, run, gate["model"], b, s)
-            p = _parts(store, gate["reference_run"], gate["reference_model"], b, s)
+            if merged is not None:
+                w, p = merged[("w", b, s)], merged[("p", b, s)]
+                for side, x in (("w", w), ("p", p)):
+                    redone[side] += refits(x.filter(pl.col("redone")), b).height
+            else:
+                w = _parts(store, run, gate["model"], b, s)
+                p = _parts(store, gate["reference_run"], gate["reference_model"], b, s)
             pairs.append(pair(w, p, f"{b} {s}"))
             w_ref.append(refits(w, b))
             p_ref.append(refits(p, b))
@@ -195,7 +291,11 @@ def dev(run: str, store: RawStore, out: Path = OUT, db: bool = True) -> dict[str
         for s in gate["seasons"]:
             raw = try_get(store, f"{gw.AUDIT_PREFIX}/{run}/{b}_{s}.json")
             if raw is not None:
-                audits.append(json.loads(raw))
+                a = json.loads(raw)
+                if a.get("walk_scale", 1.0) != gate.get("walk_scale", 1.0):
+                    raise SystemExit(f"audit {b} {s} ran at walk scale "
+                                     f"{a.get('walk_scale', 1.0)}, not the gate's")  # fmt: skip
+                audits.append(a)
     checks = judge(j, gate) + inference(wr, pr_, audits, gate)
     if db:
         checks.append(leakage(wr, gate))
@@ -213,7 +313,8 @@ def dev(run: str, store: RawStore, out: Path = OUT, db: bool = True) -> dict[str
         }
         for m, c in COL.items()
     }
-    verdict = {"decision": "D123 A", "run": run, "reference_run": gate["reference_run"],
+    verdict = {"decision": gate["decision"], "run": run, "reference_run": gate["reference_run"],
+               "gate": gate_file, "redo_run": redo, "redone": redone if redo else None,
                "n_warm": j.height, "refits": wr.height, "rates": rates,
                "by_season": dict(sorted(by_season.items())), "checks": checks,
                "leakage_checked": db, "pass": all(bool(c["pass"]) for c in checks) and db,
@@ -226,9 +327,12 @@ def dev(run: str, store: RawStore, out: Path = OUT, db: bool = True) -> dict[str
 
 
 def lines(v: dict[str, Any]) -> list[str]:
-    out = [f"# D123 A dev check, run {v['run']} against {v['reference_run']}", "",
+    redo = (f" Refits redone once by run {v['redo_run']}: W {v['redone']['w']}, "
+            f"P {v['redone']['p']}." if v.get("redo_run") else "")  # fmt: skip
+    out = [f"# {v['decision']} dev check, run {v['run']} against {v['reference_run']}", "",
            f"**{'PASS' if v['pass'] else 'FAIL'}**: {v['n_warm']} warm matches, "
-           f"{v['refits']} refits.", "", "| check | value | pass |", "|---|---|---|"]  # fmt: skip
+           f"{v['refits']} refits.{redo}", "", "| check | value | pass |",
+           "|---|---|---|"]  # fmt: skip
     for c in v["checks"]:
         if "rel" in c:
             val = f"{100 * c['rel']:+.3f}%" + (
@@ -257,8 +361,26 @@ def main() -> None:
     d = sub.add_parser("dev", help="judge a goal_walk.yml run once")
     d.add_argument("--fetch", required=True, metavar="RUN_ID")
     d.add_argument("--no-db", action="store_true", help="skip check 7 (no database)")
+    d.add_argument("--gate", default=GATE_FILE)
+    d.add_argument("--redo", default=None, metavar="REDO_RUN_ID",
+                   help="D128: the redo run whose refits replace the failing ones")  # fmt: skip
+    f = sub.add_parser("failing", help="D128: the redo's job matrix, as JSON on the last line")
+    f.add_argument("--base", required=True, metavar="RUN_ID")
+    f.add_argument("--gate", required=True)
     args = ap.parse_args()
-    v = dev(args.fetch, make_store(get_settings()), db=not args.no_db)
+    store = make_store(get_settings())
+    if args.cmd == "failing":
+        gate = load_gate(args.gate)
+        if "redo_draws" not in gate:
+            raise SystemExit(f"{args.gate} has no redo")
+        plan = redo_plan(store, gate, args.base)
+        for side in ("w", "p"):
+            mine = [e for e in plan if e["side"] == side]
+            print(f"{side}: {sum(len(e['only'].split(',')) for e in mine)} refits "
+                  f"in {len(mine)} jobs")  # fmt: skip
+        print(json.dumps(plan))
+        return
+    v = dev(args.fetch, store, db=not args.no_db, gate_file=args.gate, redo=args.redo)
     print("\n".join(lines(v)))
 
 

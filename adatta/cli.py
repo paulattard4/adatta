@@ -195,10 +195,18 @@ def _projector(session: Session, settings: Any) -> Any:
     ctx = views.Context(bundles=cfg.bundles, model_name=spec.model_name,
                         max_goals=cfg.max_goals, store=store)  # fmt: skip
 
+    from adatta.sim import lineup_j_shadow as ljs
+
+    lineup = serve.LineupServing(  # D133: J at its milestones (config/lineup_j_serving.yml)
+        since=ljs.serving_dates(), model_name=ljs.MODEL_NAME,
+        inputs=lambda s, st, fx, now: ljs.serving_inputs(s, st, fx, now, cfg.bundles),
+    )  # fmt: skip
+
     def run(now: datetime) -> serve.ProjectReport:
         report = serve.run_projection(session, store, cfg.bundles, spec.model_name,
                                       cfg.max_goals, manifest, now=now, walk=walk,
-                                      cups=cups, half_split=True)  # P3b-2, D51  # fmt: skip
+                                      cups=cups, half_split=True,  # P3b-2, D51
+                                      lineup=lineup)  # fmt: skip
         # D95: carry active overrides onto the new milestones (their own table, never read
         # by evaluation); nothing is touched when no override is active
         written, problems = aov.refresh_all(session, ctx, now, str(manifest["git_commit"]))

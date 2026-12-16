@@ -150,7 +150,9 @@ def live_pmfs(session: Session, store: RawStore, targets: pl.DataFrame, max_goal
               bundle_of: dict[int, str]) -> tuple[pl.DataFrame, dict[str, Any]]:  # fmt: skip
     """Per target side: P's goal distribution from the serving refit behind the latest
     forecast published before the lineup was first seen, recomputed from its stored draws
-    and checked against the published 1X2 (to COHERENCE_TOL); an incoherent one is dropped."""
+    and checked against the published 1X2 (to COHERENCE_TOL); an incoherent one is dropped.
+    D133: P's own projection, so a milestone served by the lineup model J (its run records
+    lineup inputs) is passed over for P's latest before it."""
     from adatta.model.team_strength import rates_from_draws
     from adatta.sim import serve
 
@@ -166,6 +168,8 @@ def live_pmfs(session: Session, store: RawStore, targets: pl.DataFrame, max_goal
             .join(PR, PR.projection_run_id == MP.projection_run_id)
             .where(MP.match_id.in_(part)).distinct()
         ):  # fmt: skip
+            if any(serve.LINEUP_KEY in v for v in (cv or {}).values() if isinstance(v, dict)):
+                continue  # D133: J's, not P's
             runs.setdefault(mid, []).append((_utc(gen), prid, ms, cv or {}))
     refits: dict[int, Any] = {}
     out, stats = [], {"no_forecast": 0, "incoherent": 0, "max_diff": 0.0, "refit_after": 0}

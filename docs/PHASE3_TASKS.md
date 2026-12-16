@@ -2626,6 +2626,33 @@ Consequences:
          - (b) now, with O8 and O17 amended before their reads to use P's T-24h shadow
            forecast in place of the served one.
 
+      **Built 2026-12-16.**
+      - **Switch dates:** `config/lineup_j_serving.yml`. J serves T-60m and close from Monday
+        2026-12-21. T-24h is not listed, so it stays P's; it is added there in March 2027,
+        per choice 2 (a).
+      - **The tick** (`serve.run_projection`, `lineup=`): at J's milestones, a league fixture
+        of the five gets J's forecast in a projection run of its own.
+        - The run's `component_versions` name J's refit and record each match's lineup
+          inputs: each side's scaled signals, and whether its XI was announced or projected
+          (`serve.LINEUP_KEY`).
+        - The inputs come from `lineup_j_shadow.serving_inputs`, the shadow's lk logic at the
+          time of writing: the announced XI once seen before kickoff, else P3-b's projected
+          XI as of then.
+        - With no fresh basis or no passing J refit, P serves, with a note in the tick's
+          problems.
+        - Cup ties stay P's.
+        - Once J's milestone is written, D41's refit forecasts no longer replace it.
+      - **Reproducing:**
+        - The match page and overrides recompute a J forecast from its refit plus the
+          recorded offsets (`serve.lineup_offset`), so the coherence check and overrides work
+          unchanged.
+        - The decomposition shows a "lineup" term.
+        - Each milestone is labelled "lineup model J" in the history.
+        - Lineup certainty reads "modelled · announced XIs" (or which XI was projected).
+      - **Tests reading the served forecast:** `scorers_live` (O12, O13) skips J-served runs,
+        so it reads P's own latest forecast before the lineup. O8 and O17 read T-24h, which
+        stays P's (`tests/test_lineup_j_serving.py`). The shadow table and O1 are unchanged.
+
 
 - [x] **P3-k Team strength from penalty-free xG (§5.2; improvement 5, 2026-11-27). Closed (D76): dev pass, not judged live.**
       *Code removed 2026-12-01 (owner: cleanup); it stays in git history at 9b67248, which the register's runs cite.*

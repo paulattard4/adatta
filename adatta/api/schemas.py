@@ -185,6 +185,7 @@ class Milestone(BaseModel):
     model_run_id: int | None
     refit_as_of: datetime | None
     selections: list[Selection]
+    model: str | None = None  # D133: "lineup model J" when J served it; None: the champion
 
 
 class Term(BaseModel):

@@ -113,7 +113,7 @@ function History({ ms, odds }: { ms: Milestone[]; odds: boolean }) {
           <tr key={m.milestone}>
             <td>{m.milestone}</td>
             <td className="num">{kickoffLocal(m.generated_at)}</td>
-            <td className="num">{m.refit_as_of ? `${dateLocal(m.refit_as_of)} · run ${m.model_run_id}` : "—"}</td>
+            <td className="num">{m.refit_as_of ? `${dateLocal(m.refit_as_of)} · run ${m.model_run_id}` : "—"}{m.model && <span className="dim"> · {m.model}</span>}</td>
             {["home", "draw", "away"].map((s) => (
               <td key={s} className="num r" title={odds ? `fair odds ${fairOdds(p(m, s).p)} (${oddsInterval(p(m, s).lo, p(m, s).hi)})` : undefined}>
                 {pct(p(m, s).p)} <span className="dim">{interval(p(m, s).lo, p(m, s).hi)}</span>

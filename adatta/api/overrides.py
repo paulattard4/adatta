@@ -49,6 +49,7 @@ class Base:
     refit: serve.Refit
     fx: serve.Fixture
     stored: dict[ov.Key, models.MarketProjection]
+    lineup: tuple[Any, Any] | None = None  # D133: a J-served milestone's lineup offsets
 
 
 def match_row(session: Session, ctx: views.Context, match_id: int) -> views.MatchRow | None:
@@ -80,7 +81,9 @@ def base(session: Session, ctx: views.Context, m: views.MatchRow) -> Base | None
                        league, m.home_id, m.away_id, swapped=swapped)  # fmt: skip
     stored = {(r.market_type, r.line, r.selection): r for r in rows
               if r.market_type not in hsv.MARKETS}  # fmt: skip
-    return Base(m, pr, ms, run, ctx.refit(run), fx, stored)
+    refit = ctx.refit(run)
+    return Base(m, pr, ms, run, refit, fx, stored,
+                serve.lineup_offset(cv, m.match_id, refit.draws))  # fmt: skip
 
 
 Selections = dict[ov.Key, tuple[float, float, float]]
@@ -92,7 +95,7 @@ def resimulate(b: Base, a: ov.Active, max_goals: int
     own forecast does not recompute from the same draws (§11.2: never show a number that
     does not reproduce)."""
     keys = list(b.stored)
-    model = ov.summarise(ov.matrices(b.refit, b.fx, max_goals), keys)
+    model = ov.summarise(ov.matrices(b.refit, b.fx, max_goals, b.lineup), keys)
     diff = max((abs(model[k][0] - b.stored[k].probability) for k in keys), default=0.0)
     if diff > COHERENCE_TOL:
         raise ov.Refused(
@@ -100,7 +103,8 @@ def resimulate(b: Base, a: ov.Active, max_goals: int
             f"(max difference {diff:.2g}), so no overridden forecast is made."
         )
     off = ov.offsets(a, b.fx, ov.home_advantage(b.refit.draws, b.refit.fd, b.fx))
-    out = ov.summarise(ov.matrices(b.refit, b.fx, max_goals, off), keys)
+    both = off if b.lineup is None else (off[0] + b.lineup[0], off[1] + b.lineup[1])
+    out = ov.summarise(ov.matrices(b.refit, b.fx, max_goals, both), keys)
     return out, {"home": ov.term_summary(off[0]), "away": ov.term_summary(off[1])}
 
 

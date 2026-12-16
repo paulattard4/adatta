@@ -1,0 +1,10 @@
+# D133 (docs/PHASE3_TASKS.md P3-j "Serving J now"): the lineup model J served for the five
+# bundles' league fixtures, by milestone, from the date given (UTC midnight). P stays in the
+# shadow table beside it (O1, its live confirmation). A milestone not listed stays P's.
+#   T-60m, close: the first Monday after the build (D133 choice 1 (a), built 2026-12-16)
+#   T-24h: not yet. D133 choice 2 (a): the first Monday after O8 has closed (kickoffs to
+#          2027-02-28) and O17's first look is read (after 2027-03-02); added here then, so
+#          O8 and O17 read P at T-24h throughout their windows.
+lineup_j_serving:
+  T-60m: "2026-12-21"
+  close: "2026-12-21"

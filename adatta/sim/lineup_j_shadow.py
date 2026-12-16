@@ -217,6 +217,33 @@ def side_signals(u: pl.DataFrame, p: pl.DataFrame, xi: pl.DataFrame | None,
     return out
 
 
+def fixture_sides(session: Session, f: serve.Fixture, h: str, now: datetime,
+                  snaps: dict[tuple[int, int], models.LineupSnapshot], u: pl.DataFrame,
+                  pp: pl.DataFrame, means: dict[str, float], scale: dict[str, float]
+                  ) -> tuple[dict[str, Any], datetime | None]:  # fmt: skip
+    """Each side's signals: at lk from its announced XI when seen (else P3-b's projected XI
+    as of now, flagged); at 24 from the projected XI as of T-24h."""
+    sides: dict[str, Any] = {}
+    seen_at = None
+    for side, team in (("home", f.home), ("away", f.away)):
+        xi, projected = None, True
+        if h == "lk" and (f.match_id, team) in snaps:
+            snap = snaps[(f.match_id, team)]
+            xi = announced_xi(session, snap)
+            projected = xi is None
+            if xi is not None:
+                seen_at = max(seen_at or _utc(snap.observed_at), _utc(snap.observed_at))
+        if xi is None:
+            xi = projected_xi(session, f.match_id, team,
+                              min(now, f.kickoff - sig.H_24) if h == "24" else now)  # fmt: skip
+        sides[side] = side_signals(u, pp, xi, means, scale) | {"projected": projected}
+    return sides, seen_at
+
+
+def xs(side: dict[str, Any]) -> list[float]:
+    return [float(side[f"x_{k}"]) for k in sig.STEP2_SIGNALS]
+
+
 def mean_matrix(m: Any) -> tuple[list[float], float, float, float]:
     mm = np.asarray(m).mean(axis=0)
     i, j = np.indices(mm.shape)
@@ -271,22 +298,9 @@ def run(session: Session, store: RawStore, bundles: dict[str, list[int]], p_mode
                 raise ValueError(f"refit of {b} is from the future")  # never leak
             loaded[b] = (jr, pr)
         jr, pr = loaded[b]
-        sides: dict[str, Any] = {}
-        seen_at = None
-        for side, team in (("home", f.home), ("away", f.away)):
-            xi, projected = None, True
-            if h == "lk" and (f.match_id, team) in snaps:
-                snap = snaps[(f.match_id, team)]
-                xi = announced_xi(session, snap)
-                projected = xi is None
-                if xi is not None:
-                    seen_at = max(seen_at or _utc(snap.observed_at), _utc(snap.observed_at))
-            if xi is None:
-                xi = projected_xi(session, f.match_id, team,
-                                  min(now, f.kickoff - sig.H_24) if h == "24" else now)  # fmt: skip
-            sides[side] = side_signals(u, pp, xi, means, scale) | {"projected": projected}
+        sides, seen_at = fixture_sides(session, f, h, now, snaps, u, pp, means, scale)
         beta = np.asarray(jr.draws[BETA], dtype=np.float64).reshape(len(sig.STEP2_SIGNALS), -1)
-        x = {s: np.array([sides[s][f"x_{k}"] for k in sig.STEP2_SIGNALS]) for s in sides}
+        x = {s: np.array(xs(sides[s])) for s in sides}
         off = ((x["home"] @ beta)[None, :], (x["away"] @ beta)[None, :])
         mj = serve.fixture_matrices(jr.draws, jr.fd, [f], max_goals, walk, extra_offset=off)[0]
         mp = serve.fixture_matrices(pr.draws, pr.fd, [f], max_goals, walk)[0]
@@ -302,6 +316,81 @@ def run(session: Session, store: RawStore, bundles: dict[str, list[int]], p_mode
     session.add_all(rows)
     session.flush()
     return report
+
+
+# ----------------------------------------------------------------------- D133 serving
+
+
+SERVING_FILE = "config/lineup_j_serving.yml"
+
+
+def serving_dates(path: str = SERVING_FILE) -> dict[str, datetime]:
+    """D133: the milestones J is served at, each from its date (UTC midnight)."""
+    from pathlib import Path
+
+    import yaml
+
+    raw = yaml.safe_load(Path(path).read_text())["lineup_j_serving"] or {}
+    out = {}
+    for ms, day in raw.items():
+        if ms not in snapshots.TIMED:
+            raise ValueError(f"{path}: {ms!r} is not a timed milestone")
+        out[ms] = datetime.fromisoformat(str(day)).replace(tzinfo=UTC)
+    return out
+
+
+def latest_j(session: Session, now: datetime) -> dict[str, models.ModelRun]:
+    """J's latest passing live refit per bundle by now."""
+    MR = models.ModelRun
+    out: dict[str, models.ModelRun] = {}
+    for r in session.scalars(
+        select(MR).where(MR.component == COMPONENT, MR.window == WINDOW,
+                         MR.model_name == MODEL_NAME, MR.status == "ok", MR.as_of <= now)
+        .order_by(MR.as_of, MR.model_run_id)
+    ):  # fmt: skip
+        out[r.manifest["bundle"]] = r
+    return out
+
+
+def serving_inputs(session: Session, store: RawStore, fixtures: list[serve.Fixture],
+                   now: datetime, bundles: dict[str, list[int]]
+                   ) -> tuple[dict[int, serve.LineupInput], list[str]]:  # fmt: skip
+    """D133: J's inputs for the served T-60m and close milestones: each side's announced XI
+    once seen before kickoff, else P3-b's projected XI as of now (flagged), as the shadow's
+    lk; and J's latest passing refit. A fixture without them is left to P, with a note."""
+    if not fixtures:
+        return {}, []
+    basis = load_basis(store)
+    if basis is None:
+        return {}, [f"lineup J serving: no signal basis; {len(fixtures)} fixtures served by P"]
+    u, pp, meta = basis
+    if not (now - BASIS_MAX_AGE <= datetime.fromisoformat(meta["as_of"]) <= now):
+        return {}, [f"lineup J serving: signal basis as of {meta['as_of']} is stale; "
+                    f"{len(fixtures)} fixtures served by P"]  # fmt: skip
+    league_bundle = {lid: b for b, ls in bundles.items() for lid in ls}
+    runs = latest_j(session, now)
+    kick = {f.match_id: f.kickoff for f in fixtures}
+    snaps = {k: v for k, v in announced(session, list(kick), now).items()
+             if _utc(v.observed_at) < kick[k[0]]}  # fmt: skip
+    out: dict[int, serve.LineupInput] = {}
+    missing = []
+    for f in fixtures:
+        run = runs.get(league_bundle[f.league_id])
+        if run is None:
+            missing.append(league_bundle[f.league_id])
+            continue
+        sides, seen_at = fixture_sides(session, f, "lk", now, snaps, u, pp, meta["line_means"],
+                                       meta["scale"])  # fmt: skip
+        out[f.match_id] = serve.LineupInput(
+            run=run, x_home=xs(sides["home"]), x_away=xs(sides["away"]),
+            info={"projected_home": bool(sides["home"]["projected"]),
+                  "projected_away": bool(sides["away"]["projected"]),
+                  "lineup_seen_at": seen_at.isoformat() if seen_at else None,
+                  "basis_as_of": meta["as_of"]},
+        )  # fmt: skip
+    notes = ([f"lineup J serving: no passing J refit for {', '.join(sorted(set(missing)))}; "
+              f"{len(missing)} fixtures served by P"] if missing else [])  # fmt: skip
+    return out, notes
 
 
 def main() -> None:

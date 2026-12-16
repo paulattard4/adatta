@@ -68,6 +68,7 @@ export interface Result { home_goals: number; away_goals: number }
 export interface Milestone {
   milestone: string; generated_at: string; projection_run_id: number | null;
   model_run_id: number | null; refit_as_of: string | null; selections: Selection[];
+  model?: string | null;  // D133: "lineup model J" when J served it
 }
 
 export interface Term { term: string; mean: number; lo: number; hi: number }

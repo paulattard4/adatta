@@ -163,23 +163,33 @@ class Recomputed:
     draws: Arr  # (draws, n, n) score matrices, for the half split (P3b-2)
 
 
-def recompute(refit: serve.Refit, fx: serve.Fixture, names: tuple[str, str], max_goals: int
-              ) -> Recomputed:  # fmt: skip
+def recompute(refit: serve.Refit, fx: serve.Fixture, names: tuple[str, str], max_goals: int,
+              lineup: tuple[Arr, Arr] | None = None) -> Recomputed:  # fmt: skip
     """Matrix, markets and decomposition of one fixture from one refit's draws, exactly as
-    `serve.project` computes the published rows."""
+    `serve.project` computes the published rows. `lineup` (D133): a J-served forecast's
+    per-draw offsets on the listed sides' log rates (`serve.lineup_offset`)."""
     d, fd = refit.draws, refit.fd
     tix = {int(t): i for i, t in enumerate(fd.team_ids)}
     lg = {lid: i for i, lid in enumerate(fd.leagues)}[fx.league_id]
     at = replace(fx, home=fx.away, away=fx.home, swapped=False) if fx.swapped else fx
+    off = None
+    if lineup is not None:
+        oh, oa = (lineup[1], lineup[0]) if fx.swapped else lineup  # to the sides as scored
+        off = (np.asarray(oh)[None, :], np.asarray(oa)[None, :])
     lam, mu_ = rates_from_draws(
         d, fd, np.array([tix.get(at.home, -1)]), np.array([tix.get(at.away, -1)]),
-        np.array([lg]), horizon=np.array([horizon_weeks(fd, fx.kickoff)]),
+        np.array([lg]), horizon=np.array([horizon_weeks(fd, fx.kickoff)]), offset=off,
     )  # fmt: skip
     rho = np.asarray(d["rho"])
     rho_k = rho[lg] if rho.ndim == 2 else rho
     kappa = np.asarray(d["kappa"])[lg] if "kappa" in d else np.zeros_like(lam[0])
     m = serve.score_matrices(lam[0], mu_[0], rho_k, kappa, max_goals)
     parts = decompose(d, fd, at)
+    if off is not None:
+        parts = {
+            "home": [*parts["home"], ("lineup", off[0][0])],
+            "away": [*parts["away"], ("lineup", off[1][0])],
+        }
     if fx.swapped:  # back to the listed orientation (rows = the listed home side's goals)
         m = m.transpose(0, 2, 1)
         lam, mu_ = mu_, lam
@@ -330,7 +340,8 @@ def _latest_milestone(by_ms: dict[str, list[models.MarketProjection]]) -> str:
     return _published_order(by_ms)[-1]
 
 
-def _runs_behind(session: Session, written: dict[int, tuple[int, str]]
+def _runs_behind(session: Session, written: dict[int, tuple[int, str]],
+                 lineups: dict[int, dict[str, Any]] | None = None
                  ) -> dict[int, models.ModelRun]:  # fmt: skip
     """Per match {match: (projection run id, bundle)}, the refit that produced its forecast
     (the projection run's model_run_id for the bundle). Read together: a query a match is
@@ -340,6 +351,11 @@ def _runs_behind(session: Session, written: dict[int, tuple[int, str]]
         select(PR.projection_run_id, PR.component_versions)
         .where(PR.projection_run_id.in_({p for p, _ in written.values()})))}  # fmt: skip
     ids = {m: versions.get(p, {}).get(b, {}).get("model_run_id") for m, (p, b) in written.items()}
+    if lineups is not None:  # D133: a J-served forecast's lineup inputs
+        for m, (p, b) in written.items():
+            got = (versions.get(p, {}).get(b, {}).get(serve.LINEUP_KEY) or {}).get(str(m))
+            if got is not None:
+                lineups[m] = got
     runs = {r.model_run_id: r for r in session.scalars(
         select(MR).where(MR.model_run_id.in_({i for i in ids.values() if i is not None})))
         } if written else {}  # fmt: skip
@@ -544,10 +560,36 @@ def _team_leagues(refit: serve.Refit, teams: tuple[int | None, ...]) -> dict[int
     return out
 
 
+LINEUP_MODEL = "lineup model J"  # D133: the label of a J-served milestone
+
+
+def lineup_component(lineup: dict[str, Any] | None) -> sc.Component:
+    """Lineup certainty: modelled when the latest milestone is J's (D133), from the XIs it
+    used; otherwise team-level."""
+    if lineup is None:
+        return sc.Component(
+            key="lineup", label="Lineup certainty", status="not_modelled", value="team-level",
+            detail="This forecast doesn't use lineups. From T-60m, league matches are forecast "
+                   "by the lineup model J (D133), from the announced XIs once both are seen.",
+        )  # fmt: skip
+    projected = [s for s in ("home", "away") if lineup.get(f"projected_{s}")]
+    value = ("announced XIs" if not projected else "projected XIs" if len(projected) == 2
+             else f"{'home' if projected == ['home'] else 'away'} XI projected")  # fmt: skip
+    return sc.Component(
+        key="lineup", label="Lineup certainty", status="limited" if projected else "ok",
+        value=f"modelled · {value}",
+        detail="The lineup model J (D133) moves each side's rate by who starts: missing "
+               "regulars and the starters' ratings. "
+               + ("Both XIs were announced when this forecast was made." if not projected else
+                  "A side without an announced XI used P3-b's projected XI, flagged here."),
+    )  # fmt: skip
+
+
 def confidence(m: MatchRow, refit: serve.Refit | None, fresh: sc.Freshness,
                caps: list[models.CompetitionSourceCapability],
                champion: models.ModelRun | None, now: datetime,
-               newer: models.ModelRun | None = None) -> list[sc.Component]:  # fmt: skip
+               newer: models.ModelRun | None = None,
+               lineup: dict[str, Any] | None = None) -> list[sc.Component]:  # fmt: skip
     """The six named components of §13.2, each with a plain status. No combined score:
     §13.2 requires the combining formula to be backtested first."""
     out = []
@@ -600,11 +642,7 @@ def confidence(m: MatchRow, refit: serve.Refit | None, fresh: sc.Freshness,
                    f"Training matches in the refit window as of {refit.as_of:%Y-%m-%d}.",
         ))  # fmt: skip
     out.append(capability_component(caps))
-    out.append(sc.Component(key="lineup", label="Lineup certainty", status="not_modelled",
-                            value="team-level",
-                            detail="The score forecasts don't use lineups: the lineup offset "
-                                   "failed on dev (D40). Projected and announced lineups are "
-                                   "shown beside the forecast, not in it."))  # fmt: skip
+    out.append(lineup_component(lineup))
     sides = _team_leagues(refit, (m.home_id, m.away_id)) if refit is not None else {}
     if m.tier == "cup" and len(set(sides.values())) > 1:  # a tie across the bundle's tiers
         names = {c.league_id: c.name for c in load_competitions()}
@@ -679,9 +717,10 @@ def fixture_list(session: Session, ctx: Context, now: datetime, start: datetime 
     champ = _champion(session, ctx.model_name)
     lb = ctx.league_bundle
     groups: dict[int, sc.CompetitionGroup] = {}
+    lineups: dict[int, dict[str, Any]] = {}
     behind = _runs_behind(session, {
         r.match_id: (by_ms[_latest_milestone(by_ms)][0].projection_run_id, lb[r.league_id])
-        for r in rows if (by_ms := proj.get(r.match_id))})  # fmt: skip
+        for r in rows if (by_ms := proj.get(r.match_id))}, lineups)  # fmt: skip
     for r in rows:
         bundle = lb[r.league_id]
         run = runs.get(bundle)
@@ -711,7 +750,7 @@ def fixture_list(session: Session, ctx: Context, now: datetime, start: datetime 
             no_projection_reason=reason,
             confidence=confidence(r, ctx.refit(row_run) if row_run else None,
                                   _freshness(bundle, row_run, now), caps[r.season_id], champ,
-                                  now, newer),
+                                  now, newer, lineups.get(r.match_id)),
         ))  # fmt: skip
     from adatta.api import c2, national, uefa
 
@@ -872,13 +911,16 @@ def _match_view(session: Session, ctx: Context, match_id: int, now: datetime) ->
     runs = _serving(session, ctx, now)
     champ = _champion(session, ctx.model_name)
     milestones: list[sc.Milestone] = []
+    last_cv: dict[str, Any] = {}
     for ms in _published_order(by_ms):
         pr = session.get(models.ProjectionRun, by_ms[ms][0].projection_run_id)
         assert pr is not None
         cv = pr.component_versions.get(bundle, {})
+        last_cv = cv
         milestones.append(sc.Milestone(
             milestone=ms, generated_at=_utc(pr.generated_at),
             projection_run_id=pr.projection_run_id, model_run_id=cv.get("model_run_id"),
+            model=LINEUP_MODEL if serve.LINEUP_KEY in cv else None,
             refit_as_of=datetime.fromisoformat(cv["as_of"]) if "as_of" in cv else None,
             selections=[sc.Selection(market=r.market_type, line=r.line, selection=r.selection,
                                      prob=_p(r)) for r in by_ms[ms]],
@@ -902,7 +944,13 @@ def _match_view(session: Session, ctx: Context, match_id: int, now: datetime) ->
                 league, swapped = tie[0].fixture.league_id, tie[0].fixture.swapped
         fx = serve.Fixture(m.match_id, _kickoff_then(session, m, last.generated_at),
                            league, m.home_id, m.away_id, swapped=swapped)  # fmt: skip
-        rc = recompute(refit, fx, (m.home, m.away), ctx.max_goals)
+        rc = recompute(
+            refit,
+            fx,
+            (m.home, m.away),
+            ctx.max_goals,
+            serve.lineup_offset(last_cv, m.match_id, refit.draws),
+        )  # D133
         matrix, dec = rc.matrix, rc.decomposition
         diff = max(abs(float(rc.markets[(s.market, s.line, s.selection)].mean()) - s.prob.p)
                    for s in last.selections if s.market not in hsv.MARKETS)  # fmt: skip
@@ -919,7 +967,8 @@ def _match_view(session: Session, ctx: Context, match_id: int, now: datetime) ->
         confidence=confidence(m, refit or (ctx.refit(serving) if serving else None), fresh,
                               caps, champ, now,
                               serving if (run and serving and run.as_of and serving.as_of
-                                          and _utc(serving.as_of) > _utc(run.as_of)) else None),
+                                          and _utc(serving.as_of) > _utc(run.as_of)) else None,
+                              (last_cv.get(serve.LINEUP_KEY) or {}).get(str(m.match_id))),
         # an incoherent recomputation is never shown (§11.2); the coherence flag says why
         milestones=milestones, matrix=matrix if coh is None or coh.coherent else None,
         decomposition=dec if coh is None or coh.coherent else [], coherence=coh,

@@ -416,6 +416,47 @@ def _done(session: Session, ids: list[int]) -> dict[int, set[str]]:
     return out
 
 
+LINEUP_KEY = "lineup"  # D133: a J-served run's per-match lineup inputs (component_versions)
+BETA = "beta_signals"  # J's lineup coefficients in its draws (lineup_strength.BETA)
+
+
+@dataclass(frozen=True)
+class LineupInput:
+    """D133: one fixture's lineup inputs for J: its refit and each listed side's scaled
+    signals (x . beta is the side's offset on its log rate), with what they came from."""
+
+    run: models.ModelRun
+    x_home: list[float]
+    x_away: list[float]
+    info: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class LineupServing:
+    """D133: J served for the five bundles' league fixtures at each milestone of `since`
+    from its date; `inputs` gives each fixture's J refit and signals now (none: P serves,
+    with a note)."""
+
+    since: dict[str, datetime]
+    model_name: str
+    inputs: Callable[[Session, RawStore, list[Fixture], datetime],
+                     tuple[dict[int, LineupInput], list[str]]]  # fmt: skip
+
+    def active(self, now: datetime) -> set[str]:
+        return {ms for ms, t in self.since.items() if now >= t}
+
+
+def lineup_offset(cv: dict[str, Any], match_id: int, draws: Draws) -> tuple[Arr, Arr] | None:
+    """The per-draw offsets (listed home, listed away) of a J-served forecast, from the
+    inputs its projection run recorded; None for a forecast without them (P's)."""
+    got = (cv.get(LINEUP_KEY) or {}).get(str(match_id))
+    if got is None:
+        return None
+    xh, xa = np.asarray(got["x_home"], float), np.asarray(got["x_away"], float)
+    beta = np.asarray(draws[BETA], dtype=np.float64).reshape(len(xh), -1)
+    return xh @ beta, xa @ beta
+
+
 @dataclass
 class ProjectReport:
     written: dict[str, int] = field(default_factory=dict)  # milestone -> fixtures
@@ -423,6 +464,7 @@ class ProjectReport:
     problems: list[str] = field(default_factory=list)
     projection_run_id: int | None = None
     half: int = 0  # fixtures with half markets (P3b-2)
+    lineup_j: int = 0  # D133: fixtures given J's forecast in this run
 
 
 def run_projection(
@@ -430,12 +472,14 @@ def run_projection(
     max_goals: int, manifest: dict[str, Any], now: datetime | None = None,
     loader: Callable[[RawStore, models.ModelRun], Refit] = load_refit,
     walk: hz.Walk | None = None, cups: dict[int, str] | None = None,
-    half_split: bool = False,
+    half_split: bool = False, lineup: LineupServing | None = None,
 ) -> ProjectReport:  # fmt: skip
     """Write the due milestone projections for every upcoming bundle fixture. Idempotent:
     a (match, milestone) already in market_projection is never written again. `manifest`
     carries git_commit, lockfile_hash and seed (§14.8). `half_split` (P3b-2, D51) adds the
-    half markets of in-scope league fixtures in the same run, from the same draws."""
+    half markets of in-scope league fixtures in the same run, from the same draws. `lineup`
+    (D133): J's forecast at its milestones for league fixtures, in a projection run of its
+    own that records the lineup inputs; P where J has none."""
     now = now or datetime.now(UTC)
     report = ProjectReport()
     league_bundle = {lid: b for b, ls in bundles.items() for lid in ls}
@@ -448,8 +492,15 @@ def run_projection(
     due = {f.match_id: due_milestones(f.kickoff, now, done[f.match_id]) for f in fixtures}
     runs, problems = latest_refits(session, now, model_name)
     # D41: a fixture with a forecast and nothing due gets one from a newer passing refit
-    stale = [f for f in fixtures if not due[f.match_id] and done[f.match_id]
-             and league_bundle[f.league_id] in runs]  # fmt: skip
+    held = lineup.active(now) if lineup is not None else set()  # D133: J's milestones now
+    stale = [
+        f
+        for f in fixtures
+        if not due[f.match_id]
+        and done[f.match_id]
+        and league_bundle[f.league_id] in runs
+        and not held & done[f.match_id]
+    ]  # fmt: skip  D133: J's forecast stands
     used = _refits_used(session, [f.match_id for f in stale],
                         {f.match_id: league_bundle[f.league_id] for f in stale})  # fmt: skip
     for f in stale:
@@ -476,9 +527,44 @@ def run_projection(
             ok = hsv.in_scope(session, {(f.league_id, int(f.season)) for f in cand
                                         if f.season is not None})  # fmt: skip
             half_ok = {f.match_id for f in cand if (f.league_id, f.season) in ok}
+
+    def markets(f: Fixture, m: Arr) -> dict[tuple[str, float | None, str],
+                                            tuple[float, float, float]]:  # fmt: skip
+        out = summarise(m)
+        if f.match_id in league_ids:  # D81: judged on league matches, never cup ties
+            out.update(derived.summarise(m, derived.served("bundles"), INTERVAL))
+        if share is None or f.match_id not in half_ok:
+            return out
+        ph, pa = share.sides(f.league_id, f.home, f.away)
+        half = hsv.summarise(hsv.draw_markets(m, hsv.pair(ph, len(m)), hsv.pair(pa, len(m))),
+                             INTERVAL)  # fmt: skip
+        ft = tuple(out[("1X2", None, k)][0] for k in RESULTS)
+        bad = hsv.coherence(half, ft)  # type: ignore[arg-type]
+        if bad:
+            report.problems.append(f"half split: match {f.match_id} incoherent: {bad}")
+            return out
+        out.update(half)
+        report.half += 1
+        return out
+
+    # D133: J's milestones, for league fixtures J has inputs for; the rest stay P's
+    j_due: dict[int, list[str]] = {}
+    j_in: dict[int, LineupInput] = {}
+    if lineup is not None and held:
+        want = [f for f in fixtures if f.match_id in league_ids
+                and set(due[f.match_id]) & held]  # fmt: skip
+        if want:
+            j_in, notes = lineup.inputs(session, store, want, now)
+            report.problems += notes
+            for f in want:
+                if f.match_id not in j_in:
+                    continue
+                j_due[f.match_id] = [ms for ms in due[f.match_id] if ms in held]
+                due[f.match_id] = [ms for ms in due[f.match_id] if ms not in held]
     by_bundle: dict[str, list[Fixture]] = {}
     for f in fixtures:
-        by_bundle.setdefault(league_bundle[f.league_id], []).append(f)
+        if due[f.match_id]:
+            by_bundle.setdefault(league_bundle[f.league_id], []).append(f)
     refits: dict[str, Refit] = {}
     results: dict[int, dict[tuple[str, float | None, str], tuple[float, float, float]]] = {}
     for b, fx in sorted(by_bundle.items()):
@@ -491,56 +577,79 @@ def run_projection(
         refits[b] = refit
         mats = fixture_matrices(refit.draws, refit.fd, fx, max_goals, walk)
         for f, m in zip(fx, mats, strict=True):
-            results[f.match_id] = summarise(m)
-            if f.match_id in league_ids:  # D81: judged on league matches, never cup ties
-                results[f.match_id].update(derived.summarise(m, derived.served("bundles"),
-                                                             INTERVAL))  # fmt: skip
-            if share is None or f.match_id not in half_ok:
-                continue
-            ph, pa = share.sides(f.league_id, f.home, f.away)
-            half = hsv.summarise(hsv.draw_markets(m, hsv.pair(ph, len(m)), hsv.pair(pa, len(m))),
-                                 INTERVAL)  # fmt: skip
-            ft = tuple(results[f.match_id][("1X2", None, k)][0] for k in RESULTS)
-            bad = hsv.coherence(half, ft)  # type: ignore[arg-type]
-            if bad:
-                report.problems.append(f"half split: match {f.match_id} incoherent: {bad}")
-                continue
-            results[f.match_id].update(half)
-            report.half += 1
-    if not results:
-        return report
-    pr = models.ProjectionRun(
-        generated_at=now, as_of=now, git_commit=manifest["git_commit"],
-        lockfile_hash=manifest["lockfile_hash"],
-        config_hash=",".join(sorted({r.config_hash for r in refits.values()})),
-        component_versions={**{b: {"model_run_id": r.model_run_id, "model": model_name,
-                                   "as_of": r.as_of.isoformat()}
-                               for b, r in sorted(refits.items())},
-                            **({HALF_KEY: {"model_run_id": share.model_run_id,
-                                           "model": hm.LIVE_MODEL,
-                                           "as_of": share.as_of.isoformat()}}
-                               if share is not None and report.half else {}),
-                            DERIVED_KEY: {"markets": derived.served_digest()}},
-        training_snapshot_hash=hashlib.sha256(
-            "".join(f"{b}:{r.training_hash}" for b, r in sorted(refits.items())).encode()
-        ).hexdigest(),
-        source_snapshot_ids={}, override_set_hash=NO_OVERRIDES, seed=manifest["seed"],
-    )  # fmt: skip
-    session.add(pr)
-    session.flush()
-    rows = []
+            results[f.match_id] = markets(f, m)
+    j_refits: dict[str, Refit] = {}
+    j_results: dict[int, dict[tuple[str, float | None, str], tuple[float, float, float]]] = {}
+    j_lineups: dict[str, dict[str, Any]] = {}
     for f in fixtures:
-        if f.match_id not in results:
+        if f.match_id not in j_due:
             continue
-        for ms in due[f.match_id]:
-            report.written[ms] = report.written.get(ms, 0) + 1
-            for (market, line, sel), (p, lo, hi) in results[f.match_id].items():
-                rows.append(models.MarketProjection(
-                    projection_run_id=pr.projection_run_id, match_id=f.match_id, milestone=ms,
-                    market_type=market, line=line, selection=sel, probability=p,
-                    interval_lo=lo, interval_hi=hi,
-                ))  # fmt: skip
-    session.add_all(rows)
-    session.flush()
-    report.projection_run_id = pr.projection_run_id
+        b, li = league_bundle[f.league_id], j_in[f.match_id]
+        if b not in j_refits:
+            j_refits[b] = loader(store, li.run)
+            if j_refits[b].as_of > now:
+                raise ValueError(f"J refit {li.run.model_run_id} is from the future")
+        jr = j_refits[b]
+        if jr.model_run_id != li.run.model_run_id:
+            raise ValueError(f"{b}: two J refits in one run")
+        cv_in = {LINEUP_KEY: {str(f.match_id): {"x_home": li.x_home, "x_away": li.x_away}}}
+        off = lineup_offset(cv_in, f.match_id, jr.draws)
+        assert off is not None
+        m = fixture_matrices(jr.draws, jr.fd, [f], max_goals, walk,
+                             extra_offset=(off[0][None, :], off[1][None, :]))[0]  # fmt: skip
+        j_results[f.match_id] = markets(f, m)
+        j_lineups.setdefault(b, {})[str(f.match_id)] = {
+            "x_home": li.x_home,
+            "x_away": li.x_away,
+            **li.info,
+        }
+    if not results and not j_results:
+        return report
+
+    def write(fits: dict[str, Refit], model: str, res: dict[int, Any],
+              due_: dict[int, list[str]], extra: dict[str, dict[str, Any]]
+              ) -> models.ProjectionRun:  # fmt: skip
+        pr = models.ProjectionRun(
+            generated_at=now, as_of=now, git_commit=manifest["git_commit"],
+            lockfile_hash=manifest["lockfile_hash"],
+            config_hash=",".join(sorted({r.config_hash for r in fits.values()})),
+            component_versions={**{b: {"model_run_id": r.model_run_id, "model": model,
+                                       "as_of": r.as_of.isoformat(),
+                                       **({LINEUP_KEY: extra[b]} if b in extra else {})}
+                                   for b, r in sorted(fits.items())},
+                                **({HALF_KEY: {"model_run_id": share.model_run_id,
+                                               "model": hm.LIVE_MODEL,
+                                               "as_of": share.as_of.isoformat()}}
+                                   if share is not None and report.half else {}),
+                                DERIVED_KEY: {"markets": derived.served_digest()}},
+            training_snapshot_hash=hashlib.sha256(
+                "".join(f"{b}:{r.training_hash}" for b, r in sorted(fits.items())).encode()
+            ).hexdigest(),
+            source_snapshot_ids={}, override_set_hash=NO_OVERRIDES, seed=manifest["seed"],
+        )  # fmt: skip
+        session.add(pr)
+        session.flush()
+        rows = []
+        for f in fixtures:
+            if f.match_id not in res:
+                continue
+            for ms in due_[f.match_id]:
+                report.written[ms] = report.written.get(ms, 0) + 1
+                for (market, line, sel), (p, lo, hi) in res[f.match_id].items():
+                    rows.append(models.MarketProjection(
+                        projection_run_id=pr.projection_run_id, match_id=f.match_id,
+                        milestone=ms, market_type=market, line=line, selection=sel,
+                        probability=p, interval_lo=lo, interval_hi=hi,
+                    ))  # fmt: skip
+        session.add_all(rows)
+        session.flush()
+        return pr
+
+    if results:
+        report.projection_run_id = write(refits, model_name, results, due, {}).projection_run_id
+    if j_results:
+        assert lineup is not None
+        jp = write(j_refits, lineup.model_name, j_results, j_due, j_lineups)
+        report.projection_run_id = report.projection_run_id or jp.projection_run_id
+        report.lineup_j = len(j_results)
     return report

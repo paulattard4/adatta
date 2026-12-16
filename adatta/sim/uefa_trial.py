@@ -51,8 +51,29 @@ SWAPPED = "Not forecast: the listed away side is at its own ground (swapped venu
 
 def outside(names: list[str]) -> str:
     who = " and ".join(names)
-    return (f"Not forecast: {who} {'is' if len(names) == 1 else 'are'} outside the 13 countries "
-            "the trial model rates.")  # fmt: skip
+    return (
+        f"Not forecast: {who} {'is' if len(names) == 1 else 'are'} outside the leagues we forecast."
+    )
+
+
+def pending(names: list[str], countries: list[str]) -> str:
+    """D136: clubs of served Phase 1a leagues, which C1 wide rates once it passes its tests."""
+    who, where = " and ".join(names), " and ".join(sorted({country(c) for c in countries}))
+    return (f"Not forecast yet: the European model is being extended to clubs from {where} "
+            f"(D136); {who} {'is' if len(names) == 1 else 'are'} forecast once that passes its "
+            "tests.")  # fmt: skip
+
+
+def wide_groups(session: Session, season: int) -> dict[int, str]:
+    """Team -> the D136 group (a served Phase 1a top flight) it plays in that season."""
+    from adatta.model import continental_wide as cw
+
+    grp = {name: [lg] for name, (_, lg) in cw.groups().items()}
+    return {t: g for t, (g, _) in plays_in(session, grp, season).items()}
+
+
+def country(group: str) -> str:
+    return group.replace("_", " ").title()
 
 
 @dataclass(frozen=True)
@@ -142,13 +163,19 @@ def scope(session: Session, where: list[Any]) -> dict[int, Scoped]:
     name = {int(i): str(n) for i, n in session.execute(
         select(T.team_id, T.name).where(T.team_id.in_(teams)))}  # fmt: skip
     out: dict[int, Scoped] = {}
+    wide: dict[int, dict[int, str]] = {}  # D136's groups, read only when a club is outside
     for m, _, year in rows:
         tl, h, a = plays[int(year)], m.home_team_id, m.away_team_id
         phase = ct.phase_of(m.round)
-        missing = [name[t] for t in (h, a) if t not in tl]
+        missing = [t for t in (h, a) if t not in tl]
         why = None
         if missing:
-            why = outside(missing)
+            if int(year) not in wide:
+                wide[int(year)] = wide_groups(session, int(year))
+            later = [wide[int(year)].get(t) for t in missing]
+            never = [name[t] for t, g in zip(missing, later, strict=True) if not g]
+            why = (outside(never) if never  # D136 covers the others; these, never
+                   else pending([name[t] for t in missing], [g for g in later if g]))  # fmt: skip
         elif tl[h][0] == tl[a][0]:
             why = SAME
         elif phase is None:

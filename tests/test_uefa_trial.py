@@ -33,6 +33,7 @@ FIT = datetime(2026, 12, 7, tzinfo=UTC)
 KICK = datetime(2026, 12, 9, 20, tzinfo=UTC)
 D = 40  # draws
 ENG, ENG2, FRA, TUR, SWISS = 1, 2, 3, 4, 5
+CYP, CYP2 = 8, 9
 
 
 def fake_post(seed: int = 1) -> dict[str, Any]:
@@ -83,7 +84,7 @@ class World:
         normalize.ensure_source(s)
         self.season: dict[str, int] = {}
         for ref, name in (("39", "Premier League"), ("61", "Ligue 1"), ("203", "Super Lig"),
-                          ("2", "UEFA Champions League")):  # fmt: skip
+                          ("318", "1. Division"), ("2", "UEFA Champions League")):  # fmt: skip
             c = normalize.ensure_competition(s, league_id=int(ref), name=name, country="X",
                                              level="senior", tier="1")  # fmt: skip
             self.season[ref] = normalize.ensure_season(s, c.competition_id, 2026).season_id
@@ -95,6 +96,7 @@ class World:
         self.match("39", ENG, ENG2, NOW - timedelta(days=60), status="FT")
         self.match("61", FRA, 6, NOW - timedelta(days=60), status="FT")
         self.match("203", TUR, 7, NOW - timedelta(days=60), status="FT")
+        self.match("318", CYP, CYP2, NOW - timedelta(days=60), status="FT")  # D136's Cyprus
 
     def match(self, ref: str, home: int, away: int, kickoff: datetime = KICK,
               round_: str = "League Stage - 6", status: str = "NS") -> int:  # fmt: skip
@@ -195,8 +197,12 @@ def test_scope_gives_a_reason_for_everything_it_does_not_forecast(tmp_path: Path
     assert f is not None and (f.home.bundle, f.away.bundle) == ("england", "france")
     assert f.phase == "league_phase" and not f.neutral and got[ok].reason is None
     assert got[out].fixture is None and "Club 5 is outside" in str(got[out].reason)
-    assert "Club 8 and Club 5 are outside" in str(got[both].reason)
+    assert str(got[both].reason) == "Not forecast: Club 5 is outside the leagues we forecast."
     assert got[same].reason == ut.SAME
+    cyp = w.match("2", CYP, ENG)
+    got = ut.scope(w.s, [])
+    assert got[cyp].fixture is None and "Not forecast yet" in str(got[cyp].reason)
+    assert "clubs from Cyprus (D136); Club 8 is forecast once" in str(got[cyp].reason)
     assert got[odd].fixture is None and "Mystery stage" in str(got[odd].reason)
     assert off not in got  # called off
     for mid in (out, both, same, odd):

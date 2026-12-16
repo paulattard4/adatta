@@ -33,6 +33,7 @@ MARKERS = {
     "women": "backtest/holdout/opened_women.json",  # D117: women's internationals, once
     "c2": "backtest/holdout/opened_c2.json",  # C2 step 2 (g), D52: the eight C2 bundles
     "uefa": "backtest/holdout/opened_uefa.json",  # C2 step 4 (e), D58: UEFA between bundles
+    "uefa_wide": "backtest/holdout/opened_uefa_wide.json",  # D136: C1 wide, once
     "p6a": "backtest/holdout/opened_p6a.json",  # Phase 6 wave A step 2 (f), D103
     "p6a_retest": "backtest/holdout/opened_p6a_retest.json",  # D105, after 2028-07-01
     "p6b": "backtest/holdout/opened_p6b.json",  # Phase 6 wave B step 2 (f), D108

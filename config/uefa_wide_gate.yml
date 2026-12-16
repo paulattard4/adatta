@@ -1,0 +1,80 @@
+# D136, C1 wide (docs/BEYOND_LEAGUES_PLAN.md "European matches with clubs from the Phase 1a
+# leagues"): European matches with a club from a served Phase 1a league, rated on C1 v3's
+# scale. Written 2026-12-16, before any score of this population. `continental_wide.load_gate`
+# refuses a file that does not describe the scoring code.
+#
+# Population: finished CL / EL / ECL matches between clubs of two different groups, at least
+# one of them a Phase 1a group below (13 v Phase 1a, Phase 1a v Phase 1a). A group is one
+# served Phase 1a top flight (its bundle's Phase 1a fit, as served). League 41 (England's third
+# tier) is served but left out: its clubs play no European football, and an English club is
+# rated by the england bundle. 13 v 13 matches stay C1 v3's (O4); they are training matches
+# here, never scored.
+#
+# Each stage is judged on checks 1-6, all gating:
+#   1 C1 wide beats B_own (Q = 0, everything else the same) on 1X2 log loss and RPS, each
+#     paired 95% interval below 0
+#   2 the same against B_elo (one Elo over every stored club match of the 13 bundles' and the
+#     groups' leagues, the stored domestic cups and the UEFA competitions; C1's settings)
+#   3 segments (competition; pairing; qualifying or main rounds): none credibly worse than
+#     either baseline by more than 1.0% (D135: relative mean over 1.0% and its own paired 95%
+#     interval wholly above 0)
+#   4 calibration: D85's slope and level check per 1X2 outcome against B_elo
+#   5 inference gates on every C1 wide and B_own refit, D135's allowance after the D73 redo
+#     (divergences at most 0.1% of transitions and, past two, no chain with more than half);
+#     prior sensitivity at the last refit (priors x0.5 and x2): within 1 posterior sd, or the
+#     1X2 forecasts move by at most 0.005
+#   6 leakage: 0 of 50 sampled targets changed
+# Stages: dev (2019/20-2023/24 scored, 2016/17-2018/19 training only), then the 2024/25-
+# 2025/26 holdout opened once (marker "uefa_wide"), then the live looks (registered on their
+# own, config/uefa_wide_live_gate.yml). The holdout caveat (D136): rho_U was designed after
+# C1's UEFA holdout showed those seasons' league-phase draw rate, so check 4's draw side is not
+# blind there.
+uefa_wide_gate:
+  model: c1_wide
+  groups:
+    a:
+      norway: 103
+      sweden: 113
+      greece: 197
+      croatia: 210
+      romania: 283
+      serbia: 286
+      cyprus: 318
+      slovenia: 373
+    b:
+      wales: 110
+      belarus: 116
+      iceland: 164
+      bulgaria: 172
+      finland: 244
+      hungary: 271
+      andorra: 312
+      bosnia: 315
+      georgia: 327
+      slovakia: 332
+      ukraine: 333
+      armenia: 342
+      latvia: 365
+      north_macedonia: 371
+      israel: 383
+      kazakhstan: 389
+      moldova: 394
+      northern_ireland: 408
+      azerbaijan: 419
+  priors:
+    q_mu: [-0.3, 0.3]
+    q_tau: 0.3
+    spread: 0.15
+  dev_seasons: [2019, 2020, 2021, 2022, 2023]
+  holdout_seasons: [2024, 2025]
+  grid_days: 28
+  max_goals: 20
+  paired_interval: 0.95
+  segments: [comp, pairing, rounds]
+  max_segment_rel_worse: 0.01
+  segment_rule: credible
+  calibration: d85
+  calibration_comparator: elo
+  inference: d135
+  leakage_n: 50
+  checks: [1, 2, 3, 4, 5, 6]

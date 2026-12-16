@@ -6799,6 +6799,30 @@ one holdout run. One backtest at a time, never on a Monday.
    - (a) as a trial from the holdout pass, served on the live pass **(recommended)**;
    - (b) as a trial from the dev pass.
 
+**Built 2026-12-16 (before any score):** `adatta/model/continental_wide.py`, gate
+`config/uefa_wide_gate.yml`, live gate `config/uefa_wide_live_gate.yml`, workflow
+`uefa_wide.yml` (stages smoke, dev, holdout; holdout marker `uefa_wide`). What the build fixed
+where the draft left it open:
+- **Groups:** 27, not 28. League 41 (England's third tier) is served, but its clubs play no
+  European football, and an English club is rated by the england bundle.
+- **Population:** cross-group matches only, as C1. All 2,318 new-pairing matches are
+  cross-group.
+- **Training:** every usable cross-group match final by the refit, 13 v 13 included.
+- **Spread:** one latent per log rate per training match with a Phase 1a side, sd
+  sqrt(s_home² + s_away²), 0 for a 13-bundle side. At prediction the same noise is drawn,
+  seeded by the match.
+- **B_own:** read literally ("the same model with Q = 0"). It keeps rho_U, the European
+  offsets and the spread.
+- **Inference:** D62's one redo, then D135's allowance. There is no D114 second redo.
+- **Gating:** checks 1-6 gate at every stage, the holdout included.
+- **Power, corrected:** dev scores 2019/20-2023/24, as C1, with 2016/17-2018/19 as training
+  only.
+  - That is 1,570 matches before the strength filters (13 v Phase 1a 869, Phase 1a v
+    Phase 1a 701), not 2,318.
+  - The half-width is then about 1.5%, so a gain of about 2.1% is detectable at 80% power.
+- **Data floor:** a group's sides need a year of stored league history, as C1. Cyprus's
+  history starts in August 2018, so its sides count from 2019/20.
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16; done):** Phase 3 came next. Stage A finished the A1 run and A2,

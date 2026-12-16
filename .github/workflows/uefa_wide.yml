@@ -1,0 +1,134 @@
+# D136, C1 wide (docs/BEYOND_LEAGUES_PLAN.md "European matches with clubs from the Phase 1a
+# leagues"): European matches with a club from a served Phase 1a league, judged by
+# config/uefa_wide_gate.yml. Manual dispatch only, one stage per run:
+#   smoke    fit synthetic matches (no data): the model compiles and samples
+#   dev      side strengths, then the walk-forward refits and prior sensitivity, then the
+#            verdict (2019/20-2023/24), read once
+#   holdout  the same over 2024/25-2025/26, opened once by this run (marker "uefa_wide")
+# The repo is public: logs carry metrics only; rows go to R2 (continental/wide/...).
+# One backtest-type run at a time, never on a Monday.
+name: uefa_wide
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: "smoke | dev | holdout"
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: uefa_wide
+  cancel-in-progress: false
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  STORAGE_BACKEND: r2
+  HOLDOUT: ${{ inputs.stage == 'holdout' && format('--holdout {0}', github.run_id) || '' }}
+jobs:
+  smoke:
+    if: ${{ inputs.stage == 'smoke' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - run: >-
+          uv run --frozen --group model python -m adatta.model.continental_wide smoke
+          | tee -a "$GITHUB_STEP_SUMMARY"
+  claim:
+    # the holdout is opened once, by this run; a rerun of it may claim again
+    if: ${{ inputs.stage == 'holdout' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - run: >-
+          uv run --frozen --group model python -m adatta.model.continental_wide claim
+          --run ${{ github.run_id }} --commit ${{ github.sha }}
+  strengths:
+    needs: claim
+    if: >-
+      ${{ always() && (inputs.stage == 'dev'
+      || (inputs.stage == 'holdout' && needs.claim.result == 'success')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 11  # leaves the capture poller its slots
+      matrix:
+        # C1 v3's 13 bundles, then the 27 Phase 1a groups (config/uefa_wide_gate.yml)
+        group: [england, spain, italy, germany, france, portugal, netherlands, belgium,
+                austria, scotland, turkey, czechia, denmark,
+                norway, sweden, greece, croatia, romania, serbia, cyprus, slovenia,
+                wales, belarus, iceland, bulgaria, finland, hungary, andorra, bosnia, georgia,
+                slovakia, ukraine, armenia, latvia, north_macedonia, israel, kazakhstan,
+                moldova, northern_ireland, azerbaijan]
+        part: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - run: >-
+          uv run --frozen --group model python -m adatta.model.continental_wide strengths
+          --group ${{ matrix.group }} --part ${{ matrix.part }}/2 --upload ${{ github.run_id }}
+          $HOLDOUT
+  fit:
+    needs: strengths
+    if: ${{ always() && needs.strengths.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 11
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - run: >-
+          uv run --frozen --group model python -m adatta.model.continental_wide fit
+          --fetch ${{ github.run_id }} --parts 2 --part ${{ matrix.part }}/10 $HOLDOUT
+  sens:
+    needs: strengths
+    if: ${{ always() && needs.strengths.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - run: >-
+          uv run --frozen --group model python -m adatta.model.continental_wide sens
+          --fetch ${{ github.run_id }} --parts 2 $HOLDOUT
+  judge:
+    needs: [fit, sens]
+    if: ${{ always() && needs.fit.result == 'success' && needs.sens.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - run: >-
+          uv run --frozen --group model python -m adatta.model.continental_wide judge
+          --fetch ${{ github.run_id }} --parts 2 --fit-parts 10
+          $HOLDOUT | tee -a "$GITHUB_STEP_SUMMARY"

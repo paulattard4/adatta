@@ -1,0 +1,20 @@
+# D136, C1 wide's live test (registered 2026-12-16, before any score; its judge is built if
+# the dev and holdout stages pass). Population: 2026/27 European matches of the 13 v Phase 1a
+# and Phase 1a v Phase 1a pairings (config/uefa_wide_gate.yml's groups), each forecast fitted
+# only on matches final before its refit (D111's trial fit). Checks 1-6 of
+# config/uefa_wide_gate.yml at each look, at D135's O'Brien-Fleming intervals (look0 99.48%,
+# look1 95.2%): look0 on the matches final by 2027-01-31, read once after 2027-02-07; if not
+# passed, look1 on the whole season after 2027-06-30. A pass serves C1 wide for these matches
+# with UEFA matches' serving acceptance (D62); a fail at look1 ends the test.
+uefa_wide_live_gate:
+  model: c1_wide
+  seasons: [2026]
+  checks: [1, 2, 3, 4, 5, 6]
+  segment_rule: credible
+  calibration: d85
+  looks:
+    - name: look0
+      final_by: "2027-01-31"
+      opens_after: "2027-02-07"
+    - name: look1
+      opens_after: "2027-06-30"

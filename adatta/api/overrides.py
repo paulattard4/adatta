@@ -70,14 +70,14 @@ def base(session: Session, ctx: views.Context, m: views.MatchRow) -> Base | None
     run = session.get(models.ModelRun, cv["model_run_id"]) if "model_run_id" in cv else None
     if pr is None or run is None:
         return None
-    league = m.league_id
+    league, swapped = m.league_id, False
     if m.tier == "cup":  # scored as the home side's league fixture (Stage A), as served
         tie = serve.cup_ties(session, ctx.cups, ctx.bundles, match_ids=[m.match_id])
         if not tie or tie[0].fixture is None:
             return None
-        league = tie[0].fixture.league_id
+        league, swapped = tie[0].fixture.league_id, tie[0].fixture.swapped
     fx = serve.Fixture(m.match_id, views._kickoff_then(session, m, _utc(pr.generated_at)),
-                       league, m.home_id, m.away_id)  # fmt: skip
+                       league, m.home_id, m.away_id, swapped=swapped)  # fmt: skip
     stored = {(r.market_type, r.line, r.selection): r for r in rows
               if r.market_type not in hsv.MARKETS}  # fmt: skip
     return Base(m, pr, ms, run, ctx.refit(run), fx, stored)

@@ -57,7 +57,7 @@ export interface Weather {
 }
 
 export interface Header {
-  match_id: number; competition: string; competition_id: number; competition_tier: string; round: string | null;
+  match_id: number; competition: string; competition_id: number; competition_tier: string; round: string | null; country?: string;
   kickoff: string; status: string; home: string; away: string; home_id?: number | null; away_id?: number | null; team_level: string; venue: string | null;
   weather: Weather | null; referee: string | null; capabilities: Capability[];
   result: Result | null; // finished matches: the 90-minute score
@@ -194,7 +194,7 @@ export interface LineupSummary {
   n_slot: number; slot_acc: number | null; slot_acc_last: number | null;
 }
 export interface ScoreSummary {
-  segment: string; competition_id: number | null; tier: string | null; n: number; scores: MeanScore[];
+  segment: string; competition_id: number | null; tier: string | null; country?: string | null; n: number; scores: MeanScore[];
   market_scores: MeanScore[]; vs_market: MeanScore[]; // ours minus the market's, paired (< 0: ours better)
   clv: ClvSummary | null;
   lineup: LineupSummary | null;
@@ -213,7 +213,7 @@ export interface LiveForecast {
 }
 export interface LiveMatch {
   team_level: string;
-  match_id: number; kickoff: string; competition_id: number; competition: string; competition_tier: string;
+  match_id: number; kickoff: string; competition_id: number; competition: string; competition_tier: string; country?: string;
   home: string; away: string; status: string; elapsed: number | null; extra: number | null;
   home_goals: number | null; away_goals: number | null; forecast: LiveForecast | null;
   market: MarketLine | null; // the last price before kickoff

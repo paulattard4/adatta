@@ -5,9 +5,10 @@ import { GROUP_KEYS, GROUPS, GroupCells, MarketSwitch } from "@/components/Marke
 import { MultiSelect } from "@/components/MultiSelect";
 import { ProbCell } from "@/components/Prob";
 import { useJson } from "@/lib/fetch";
-import { BET_MARKETS, BET_SELECTIONS, cameIn, DECISION_HELP, DECISIONS, dateLocal, decisionText, lineLabel, MARKET_LABEL, fairOdds, kickoffLocal, mktOf, pct, positiveGaps, tierLabel, twoWaySide, type TwoWayKind } from "@/lib/format";
+import { BET_MARKETS, BET_SELECTIONS, cameIn, DECISION_HELP, DECISIONS, dateLocal, decisionText, lineLabel, MARKET_LABEL, fairOdds, kickoffLocal, mktOf, pct, positiveGaps, tierLabel, countryCode, twoWaySide, type TwoWayKind } from "@/lib/format";
 import { GapTrend, Reliability } from "@/components/Charts";
 import type { ClvSummary, MeanScore, PlayedList, PlayedMatch, ScoreSummary } from "@/lib/types";
+import { CompLabel } from "@/components/CompLabel";
 
 const METRIC_LABEL: Record<string, string> = {
   log_loss_1x2: "1X2 log loss", rps_1x2: "1X2 RPS", brier_1x2: "1X2 Brier",
@@ -129,7 +130,7 @@ function MarketScores({ summary, decision }: { summary: ScoreSummary[]; decision
           <tbody>
             {rows.map((s) => (
               <tr key={s.competition_id ?? s.segment}>
-                <td>{s.segment === "all" ? "All" : <>{s.segment} <span className="tier">{tierLabel(s.tier)}</span></>}</td>
+                <td>{s.segment === "all" ? "All" : <CompLabel country={s.country} name={s.segment} tier={s.tier} />}</td>
                 <td className="num">{s.vs_market[0]?.n ?? 0} <span className="dim">of {s.n}</span></td>
                 {keys.map((k) => {
                   const mk = s.market_scores.find((x) => x.metric === k);
@@ -184,7 +185,7 @@ function LineupScores({ summary }: { summary: ScoreSummary[] }) {
               const l = s.lineup!;
               return (
                 <tr key={s.competition_id ?? s.segment}>
-                  <td>{s.segment === "all" ? "All" : <>{s.segment} <span className="tier">{tierLabel(s.tier)}</span></>}</td>
+                  <td>{s.segment === "all" ? "All" : <CompLabel country={s.country} name={s.segment} tier={s.tier} />}</td>
                   <td className="num">{l.n}</td>
                   <td className="num">{l.xi_mean.toFixed(2)}</td>
                   <td className="num">{l.xi_raw_mean.toFixed(2)}</td>
@@ -478,7 +479,7 @@ export default function Played() {
               <tbody>
                 {data.summary.map((s) => (
                   <tr key={s.competition_id ?? s.segment}>
-                    <td>{s.segment === "all" ? "All" : <>{s.segment} <span className="tier">{tierLabel(s.tier)}</span></>}</td><td className="num">{s.n}</td>
+                    <td>{s.segment === "all" ? "All" : <CompLabel country={s.country} name={s.segment} tier={s.tier} />}</td><td className="num">{s.n}</td>
                     {Object.keys(METRIC_LABEL).map((k) => <td key={k}>{score(s.scores.find((x) => x.metric === k))}</td>)}
                   </tr>
                 ))}
@@ -522,9 +523,9 @@ export default function Played() {
           </div>
           {data.matches.map((m) => (
             <Link key={m.match_id} href={`/match/${m.match_id}`} className="played-row"
-                  title={`${m.competition} (${tierLabel(m.competition_tier)}) · forecast ${m.milestone}, published ${kickoffLocal(m.generated_at)}`}>
+                  title={`${countryCode(m.country)} ${m.competition} (${tierLabel(m.competition_tier)}) · forecast ${m.milestone}, published ${kickoffLocal(m.generated_at)}`}>
               <span className="num kickoff">{kickoffLocal(m.kickoff)}</span>
-              <span className="teams">{m.home} <span className="dim">v</span> {m.away}<span className="dim played-comp"> · {m.competition} <span className="tier">{tierLabel(m.competition_tier)}</span></span>
+              <span className="teams">{m.home} <span className="dim">v</span> {m.away}<span className="dim played-comp"> · <CompLabel country={m.country} name={m.competition} tier={m.competition_tier} /></span>
                 <MarketLine m={m} />
                 <LineupLine m={m} /></span>
               <span className="num c result">{m.home_goals}–{m.away_goals}</span>

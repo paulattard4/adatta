@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { GROUPS, GroupCells } from "@/components/MarketGroup";
 import { ProbCell, TwoWayCell } from "@/components/Prob";
-import { liveClock, mktOf, pct, positiveGaps, timeLocal, tierLabel } from "@/lib/format";
+import { liveClock, mktOf, pct, positiveGaps, timeLocal } from "@/lib/format";
 import type { LiveList, LiveMatch } from "@/lib/types";
+import { CompLabel } from "@/components/CompLabel";
 
 export const LIVE_REFRESH_MS = 60_000; // the API asks the provider at most once a minute anyway
 
@@ -37,7 +38,7 @@ export function InPlay({ live, group = "main" }: { live: LiveList; group?: strin
           <span className="num live-clock">{liveClock(m.status, m.elapsed, m.extra)}</span>
           <span className="teams">
             {m.home} <span className="num live-score">{score(m)}</span> {m.away}
-            <span className="dim played-comp">{m.competition} <span className="tier">{tierLabel(m.competition_tier)}</span></span>
+            <span className="dim played-comp"><CompLabel country={m.country} name={m.competition} tier={m.competition_tier} /></span>
             {m.market && <MarketAtKickoff m={m} />}
           </span>
           {m.forecast && group !== "main" ? (

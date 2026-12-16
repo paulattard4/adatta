@@ -118,7 +118,11 @@ def scope(session: Session, rows: list[Any], conf: c2.C2Config) -> dict[int, Sco
             else:
                 out[mid] = Scoped(fx, None)
         elif klass == "excluded":
-            out[mid] = Scoped(None, "Not a league match.")
+            inside = members.get(sid, set())
+            if inside and (h not in inside or a not in inside):  # promotion / relegation
+                out[mid] = Scoped(None, "A play-off against a side from another league.")
+            else:
+                out[mid] = Scoped(None, "Not a league match.")
         else:
             out[mid] = Scoped(None, f"Round {fam!r} is not classed for this league.")
     return out

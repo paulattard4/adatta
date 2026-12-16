@@ -2071,3 +2071,82 @@ Tick each item only when its acceptance check passes.
          - (a) Only if both O6 (the team model) and the player check pass at the same
            season-end read **(recommended)**.
          - (b) Judged on their own, shown with the team count labelled as unserved.
+
+### P3b-10 Stat markets at player, team and match level (drafted 2026-12-16 before building; D132, approved 2026-12-16: "approve all four")
+
+Owner, 2026-12-16: "lets work on any possible stat at player/team/match level which we are
+currently not offering. shots is an example of many others", and earlier: "anything offered
+at player level should also be offered at team level and then at match level".
+
+**Today:**
+- **Served:** goals markets only (1X2, goal lines, BTTS, half time, correct score, double
+  chance and handicaps, team goals).
+- **In live tests, not shown:** team and match cards (O6), player cards (O11), scorers and
+  assists (O12), player shots on target (O13). P3-e2 builds a team shots-on-target count
+  inside O13 (P's expected goals × shots on target per goal), but it is not offered.
+- **Closed:** corners (D83, calibration on dev).
+
+**What the provider gives (stored per match, where the capability holds):**
+- **Team:** total shots, shots on target, shots off target, blocked shots, shots inside and
+  outside the box, corners, fouls, offsides, yellow and red cards, goalkeeper saves,
+  possession, passes and pass accuracy.
+- **Player:** shots, shots on target, passes, key passes, tackles, interceptions, blocks,
+  duels and duels won, dribbles, fouls committed and drawn, offsides, saves, cards,
+  penalties won, scored, missed and saved.
+
+**The rule for every stat (the owner's ladder):** one model per stat at team level (each
+side's count in a match), from which the match total is the sum; the player market splits
+the team's count by each player's share given his minutes (P3-e and P3-e2's form). So the
+three levels always agree: players sum to their team, teams to the match. A stat is offered
+at player level only once its team level passes.
+
+**Model, one form for every count stat:** each side's count is negative binomial with a
+mean from the side's own rate and its opponent's concession rate (shrunk to the league,
+weighted to recent matches, as cards C2), times the match's expected goals where the stat
+follows the game (shots, shots on target, saves: the side's share of P's expected goals),
+with the league level and home term. Dispersion per league. Fitted weekly, as cards are.
+
+**Order, by what bettors use most and what the data supports:**
+1. shots and shots on target (team, match, then player);
+2. goalkeeper saves (team = the opponent's shots on target not scored; player = the keeper);
+3. fouls and offsides (team, match, then player fouls committed);
+4. player passes, tackles and key passes (team totals first);
+5. corners again, as a fresh spec stated before any dev score, since D83's failure was
+   calibration from team pace and the season level, which this form handles differently.
+
+**Acceptance per stat (stated now, the cards form):**
+- **Dev, 2019-2023, the five bundles, at T-24h:** (1) RPS on the count better than the
+  league-average baseline and the team-average line, paired 95% intervals below zero;
+  (2) the main lines' over/under ECE within its noise floor and D85's calibration check;
+  (3) no league worse than 1.0%; (4) inference or fit checks; (5) leakage, 0 of 50
+  refits.
+- **Then a live shadow** to the season end (D59: half a season by default), read once,
+  the same checks; shown only on a pass. Player levels add lineups-known checks as O13
+  does.
+
+**Step 0 (no model, this week):** a coverage table per stat and league-season from the
+stored payloads, so each stat's scope is known before its dev run, and the stat list is
+cut to what the provider fills in at least 95% of matches.
+
+**Cost:** 0 API requests (the stats are stored with each match's detail). Each stat: about
+a day to build, one CI dev run, then its live window. One backtest at a time, so the stats
+run one after another.
+
+**Owner choices (D132):**
+1. **Order:** the five steps above, shots first **(recommended)** / another order.
+2. **Live windows:** each stat's own half-season window **(recommended)** / one window
+   shared by all stats as a family (D70), read together.
+
+      **D132 step 0, 2026-12-16 (`python -m adatta.eval.stat_coverage`, counts only,
+      `reports/stat_coverage/`).** Competition-seasons from 2019 with any finished match:
+      1,053. 596 have no team statistics stored at all: competitions loaded without detail
+      (the calendar cups, most national, women's and youth competitions, and seasons before
+      their detail backfill). Of the 457 with some:
+      - 298 have both teams' statistics on at least 95% of finished matches; in those, every
+        listed stat but xG is filled at the 95% bar in nearly all (shots 296, offsides 284,
+        fouls 292, saves 291, passes 292).
+      - By tier: top flights 174 of 242 with detail at the bar, second tiers 59 of 76,
+        third 11 of 18, cups 16 of 62, national 31 of 51.
+      - So the provider is not the limit; the detail loaded is. Each stat's scope is the
+        league-seasons at the bar, and wider scope comes from loading detail (D130 Part A
+        does it for the calendar cups).

@@ -18,8 +18,9 @@ import { useEffect, useState } from "react";
 function TeamName({ id, name }: { id?: number | null; name: string }) {
   return id ? <Link href={`/teams/${id}`} className="team team-link">{name}</Link> : <span className="team">{name}</span>;
 }
-import { cameIn, countdown, dateLocal, fairOdds, HALF_MARKETS, interval, kickoffLocal, lineLabel, liveClock, MAIN_MARKETS, MARKET_LABEL, oddsInterval, pct, tierLabel } from "@/lib/format";
+import { cameIn, countdown, dateLocal, fairOdds, HALF_MARKETS, interval, kickoffLocal, lineLabel, liveClock, MAIN_MARKETS, MARKET_LABEL, oddsInterval, pct } from "@/lib/format";
 import type { EdgeStrip, LiveList, MatchView, Milestone, Result, Selection } from "@/lib/types";
+import { CompLabel } from "@/components/CompLabel";
 
 const SEL_LABEL: Record<string, string> = { home: "Home", draw: "Draw", away: "Away", over: "Over", under: "Under", yes: "Yes", no: "No" };
 
@@ -201,7 +202,7 @@ export default function MatchPage() {
           <TeamName id={h.home_id} name={h.home} /><span className="dim">v</span><TeamName id={h.away_id} name={h.away} />
         </div>
         <div className="strip-meta">
-          <span>{h.competition} <span className="tier">{tierLabel(h.competition_tier)}</span>{h.round && <span className="dim"> · {h.round}</span>}</span>
+          <span><CompLabel country={h.country} name={h.competition} tier={h.competition_tier} />{h.round && <span className="dim"> · {h.round}</span>}</span>
           <span className="num">{kickoffLocal(h.kickoff)}</span>
           {h.result ? (
             <span className="num final-score" title="90-minute score">FT {h.result.home_goals}–{h.result.away_goals}</span>

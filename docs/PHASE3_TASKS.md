@@ -2583,6 +2583,50 @@ Consequences:
         `projected_lineups` once (the basis) and `serve` once (the first J refits, about
         40 min for the five bundles).
 
+      **Serving J now, on its dev pass (D133; drafted 2026-12-16, approved 2026-12-16: "approve d133", the recommended choice in each).**
+      Owner, 2026-12-16: "thats fine, even if very small, its still a gain which is helpful
+      so include it".
+      - **The evidence:** J passed D18's "proven better" on dev at T-60m (1X2 log loss
+        −0.07% [−0.11%, −0.04%], RPS −0.12% [−0.18%, −0.07%], worst segment +0.20%, every
+        refit passing its gates after the redo, 1.11× P's fit time). At T-24h it is
+        non-inferior by D59 route 2 (−0.03% [−0.06%, +0.00%] and −0.05% [−0.10%, +0.00%],
+        both upper bounds under +0.10%). D65 chose to judge J live instead (O1), because
+        the gain is small. Serving on dev is the owner's call, and the dev numbers support
+        it at both horizons.
+      - **What else reads the served forecast, and how each is kept clean:**
+        - O1 (J vs P) keeps running unchanged: the shadow pairs already hold both models.
+          It becomes the live confirmation of a served model; a fail is raised (D59), not
+          auto-reverted.
+        - O12 and O13 (scorers, shots on target) read P's goal distribution "from the
+          serving refit behind the latest forecast before kickoff". They are switched to
+          read P's own projection from the same refit, so their inputs do not change
+          mid-window.
+        - O8 (the edge test, T-24h, to 2027-02-28) and O17 (D110's goal level, served
+          forecast at T-24h, first look after 2027-03-02) read the served T-24h forecast.
+          Changing T-24h now would move both mid-window.
+        - D123 A (W2) is judged on dev against P's stored run, so it is not affected.
+      - **Proposed:** J served from T-60m (the announced XIs) from the first Monday after
+        the build, as D65 (e) describes: the forecast moves when the lineups are announced,
+        and the Lineup certainty check reads "modelled". J at T-24h (projected XIs) from
+        the first Monday after O8 has closed and O17's first look is read (March 2027);
+        a group of O17 still open then is judged against the served forecast as its gate
+        says. The match page says which model each milestone comes from.
+      - **Build:** about a day. The tick writes J's T-60m and close forecasts as the served
+        milestones (from J's live refits, already running), P's stay in the shadow table;
+        scorers_live reads P's projection explicitly; tests that O8's and O17's T-24h rows
+        are untouched until the switch date.
+
+      **Owner choices (D133):**
+      1. **T-60m:**
+         - (a) J served from the first Monday after the build **(recommended)**;
+         - (b) wait for O1 (after 2027-06-15).
+      2. **T-24h:**
+         - (a) J from the first Monday after O8 closes and O17's first look (March 2027)
+           **(recommended: no open test changes mid-window)**;
+         - (b) now, with O8 and O17 amended before their reads to use P's T-24h shadow
+           forecast in place of the served one.
+
+
 - [x] **P3-k Team strength from penalty-free xG (§5.2; improvement 5, 2026-11-27). Closed (D76): dev pass, not judged live.**
       *Code removed 2026-12-01 (owner: cleanup); it stays in git history at 9b67248, which the register's runs cite.*
       **Drafted 2026-11-28. Approved 2026-11-28 (owner: "approve d71"; 0.76, season end).** Stated before building and before any

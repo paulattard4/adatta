@@ -146,6 +146,10 @@ class Fixture:
     home: int  # team ids
     away: int
     season: int | None = None  # season start year (D34: a season with no training match)
+    # the listed away side is at its own ground (a cup tie's `swapped` venue role): scored with
+    # the sides exchanged, so the side at home gets the home term, as A1's backtest scored it;
+    # the matrix comes back in the listed orientation (rows = the listed home side's goals)
+    swapped: bool = False
 
 
 def project(draws: Draws, fd: FitData, fixtures: list[Fixture], max_goals: int,
@@ -171,14 +175,23 @@ def fixture_matrices(draws: Draws, fd: FitData, fixtures: list[Fixture], max_goa
                      extra_offset: tuple[Arr, Arr] | None = None) -> list[Arr]:  # fmt: skip
     """Per fixture, the (draws, n, n) score matrices `project` scores (P3b-1 reads them for
     the half split of a served forecast). `extra_offset` (P3-j's shadow): per (fixture,
-    draw) terms on log lambda_home and log lambda_away, added to the walk's."""
+    draw) terms on log lambda_home and log lambda_away of the listed sides, added to the
+    walk's. A `swapped` fixture is scored with its sides exchanged and its matrix transposed
+    back, so every matrix is in the listed orientation."""
     if "delta" in draws:
         raise ValueError("D16 shifts are not served; the champion has none")
     tix = {int(t): i for i, t in enumerate(fd.team_ids)}
     lix = {lid: i for i, lid in enumerate(fd.leagues)}
-    home = np.array([tix.get(f.home, -1) for f in fixtures], dtype=np.int64)
-    away = np.array([tix.get(f.away, -1) for f in fixtures], dtype=np.int64)
+    sw = np.array([f.swapped for f in fixtures], dtype=bool)
+    home = np.array([tix.get(f.away if f.swapped else f.home, -1) for f in fixtures],
+                    dtype=np.int64)  # fmt: skip
+    away = np.array([tix.get(f.home if f.swapped else f.away, -1) for f in fixtures],
+                    dtype=np.int64)  # fmt: skip
     league = np.array([lix[f.league_id] for f in fixtures], dtype=np.int64)
+    if extra_offset is not None and sw.any():  # given for the listed sides
+        eh, ea = (np.asarray(x) for x in extra_offset)
+        col = sw.reshape((-1,) + (1,) * (eh.ndim - 1))
+        extra_offset = (np.where(col, ea, eh), np.where(col, eh, ea))
     horizon = np.array([(f.kickoff - fd.start).days // 7 - (fd.n_steps - 1) for f in fixtures],
                        dtype=np.int64)  # fmt: skip
     offset = None
@@ -191,8 +204,9 @@ def fixture_matrices(draws: Draws, fd: FitData, fixtures: list[Fixture], max_goa
     rho = np.asarray(draws["rho"])
     rho = rho[league] if rho.ndim == 2 else np.broadcast_to(rho, lam.shape)
     kappa = np.asarray(draws["kappa"])[league] if "kappa" in draws else np.zeros_like(lam)
-    return [score_matrices(lam[k], mu_[k], rho[k], kappa[k], max_goals)
+    mats = [score_matrices(lam[k], mu_[k], rho[k], kappa[k], max_goals)
             for k in range(len(fixtures))]  # fmt: skip
+    return [m.transpose(0, 2, 1) if sw[k] else m for k, m in enumerate(mats)]
 
 
 # --------------------------------------------------------------------------- refits
@@ -349,8 +363,8 @@ def cup_ties(session: Session, cups: dict[int, str], bundles: dict[str, list[int
              ) -> list[CupTie]:  # fmt: skip
     """Cup matches (the given ids, or those kicking off within HORIZON of now) with the
     fixture A1 scores (docs/BEYOND_LEAGUES_PLAN.md, Stage B, serving A1): both sides in a
-    league of the cup's bundle that season; the home side's league; a "swapped" venue is
-    not served."""
+    league of the cup's bundle that season; the league of the side at home; a "swapped"
+    venue (the listed away side at its own ground) is scored with the sides exchanged."""
     from adatta.cli import _bundle_competition_ids
     from adatta.features import neutral
 
@@ -382,12 +396,11 @@ def cup_ties(session: Session, cups: dict[int, str], bundles: dict[str, list[int
         if m.home_team_id not in tl or m.away_team_id not in tl:
             why = f"Not forecast: a side is not in the {b} bundle this season (principle 8)."
             out.append(CupTie(m.match_id, cup, None, why))
-        elif role.get(m.match_id) == "swapped":
-            out.append(CupTie(m.match_id, cup, None, "Not forecast: the listed away side is at "
-                              "its own ground (swapped venue), which is not served."))  # fmt: skip
-        else:
-            fx = Fixture(m.match_id, _utc(m.kickoff_time), tl[m.home_team_id], m.home_team_id,
-                         m.away_team_id, int(year))  # fmt: skip
+        else:  # a swapped venue: the side at home (the listed away side) gives the league
+            sw = role.get(m.match_id) == "swapped"
+            at_home = m.away_team_id if sw else m.home_team_id
+            fx = Fixture(m.match_id, _utc(m.kickoff_time), tl[at_home], m.home_team_id,
+                         m.away_team_id, int(year), swapped=sw)  # fmt: skip
             out.append(CupTie(m.match_id, cup, fx, None))
     return out
 

@@ -107,11 +107,8 @@ def confidence(m: v.MatchRow, run: models.ModelRun | None, fit: c2_live.Fit | No
     out.append(sc.Component(key="lineup", label="Lineup certainty", status="not_modelled",
                             value="results only",
                             detail="The baseline model uses results only."))  # fmt: skip
-    out.append(sc.Component(key="cross_league", label="Cross-league prior dependence",
-                            status="not_modelled", value=f"within {fresh.bundle} bundle",
-                            detail="No cross-league layer is served; both teams are rated "
-                                   f"within their bundle's {tiers(fresh.bundle)}.",
-                            ))  # fmt: skip
+    # cross_league left out: the baseline serves league matches only, both sides in the
+    # match's own league (owner, 2026-12-16)
     if champion is None:
         out.append(sc.Component(key="stability", label="Model stability", status="missing",
                                 value="not served", detail=cs.NOT_SERVED))  # fmt: skip

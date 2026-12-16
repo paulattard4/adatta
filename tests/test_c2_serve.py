@@ -71,3 +71,25 @@ def test_champions_are_the_leagues_passing_b_and_d() -> None:
     bar = {"leagues": {"94": {"pass": True}, "88": {"pass": False}}}
     assert c2_serve.servable(bar, {"pass": True}) == [94]
     assert c2_serve.servable(bar, {"pass": False}) == []
+
+
+def test_an_excluded_round_against_another_leagues_side_is_named_a_play_off() -> None:
+    """Georgia's relegation play-off is filed as round "Final" in the top flight's season:
+    excluded, and said to be a play-off when one side played no league match."""
+    from datetime import UTC, datetime
+    from types import SimpleNamespace
+
+    from adatta.sim import c2_serve as cs
+
+    every = [(7, 1, 2, "Regular Season - 1"), (7, 2, 1, "Regular Season - 2"),
+             (7, 9, 1, "Final"), (7, 1, 2, "Final")]  # fmt: skip
+    session = SimpleNamespace(execute=lambda _: SimpleNamespace(all=lambda: every))
+    conf = SimpleNamespace(rounds={327: {"Regular Season": "regular", "Final": "excluded"}})
+    kick = datetime(2026, 12, 16, 14, tzinfo=UTC)
+    rows = [(1, kick, "327", 9, 1, "NS", "Final", 2026, 7),
+            (2, kick, "327", 1, 2, "NS", "Final", 2026, 7)]  # fmt: skip
+    out = cs.scope(session, rows, conf)  # type: ignore[arg-type]
+    assert (
+        out[1].fixture is None and out[1].reason == "A play-off against a side from another league."
+    )
+    assert out[2].fixture is None and out[2].reason == "Not a league match."

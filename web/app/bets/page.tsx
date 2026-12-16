@@ -7,6 +7,7 @@ import { MultiSelect } from "@/components/MultiSelect";
 import { useJson } from "@/lib/fetch";
 import { BET_MARKETS, BET_SELECTIONS, DECISION_HELP, DECISIONS, dateLocal, decisionText, kickoffLocal, pct, tierLabel } from "@/lib/format";
 import type { Bet, BetList } from "@/lib/types";
+import { CompLabel } from "@/components/CompLabel";
 
 /** Every selection we rated above the market before kickoff (the dashboard's ▲), 1 unit
  * each at the bookmakers' odds as quoted, settled on the 90-minute score. */
@@ -413,7 +414,7 @@ export default function BetsPage() {
                   <tr key={`${b.match_id}-${b.market}-${b.selection}`}>
                     <td className="num">{kickoffLocal(b.kickoff)}</td>
                     <td><Link href={`/match/${b.match_id}`}>{b.home} v {b.away}</Link>
-                      <span className="dim"> · {b.competition} <span className="tier">{tierLabel(b.tier)}</span></span></td>
+                      <span className="dim"> · <CompLabel country={b.country} name={b.competition} tier={b.tier} /></span></td>
                     <td className="num">{b.home_goals}–{b.away_goals}</td>
                     <td className={b.won ? "won-cell" : ""}>{selLabel(b)}{b.won && " ✓"}{b.won === null && <span className="dim"> void</span>}</td>
                     <td className="num">{pct(b.ours)}% · {pct(b.market_p)}%</td>

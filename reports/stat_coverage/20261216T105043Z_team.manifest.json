@@ -1,0 +1,104 @@
+{
+ "bar": 0.95,
+ "stats": [
+  "Total Shots",
+  "Shots on Goal",
+  "Shots off Goal",
+  "Blocked Shots",
+  "Shots insidebox",
+  "Shots outsidebox",
+  "Corner Kicks",
+  "Fouls",
+  "Offsides",
+  "Goalkeeper Saves",
+  "Yellow Cards",
+  "Red Cards",
+  "Ball Possession",
+  "Total passes",
+  "Passes accurate",
+  "expected_goals"
+ ],
+ "competition_seasons": 1361,
+ "summary_since_2019": [
+  {
+   "stat": "Total Shots",
+   "seasons_at_bar": 296,
+   "seasons": 1053
+  },
+  {
+   "stat": "Shots on Goal",
+   "seasons_at_bar": 298,
+   "seasons": 1053
+  },
+  {
+   "stat": "Shots off Goal",
+   "seasons_at_bar": 298,
+   "seasons": 1053
+  },
+  {
+   "stat": "Blocked Shots",
+   "seasons_at_bar": 297,
+   "seasons": 1053
+  },
+  {
+   "stat": "Shots insidebox",
+   "seasons_at_bar": 292,
+   "seasons": 1053
+  },
+  {
+   "stat": "Shots outsidebox",
+   "seasons_at_bar": 292,
+   "seasons": 1053
+  },
+  {
+   "stat": "Corner Kicks",
+   "seasons_at_bar": 297,
+   "seasons": 1053
+  },
+  {
+   "stat": "Fouls",
+   "seasons_at_bar": 292,
+   "seasons": 1053
+  },
+  {
+   "stat": "Offsides",
+   "seasons_at_bar": 284,
+   "seasons": 1053
+  },
+  {
+   "stat": "Goalkeeper Saves",
+   "seasons_at_bar": 291,
+   "seasons": 1053
+  },
+  {
+   "stat": "Yellow Cards",
+   "seasons_at_bar": 298,
+   "seasons": 1053
+  },
+  {
+   "stat": "Red Cards",
+   "seasons_at_bar": 298,
+   "seasons": 1053
+  },
+  {
+   "stat": "Ball Possession",
+   "seasons_at_bar": 298,
+   "seasons": 1053
+  },
+  {
+   "stat": "Total passes",
+   "seasons_at_bar": 292,
+   "seasons": 1053
+  },
+  {
+   "stat": "Passes accurate",
+   "seasons_at_bar": 292,
+   "seasons": 1053
+  },
+  {
+   "stat": "expected_goals",
+   "seasons_at_bar": 150,
+   "seasons": 1053
+  }
+ ]
+}

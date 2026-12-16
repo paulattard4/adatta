@@ -51,6 +51,7 @@ h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: v
 .tag { font-size: 11px; padding: 1px 6px; border-radius: 3px; border: 1px solid var(--c); color: var(--c); white-space: nowrap; }
 
 /* competition tier beside a league name */
+.cc { font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: .04em; color: var(--dim); }
 .tier { display: inline-block; font-family: var(--mono); font-size: 10px; font-weight: 500;
   letter-spacing: .04em; text-transform: uppercase; color: var(--dim); border: 1px solid var(--line);
   border-radius: 3px; padding: 0 4px; vertical-align: middle; line-height: 16px; white-space: nowrap; }
@@ -543,9 +544,14 @@ details.edge-strip > summary h3 { display: inline; }
 .ko-head { font-size: 14px; margin-bottom: 6px; }
 .ko-state { margin-bottom: 6px; }
 .ko-state .tag { white-space: normal; display: inline-block; }
-.ko-legs { width: 100%; }
-.ko-legs td { vertical-align: top; }
-.ko-fc { display: inline-flex; gap: 8px; white-space: nowrap; }
+.ko-legs { display: flex; flex-direction: column; }
+.ko-leg { display: grid; grid-template-columns: 4.5em minmax(0, 1fr); column-gap: 8px;
+  padding: 6px 0; border-top: 1px solid var(--line); }
+.ko-kind { padding-top: 1px; overflow-wrap: anywhere; }
+.ko-leg-body { min-width: 0; overflow-wrap: anywhere; }
+.ko-leg-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+  column-gap: 12px; row-gap: 2px; margin-top: 2px; }
+.ko-fc { display: inline-flex; flex-wrap: wrap; gap: 8px; white-space: nowrap; }
 .ko-qualify { margin-top: 8px; }
 .ko-qualify .qualify-path { max-width: 100%; }
 .tie-strip { margin-top: 6px; }

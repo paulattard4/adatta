@@ -22,6 +22,7 @@ from adatta.adapters.normalize import SOURCE_ID
 from adatta.adapters.storage import RawStore
 from adatta.api import lineups as al
 from adatta.api import schemas as sc
+from adatta.config import load_competitions
 from adatta.db import models
 from adatta.model.team_strength import FitData, rates_from_draws
 from adatta.sim import derived, serve
@@ -169,21 +170,26 @@ def recompute(refit: serve.Refit, fx: serve.Fixture, names: tuple[str, str], max
     d, fd = refit.draws, refit.fd
     tix = {int(t): i for i, t in enumerate(fd.team_ids)}
     lg = {lid: i for i, lid in enumerate(fd.leagues)}[fx.league_id]
+    at = replace(fx, home=fx.away, away=fx.home, swapped=False) if fx.swapped else fx
     lam, mu_ = rates_from_draws(
-        d, fd, np.array([tix.get(fx.home, -1)]), np.array([tix.get(fx.away, -1)]),
+        d, fd, np.array([tix.get(at.home, -1)]), np.array([tix.get(at.away, -1)]),
         np.array([lg]), horizon=np.array([horizon_weeks(fd, fx.kickoff)]),
     )  # fmt: skip
     rho = np.asarray(d["rho"])
     rho_k = rho[lg] if rho.ndim == 2 else rho
     kappa = np.asarray(d["kappa"])[lg] if "kappa" in d else np.zeros_like(lam[0])
     m = serve.score_matrices(lam[0], mu_[0], rho_k, kappa, max_goals)
+    parts = decompose(d, fd, at)
+    if fx.swapped:  # back to the listed orientation (rows = the listed home side's goals)
+        m = m.transpose(0, 2, 1)
+        lam, mu_ = mu_, lam
+        parts = {"home": parts["away"], "away": parts["home"]}
     k = SHOWN_GOALS + 1
     cells = [[_prob(m[:, i, j]) for j in range(k)] for i in range(k)]
     rest = 1.0 - m[:, :k, :k].sum(axis=(1, 2))
     tail = 1.0 - poisson.cdf(max_goals, lam[0]) * poisson.cdf(max_goals, mu_[0])
     matrix = sc.ScoreMatrix(max_shown=SHOWN_GOALS, cells=cells, rest=_prob(rest),
                             tail_mass=float(tail.mean()), max_goals=max_goals)  # fmt: skip
-    parts = decompose(d, fd, fx)
     dec = []
     for side, team, rate, t in (("home", names[0], lam[0], fx.home),
                                 ("away", names[1], mu_[0], fx.away)):  # fmt: skip
@@ -481,14 +487,18 @@ def _freshness(bundle: str, run: models.ModelRun | None, now: datetime) -> sc.Fr
 # order, differing only in status. "Model" first, then the six of §13.2.
 CHECKLIST = ("model", "history", "capability", "lineup", "cross_league", "stability",
              "freshness")  # fmt: skip
+# Left out where it says nothing: cross_league when both sides play in the match's own league
+# (owner, 2026-12-16).
+OPTIONAL = frozenset({"cross_league"})
 
 
 def checklist(parts: list[sc.Component]) -> list[sc.Component]:
-    """The components in CHECKLIST order; refuses a missing, extra or repeated one."""
+    """The components in CHECKLIST order; refuses a missing (unless OPTIONAL), extra or
+    repeated one."""
     by = {c.key: c for c in parts}
-    if len(by) != len(parts) or set(by) != set(CHECKLIST):
+    if len(by) != len(parts) or not set(CHECKLIST) - OPTIONAL <= set(by) <= set(CHECKLIST):
         raise ValueError(f"confidence components {[c.key for c in parts]} != {CHECKLIST}")
-    return [by[k] for k in CHECKLIST]
+    return [by[k] for k in CHECKLIST if k in by]
 
 
 @lru_cache(maxsize=1)
@@ -518,6 +528,20 @@ def capability_component(caps: list[models.CompetitionSourceCapability]) -> sc.C
         detail=f"What the source has for this competition and season (audited "
                f"{audited:%Y-%m-%d}). Which of it the served model uses is under Model.",
     )  # fmt: skip
+
+
+def _team_leagues(refit: serve.Refit, teams: tuple[int | None, ...]) -> dict[int, int]:
+    """Team -> the league (provider id) of its last training match in the refit."""
+    fd, out = refit.fd, {}
+    pos = {int(t): i for i, t in enumerate(fd.team_ids)}
+    for t in teams:
+        if t is None or int(t) not in pos:
+            continue
+        rows = np.flatnonzero((fd.home == pos[int(t)]) | (fd.away == pos[int(t)]))
+        if rows.size:
+            last = rows[np.argmax(fd.step[rows])]
+            out[int(t)] = int(fd.leagues[int(fd.league[last])])
+    return out
 
 
 def confidence(m: MatchRow, refit: serve.Refit | None, fresh: sc.Freshness,
@@ -581,11 +605,20 @@ def confidence(m: MatchRow, refit: serve.Refit | None, fresh: sc.Freshness,
                             detail="The score forecasts don't use lineups: the lineup offset "
                                    "failed on dev (D40). Projected and announced lineups are "
                                    "shown beside the forecast, not in it."))  # fmt: skip
-    out.append(sc.Component(key="cross_league", label="Cross-league prior dependence",
-                            status="not_modelled", value=f"within {fresh.bundle} bundle",
-                            detail="No cross-league layer yet (§10.1); both teams are rated "
-                                   "within their own top-flight + second-tier bundle.",
-                            ))  # fmt: skip
+    sides = _team_leagues(refit, (m.home_id, m.away_id)) if refit is not None else {}
+    if m.tier == "cup" and len(set(sides.values())) > 1:  # a tie across the bundle's tiers
+        names = {c.league_id: c.name for c in load_competitions()}
+        who = [f"{n} ({names.get(sides[t], sides[t])})"
+               for n, t in ((m.home, m.home_id), (m.away, m.away_id))]  # fmt: skip
+        out.append(sc.Component(
+            key="cross_league", label="Cross-league prior dependence", status="ok",
+            value=f"one scale, {fresh.bundle} bundle",
+            detail=f"{who[0]} and {who[1]} play in different tiers. Both are rated on one "
+                   f"scale in the {fresh.bundle} bundle's joint fit of its top two tiers, which "
+                   "the clubs promoted and relegated between them link. A layer across "
+                   "countries (§10.1) is not needed here.",
+        ))  # fmt: skip
+    # both sides in the match's own league (every league match): nothing to say, left out
     if champion is None:
         out.append(sc.Component(key="stability", label="Model stability", status="missing",
                                 value="no champion", detail="Nothing is promoted."))  # fmt: skip
@@ -810,7 +843,7 @@ def _match_view(session: Session, ctx: Context, match_id: int, now: datetime) ->
                               .order_by(FS.observed_at.desc()).limit(1)).first()  # fmt: skip
     header = sc.Header(
         match_id=m.match_id, competition=m.competition, competition_id=m.competition_id,
-        competition_tier=m.tier,
+        competition_tier=m.tier, country=m.country or "",
         round=m.round, kickoff=m.kickoff, status=m.status, home=m.home, away=m.away,
         home_id=m.home_id, away_id=m.away_id, team_level=m.team_level,
         venue=f"{venue.name}, {venue.city}" if venue else None,
@@ -862,13 +895,13 @@ def _match_view(session: Session, ctx: Context, match_id: int, now: datetime) ->
     half_reason: str | None = None
     if refit is not None and milestones:
         last = milestones[-1]
-        league = m.league_id
+        league, swapped = m.league_id, False
         if m.tier == "cup":  # scored as the home side's league fixture (Stage A)
             tie = serve.cup_ties(session, ctx.cups, ctx.bundles, match_ids=[m.match_id])
             if tie and tie[0].fixture is not None:
-                league = tie[0].fixture.league_id
+                league, swapped = tie[0].fixture.league_id, tie[0].fixture.swapped
         fx = serve.Fixture(m.match_id, _kickoff_then(session, m, last.generated_at),
-                           league, m.home_id, m.away_id)  # fmt: skip
+                           league, m.home_id, m.away_id, swapped=swapped)  # fmt: skip
         rc = recompute(refit, fx, (m.home, m.away), ctx.max_goals)
         matrix, dec = rc.matrix, rc.decomposition
         diff = max(abs(float(rc.markets[(s.market, s.line, s.selection)].mean()) - s.prob.p)
@@ -1268,7 +1301,11 @@ def _lineup_summary(ms: list[sc.PlayedMatch]) -> sc.LineupSummary | None:
 
 
 def _summary(
-    segment: str, cid: int | None, ms: list[sc.PlayedMatch], tier: str | None = None
+    segment: str,
+    cid: int | None,
+    ms: list[sc.PlayedMatch],
+    tier: str | None = None,
+    country: str | None = None,
 ) -> sc.ScoreSummary:
     scores, market, diff = [], [], []
     for metric in PLAYED_METRICS:
@@ -1283,7 +1320,8 @@ def _summary(
             diff.append(_mean_score(metric, [a - b for a, b in pairs]))
     from adatta.api.market import clv_summary
 
-    return sc.ScoreSummary(segment=segment, competition_id=cid, tier=tier, n=len(ms),
+    return sc.ScoreSummary(segment=segment, competition_id=cid, tier=tier, country=country,
+                           n=len(ms),
                            scores=scores, market_scores=market, vs_market=diff,
                            clv=clv_summary([m.clv for m in ms if m.clv is not None]),
                            lineup=_lineup_summary(ms))  # fmt: skip
@@ -1516,7 +1554,7 @@ def played(
         comps.setdefault(m.competition_id, []).append(m)
     country = {r.competition_id: r.country for r in rows}
     summary += [
-        _summary(v[0].competition, cid, v, v[0].competition_tier)
+        _summary(v[0].competition, cid, v, v[0].competition_tier, country[cid] or "")
         for cid, v in sorted(comps.items(), key=lambda kv: competition_order(
             country[kv[0]], kv[1][0].competition_tier, kv[1][0].competition))
     ]  # fmt: skip
@@ -1625,7 +1663,8 @@ def live(session: Session, ctx: Context, now: datetime, feed: Any | None,
         out.append((r, sc.LiveMatch(
             match_id=r.match_id, kickoff=r.kickoff, competition_id=r.competition_id,
             competition=r.competition, competition_tier=r.tier, team_level=r.team_level,
-            home=r.home, away=r.away, status=s.status, elapsed=s.elapsed, extra=s.extra,
+            home=r.home, away=r.away, status=s.status, country=r.country or "",
+            elapsed=s.elapsed, extra=s.extra,
             home_goals=s.home_goals, away_goals=s.away_goals, forecast=forecast,
             market=markets.get(r.match_id),
         )))  # fmt: skip

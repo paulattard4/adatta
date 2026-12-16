@@ -360,3 +360,72 @@ def test_cup_ties_between_bundle_teams_are_served_as_the_home_sides_league(tmp_p
     got = {(p.market_type, p.line, p.selection): p.probability
            for p in w.s.scalars(select(MP).where(MP.match_id == served))}  # fmt: skip
     assert all(abs(got[k] - v[0]) < 1e-12 for k, v in want.items())
+
+
+def test_a_swapped_fixture_is_the_exchanged_fixture_transposed() -> None:
+    """A swapped venue (the listed away side at its own ground) is scored with the sides
+    exchanged, as A1's backtest scored it, and returned in the listed orientation; an extra
+    offset given for the listed sides follows them."""
+    _, fd = fit_data()
+    d = lively_draws(fd)
+    h, a, lg = int(fd.team_ids[0]), int(fd.team_ids[1]), int(fd.leagues[0])
+    when = fd.start + timedelta(weeks=int(fd.n_steps))
+    listed = serve.Fixture(1, when, lg, h, a, swapped=True)
+    played = serve.Fixture(1, when, lg, a, h)
+    got = serve.fixture_matrices(d, fd, [listed], 10)[0]
+    want = serve.fixture_matrices(d, fd, [played], 10)[0]
+    assert np.allclose(got, want.transpose(0, 2, 1), atol=1e-14)
+    assert not np.allclose(got, serve.fixture_matrices(d, fd, [serve.Fixture(1, when, lg, h, a)],
+                                                       10)[0])  # the home term moved  # fmt: skip
+    draws = got.shape[0]
+    off = (np.full((1, draws), 0.2), np.zeros((1, draws)))  # +0.2 on the listed home side
+    got = serve.fixture_matrices(d, fd, [listed], 10, extra_offset=off)[0]
+    want = serve.fixture_matrices(d, fd, [played], 10, extra_offset=(off[1], off[0]))[0]
+    assert np.allclose(got, want.transpose(0, 2, 1), atol=1e-14)
+
+
+def test_a_swapped_cup_tie_is_served_with_the_league_of_the_side_at_home(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from adatta.features import neutral
+
+    w = World(tmp_path)
+    w.refit(AS_OF)
+    c = models.Competition(source_id="api_football", source_ref="45", name="FA Cup",
+                           country="X", tier="cup")  # fmt: skip
+    w.s.add(c)
+    w.s.flush()
+    se = models.Season(competition_id=c.competition_id, year=2026)
+    w.s.add(se)
+    w.s.flush()
+    w.season[45] = se.season_id
+    for h, a, lg in ((1, 2, 39), (3, 4, 39), (5, 6, 40)):
+        w.fixture(AS_OF - timedelta(days=3), league=lg, home=h, away=a, status="FT")
+    tie = w.fixture(K, league=45, home=1, away=5, rnd="3rd Round")  # played at 5's ground
+    monkeypatch.setattr(neutral, "venue_roles", lambda *_a, **_k: pl.DataFrame(
+        {"match_id": [tie], "role": ["swapped"]}))  # fmt: skip
+    t = serve.cup_ties(w.s, {45: "england"}, {"england": LEAGUES}, match_ids=[tie])[0]
+    assert t.reason is None and t.fixture is not None
+    assert (t.fixture.home, t.fixture.away, t.fixture.swapped) == (1, 5, True)
+    assert t.fixture.league_id == 40  # side 5's league, the side at home
+
+
+def test_the_match_page_recomputes_a_swapped_tie_as_served() -> None:
+    """The match page's recompute (coherence, decomposition) gives the served matrix of a
+    swapped tie, with each listed side's own terms."""
+    from adatta.api.views import recompute
+
+    _, fd = fit_data()
+    d = lively_draws(fd)
+    d.pop("sigma_walk", None)
+    h, a, lg = int(fd.team_ids[0]), int(fd.team_ids[1]), int(fd.leagues[0])
+    when = fd.start + timedelta(weeks=int(fd.n_steps))
+    fx = serve.Fixture(1, when, lg, h, a, swapped=True)
+    rf = serve.Refit("england", when, 1, "c", "t", d, fd)
+    rc = recompute(rf, fx, ("H", "A"), 10)
+    want = serve.fixture_matrices(d, fd, [fx], 10)[0]
+    assert np.allclose(rc.draws, want, atol=1e-14)
+    home, away = rc.decomposition
+    assert (home.team, away.team) == ("H", "A")
+    plain = recompute(rf, serve.Fixture(1, when, lg, a, h), ("A", "H"), 10).decomposition
+    assert home.terms == plain[1].terms and away.terms == plain[0].terms

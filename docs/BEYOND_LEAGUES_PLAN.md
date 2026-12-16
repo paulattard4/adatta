@@ -1059,6 +1059,12 @@ asked for B, C, D and then A3, in that order, each with its own acceptance.
       8), and ties whose venue role is "swapped" (the listed away side at its own
       ground). Those are rare, and flipping the stored orientation is left out; they say
       so.
+      - *Changed 2026-12-16 (owner: "if we are aware that the home/away is swapped, cant
+        we swap them and project as usual?"):* a swapped tie is now served as A1's
+        backtest scored it (dev and the cups holdout): the sides exchanged, so the side at
+        its own ground gets the home term and its league, and the matrix turned back to
+        the listed orientation (`Fixture.swapped`, in `fixture_matrices`, the match page's
+        recompute and overrides). No model change; the scope A1 was judged on.
     - *Shown:* on the fixture list, the match page and the Played page as their cup. A
       confidence component, "Cup tie", says 90' only, team-only: no lineups, no rotation
       term, and no P(advance) (Stage B not promoted).
@@ -6488,6 +6494,165 @@ O14 still stands. If both pass, the first to pass stays.
    | (c) 30 June 2028, with O14 | 390 matches, 94%, 4.9% | 337 matches, 99%, 4.9% |
 
    (b) could put Malta on the dashboard six months sooner, but a fail spends Z.
+
+### Play-offs between two modelled sides (drafted 2026-12-16 before building; D129, approved 2026-12-16: "approve all four")
+
+Owner, 2026-12-16: "i want to project play-offs between two sides from leagues we model so
+draft it".
+
+**Today:**
+- The full model (the five bundles' top two tiers) serves "Regular Season" rounds only
+  (`serve.upcoming`).
+- The baseline leagues serve league phases of three or more sides; a two-side tie is
+  excluded by rule (`c2_serve.scope`), and so are the rounds `config/c2_bundles.yml` marks
+  `excluded`.
+- So promotion and relegation play-offs are not forecast even when both sides are in one
+  fit: the Championship, Segunda, Serie B and Ligue 2 play-offs, Serie B's play-out, the
+  Bundesliga and Ligue 1 relegation ties against the second tier, Serie A's 2022 decider.
+
+**Size (stored, the five bundles, distinct fixtures):** 2016 19, 2017 23, 2018 11, 2019 25,
+2020 29, 2021 31, 2022 26, 2023 29, 2024 31, 2025 32. So dev (2019-2023) holds about 140
+play-off matches, and a season about 30. That is too few for any score test with power: the
+1X2 paired half-width at 140 matches is several percent.
+
+**The model, unchanged:** each play-off match gets A1's forecast, as served cup ties do: the
+bundle's production weekly refit as of the match, the listed home side's league intercept
+and home term, and the tie's venue from `config/neutral_venues.yml` (the Championship and
+Serie A deciders' neutral finals; a swapped venue swaps the sides). Both sides must play a
+league of the bundle that season. A side from outside (the 2. Bundesliga's tie against a
+3. Liga side) gets the reason "a play-off against a side from another league". The baseline
+leagues get the same from their Phase 1a fits, point forecasts, where both sides are in the
+bundle's fit (its top flight and, where fitted, its second tier).
+
+**Plan:**
+1. **Rules first (data):** each play-off round classed by competition and season in
+   `config/cup_formats.yml`-style rules: legs, extra time, penalties, and a new field
+   `level: seed` where a level tie goes to the better-placed side (Serie B's preliminary
+   round and semi-finals, and its play-out). Checked against every stored tie of 2016-2023
+   and 2026, as B0 was. The holdout seasons are not read.
+2. **Dev reference (local, no new fits):** A1's scoring on the 2019-2023 play-off matches
+   from the stored weekly refits (`cup_backtest` with a play-off plan): 1X2 log loss, RPS,
+   ECE per outcome, by tier pairing (same tier, across tiers) and by venue. Reported, not
+   gated: it is the same served model on the same kind of match as a cup tie, and the
+   sample cannot gate.
+3. **Serving as a trial (D111's form):** shown on the dashboard with the trial badge, kept
+   out of Bets, Edge and every score until its own look. Going through (D131) comes with
+   it.
+4. **The look:** after the 2026/27 play-offs (June 2027), the 2026/27 matches plus dev's are
+   read once against the stated check: ECE per outcome at most 0.06 (A1's promotion
+   margin on cups). A pass drops the trial badge; a fail withdraws the forecasts.
+
+**Cost:** 0 API requests (the matches and rounds are stored), no money, no CI run.
+
+**Owner choices (D129):**
+1. **Scope:**
+   - (a) the full model's five bundles and the baseline leagues' play-offs between two
+     fitted sides **(recommended)**;
+   - (b) the five bundles only.
+2. **How it is shown:**
+   - (a) as a trial from the dev reference, judged once in June 2027 **(recommended)**;
+   - (b) a hidden shadow until June 2027, shown only after the look;
+   - (c) served in full now as an extension of A1.
+
+### More cups: the domestic super cups and league cups, then the other leagues' cups (drafted 2026-12-16 before building; D130, approved 2026-12-16: "approve all four")
+
+Owner, 2026-12-16: "we need to consider all relevant domestic cups/knockouts ie the EFL Cup,
+Community Shield, Supercopa, Supercoppa, DFL Supercup, Trophée des Champions and UEFA Super
+Cup. and we also need to begin considering the other leagues' domestic cups".
+
+**Today:** the five domestic cups and the three UEFA club competitions are captured in full
+and their bundle ties forecast (A1, served since Stage A's holdout pass). The EFL Cup,
+Community Shield, Supercopa, Supercoppa, DFL Supercup, Trophée des Champions and UEFA Super
+Cup are in `config/calendar_competitions.yml`: fixtures for congestion only, no detail, no
+live capture, never modelled. No other country's cup is captured.
+
+**Part A, the seven calendar cups (the five countries):**
+- **Capture:** move the seven to `config/competitions.yml` (live capture and detail, as D35
+  did for the UEFA competitions). About 100 detail requests a season (the EFL Cup's 93
+  matches and the super cups'), and a backfill of 2016-2025 detail of about 1,000
+  requests, spread over days by the quota planner.
+- **Formats:** `config/cup_formats.yml` entries written from each competition's
+  regulations by season (the EFL Cup: single matches and two-legged semi-finals; the super
+  cups: one match, or the Spanish and Italian four-team format, often neutral or abroad),
+  then checked against every stored tie, as B0 was.
+- **Forecasts:**
+  - the EFL Cup and the four national super cups: A1, where both sides play a league of
+    the bundle (most EFL Cup ties before the third round have a League One or Two side and
+    get "a side is not in the england bundle", as early FA Cup ties do);
+  - the UEFA Super Cup: two clubs of different countries, so it is C1 v3's (the European
+    trial model, D111 and D112), shown as a trial like other UEFA matches.
+- **Dev reference:** A1 on the 2019-2023 EFL Cup and super cup ties from the stored
+  refits, reported by competition. Served on A1's footing if each competition's ECE per
+  outcome is at most 0.06 (A1's promotion margin), else shown as a trial until a look
+  stated then.
+
+**Part B, the other leagues' cups (the baseline countries), in two steps:**
+1. **Data check (no model):** each served baseline country's main cup, and its league cup
+   and super cup where they exist: league ids from `/leagues` (one request a country),
+   fixtures for 2016-2025 (one request a cup-season, about 600 in all), loaded as calendar
+   competitions first. Reported per cup: ties a season, and the share where both sides are
+   in a fitted league (the ties that could be forecast). Nothing is modelled.
+2. **Model check, per country, drafted after step 1 with its numbers:** the country's
+   Phase 1a league fit applied to its cup ties (A1's form, point forecasts), against the
+   ties' own base rates on dev, then the country's holdout once, as wave A and B did for
+   leagues. Cups with too few forecastable ties are listed and left out.
+
+**Cost:** Part A about 1,000 requests once plus about 100 a season; Part B about 650 once.
+Both well inside the daily quota. No money.
+
+**Owner choices (D130):**
+1. **Order:**
+   - (a) Part A now, Part B's data check in parallel, Part B's model check after it
+     **(recommended)**;
+   - (b) Part A only for now.
+2. **The UEFA Super Cup:**
+   - (a) C1 v3 as a trial, like other UEFA matches **(recommended)**;
+   - (b) left out until O4 is read.
+
+### Team to qualify for every knockout, sooner (drafted 2026-12-16 before building; D131, approved 2026-12-16: "approve all four")
+
+Owner, 2026-12-16: "i would like to have Team to qualify available for all cup/knockout
+competitions so if there a way to this earlier than 15 June 2027, we should go for it".
+
+**Today:** P(advance) (B3, unstretched) failed one dev check, ECE 0.0576 against 0.05, with
+a log-loss gain of −1.13% [−1.65%, −0.60%] over the baseline and every cup better. D63
+judges it live on the five cups' 2026/27 ties, read once after 2027-06-15 (O5,
+`config/cups_live_gate.yml`). Until then it is not shown on club ties. National knockout
+ties already show it.
+
+**What can be sooner, without touching O5:**
+- O5's gate is committed and is read once at its date; changing when it is read would mean
+  amending it, and the gain at half the ties (about ±1.0% half-width) is too close to
+  dev's −1.13% for an early look to be worth the alpha it costs.
+- But showing a forecast does not change how it is scored. D111 set the form for this:
+  shown with the trial badge, kept out of Bets, Edge and every score until its test reads.
+
+**Proposed:**
+- **P(advance) shown now as a trial** on every club tie whose 90' forecast is served and
+  whose rules are written: the five cups at once, then the play-offs (D129), the seven
+  cups of D130 Part A and, later, Part B's, each as its rules land. Two-legged ties show it
+  before leg 1 and between the legs (from the stored leg-1 score), with its path
+  (90', extra time, penalties).
+- **UEFA ties:** P(advance) from C1 v3's matrices with the UEFA rules D94 wrote, as a trial
+  like the 1X2 it rests on.
+- **O5 unchanged:** read once after 2027-06-15. A pass drops the badge on the five cups and
+  opens the serving acceptance D63 describes; a fail withdraws the trial everywhere it rests
+  on B3.
+
+**Cost:** no new fits, 0 API requests. Building: about a day (the trial flag on the
+qualify view, the knockout page and the match page; rules for each new competition come
+with D129 and D130).
+
+**Owner choices (D131):**
+1. **Show P(advance) now:**
+   - (a) as a trial on every served club tie with written rules, O5 unchanged
+     **(recommended)**;
+   - (b) an interim look added to O5 (amended before any 2026/27 B3 score; two looks at
+     97.5% each), shown only on a pass;
+   - (c) wait for O5.
+2. **UEFA ties:**
+   - (a) with C1 v3, as a trial **(recommended)**;
+   - (b) not until O4 is read.
 
 ## Cross-cutting
 

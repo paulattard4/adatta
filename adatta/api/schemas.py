@@ -165,6 +165,7 @@ class Header(BaseModel):
     round: str | None
     kickoff: datetime
     status: str
+    country: str = ""  # the competition's country (its code beside the name)
     home: str
     away: str
     home_id: int | None = None  # links to the team profile (D89)
@@ -582,6 +583,7 @@ class ScoreSummary(BaseModel):
     segment: str  # "all" or a competition name
     competition_id: int | None
     tier: str | None  # the competition's tier; None for "all"
+    country: str | None = None  # the competition's country; None for "all"
     n: int
     scores: list[MeanScore]
     market_scores: list[MeanScore] = []  # the market's, over the matches it priced
@@ -625,6 +627,7 @@ class LiveMatch(BaseModel):
     home: str
     away: str
     status: str  # provider short status: 1H, HT, 2H, ET, BT, P, ...
+    country: str = ""  # the competition's country (its code beside the name)
     elapsed: int | None
     extra: int | None
     home_goals: int | None

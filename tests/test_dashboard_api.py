@@ -128,9 +128,10 @@ def test_fixture_list_groups_and_carries_components(tmp_path: Path) -> None:
     assert rows[later].headline is None
     assert rows[later].no_projection_reason
     keys = [c.key for c in rows[mid].confidence]
-    assert keys == list(views.CHECKLIST)  # one checklist for every competition (2026-11-27)
-    assert keys == ["model", "history", "capability", "lineup", "cross_league", "stability",
-                    "freshness"]  # fmt: skip
+    # one checklist for every competition (2026-11-27); cross_league only where the sides
+    # play in different leagues, so never on a league match (owner, 2026-12-16)
+    assert keys == [k for k in views.CHECKLIST if k != "cross_league"]
+    assert keys == ["model", "history", "capability", "lineup", "stability", "freshness"]
 
 
 def test_cold_start_team_is_flagged(tmp_path: Path) -> None:
@@ -267,3 +268,23 @@ def test_the_fixture_list_does_not_query_once_a_match(tmp_path: Path) -> None:
     w.s.commit()
     n2, m2 = queries()
     assert m2 > m1 and n2 == n1
+
+
+def test_cross_league_is_optional_and_reads_each_sides_last_league() -> None:
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    from adatta.api import schemas as sc
+
+    part = [sc.Component(key=k, label=k, status="ok", value="", detail="")
+            for k in views.CHECKLIST if k != "cross_league"]  # fmt: skip
+    assert [c.key for c in views.checklist(part[::-1])] == [c.key for c in part]
+    with pytest.raises(ValueError):
+        views.checklist(part[1:])
+    # team 10 moved from league 135 (index 0) to 136 (index 1); team 20 stayed in 135
+    fd = SimpleNamespace(team_ids=np.array([10, 20, 30]), leagues=[135, 136],
+                         home=np.array([0, 1, 2]), away=np.array([1, 2, 0]),
+                         step=np.array([0, 1, 2]), league=np.array([0, 0, 1]))  # fmt: skip
+    got = views._team_leagues(SimpleNamespace(fd=fd), (10, 20, 99, None))  # type: ignore[arg-type]
+    assert got == {10: 136, 20: 135}

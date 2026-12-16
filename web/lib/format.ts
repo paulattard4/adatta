@@ -10,6 +10,24 @@ export const interval = (lo: number | null, hi: number | null, digits = 1) =>
 export const tierLabel = (tier: string | null | undefined) =>
   !tier ? "" : /^\d+$/.test(tier) ? `tier ${tier}` : tier === "national" ? "national teams" : tier;
 
+/** FIFA-style codes for the competitions' countries, so two leagues of one name (Premier
+ * League, tier 1) are told apart. A country not listed shows its first three letters. */
+const COUNTRY_CODE: Record<string, string> = {
+  Albania: "ALB", Andorra: "AND", Armenia: "ARM", Austria: "AUT", Azerbaijan: "AZE",
+  Belarus: "BLR", Belgium: "BEL", Bosnia: "BIH", Bulgaria: "BUL", Croatia: "CRO", Cyprus: "CYP",
+  "Czech-Republic": "CZE", Denmark: "DEN", England: "ENG", Europe: "UEFA", Finland: "FIN",
+  France: "FRA", Georgia: "GEO", Germany: "GER", Gibraltar: "GIB", Greece: "GRE", Hungary: "HUN",
+  Iceland: "ISL", Ireland: "IRL", Israel: "ISR", Italy: "ITA", Kazakhstan: "KAZ", Kosovo: "KVX",
+  Latvia: "LVA", Lithuania: "LTU", Macedonia: "MKD", Malta: "MLT", Moldova: "MDA",
+  Montenegro: "MNE", Netherlands: "NED", "Northern-Ireland": "NIR", Norway: "NOR", Poland: "POL",
+  Portugal: "POR", Romania: "ROU", Russia: "RUS", "San-Marino": "SMR", Scotland: "SCO",
+  Serbia: "SRB", Slovakia: "SVK", Slovenia: "SVN", Spain: "ESP", Sweden: "SWE",
+  Switzerland: "SUI", Turkey: "TUR", Ukraine: "UKR", Wales: "WAL", "Faroe-Islands": "FRO",
+  Luxembourg: "LUX", Estonia: "EST", Liechtenstein: "LIE", World: "INT",
+};
+export const countryCode = (country: string | null | undefined) =>
+  !country ? "" : COUNTRY_CODE[country] ?? country.replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase();
+
 /** The match clock from the provider's live status: 63', 45+2', HT, Pens... */
 export function liveClock(status: string, elapsed: number | null, extra: number | null): string {
   const named: Record<string, string> = { HT: "HT", BT: "Break", P: "Pens", SUSP: "Susp.", INT: "Int." };

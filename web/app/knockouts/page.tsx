@@ -38,18 +38,20 @@ function TieCard({ t, focus, shared }: { t: KnockoutTie; focus: boolean; shared:
         <Link href={`/teams/${t.b_id}`} className="team-link">{t.b}</Link>
       </div>
       <div className="ko-state"><span className="tag" style={{ ["--c" as string]: STATE_COLOUR[t.state] ?? "var(--not-modelled)" }}>{t.state_text}</span></div>
-      <table className="scores ko-legs"><tbody>
+      <div className="ko-legs">
         {t.legs.map((l) => (
-          <tr key={l.match_id}>
-            <td className="dim small">{l.kind}</td>
-            <td className="small">
-              {l.linked ? <Link href={`/match/${l.match_id}`} className="team-link">{l.home} v {l.away}</Link> : <>{l.home} v {l.away}</>}
-              <div className="dim">{l.score ? <span className="num">{l.score}</span> : kickoffLocal(l.kickoff)}{l.score && <> · {dateLocal(l.kickoff)}</>}</div>
-            </td>
-            <td><Forecast l={l} /></td>
-          </tr>
+          <div key={l.match_id} className="ko-leg">
+            <span className="dim small ko-kind">{l.kind}</span>
+            <div className="small ko-leg-body">
+              <div>{l.linked ? <Link href={`/match/${l.match_id}`} className="team-link">{l.home} v {l.away}</Link> : <>{l.home} v {l.away}</>}</div>
+              <div className="ko-leg-meta">
+                <span className="dim">{l.score ? <span className="num">{l.score}</span> : kickoffLocal(l.kickoff)}{l.score && <> · {dateLocal(l.kickoff)}</>}</span>
+                <Forecast l={l} />
+              </div>
+            </div>
+          </div>
         ))}
-      </tbody></table>
+      </div>
       {t.away_goals && <p className="note">Away goals: {t.a} {t.away_goals[0]}, {t.b} {t.away_goals[1]}.</p>}
       {t.qualify && t.qualify_sides ? (
         <div className="ko-qualify"><GoingThrough q={t.qualify} home={t.qualify_sides[0]} away={t.qualify_sides[1]} odds={false} /></div>
@@ -103,6 +105,8 @@ function Tracker() {
   const params = useSearchParams();
   const { data, error } = useJson<KnockoutList>("/api/knockouts");
   const [kind, setKind] = useState("all");
+  const [country, setCountry] = useState("all");
+  const [comp, setComp] = useState("all");
   const [q, setQ] = useState("");
   const want = { c: params.get("competition"), s: params.get("season"), r: params.get("round") };
   const [focusKey, setFocusKey] = useState<string | null>(null);
@@ -112,16 +116,20 @@ function Tracker() {
     const id = window.setTimeout(() => document.getElementById(`tie-${focusKey}`)?.scrollIntoView({ block: "center" }), 400);
     return () => window.clearTimeout(id);
   }, [data, focusKey]);
+  // the country and competition lists follow the filters to their left
+  const ofKind = useMemo(() => (data?.competitions ?? []).filter((c) => kind === "all" || c.kind === kind), [data, kind]);
+  const countries = useMemo(() => [...new Set(ofKind.map((c) => c.country))].sort(), [ofKind]);
+  const ofCountry = useMemo(() => ofKind.filter((c) => country === "all" || c.country === country), [ofKind, country]);
   const comps = useMemo(() => {
     const term = q.trim().toLowerCase();
-    return (data?.competitions ?? [])
-      .filter((c) => kind === "all" || c.kind === kind)
+    return ofCountry
+      .filter((c) => comp === "all" || String(c.competition_id) === comp)
       .map((c) => !term ? c : {
         ...c,
         rounds: c.rounds.filter((r) => !r.open || r.items.some((t) => `${t.a} ${t.b}`.toLowerCase().includes(term)))
           .map((r) => r.open ? { ...r, items: r.items.filter((t) => `${t.a} ${t.b}`.toLowerCase().includes(term)) } : r),
       });
-  }, [data, kind, q]);
+  }, [ofCountry, comp, q]);
   if (error) return <div className="panel error">Knockouts unavailable: {error}</div>;
   if (!data) return <p className="note">Loading…</p>;
   return (
@@ -129,8 +137,20 @@ function Tracker() {
       <div className="filters" style={{ alignItems: "baseline" }}>
         <h2 style={{ margin: 0 }}>Knockouts</h2>
         <label>Competitions
-          <select value={kind} onChange={(e) => setKind(e.target.value)}>
+          <select value={kind} onChange={(e) => { setKind(e.target.value); setCountry("all"); setComp("all"); }}>
             {KINDS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+          </select>
+        </label>
+        <label>Country
+          <select value={country} onChange={(e) => { setCountry(e.target.value); setComp("all"); }}>
+            <option value="all">All</option>
+            {countries.map((x) => <option key={x} value={x}>{x}</option>)}
+          </select>
+        </label>
+        <label>Competition
+          <select value={comp} onChange={(e) => setComp(e.target.value)}>
+            <option value="all">All</option>
+            {ofCountry.map((c) => <option key={c.competition_id} value={String(c.competition_id)}>{c.name}</option>)}
           </select>
         </label>
         <label>Team (open rounds)

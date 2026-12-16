@@ -1,0 +1,27 @@
+# D129, the play-off trial's look (registered 2026-12-16, before any score; its judge is
+# built before the look opens). Read once, after the 2026/27 play-offs.
+#
+# Population, per group:
+# - bundles: play-off matches between two sides of one of the five bundles' fits. The
+#   2026/27 matches' trial forecasts at the T-24h milestone (`playoff_trial`), plus the dev
+#   reference's 2019-2023 matches (the first completed run of .github/workflows/playoffs.yml,
+#   the served model as of each match's Monday).
+# - baseline: play-off matches between two sides of one served baseline fit (C2, Phase 6
+#   waves A and B): the 2026/27 matches' trial forecasts at T-24h. No dev reference.
+# A match without a T-24h trial forecast is left out and counted; called-off and unfinished
+# matches are left out.
+#
+# Check, per group: the 1X2 expected calibration error (equal-count deciles, as A1's
+# `phase2.ece`) of home, draw and away, each at most 0.06 (A1's promotion margin on cups).
+# Reported beside it, not gating: 1X2 log loss and RPS against the group's own base rates.
+#
+# Outcome, per group: a pass drops the trial mark; a fail withdraws the group's play-off
+# forecasts. Either way the look is never re-read.
+playoffs_live_gate:
+  seasons: [2026]
+  milestone: T-24h
+  groups: [bundles, baseline]
+  dev_reference: {group: bundles, seasons: [2019, 2020, 2021, 2022, 2023]}
+  ece_max: 0.06
+  ece_bins: 10
+  opens_after: "2027-07-01"

@@ -848,6 +848,33 @@ class UefaTrial(Base):
     __table_args__ = (UniqueConstraint("match_id", "milestone"),)
 
 
+class PlayoffTrial(Base):
+    """D129: a trial forecast of one play-off match between two modelled sides at one
+    milestone: the five bundles' served refit (A1's form) or a baseline league's Phase 1a
+    point fit. Shown with a "Trial" mark until its look after the 2026/27 play-offs. Apart
+    from market_projection so that Bets, Edge, the live record, the monitors and every score
+    of the served forecasts can't see it; nothing that scores forecasts may read it (a test).
+    Append-only, once per match x milestone; no odds."""
+
+    __tablename__ = "playoff_trial"
+    playoff_trial_id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    match_id: Mapped[int] = mapped_column(ForeignKey("match.match_id"))
+    milestone: Mapped[str] = mapped_column(String(16))
+    generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    family: Mapped[str] = mapped_column(String(16))  # bundles (the full model), c2, p6a, p6b
+    bundle: Mapped[str] = mapped_column(String(32))
+    model_run_id: Mapped[int] = mapped_column(Integer)  # the refit both sides come from
+    fit_as_of: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    league_id: Mapped[int] = mapped_column(Integer)  # the league it is scored as (the side at home)
+    swapped: Mapped[bool] = mapped_column(Boolean)  # the listed away side at its own ground
+    point: Mapped[bool] = mapped_column(Boolean)  # a point forecast (baseline): no interval
+    # [market, line, selection, mean, 5th, 95th] per selection (5th and 95th null if point)
+    selections: Mapped[list[Any]] = mapped_column(JsonType)
+    # {cells: [[[mean, 5th, 95th]]], rest: [...]}: the score matrix as the page shows it
+    matrix: Mapped[dict[str, Any]] = mapped_column(JsonType)
+    __table_args__ = (UniqueConstraint("match_id", "milestone"),)
+
+
 class MatchCoach(Temporal, Base):
     """The coach named in a team's lineup for one match (Phase 1b, D12), parsed from the
     stored detail payload. Known from the lineup release, about an hour before kickoff; the

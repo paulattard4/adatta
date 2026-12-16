@@ -17,6 +17,7 @@ from adatta.eval import c2, harness
 from adatta.model import c2_live
 from adatta.sim import c2_serve as cs
 from adatta.sim import derived, serve
+from adatta.sim import playoff_trial as pt
 from adatta.sim.overrides import NOT_C1
 
 NOT_YET = "Not projected yet: the next capture tick writes it."
@@ -210,6 +211,14 @@ def _groups(session: Session, ctx: v.Context, now: datetime, start: datetime, en
                                   champs.get(r.league_id), warmup, now, caps[r.season_id],
                                   fam.label),
         ))  # fmt: skip
+    trial = [r for r in rows if r.league_id in tops
+             and scoped[r.match_id].reason in pt.PLAYOFF_REASONS]  # fmt: skip
+    if trial:  # D129: play-offs between two modelled sides, as trial forecasts
+        from adatta.api import playoffs
+
+        got = playoffs.fixture_rows(session, ctx, trial, now)
+        for g in out.values():
+            g.fixtures = [got.get(f.match_id, f) for f in g.fixtures]
     return list(out.values())
 
 

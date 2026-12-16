@@ -24,6 +24,7 @@ from adatta.features import cup_ties
 from adatta.features import shootouts as so
 
 NONE, AFTER_90, ALSO_ET = "none", "after_90", "also_et"
+PENALTIES, SEED = "penalties", "seed"  # what decides a tie still level at the end (D129)
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,7 @@ class Rule:
     replay: bool = False
     extra_time: bool = True
     away_goals: str = NONE
+    level: str = PENALTIES  # SEED: a tie still level goes to the better-placed side (D129)
 
 
 @dataclass(frozen=True)
@@ -49,9 +51,14 @@ def load_rules(path: Path | str = cup_ties.FORMATS_PATH) -> dict[int, list[Entry
         out[int(cup)] = [
             Entry(int(e["seasons"][0]), int(e["seasons"][1]), tuple(e["rounds"]),
                   Rule(int(e.get("legs", 1)), bool(e.get("replay", False)),
-                       bool(e.get("extra_time", True)), str(e.get("away_goals", NONE))))
+                       bool(e.get("extra_time", True)), str(e.get("away_goals", NONE)),
+                       str(e.get("level", PENALTIES))))
             for e in entries
         ]  # fmt: skip
+    for entries in out.values():
+        for e in entries:
+            if e.rule.level not in (PENALTIES, SEED):
+                raise ValueError(f"unknown level rule {e.rule.level!r}")
     return out
 
 
@@ -138,12 +145,14 @@ def check(t: Tie, rule: Rule | None) -> str | None:
         agg_a, agg_b = l1.nt[0] + l2.nt[1], l1.nt[1] + l2.nt[0]
         away_a, away_b = l2.nt[1], l1.nt[1]
         level = agg_a == agg_b and (rule.away_goals == NONE or away_a == away_b)
-        if level and l2.status == "FT":
+        if level and l2.status == "FT" and (rule.extra_time or rule.level != SEED):
             return "level aggregate, leg 2 ended at 90'"
         if not level and l2.status != "FT":
             return "decided aggregate, leg 2 went on"
         if level and not rule.extra_time and l2.status == "AET":
             return "extra time where the rule has none"
+        if rule.level == SEED and l2.status == "PEN":
+            return "penalties where the better-placed side goes through"
         return None
     if cup_ties.LEG1 in kinds or cup_ties.LEG2 in kinds:
         return f"single-match round with {kinds}"
@@ -165,6 +174,8 @@ def check(t: Tie, rule: Rule | None) -> str | None:
         return "level, ended at 90' where extra time applies"
     if not rule.extra_time and decider.status == "AET":
         return "extra time where the rule has none"
+    if rule.level == SEED and decider.status == "PEN":
+        return "penalties where the better-placed side goes through"
     return None
 
 

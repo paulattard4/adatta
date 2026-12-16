@@ -1,0 +1,76 @@
+# D129 (docs/BEYOND_LEAGUES_PLAN.md "Play-offs between two modelled sides"): how each
+# play-off round of the five bundles' leagues is decided, by league (API-Football id), season
+# range (start years, inclusive) and round (the provider's full label; the first matching
+# entry wins). Fields as config/cup_formats.yml `rules` (adatta/features/knockout.py), plus
+#   level    penalties (default): penalties decide a tie still level at the end
+#            seed: a tie still level goes to the better-placed side of the regular season,
+#            with no shootout (Serie B and Segunda play-offs, Serie B's play-out)
+# Written from the competitions' rules and checked against every stored tie of seasons
+# 2016-2023 and 2026 (`python -m adatta.eval.playoffs rules`); the holdout seasons (2024,
+# 2025) are not read. Labels the provider has used since 2025 ("Semi-finals", "Final") are
+# listed so the live season's ties match; they are checked as the 2026 ties are played.
+#
+# Every round of these leagues that is not "Regular Season" is a play-off. The 90' forecast
+# needs no rule (A1's form); the rules are for the check and for Going through (D131).
+# tiebreak: how sides level on points are ordered in the regular-season table that `seed`
+# reads: head_to_head (points, then goal difference, in the matches between them; Italy and
+# Spain), else goal difference and goals scored. Then overall goal difference, goals scored.
+formats:  # second_meeting (adatta/features/cup_ties.py): a pair meeting twice is two legs
+  40: {name: Championship play-offs, bundle: england, second_meeting: leg}
+  61: {name: Ligue 1 play-off, bundle: france, second_meeting: leg}
+  62: {name: Ligue 2 play-offs, bundle: france, second_meeting: leg}
+  78: {name: Bundesliga play-off, bundle: germany, second_meeting: leg}
+  79: {name: 2. Bundesliga play-off, bundle: germany, second_meeting: leg}
+  135: {name: Serie A decider, bundle: italy, second_meeting: leg, tiebreak: head_to_head}
+  136: {name: Serie B play-offs and play-out, bundle: italy, second_meeting: leg, tiebreak: head_to_head}
+  141: {name: Segunda play-offs, bundle: spain, second_meeting: leg, tiebreak: head_to_head}
+
+# Points docked from a side's regular season (provider team ids), where the stored results
+# alone would place it wrongly for a seed rule. Added when the check lists such a tie.
+deductions:
+  136:
+    2017: {508: 2}  # Bari, docked two points in 2017/18 (so Cittadella, sixth, hosted them)
+
+# Stored statuses known to be wrong (provider fixture ids), used by the check only.
+status_fixes:
+  863801: {status: AET, note: "Eibar v Girona, 2022 Segunda semi-final leg 2: level on aggregate after 90', settled in extra time; stored FT"}
+
+rules:
+  40:  # Championship: two-legged semi-finals (no away goals), the final at Wembley; extra
+       # time and penalties
+    - {seasons: [2016, 2099], rounds: ["Promotion Play-offs - Semi-finals", "Semi-finals"], legs: 2, away_goals: none, extra_time: true}
+    - {seasons: [2016, 2099], rounds: ["Promotion Play-offs - Final", "Final"], legs: 1, extra_time: true}
+  61:  # Ligue 1 v Ligue 2 play-off (barrage), two legs; away goals until 2020/21
+    - {seasons: [2016, 2020], rounds: ["Relegation Round", "Final"], legs: 2, away_goals: also_et, extra_time: true}
+    - {seasons: [2021, 2099], rounds: ["Relegation Round", "Final"], legs: 2, away_goals: none, extra_time: true}
+  62:  # Ligue 2 promotion play-offs: single matches at the better-placed side's ground,
+       # extra time until 2019/20, straight to penalties from 2020/21 (a shootout either way:
+       # the stored ties can't tell extra time from none there). The Ligue 2 v National
+       # play-off: two legs, away goals until 2020/21.
+    - {seasons: [2016, 2019], rounds: ["Promotion Play-offs - *", "Promotion - Playoffs", "Final"], legs: 1, extra_time: true}
+    - {seasons: [2020, 2099], rounds: ["Promotion Play-offs - *", "Promotion - Playoffs", "Final"], legs: 1, extra_time: false}
+    - {seasons: [2016, 2020], rounds: ["Relegation Round"], legs: 2, away_goals: also_et, extra_time: true}
+    - {seasons: [2021, 2099], rounds: ["Relegation Round"], legs: 2, away_goals: none, extra_time: true}
+  78:  # Bundesliga v 2. Bundesliga play-off: two legs, away goals until 2020/21
+    - {seasons: [2016, 2020], rounds: ["Relegation Round", "Finals", "Final"], legs: 2, away_goals: also_et, extra_time: true}
+    - {seasons: [2021, 2099], rounds: ["Relegation Round", "Finals", "Final"], legs: 2, away_goals: none, extra_time: true}
+  79:  # 2. Bundesliga v 3. Liga play-off: as the Bundesliga's
+    - {seasons: [2016, 2020], rounds: ["Relegation Round", "Finals", "Final"], legs: 2, away_goals: also_et, extra_time: true}
+    - {seasons: [2021, 2099], rounds: ["Relegation Round", "Finals", "Final"], legs: 2, away_goals: none, extra_time: true}
+  135:  # Serie A: a decider when two sides are level on points for the last relegation place
+        # (2022/23, at a neutral ground): one match, extra time and penalties
+    - {seasons: [2016, 2099], rounds: ["Relegation Decider"], legs: 1, extra_time: true}
+  136:  # Serie B: a single-match first round at the better-placed side (extra time, then the
+        # better-placed side), two-legged semi-finals and final (level: the better-placed
+        # side; the final has extra time first from 2021/22); the play-out, two legs, level:
+        # the better-placed side, except 2019/20's, which went to extra time and penalties
+    - {seasons: [2016, 2099], rounds: ["Promotion Play-offs - Quarter-finals", "Promotion Play-offs - Qualifying Round", "Quarter-finals"], legs: 1, extra_time: true, level: seed}
+    - {seasons: [2016, 2099], rounds: ["Promotion Play-offs - Semi-finals", "Semi-finals"], legs: 2, away_goals: none, extra_time: false, level: seed}
+    - {seasons: [2016, 2020], rounds: ["Promotion Play-offs - Finals", "Promotion Play-offs - Final"], legs: 2, away_goals: none, extra_time: false, level: seed}
+    - {seasons: [2021, 2099], rounds: ["Promotion Play-offs - Finals", "Promotion Play-offs - Final", "Final"], legs: 2, away_goals: none, extra_time: true, level: seed}
+    - {seasons: [2019, 2019], rounds: ["Relegation Play-off Decider"], legs: 2, away_goals: none, extra_time: true}
+    - {seasons: [2016, 2099], rounds: ["Relegation Play-offs - Final", "Relegation Play-off Decider"], legs: 2, away_goals: none, extra_time: false, level: seed}
+  141:  # Segunda: two-legged semi-finals and final; level after extra time: the better-placed
+        # side
+    - {seasons: [2016, 2099], rounds: ["Promotion Play-offs - Semi-finals", "Semi-finals"], legs: 2, away_goals: none, extra_time: true, level: seed}
+    - {seasons: [2016, 2099], rounds: ["Promotion Play-offs - Finals", "Promotion Play-offs - final", "Final"], legs: 2, away_goals: none, extra_time: true, level: seed}

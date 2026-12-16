@@ -6567,6 +6567,43 @@ bundle's fit (its top flight and, where fitted, its second tier).
    - (b) a hidden shadow until June 2027, shown only after the look;
    - (c) served in full now as an extension of A1.
 
+**Built 2026-12-16 (before any score):** rules `config/playoff_rules.yml` and their check
+(`python -m adatta.eval.playoffs rules`), the trial `adatta/sim/playoff_trial.py` (table
+`playoff_trial`, migration 0027, run by the capture tick), its views
+`adatta/api/playoffs.py` (the fixture list, the baseline groups and the match page), the dev
+reference `python -m adatta.eval.playoffs run` with workflow `playoffs.yml`, and the look
+`config/playoffs_live_gate.yml`. What the build fixed where the draft left it open:
+- **Rules (step 1):** the five bundles' eight leagues with play-offs (40, 61, 62, 78, 79,
+  135, 136, 141). All 112 stored ties of 2016-2023 fit their rules; the 9 that a level
+  ended on the better-placed side (Serie B, Segunda) were confirmed against the table. The
+  table needed two things the results alone don't give, both in the rules file: Italy's and
+  Spain's head-to-head tiebreak, and Bari's two points docked in 2017/18. One stored status
+  is wrong (Eibar v Girona, 2022, settled in extra time but stored FT) and is corrected for
+  the check only. Ligue 2's play-offs from 2020/21 are written as straight to penalties;
+  the stored ties can't tell that from extra time. No 2026 tie is stored yet; the labels
+  the provider has used since 2025 are listed. The baseline leagues' play-off rules are not
+  written: their 90' forecasts need none, and Going through (D131) waits for them, league
+  by league.
+- **Scope:** every round of a five-bundle league that is not "Regular Season", and every
+  baseline round classed `excluded` (or a post-split pairing of fewer than three sides),
+  where both sides play a league of the same fit that season (regular-season matches
+  only). That includes European play-offs between two sides of one league (Eredivisie,
+  Austria and others) and Moldova's promotion group. A side from outside the fit gets "a
+  play-off against a side from another league". On 2023/24's May and June: 27 five-bundle
+  and 102 baseline matches in scope, 19 against an outside side.
+- **Forecast:** as A1 serves cup ties: the listed home side's league and home term (neutral
+  finals too), a swapped venue with the sides exchanged. The five bundles from the served
+  refit with intervals; baseline leagues from the Phase 1a fit, a point forecast. Markets:
+  1X2, over/under, both teams to score and correct score, as the European trial.
+- **Dev reference (step 2), not run:** no stored refit covers the play-off weeks under the
+  served model (A1's cup run cached only weeks with cup ties, and the cache key has changed
+  since), so it fits in CI: 126 matches (England 25, France 12, Germany 10, Italy 49, Spain
+  30) in 58 refit weeks, none cached. This was drafted as "no new fits, no CI run". It joins
+  the one-backtest-at-a-time queue and runs only once the owner agrees.
+- **The look:** per group, the five bundles (2026/27 at T-24h plus the dev reference) and the
+  baseline leagues (2026/27 only), ECE per outcome at most 0.06, read once after
+  2027-07-01. Its judge is built before then.
+
 ### More cups: the domestic super cups and league cups, then the other leagues' cups (drafted 2026-12-16 before building; D130, approved 2026-12-16: "approve all four")
 
 Owner, 2026-12-16: "we need to consider all relevant domestic cups/knockouts ie the EFL Cup,

@@ -706,13 +706,15 @@ def fixture_list(session: Session, ctx: Context, now: datetime, start: datetime 
     where: list[Any] = [M.kickoff_time >= start, M.kickoff_time <= end]
     if competition_id is not None:
         where.append(C.competition_id == competition_id)
-    rows = [r for r in _matches(session, ctx, where)
-            if ((r.round or "").startswith("Regular Season") or r.tier == "cup")
-            and r.status not in serve.NO_MATCH
-            and (team_level is None or r.team_level == team_level)]  # fmt: skip
+    listed = [r for r in _matches(session, ctx, where) if r.status not in serve.NO_MATCH
+              and (team_level is None or r.team_level == team_level)]  # fmt: skip
+    rows = [r for r in listed
+            if (r.round or "").startswith("Regular Season") or r.tier == "cup"]  # fmt: skip
+    kept = {r.match_id for r in rows}
+    playoff = [r for r in listed if r.match_id not in kept]  # D129: their trial rows, below
     proj = _projections(session, [r.match_id for r in rows], HEADLINE_MARKETS)
     cup_why = _cup_reasons(session, ctx, [r.match_id for r in rows if r.tier == "cup"])
-    caps = _capabilities(session, {r.season_id for r in rows})
+    caps = _capabilities(session, {r.season_id for r in listed})
     runs = _serving(session, ctx, now)
     champ = _champion(session, ctx.model_name)
     lb = ctx.league_bundle
@@ -752,8 +754,22 @@ def fixture_list(session: Session, ctx: Context, now: datetime, start: datetime 
                                   _freshness(bundle, row_run, now), caps[r.season_id], champ,
                                   now, newer, lineups.get(r.match_id)),
         ))  # fmt: skip
-    from adatta.api import c2, national, uefa
+    from adatta.api import c2, national, playoffs, uefa
 
+    trial_rows = playoffs.fixture_rows(session, ctx, playoff, now)  # D129
+    for r in playoff:
+        if r.match_id not in trial_rows:
+            continue
+        g = groups.get(r.competition_id)
+        if g is None:
+            g = groups[r.competition_id] = sc.CompetitionGroup(
+                competition_id=r.competition_id, name=r.competition, country=r.country,
+                level=r.level, tier=r.tier, capabilities=_cap_view(caps[r.season_id]),
+                freshness=_freshness(lb[r.league_id], runs.get(lb[r.league_id]), now),
+                fixtures=[],
+            )  # fmt: skip
+        g.fixtures.append(trial_rows[r.match_id])
+        g.fixtures.sort(key=lambda f: (f.kickoff, f.match_id))
     every = [*groups.values(), *national.groups(session, ctx, now, start, end, competition_id,
                                                  team_level),
              *c2.groups(session, ctx, now, start, end, competition_id, team_level),
@@ -783,6 +799,7 @@ def fixture_list(session: Session, ctx: Context, now: datetime, start: datetime 
         # every score is read, for the biggest gap; the row still lists its likeliest few
         extra = group_rows(session, wanted, group, top=group != "score")
         extra |= uefa.group_rows(session, trials, group)  # D111: from their own table
+        extra |= playoffs.group_rows(session, trials, group)  # D129: from theirs
         quotes = summary_quotes(session, {mid: now for mid in [*wanted, *trials]},
                                 markets=MARKET_GROUPS[group])  # fmt: skip
         for g in order:
@@ -898,6 +915,11 @@ def _match_view(session: Session, ctx: Context, match_id: int, now: datetime) ->
         from adatta.api import national
 
         return national.match_view(session, ctx, m, header, now)
+    if not is_uefa:  # D129: a play-off between two modelled sides, a trial forecast
+        from adatta.api import playoffs
+
+        if playoffs.is_playoff(session, ctx, m):
+            return playoffs.match_view(session, ctx, m, header, now)
     if is_c2:
         from adatta.api import c2
 

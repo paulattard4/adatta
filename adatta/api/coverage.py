@@ -216,6 +216,12 @@ def _gather(session: Session, cov: Coverage, now: datetime) -> dict[str, Any]:
     for c, y, cap, st, r, a in capability_rows(session):
         caps[(c, y)][cap] = (st, r, a)
     champs = {(r.area, r.bundle): r for r in ops.champions(session, cov.ctx, now)}
+    from adatta.sim import c2_serve
+
+    waves: dict[int, str] = {}  # Phase 6 target league -> its served champion's model
+    for fam in c2_serve.families()[1:]:
+        for lg, run in fam.champions(session).items():
+            waves[int(lg)] = run.model_name
     try:
         appearances = set(pp.groups(cov.ctx.store))
     except Exception:  # a store without a listing: say unknown rather than fail the page
@@ -227,6 +233,7 @@ def _gather(session: Session, cov: Coverage, now: datetime) -> dict[str, Any]:
         "stored": stored_counts(session),
         "configs": configs(cov.root),
         "champs": champs,
+        "waves": waves,
         "c2": c2.load_config().bundles,
         "appearances": appearances,
         "bridges": br,
@@ -250,6 +257,12 @@ def _serving(c: Comp, group: str, d: dict[str, Any], bundles: dict[str, list[int
             return b, ch, (f"Phase 1a point fits ({ch.model}): the full model was not proven "
                            "better here (D54)." if ch and ch.model != "not served"
                            else "Not served yet.")  # fmt: skip
+    if group in ("Phase 6 wave A", "Phase 6 wave B") and ref in d.get("waves", {}):
+        return None, None, (f"Phase 1a point fits ({d['waves'][ref]}): passed its holdout "
+                            "against base rates (D103, D108).")  # fmt: skip
+    if group in ("Phase 6 wave A", "Phase 6 wave B"):
+        return None, None, ("Not served: did not pass its holdout against base rates; "
+                            "retested live (O14, O30).")  # fmt: skip
     if group == "National teams":
         ch = d["champs"].get(("national", "national"))
         return "national", ch, f"The national model ({ch.model if ch else 'none'})."

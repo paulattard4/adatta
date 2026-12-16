@@ -23,6 +23,19 @@
 # 0.0267 at P's mean 1.0251, so at 1,800 matches the detectable gain is 0.17% (80% power,
 # two-sided 5%); dev's -0.07% is unlikely to clear route 1, route 2 is the realistic route.
 # A pass serves J from T-60m (and T-24h only if it passes too); a fail changes nothing.
+#
+# Amended 2026-12-16 (D135, owner-approved: "approve d135"), before any score on this window
+# existed (its judge refuses before its date, or is not built):
+#   - calibration: D85's slope and level check per 1X2 outcome, J against P (in place of
+#     the ECE noise floor; ECE reported);
+#   - segments: a league x metric segment fails only if worse than +max_segment_rel and its
+#     own paired 95% interval lies wholly above 0;
+#   - two looks at O'Brien-Fleming intervals (99.48%, 95.2%): look0 on the pairs of matches
+#     kicking off by final_by, at least its min_matches, read once after its opens_after;
+#     look1 the whole window, as before. Routes 1 and 2 read the look's interval. A pass
+#     closes the window; look1 is read only if look0 failed.
+# Since D133, J is served at T-60m; this window is its live confirmation, and a fail is
+# raised to the owner, not auto-reverted (D59).
 lineup_j_live_gate:
   season: 2026
   opens_after: "2027-06-15"
@@ -36,3 +49,8 @@ lineup_j_live_gate:
   dev_sd: 0.0267
   dev_mean_p: 1.0251
   power_n: 1800
+  calibration: d85
+  segment_rule: credible
+  looks:
+    - {name: look0, final_by: "2027-01-31", opens_after: "2027-02-07", min_matches: 450}
+    - {name: look1, opens_after: "2027-06-15"}

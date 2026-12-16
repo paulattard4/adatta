@@ -28,12 +28,29 @@
 # HalfNormal(0.15), phi ~ Beta(8, 2)), after it beat C1 v2 on dev. A refit failing its gates
 # after the redo is redone once more at target_accept 0.999 (D114). The baselines, looks and
 # checks are unchanged; C1 v2 is not judged.
+#
+# Amended 2026-12-16 (D134, owner-approved: "approve d134"), before any C1 score on 2026/27
+# existed (the O4 judge was not yet built): a first look, look0, on the 2026/27 matches final
+# by `final_by` (qualifying, play-off rounds and the league phase), read once after its
+# opens_after. Three looks at 98.334% each (Bonferroni over 5%) in place of two at 97.5%; each
+# later look is read only if every earlier one failed. Checks 1-4 unchanged, the draw check
+# included, its noise floor simulated on the look's own matches.
+#
+# Amended 2026-12-16 (D135, owner-approved: "approve d135"), before any score on this window
+# existed (its judge refuses before its date, or is not built):
+#   - check 4: D85's slope and level check per 1X2 outcome, C1 v3 against B_elo (in place
+#     of ECE within its noise floor; ECE reported);
+#   - check 3: a competition fails only if worse than either baseline by more than
+#     max_competition_rel_worse and its own paired 95% interval lies wholly above 0;
+#   - inference (reported): D135's divergence allowance after the redos.
+# D134's three looks and their intervals are unchanged.
 uefa_live_gate:
   model: c1_continental_v3
   euro: {sigma_u_prior: 0.15, phi_u_prior: [8.0, 2.0]}
   looks:
-    - {name: look1, seasons: [2026], opens_after: "2027-06-30", interval: 0.975}
-    - {name: look2, seasons: [2026, 2027], opens_after: "2028-06-30", interval: 0.975}
+    - {name: look0, seasons: [2026], final_by: "2027-01-31", opens_after: "2027-02-07", interval: 0.98334}
+    - {name: look1, seasons: [2026], opens_after: "2027-06-30", interval: 0.98334}
+    - {name: look2, seasons: [2026, 2027], opens_after: "2028-06-30", interval: 0.98334}
   rho_phases: [group_stage, league_phase, qualifying, knockout]
   rho_prior_sd: 0.1
   grid_days: 28
@@ -42,3 +59,5 @@ uefa_live_gate:
   ece_sims: 2000
   ece_quantile: 0.95
   checks: [1, 2, 3, 4]
+  calibration: d85
+  segment_rule: credible

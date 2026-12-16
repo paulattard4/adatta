@@ -26,7 +26,9 @@ from sqlalchemy.orm import Session
 
 from adatta.adapters.storage import RawStore, try_get
 from adatta.db import models
+from adatta.eval import calibration as cal
 from adatta.eval import cards as ec
+from adatta.eval import looks as lk
 from adatta.model import cards as mc
 
 CONFIG = "config/cards_live_gate.yml"
@@ -52,21 +54,46 @@ def scored(rows: pl.DataFrame) -> pl.DataFrame:
     return pl.DataFrame(out)
 
 
-def verdict(s: pl.DataFrame, gate: dict[str, Any]) -> dict[str, Any]:
+def at_z(x: dict[str, float], z: float) -> dict[str, float]:
+    """`cards.paired`'s 95% interval re-read at a look's critical value (D135)."""
+    se = (x["hi"] - x["diff"]) / lk.Z95
+    return x | {"lo": x["diff"] - z * se, "hi": x["diff"] + z * se}
+
+
+def d85(c: pl.DataFrame, b: pl.DataFrame) -> dict[str, Any]:
+    """D135: D85's slope and level check on each total O/U line, the model against B_clim
+    on the same matches."""
+    j = c.join(b, on="match_id", suffix="_b")
+    y = (j["y_home"] + j["y_away"]).to_numpy()
+    out: dict[str, Any] = {}
+    for line in ec.LINES:
+        chk = cal.calibration_check(
+            j[f"p_over_{line}"].to_numpy(),
+            j[f"p_over_{line}_b"].to_numpy(),
+            (y > line).astype(float),
+        )
+        out[str(line)] = chk.as_dict() | {"pass": chk.passed}  # fmt: skip
+    return out
+
+
+def verdict(s: pl.DataFrame, gate: dict[str, Any], z: float = lk.Z95) -> dict[str, Any]:
     c, b = s.filter(pl.col("model") == "C"), s.filter(pl.col("model") == "B_clim")
-    c3 = {m: ec.paired(c, b, m) for m in ("rps_total", "ll_over_4.5")}
-    cal = ec.calibration(c)
+    c3 = {m: at_z(ec.paired(c, b, m), z) for m in ("rps_total", "ll_over_4.5")}
+    calib = d85(c, b) if gate.get("calibration") == "d85" else ec.calibration(c)
     tail = float(c["tail"].max() or 0.0)  # type: ignore[arg-type]
-    out = {"n_matches": c.height,
+    out = {"n_matches": c.height, "interval": lk.interval_of(z),
            "c1": {"max_tail": tail, "passes": tail <= gate["max_tail"]},
            "c3": {**c3, "passes": all(x["hi"] < 0 for x in c3.values())},
-           "c4": {"ece": cal, "passes": all(x["pass"] for x in cal.values())}}  # fmt: skip
+           "c4": {"calibration": calib,
+                  "passes": all(x["pass"] for x in calib.values())}}  # fmt: skip
     out["passed"] = all(out[k]["passes"] for k in ("c1", "c3", "c4"))  # type: ignore[index]
     return out
 
 
-def load(session: Session, gate: dict[str, Any]) -> pl.DataFrame:
-    """The milestone's shadow rows of final matches with both teams' cards."""
+def load(session: Session, gate: dict[str, Any], before: datetime | None = None
+         ) -> pl.DataFrame:  # fmt: skip
+    """The milestone's shadow rows of final matches with both teams' cards; with `before`,
+    those kicking off before it (a look's final_by)."""
     S, M, T, Se = models.CardsShadow, models.Match, models.TeamMatchStat, models.Season
     first = session.scalar(select(func.min(S.generated_at)))
     if first is None:
@@ -76,7 +103,8 @@ def load(session: Session, gate: dict[str, Any]) -> pl.DataFrame:
                Se.competition_id)
         .join(M, M.match_id == S.match_id).join(Se, Se.season_id == M.season_id)
         .where(S.milestone == gate["milestone"], Se.year == gate["season"],
-               M.kickoff_time >= first)
+               M.kickoff_time >= first,
+               M.kickoff_time < (before or datetime(9999, 1, 1, tzinfo=UTC)))
     ).all()  # fmt: skip
     ids = [r[0] for r in rows]
     cards: dict[tuple[int, int], int] = {}
@@ -97,16 +125,16 @@ def load(session: Session, gate: dict[str, Any]) -> pl.DataFrame:
 def judge(session: Session, store: RawStore, now: datetime,
           gate: dict[str, Any] | None = None) -> dict[str, Any]:  # fmt: skip
     gate = gate or load_gate()
-    if now < datetime.fromisoformat(gate["opens_after"]).replace(tzinfo=UTC):
-        raise SystemExit(f"the live window is read once, after {gate['opens_after']}")
-    if try_get(store, MARKER) is not None:
+    if try_get(store, MARKER) is not None:  # the single read before D135's looks
         raise SystemExit("the cards live window was already read; it is never re-judged")
-    rows = load(session, gate)
-    if rows.height < gate["min_matches"]:
-        raise SystemExit(f"{rows.height} matches, under the {gate['min_matches']} required")
-    v = verdict(scored(rows), gate)
-    store.put(MARKER, json.dumps({"read_at": now.isoformat(), "passed": v["passed"]},
-                                 default=str).encode())  # fmt: skip
+    look = lk.due(lk.load_looks(gate), store, MARKER, now)  # D135: in order, each once
+    rows = load(session, gate, look.final_by)
+    need = look.min_matches if look.min_matches is not None else gate["min_matches"]
+    if rows.height < need:
+        raise SystemExit(f"{rows.height} matches, under look {look.name}'s {need}; "
+                         "nothing read")  # fmt: skip
+    v = verdict(scored(rows), gate, look.z) | {"look": look.name}
+    lk.record(store, MARKER, look, bool(v["passed"]), now)
     return v
 
 

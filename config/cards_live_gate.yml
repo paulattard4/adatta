@@ -15,6 +15,15 @@
 #   4. calibrated: ECE of O/U 3.5, 4.5, 5.5 each within its noise floor + ece_margin.
 # Power: at ~1,800 matches the intervals are about 0.84x window (i)'s (1,269).
 # A pass serves the card markets (P3b-6 (d), (e)); a fail closes P3b-3.
+#
+# Amended 2026-12-16 (D135, owner-approved: "approve d135"), before any score on this window
+# existed (its judge refuses before its date, or is not built):
+#   - check 4: D85's slope and level check on O/U 3.5, 4.5 and 5.5, the model against
+#     B_clim (in place of ECE within the noise floor + margin; ECE reported);
+#   - two looks at O'Brien-Fleming intervals (99.48%, 95.2%): look0 on matches kicking off
+#     by final_by, at least its min_matches, read once after its opens_after; look1 the
+#     whole window with min_matches, as before. Check 3 reads the look's interval. A pass
+#     closes the window; look1 is read only if look0 failed.
 cards_live_gate:
   season: 2026
   opens_after: "2027-06-15"
@@ -24,3 +33,7 @@ cards_live_gate:
   checks: [1, 3, 4]
   ece_margin: 0.005
   max_tail: 0.0001
+  calibration: d85
+  looks:
+    - {name: look0, final_by: "2027-01-31", opens_after: "2027-02-07", min_matches: 450}
+    - {name: look1, opens_after: "2027-06-15", min_matches: 1500}

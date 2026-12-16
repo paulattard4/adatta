@@ -97,12 +97,16 @@ def calibration_check(p: Arr, p_comparator: Arr, y: Arr) -> Check:
     p, pc, yy = (np.asarray(a, float) for a in (p, p_comparator, y))
     if not (len(p) == len(pc) == len(yy)) or len(yy) < 2:
         raise ValueError("p, p_comparator and y need the same length, at least 2")
-    r, rc = recalibration(p, yy), recalibration(pc, yy)
+    r = recalibration(p, yy)
+    try:
+        rc = recalibration(pc, yy)
+    except np.linalg.LinAlgError:  # a comparator with one value (a climatology): no slope,
+        rc = Recal(float("nan"), float("nan"), float("nan"))  # so the band or interval decide
     lo, hi = r.slope - Z95 * r.slope_se, r.slope + Z95 * r.slope_se
     spread_ok = (
         SLOPE_BAND[0] <= r.slope <= SLOPE_BAND[1]
         or lo <= 1.0 <= hi
-        or abs(r.slope - 1) <= abs(rc.slope - 1) + SLOPE_MARGIN
+        or abs(r.slope - 1) <= abs(rc.slope - 1) + SLOPE_MARGIN  # False when rc has none
     )
     bias, se = level(p, yy)
     bias_c, _ = level(pc, yy)

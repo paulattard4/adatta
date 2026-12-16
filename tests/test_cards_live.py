@@ -138,16 +138,25 @@ def test_the_judge_scores_against_climatology_and_reads_once(tmp_path: Path) -> 
     good = np.zeros(41)
     good[2:7] = [0.15, 0.25, 0.3, 0.2, 0.1]
     flat = np.full(41, 1 / 41)
-    rows = pl.DataFrame([{"match_id": i, "league_id": 39, "total": list(good),
-                          "clim_total": list(flat), "y_home": int(rng.integers(1, 3)),
-                          "y_away": int(rng.integers(1, 3))} for i in range(400)])  # fmt: skip
+    recs = []
+    for i in range(400):  # the model's forecast moves by match; climatology does not
+        k = int(rng.integers(0, 2))
+        t = np.roll(good, k)
+        tot = int(rng.choice(len(t), p=t / t.sum()))  # outcomes drawn from the forecast
+        yh, ya = tot // 2, tot - tot // 2
+        recs.append({"match_id": i, "league_id": 39, "total": list(t), "clim_total": list(flat),
+                     "y_home": yh, "y_away": ya})  # fmt: skip
+    rows = pl.DataFrame(recs)
     v = ev.verdict(ev.scored(rows), ev.load_gate())
     assert v["c3"]["passes"] and v["n_matches"] == 400
+    assert set(v["c4"]["calibration"]) == {"3.5", "4.5", "5.5"}  # D135: D85's check vs B_clim
     w = World(tmp_path)
-    with pytest.raises(SystemExit):
-        ev.judge(w.s, w.store, datetime(2027, 5, 1, tzinfo=UTC))
-    w.store.put(ev.MARKER, b"{}")
-    with pytest.raises(SystemExit):
+    with pytest.raises(SystemExit, match="after 2027-02-07"):
+        ev.judge(w.s, w.store, datetime(2027, 2, 1, tzinfo=UTC))
+    with pytest.raises(SystemExit, match="under look look0"):
+        ev.judge(w.s, w.store, datetime(2027, 2, 8, tzinfo=UTC))
+    w.store.put(ev.MARKER, b"{}")  # the single read before D135
+    with pytest.raises(SystemExit, match="already read"):
         ev.judge(w.s, w.store, datetime(2027, 7, 1, tzinfo=UTC))
 
 

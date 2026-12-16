@@ -1065,6 +1065,19 @@ asked for B, C, D and then A3, in that order, each with its own acceptance.
         its own ground gets the home term and its league, and the matrix turned back to
         the listed orientation (`Fixture.swapped`, in `fixture_matrices`, the match page's
         recompute and overrides). No model change; the scope A1 was judged on.
+      - *Their odds, 2026-12-16 (owner: "for this match, make sure markets are mapped
+        correctly"):* the feed labels sides "home"/"away", never a team, and bookmakers
+        list a swapped tie either way: an amateur side that moved its tie keeps "home",
+        while Fiorentina v Napoli at Naples was priced with Napoli at home (the feed's
+        "home" 54%, against Napoli's 20 points to Fiorentina's 12). So each swapped club
+        cup tie's feed is oriented from its 1X2 against the served forecast
+        (`api.market.swapped_feeds`): reversed when the exchanged sides are within 0.10
+        (|Δhome| + |Δaway|) and the listed ones at least 0.20 away, listed in the mirror
+        case, otherwise unclear. A reversed feed's quotes are flipped into the listed
+        sides' terms (handicap lines change sign; team totals, clean sheets, double
+        chance, half time, HT/FT and correct score follow); an unclear one's are withheld,
+        so nothing is compared or bet on a guess. Applied where every view reads odds
+        (`price_rows`, `summary_rows`). Labels only: odds never enter the model.
     - *Shown:* on the fixture list, the match page and the Played page as their cup. A
       confidence component, "Cup tie", says 90' only, team-only: no lineups, no rotation
       term, and no P(advance) (Stage B not promoted).
@@ -6653,6 +6666,138 @@ with D129 and D130).
 2. **UEFA ties:**
    - (a) with C1 v3, as a trial **(recommended)**;
    - (b) not until O4 is read.
+
+### An earlier look at C1 v3, after the league phase (drafted 2026-12-16 before any 2026/27 C1 score; D134, approved 2026-12-16: "approve d134", the recommended choice in each)
+
+Owner, 2026-12-16: "how important is draw calibration? is there nothing else we can do?
+waiting a year or two is very excessive".
+
+**Why the draw check matters:**
+- On the UEFA holdout C1 beat both baselines by wide margins (log loss −7.6% against
+  B_own, −3.1% against B_elo) and failed only draw calibration: ECE 0.043 against a limit
+  of 0.040.
+- The miss was one-sided and concentrated: predicted draws 23.8% against 19.5% observed,
+  and in the Champions League 23.4% against 16.3%, the first two seasons of the 36-team
+  league phase.
+- A served forecast that prices draws about 7 points too high in the Champions League
+  shows value on draws and too little on home and away wins. Bets and Edge pick exactly
+  where the model disagrees with the market, so this is the costliest kind of miss to
+  serve.
+- C1 v2's UEFA draw term per format phase targets the cause, and live refits now train
+  on both league-phase seasons. But no unseen data has checked it yet: v3's dev pass
+  (against v2) is on 2016-2023, before the league phase existed.
+
+**What changes:** O4 gains a first look after the league phase, written before any 2026/27
+C1 score exists (the O4 judge is not built yet, and D111 keeps the trial out of every
+score):
+- **look0:** UEFA matches of 2026/27 between two of the 13 bundles, final by 2027-01-31
+  (qualifying, play-off rounds and the whole league phase), read once after 2027-02-07.
+  About 730 matches of 2026/27 are already final across the three competitions, so
+  look0 holds most of the season's cross-bundle matches.
+- **look1** (after 2027-06-30, all of 2026/27) and **look2** (after 2028-06-30, both
+  seasons) stay, each only if the earlier looks failed.
+- **Intervals:** three looks at 98.33% each (Bonferroni over 5%), in place of two at 97.5%.
+- **Checks 1-4 unchanged**, the draw check included, its noise floor simulated on the
+  look's own matches.
+- **On a pass:** UEFA matches between bundle teams get their serving acceptance (D62)
+  from February 2027, the trial badge comes off, and the Cross-league check turns green.
+  **On a fail:** look1 as now.
+
+**Cost:** building the O4 judge (needed anyway), about a day; one CI run per look; 0 API
+requests.
+
+**Owner choices (D134):**
+1. **Earlier look:**
+   - (a) look0 after the league phase, three looks at 98.33% **(recommended)**;
+   - (b) keep the two looks.
+2. **Draw check at look0:**
+   - (a) unchanged, as at the holdout **(recommended: it is the check C1 failed)**;
+   - (b) reported only at look0.
+
+### European matches with clubs from the Phase 1a leagues (C1 wide; drafted 2026-12-16 before building; D136, approved 2026-12-16: "Approve D136", the recommended choice in each)
+
+Owner, 2026-12-16, on Pafos v Hearts ("Not forecast: Pafos is outside the 13 countries the
+trial model rates"): "dont we currently have projections for the cypriot league? then why is
+pafos outisdie the eligible pool?", then "Draft it".
+
+**Today:** C1 v3 (the European trial, judged by O4) rates clubs of the 13 full-model leagues
+on one scale: each club's attack and defence from its own bundle's refit, plus one level per
+league (Q) learned from European matches. Clubs of the 28 Phase 1a leagues we serve (wave A
+9, wave B 19, Cyprus among them) have domestic forecasts but no European ones.
+
+**Size (finished UEFA matches, both sides' top-flight league that season):**
+
+| Pairing | Dev 2016-2023 | 2024/25-2025/26 | 2026/27 so far |
+|---|---|---|---|
+| 13 v 13 (C1 v3, O4) | 1,615 | 575 | 167 |
+| **13 v Phase 1a** | **1,295** | **444** | **180** |
+| **Phase 1a v Phase 1a** | **1,023** | **390** | **161** |
+| any side from a league we don't serve | 1,866 | 509 | 226 |
+
+So the new population is 2,318 dev matches, 834 in 2024/25-2025/26 and 341 this season so
+far: more than C1's own (1,082 cross-bundle dev matches). Clubs from leagues we do not
+serve (Switzerland, Poland and the other rejected or unloaded leagues) stay out with a
+reason (principle 8).
+
+**The model, C1 wide (no change for 13 v 13 matches, which stay C1 v3's for O4):**
+- **Side strengths as of the match's Monday:** a 13-league club's from its bundle's
+  production refit (as C1 v3); a Phase 1a club's from its league's served Phase 1a point
+  fit (att and def, no draws).
+- **League levels:** the 13 levels as C1 v3, and one per Phase 1a league, drawn from a
+  shared distribution: Q_l ~ Normal(μ, τ), μ ~ Normal(−0.3, 0.3), τ ~ HalfNormal(0.3). A
+  league with few European matches is pulled to the group mean, not left free.
+- **Uncertainty:** a point-fit side gets an extra spread on its log rate per league,
+  s_l ~ HalfNormal(0.15), fitted, so Phase 1a sides do not look more certain than full-model
+  ones.
+- **Kept from C1 v3:** the UEFA intercept and home term, the draw term per format phase
+  (ρ_U), each club's European offset, venues (D57), 20-goal scoring, the 28-day refit grid.
+- Fitted walk-forward on every European match final by the refit, the new pairings
+  included.
+
+**Baselines, on the same matches:** B_own (the same model with Q = 0: every league on its
+own scale) and B_elo (one Elo over every stored club match of the 41 leagues, the domestic
+cups and the UEFA competitions, settings as C1's).
+
+**Gate (all on the new population; stated before any score):**
+1. beats B_own on 1X2 log loss and RPS, each paired 95% interval excluding 0;
+2. beats B_elo the same way;
+3. segments (competition; pairing 13 v Phase 1a and Phase 1a v Phase 1a; qualifying and
+   main rounds): none credibly worse than either baseline by more than 1.0% (D135);
+4. calibration: D85's slope and level check per 1X2 outcome against B_elo;
+5. inference gates on every refit, D135's allowance after the D73 redo;
+6. leakage: 0 of 50 sampled targets changed.
+
+Power: C1 beat B_elo by −2.8% [−4.5%, −1.1%] on 1,082 dev matches. At 2,318 the half-width
+is about 1.2%, so a gain of about 1.7% is detectable at 80% power.
+
+**How it is judged:**
+1. **Dev (2016-2023).**
+2. **Then a holdout, once:** the new population's 2024/25-2025/26 matches. No European model
+   has scored them. One caveat, stated now: C1's UEFA holdout showed the league-phase draw
+   rate of those seasons, and ρ_U was designed from it, so the draw side of check 4 is not
+   blind there. That is why serving waits for the live look.
+3. **Live:** the 2026/27 matches final by 2027-01-31, read once after 2027-02-07, then the
+   season end, at D135's O'Brien-Fleming intervals (99.48%, 95.2%), checks 1-6 each time.
+   Registered as its own test before any score.
+
+**Shown:** on a holdout pass, as a trial (D111's form: badge, kept out of Bets, Edge and
+every score), and the Cross-league check reads "limited, trial". On a live pass, served,
+with UEFA matches' serving acceptance (D62).
+
+**Cost:** 0 API requests (matches and fits are stored). Build about two days: Phase 1a
+strengths as of any Monday, the wider Q fit, the Elo over 41 leagues. One CI dev run, then
+one holdout run. One backtest at a time, never on a Monday.
+
+**Owner choices (D136):**
+1. **Population:**
+   - (a) 13 v Phase 1a and Phase 1a v Phase 1a **(recommended)**;
+   - (b) 13 v Phase 1a only.
+2. **Judged by:**
+   - (a) dev, then the 2024/25-2025/26 holdout once, then the live looks **(recommended)**;
+   - (b) dev, then the live looks only.
+3. **Shown:**
+   - (a) as a trial from the holdout pass, served on the live pass **(recommended)**;
+   - (b) as a trial from the dev pass.
 
 ## Cross-cutting
 

@@ -16,6 +16,17 @@
 #   3. no cup worse than the baseline by more than max_cup_rel_worse (point estimate).
 # A pass means P(advance) for domestic cup ties gets its own serving acceptance; a fail
 # changes nothing.
+#
+# Amended 2026-12-16 (D135, owner-approved: "approve d135"), before any score on this window
+# existed (its judge refuses before its date, or is not built):
+#   - check 2: D85's slope and level check on P(advance), against the baseline (in place of
+#     ECE within its noise floor; ECE reported);
+#   - check 3: a cup fails only if worse than the baseline by more than max_cup_rel_worse
+#     and its own paired 95% interval lies wholly above 0;
+#   - two looks: look0 on ties decided by final_by, read once after its opens_after, where
+#     check 1 needs the paired 99.48% upper bound below 0 (O'Brien-Fleming's first look,
+#     stricter than the registered point estimate); look1 the whole season with check 1 as
+#     registered. A pass closes the window; look1 is read only if look0 failed.
 cups_live_gate:
   model: b3_unstretched
   stretch: false
@@ -27,3 +38,8 @@ cups_live_gate:
   ece_quantile: 0.95
   max_cup_rel_worse: 0.010
   checks: [1, 2, 3]
+  calibration: d85
+  segment_rule: credible
+  looks:
+    - {name: look0, final_by: "2027-02-28", opens_after: "2027-03-07"}
+    - {name: look1, opens_after: "2027-06-15"}

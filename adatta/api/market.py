@@ -33,6 +33,130 @@ def _utc(t: datetime) -> datetime:
 
 PriceRow = tuple[int, str, str, str, Price]
 
+# A cup tie played at the listed away side's ground (venue role "swapped"): the provider's
+# fixture lists one side at home, and bookmakers may list either (an amateur side that moved
+# its tie keeps "home"; Fiorentina v Napoli at Naples, 2026-12-16, was priced with Napoli at
+# home). The feed's labels say "home"/"away", never a team, so each such tie's orientation is
+# read from its 1X2: the market's fair probabilities against the served 1X2 forecast, as
+# listed and with the sides exchanged. Labels only: odds never enter the model (principle 1).
+ORIENT_CLOSE, ORIENT_FAR = 0.10, 0.20  # |dhome| + |daway| at most / at least
+_SIDES = {"home": "away", "away": "home", "1": "2", "2": "1", "1X": "X2", "X2": "1X"}
+_MARKETS = {"CLEANH": "CLEANA", "CLEANA": "CLEANH", "TTH": "TTA", "TTA": "TTH"}
+
+
+def flip(market: str, line: float | None, sel: str) -> tuple[str, float | None, str]:
+    """A quote of the feed's sides in the listed sides' terms (handicap lines are the feed's
+    home side's, so they change sign)."""
+    if market in _MARKETS:
+        return _MARKETS[market], line, sel
+    if market == "SCORE":
+        h, _, a = sel.partition("-")
+        return market, line, f"{a}-{h}"
+    if market == "HTFT":
+        return market, line, "/".join(_SIDES.get(x, x) for x in sel.split("/"))
+    if market in ("AH", "EH") and line is not None:
+        line = -line
+    if sel in _SIDES:
+        return market, line, _SIDES[sel]
+    if sel.lower() in _SIDES:  # the snapshot's "Home"/"Away"
+        return market, line, _SIDES[sel.lower()].capitalize()
+    return market, line, sel
+
+
+def orientation(served: tuple[float, float, float] | None,
+                market: tuple[float, float, float] | None) -> str:  # fmt: skip
+    """ "listed", "reversed" or "unclear" (no forecast, no market, or neither way close)."""
+    if served is None or market is None:
+        return "unclear"
+    listed = abs(market[0] - served[0]) + abs(market[2] - served[2])
+    swapped = abs(market[2] - served[0]) + abs(market[0] - served[2])
+    if swapped <= ORIENT_CLOSE and listed >= ORIENT_FAR:
+        return "reversed"
+    if listed <= ORIENT_CLOSE and swapped >= ORIENT_FAR:
+        return "listed"
+    return "unclear"
+
+
+def swapped_feeds(session: Session, ids: list[int]) -> dict[int, str]:
+    """Each swapped-venue club cup tie among `ids`: its odds feed's orientation (`orientation`).
+    Other matches are absent: their feed is listed as the fixture is."""
+    from sqlalchemy import func, text
+
+    from adatta.cli import _bundle_competition_ids
+    from adatta.features import neutral
+
+    if not ids:
+        return {}
+    M, S, C, MP, PR = (models.Match, models.Season, models.Competition,
+                       models.MarketProjection, models.ProjectionRun)  # fmt: skip
+    rows: list[Any] = []
+    for i in range(0, len(ids), 500):
+        rows += session.execute(
+            select(M, C.source_ref).join(S, S.season_id == M.season_id)
+            .join(C, C.competition_id == S.competition_id)
+            .where(M.match_id.in_(ids[i : i + 500]), C.tier == "cup", ~C.is_national)
+        ).all()  # fmt: skip
+    if not rows:
+        return {}
+    leagues, _ = _bundle_competition_ids(session)
+    roles = neutral.venue_roles(session, [r[0] for r in rows], leagues, neutral.load_rules(),
+                                {r[0].season_id: int(r[1]) for r in rows})  # fmt: skip
+    sw = [int(m) for m, r in zip(roles["match_id"], roles["role"], strict=True)
+          if r == "swapped"]  # fmt: skip
+    if not sw:
+        return {}
+    served: dict[int, dict[str, float]] = {}
+    last = (select(MP.match_id, func.max(PR.generated_at).label("g"))
+            .join(PR, PR.projection_run_id == MP.projection_run_id)
+            .where(MP.match_id.in_(sw), MP.market_type == "1X2").group_by(MP.match_id)
+            .subquery())  # fmt: skip
+    for mid, sel, p in session.execute(
+        select(MP.match_id, MP.selection, MP.probability)
+        .join(PR, PR.projection_run_id == MP.projection_run_id)
+        .join(last, (last.c.match_id == MP.match_id) & (last.c.g == PR.generated_at))
+        .where(MP.market_type == "1X2")
+    ):  # fmt: skip
+        served.setdefault(int(mid), {})[sel] = float(p)
+    mkt: dict[int, dict[str, float]] = {}
+    for mid, sel, q in session.execute(text(
+        "select match_id, lower(selection), avg(1 / decimal_odds) from ("
+        " select distinct on (match_id, bookmaker, selection) match_id, selection,"
+        " decimal_odds from odds_snapshot where market = '1X2' and decimal_odds > 1"
+        " and match_id = any(:ids) order by match_id, bookmaker, selection, observed_at desc"
+        ") x group by 1, 2"), {"ids": sw}):  # fmt: skip
+        mkt.setdefault(int(mid), {})[sel] = float(q)
+
+    def three(d: dict[str, float] | None) -> tuple[float, float, float] | None:
+        if d is None or set(d) != {"home", "draw", "away"}:
+            return None
+        t = sum(d.values())
+        return d["home"] / t, d["draw"] / t, d["away"] / t
+
+    return {m: orientation(three(served.get(m)), three(mkt.get(m))) for m in sw}
+
+
+def oriented(rows: list[Any], feeds: dict[int, str], at: tuple[int, int, int]) -> list[Any]:
+    """Rows (tuples, match id first) in the listed sides' terms: a reversed feed's quotes
+    flipped, an unclear one's dropped. `at`: the positions of market, line (-1: none) and
+    selection in a row."""
+    if not feeds:
+        return rows
+    mk, ln, sl = at
+    out = []
+    for r in rows:
+        how = feeds.get(r[0])
+        if how == "unclear":
+            continue
+        if how == "reversed":
+            m2, l2, s2 = flip(r[mk], r[ln] if ln >= 0 else None, r[sl])
+            r = list(r)
+            r[mk], r[sl] = m2, s2
+            if ln >= 0:
+                r[ln] = l2
+            r = tuple(r)
+        out.append(r)
+    return out
+
 
 def price_rows(session: Session, ids: list[int]) -> list[PriceRow]:
     """Every usable price of these matches: (match, bookmaker, market, selection, price)."""
@@ -47,7 +171,7 @@ def price_rows(session: Session, ids: list[int]) -> list[PriceRow]:
             if spec is None or ln != spec[0] or odds is None or odds <= 1:
                 continue
             out.append((mid, bk, mk, sel.lower(), (_utc(obs), float(odds))))
-    return out
+    return oriented(out, swapped_feeds(session, ids), (2, -1, 3))
 
 
 def _pick(rows: list[PriceRow], upto: dict[int, datetime],
@@ -264,7 +388,7 @@ def summary_rows(session: Session, ids: list[int],
             q = q.where(OS.market.in_(markets))
         for r in session.execute(q):
             out.append((r[0], r[1], r[2], r[3], _utc(r[4]), *r[5:]))
-    return out
+    return oriented(out, swapped_feeds(session, ids), (1, 2, 3))
 
 
 def matches_priced(session: Session) -> dict[tuple[int, int], int]:

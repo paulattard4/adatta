@@ -74,6 +74,15 @@ metric in their acceptance, and routes 1 and 2 apply to that metric in the same 
 6. Pre-registration: the acceptance, the window and the route are written before any score
    on that window is read.
 
+**Amended by D135 (2026-12-16):** in safeguard 1, a refit passes on divergences after D73's
+redo if they are at most 0.1% of post-warm-up transitions and, once there are more than two,
+no chain holds more than half of them; prior sensitivity passes within 1 posterior sd, or if
+the 1X2 forecasts under the halved and doubled priors move by at most 0.005. In safeguard 2,
+D85's check also replaces the old rule in O1, O4, O5 and O6; a comparator with one value (a
+climatology) has no slope, so the band or the challenger's own interval decide. In safeguard
+3, a segment fails only if worse by more than 1.0% and its own paired 95% interval lies
+wholly above 0. Code: `adatta/eval/looks.py`.
+
 ## Guards against creep
 
 - **One step at a time.** A challenger is always compared with the model currently served,
@@ -102,6 +111,9 @@ Picking leagues after seeing a pooled result is not allowed.
 
 A live judging window is fixed in advance: a start date, an end date and a minimum match
 count. It is read once, at its end, with no interim looks that could stop it early.
+**Amended by D135 (2026-12-16):** an acceptance may fix up to four looks in advance, each read
+once, in order, at O'Brien-Fleming intervals (`adatta/eval/looks.py`); a pass closes the
+window, a fail goes on to the next look, and only the last is final.
 Default: one half-season (for 2026/27, the matches from approval to the winter break).
 The acceptance may set a longer window.
 
@@ -300,3 +312,104 @@ Checked against P3-j's known results:
 
 A new signal goes through it before its acceptance is drafted. Its result is stated in
 the draft and recorded as context, not as a test, so it takes no register row.
+
+## D135: gates that fail good models less often, and read sooner (drafted 2026-12-16; approved 2026-12-16: "approve d135", the recommended choice in each)
+
+Owner, 2026-12-16: "do the current model promotion thresholds feel to restrictive/strict. i
+feel that they are but what do you think?", then "Draft D135".
+
+### Why
+
+The accuracy bar (paired intervals on log loss and RPS, D18 and D59's routes) is sound. The
+safeguards stacked on it fail good models on noise, and the live windows are read too late.
+Recent failures were hairline misses on a safeguard, with the accuracy checks passed:
+
+| Challenger | Accuracy | Failed on |
+|---|---|---|
+| C1, UEFA holdout | −7.6% / −3.1% log loss against B_own / B_elo | draw ECE 0.043 against a floor of 0.040 |
+| B3, P(advance) | −1.13% log loss, every cup better | ECE 0.0576 against 0.05 |
+| D123 A, goal walk | checks 1-5 and 7 passed | refit gates 94.1% against P's 99.2%; prior sensitivity in two Spain audits |
+| C1 v3, first dev | proven better than C1 v2 | 1 divergence in 16,000 draws, on 2 of 44 refits |
+| C1, first dev | better on every point estimate | Conference League segment +4.27% on 11 matches |
+
+The safeguards must keep catching real faults: corners' over-spread forecasts (slope 0.71),
+and the Champions League draws C1 priced at 23.4% against 16.3% observed.
+
+### The four changes
+
+1. **Calibration: D85's check everywhere it can still apply.** D85 replaced the per-outcome
+   ECE noise floor with slope and level checks for acceptances drafted after 2026-12-01;
+   earlier windows kept the old rule. That rule fails an equally calibrated challenger
+   about one time in six (D85's table), and a perfectly calibrated forecast at least one of
+   the three outcomes 13% of the time at 300 matches and 15% at 560 (simulation,
+   2026-12-16, 200 repetitions each, `continental.calibration`). D85's rule fails none of
+   them and catches the real faults at least as often: its level check rejects C1's
+   holdout draws (bias +0.043, about 2.5 standard errors). Open windows still on the old
+   rule whose scores have never been computed move to D85's check (scope below).
+2. **Inference: a small, checked allowance for divergences.** Today one divergence fails a
+   refit, even after D73's redo. After the redo, a refit passes on divergences if they are
+   at most 0.1% of post-warm-up transitions (16 in 16,000), no chain holds more than half
+   of them once there are more than two, and R-hat ≤ 1.01 and ESS ≥ 400 hold as now. Prior sensitivity is judged in
+   posterior sds (limit 1, as D62's amendment) or, where a parameter moves more, by its
+   effect on the forecasts: it passes if the 1X2 probabilities under the ×0.5 and ×2
+   priors move by at most 0.005 on the audited matches. R-hat, ESS, the PPC and
+   identifiability are unchanged.
+3. **Segments: fail a segment only when it is credibly worse.** Today (D28) a segment fails
+   when its point estimate is worse than the comparator by more than 1.0%, at any size.
+   Proposed: it fails when the point estimate is worse by more than 1.0% **and** its own
+   paired 95% interval lies wholly above 0. Every segment stays reported.
+4. **Live windows: planned interim looks.** Today a live window is read once at its end
+   ("Live windows (owner choice 3)"). Proposed: an acceptance may fix up to four looks in
+   advance, at dates or match counts, the first at no less than a quarter of the planned
+   matches. Each look reads the paired intervals at an O'Brien-Fleming boundary, so the
+   overall false-promotion rate stays at 5% (two-sided) and the last look barely moves:
+
+   | Looks | Interval at each look, first to last |
+   |---|---|
+   | 1 | 95% |
+   | 2 | 99.48%, 95.2% |
+   | 3 | 99.95%, 98.59%, 95.49% |
+   | 4 | 99.995%, 99.58%, 98.06%, 95.7% |
+
+   Every safeguard is checked at each look. A pass promotes. A fail continues to the next
+   look; only the last is final. Early looks pass only large gains (C1's −7.6% would; a
+   gain of −0.1% would wait for the end), so they speed up the clear winners without
+   lowering the bar.
+
+**Unchanged:** the routes and their margins (D18, D59), the floor check against Phase 1a,
+one step at a time, pre-registration, no tuning on a holdout, no re-judging an opened
+holdout, leakage, odds never features, power stated in every acceptance.
+
+### Which open tests could change (amended before any of their scores exists, as D134)
+
+| Test | Old rule today | Scores computed? | Proposed |
+|---|---|---|---|
+| O1 P3-j J vs P | ECE floor | no (judge refuses before 2027-06-15) | changes 1-3; looks: end of January and the season end |
+| O4 C1 v3, UEFA | ECE floor | no (judge not built) | changes 1-3; D134's three looks keep Bonferroni |
+| O5 Stage B, P(advance) | ECE floor | no (judge not built) | changes 1-3; looks: after the winter rounds and the season end |
+| O6 cards | ECE floor | no (judge refuses before its date) | changes 1-3; looks: end of January and the season end |
+| O3 C2 step 5 | ECE floor | **yes**: a C2 shadow scored 801 of the 2026/27 matches in November | unchanged |
+| O8 edge test | ECE at 0.99 | sealed to 2027-03-02, half run | unchanged |
+| D128 W2 dev | its gate | run under way | unchanged |
+| D85-era tests (O13-O30) | D85 already | per test | changes 2-3 only where no score exists; looks only for windows not yet started |
+
+### Owner choices (D135)
+
+1. **Calibration (change 1):** (a) D85's check for O1, O4, O5 and O6 **(recommended)** /
+   (b) new acceptances only.
+2. **Inference (change 2):** (a) the divergence allowance and the forecast-effect prior
+   check **(recommended)** / (b) the divergence allowance only / (c) unchanged.
+3. **Segments (change 3):** (a) credibly worse by more than 1.0% **(recommended)** /
+   (b) the point-estimate rule kept for segments of 500 matches or more, smaller ones
+   reported / (c) unchanged.
+4. **Interim looks (change 4):** (a) allowed in new acceptances, and added to O1, O5 and O6
+   as the table says **(recommended)** / (b) new acceptances only / (c) unchanged.
+
+### On approval
+
+- Safeguards 1-3 and "Live windows" above are rewritten; DECISIONS D135 records the choices.
+- Code, with tests on known cases before any gate uses it: the divergence allowance and the
+  forecast-effect prior check in the inference gates; the segment rule in the harness; the
+  O'Brien-Fleming intervals (`adatta/eval/looks.py`).
+- O1, O4, O5 and O6's gate files get a dated amendment note and their new looks, before any
+  of their scores exists; the test register's rows follow.

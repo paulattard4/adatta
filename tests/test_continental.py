@@ -223,7 +223,8 @@ def test_leakage_samples_only_the_scored_seasons() -> None:
 
 
 def test_the_uefa_live_gate_keeps_the_holdout_checks() -> None:
-    """D62: C1 v2 is judged live by the UEFA holdout's checks 1-4; D111: two looks, 97.5%."""
+    """D62: C1 v2 is judged live by the UEFA holdout's checks 1-4; D134 (amending D111's two
+    looks at 97.5%): three looks at 98.33%, the first on the matches final by 2027-01-31."""
     from pathlib import Path
 
     import yaml
@@ -234,7 +235,10 @@ def test_the_uefa_live_gate_keeps_the_holdout_checks() -> None:
               "ece_quantile", "checks"):  # fmt: skip
         assert live[k] == held[k], k
     assert [(lk["seasons"], lk["opens_after"], lk["interval"]) for lk in live["looks"]] == [
-        ([2026], "2027-06-30", 0.975), ([2026, 2027], "2028-06-30", 0.975)]  # fmt: skip
+        ([2026], "2027-02-07", 0.98334), ([2026], "2027-06-30", 0.98334),
+        ([2026, 2027], "2028-06-30", 0.98334)]  # fmt: skip
+    assert live["looks"][0]["final_by"] == "2027-01-31"
+    assert sum(1 - lk["interval"] for lk in live["looks"]) <= 0.05 + 1e-9  # Bonferroni
     assert live["rho_phases"] == ["group_stage", "league_phase", "qualifying", "knockout"]
     assert live["model"] == "c1_continental_v3"  # D112
 

@@ -266,9 +266,10 @@ def test_scores_and_the_routes(tmp_path: Path) -> None:
     for i in range(2000):
         hg, ag = int(rng.poisson(1.4)), int(rng.poisson(1.1))
         base = 0.45 if hg > ag else 0.3 if hg == ag else 0.25
+        lean = float(rng.uniform(-0.1, 0.1))  # forecasts vary by match, as real ones do
         for model, tilt in (("J", 0.02), ("P", 0.0)):
-            ph = 0.45 + (tilt if hg > ag else -tilt / 2)
-            pd_ = 0.28 + (tilt if hg == ag else -tilt / 2)
+            ph = 0.45 + lean + (tilt if hg > ag else -tilt / 2)
+            pd_ = 0.28 - lean / 3 + (tilt if hg == ag else -tilt / 2)
             recs.append({"match_id": i, "league_id": 39 if i % 2 else 40, "hg": hg, "ag": ag,
                          "horizon": "lk", "model": model, "model_run_id": 1,
                          **ej.scores(_matrix(ph, pd_), hg, ag)})  # fmt: skip
@@ -284,12 +285,27 @@ def test_scores_and_the_routes(tmp_path: Path) -> None:
 def test_the_verdict_is_read_once_after_the_window(tmp_path: Path) -> None:
     w = World(tmp_path)
     gate = ej.load_gate()
-    early = datetime(2027, 5, 1, tzinfo=UTC)
-    with pytest.raises(SystemExit):
+    early = datetime(2027, 2, 1, tzinfo=UTC)  # before look0 (D135)
+    with pytest.raises(SystemExit, match="after 2027-02-07"):
         ej.judge(w.s, w.store, list(LEAGUES), early, gate)
-    w.store.put(ej.MARKER, b"{}")
-    with pytest.raises(SystemExit):
+    with pytest.raises(SystemExit, match="under look look0"):  # too few pairs: nothing read
+        ej.judge(w.s, w.store, list(LEAGUES), datetime(2027, 2, 8, tzinfo=UTC), gate)
+    from adatta.adapters.storage import try_get
+
+    assert try_get(w.store, f"{ej.MARKER}/look0") is None
+    w.store.put(ej.MARKER, b"{}")  # the single read before D135
+    with pytest.raises(SystemExit, match="already read"):
         ej.judge(w.s, w.store, list(LEAGUES), datetime(2027, 7, 1, tzinfo=UTC), gate)
+
+
+def test_the_o1_gate_has_d135s_looks_and_rules() -> None:
+    from adatta.eval import looks as lk
+
+    gate = ej.load_gate()
+    looks = lk.load_looks(gate)
+    assert [x.name for x in looks] == ["look0", "look1"]
+    assert abs(looks[0].interval - 0.9948) < 1e-3 and abs(looks[1].interval - 0.952) < 1e-3
+    assert gate["calibration"] == "d85" and gate["segment_rule"] == "credible"
 
 
 def test_live_training_signals_align_with_ps_training_rows() -> None:

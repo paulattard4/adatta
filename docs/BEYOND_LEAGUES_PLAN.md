@@ -5192,6 +5192,62 @@ Reported: the margin check by refit ran from 0.800 to 0.985, median 0.935 (v1: e
 the check most of the way, but not inside the band in a third of the refits, and forecasts barely
 changed.
 
+## Women's internationals, a third form (D138; drafted 2026-12-17; approved 2026-12-17: "Approve D138")
+
+Owner, 2026-12-17: "Draft it". Seen so far: D117's and D118's dev results (v1 and v2 both
+fail check 4 alone; v2's margin check had a median of 0.935, with 20 of 55 refits above 0.95),
+and the exploratory fits below. No new forecast was scored. The fits at 2024-08-05 train on dev
+results (a check on training rows only), and v2's dev margin checks were seen before these
+forms were chosen, so any form taken forward is tested on years already looked at. It would
+count as a new test in the register, and the holdout (2025 to 7 December 2026) stays locked
+until a dev pass.
+
+**What the data says.** Wins by 4 or more are 32% of matches where a side has at most 2 earlier
+matches, against 17% where both have 20 or more; 33% in qualifiers, 19% in friendlies. So the
+wide margins come mostly from sides the model has little history on.
+
+**What was tried.** Each form fitted at two dates, 1,000 draws (2023-01-09: 1,085 training
+matches, no dev match; 2024-08-05: 2,078, dev rows as training only). The margin check is the
+share of simulated seasons with fewer 4+ wins than observed; it passes from 0.05 to 0.95.
+
+| Form | 4+ check, 2023-01-09 | 4+ check, 2024-08-05 | Sampling |
+|---|---|---|---|
+| v2 (D118, as built) | 0.86 | 0.95 | fails R-hat at both dates; ESS too at the second |
+| v2 + Student-t team strengths | 0.865 | **0.967** | passes at both |
+| v2 + activity term (on the goal level) | 0.90 | **0.985** | fails ESS at the second |
+| v1 + Student-t | 0.995 | 1.000 | draw rate and spread of totals far off |
+| v1 + activity term | 0.99 | 1.000 | draw rate and spread far off |
+
+- **Student-t strengths** (u_raw ~ Student-t, nu ~ Gamma(2, 0.1)) fix v2's sampling: it
+  converges cleanly at both dates. But the margin check barely moves (0.86 to 0.865, 0.95 to
+  0.967), so it would likely fail check 4 again on the later refits.
+- **The activity term** (b_act x the centred log of a side's training matches, on the goal
+  level of both sides) is strongly estimated (b_act about 2.0, sd 0.2) but makes the check
+  worse. It moves how many goals active sides score, not how wide the gap is when one side
+  is new. The data above points at the gap.
+- At the second date the observed 4+ share is 24.5% against the model's 22.9%: a 1.6-point
+  shortfall, small for forecasts (v2 moved log loss by 0.00% against v1) but clear on 2,078
+  matches.
+
+**So no form found yet passes the check at both dates.** Running a dev test now would most
+likely fail check 4 a third time.
+
+**Owner choices (D138):**
+1. **Next step:**
+   - (a) one more exploration, about 2 hours locally, no CI run: the activity term on the
+     gap instead of the level (a side with little history gets a wider strength scale), with
+     Student-t strengths. Draft the dev test only if both dates land inside the band; if not,
+     stop as (c) **(recommended)**;
+   - (b) dev-test v2 + Student-t now under D117's checks: one CI run of about 2 hours, likely
+     to fail check 4 on the later refits;
+   - (c) stop: women's internationals stay shown without a forecast until there is more data
+     or a new idea.
+2. **Sampling fix:** whatever happens to the margin check, keep Student-t strengths as the
+   women's form from here on, as it fixes v2's R-hat failures: yes **(recommended)** / no.
+
+**Cost:** (a) about 2 hours of local fits, no money, no API requests; a dev run later only on
+a new draft.
+
 ## Women's club leagues (D119; drafted 2026-12-09 before building, approved 2026-12-09)
 
 Owner, 2026-12-09: "Yes, draft it" (women's club football, after learning D117 covers national
@@ -6608,6 +6664,24 @@ reference `python -m adatta.eval.playoffs run` with workflow `playoffs.yml`, and
   baseline leagues (2026/27 only), ECE per outcome at most 0.06, read once after
   2027-07-01. Its judge is built before then.
 
+**Dev reference, 2026-12-17 (CI run 50074925563; reported, not gated).** The served model on
+126 play-off matches of 2019-2023 between two sides of one bundle, from 58 weekly refits (38
+fitted here; R-hat above 1.01 in 1, divergences in 1; largest tail 4e-9).
+- **1X2:** log loss 1.0934, RPS 0.2322 (equal thirds would score 1.0986: play-off sides are
+  close, so the forecasts carry little edge).
+- **Level:** home forecast 0.418 against 0.389 observed, draw 0.299 against 0.270, away 0.283
+  against 0.341: away wins under-forecast. Second legs drew 17% of the time against 30%
+  forecast (52 matches).
+- **ECE (10 equal-count bins):** home 0.114, draw 0.066, away 0.108.
+- **Raised, not changed: the look can't be met as registered.** `config/playoffs_live_gate.yml`
+  asks for ECE at most 0.06 per outcome, A1's margin on about 800 ties. Simulated, a perfectly
+  calibrated forecast on 126-150 matches has a median ECE of about 0.10 (home 0.11, draw 0.10,
+  away 0.10 at 126), and passes one outcome's 0.06 only 2-5% of the time, all three almost
+  never. So the bundles group would be withdrawn in July 2027 whatever the model does, the
+  flaw D130's gate had (amended there before any score, owner: "Pool them, null ECE"). This
+  gate wasn't amended before this reference was scored, and the reference sits at about the
+  noise floor, so any change now is made knowing a score. It is the owner's decision.
+
 ### More cups: the domestic super cups and league cups, then the other leagues' cups (drafted 2026-12-16 before building; D130, approved 2026-12-16: "approve all four")
 
 Owner, 2026-12-16: "we need to consider all relevant domestic cups/knockouts ie the EFL Cup,
@@ -6719,6 +6793,28 @@ Both well inside the daily quota. No money.
     Gibraltar's Rock Cup 30, Kosovo's Cup 41);
   - 27 super cups, 106 matches in all (at most 9 each).
   Step 2 (the per-country model check) is drafted next, with these numbers.
+
+**Dev reference, 2026-12-17 (CI run 50081463963): pass; the six cups served.**
+- 196 dev ties (2019-2023), 67 refit weeks, 51 fitted in CI; R-hat, ESS and divergences
+  clean in every refit; largest tail mass 5.4e-06.
+- Pooled check (`more_cups.verdict`, A1's ECE, 10 equal-width bins, against the 95th
+  percentile of a perfectly calibrated forecast's ECE on the same forecasts):
+
+  | outcome | ECE | noise floor | within |
+  |---|---|---|---|
+  | home | 0.0689 | 0.1053 | yes |
+  | draw | 0.0151 | 0.0673 | yes |
+  | away | 0.0686 | 0.1012 | yes |
+
+- Reported, not gated: 1X2 log loss 1.0000, RPS 0.2083. Home forecast 0.434 against 0.378
+  observed, away 0.332 against 0.388 (the away lean A1 and the play-offs showed). EFL Cup
+  (159) log loss 0.980; the super cups, 5-15 ties each, too few to read alone. The summary
+  table's ECE (0.109, 0.073, 0.079) uses equal-count bins and is not the gated figure.
+- **Served:** the six cups' status set to `served` in `config/more_cups.yml` the same day;
+  their ties join the capture tick and the pages, with 90' forecasts where both sides are in
+  the bundle's fitted leagues (principle 8; an EFL Cup tie with a League Two side stays
+  "Not forecast"). The served cups' Elo history for C1 (`config/cup_formats.yml`) is
+  unchanged. P(advance) for them is a trial under D131.
 
 ### Team to qualify for every knockout, sooner (drafted 2026-12-16 before building; D131, approved 2026-12-16: "approve all four")
 
@@ -6956,6 +7052,31 @@ where the draft left it open:
   - The half-width is then about 1.5%, so a gain of about 2.1% is detectable at 80% power.
 - **Data floor:** a group's sides need a year of stored league history, as C1. Cyprus's
   history starts in August 2018, so its sides count from 2019/20.
+
+**Dev verdict, 2026-12-17 (run 49942251840, read once): FAIL on check 4 (calibration); the
+holdout stays unopened and nothing is shown (D136: dev is go or stop).** 1,550 matches
+(13 v Phase 1a 863, Phase 1a v Phase 1a 687), 47 refits.
+- **Checks 1-3 pass, by a wide margin:**
+  - vs B_own: 1X2 log loss −7.27% (diff −0.0721 [−0.0873, −0.0570]), RPS −11.44%;
+  - vs B_elo: log loss −10.32% (−0.1059 [−0.1257, −0.0861]), RPS −16.31%;
+  - every segment (competition, pairing, qualifying or main rounds) better than both. The
+    smallest gain: Phase 1a v Phase 1a vs B_elo, −3.71% [−5.8%, −1.6%].
+- **Check 4 fails (D85 against B_elo):**
+  - home bias −0.0526 (se 0.0127; B_elo −0.0251): home wins came about 5 points more often
+    than forecast;
+  - away slope 1.264 [1.105, 1.423] (B_elo 0.808): away-win probabilities too cautious;
+  - home slope 1.057, draw slope 0.740 and the draw and away levels pass.
+- **Checks 5 and 6 pass:** 0 of 47 refits fail (7 C1 and 3 B_own redone), worst R-hat 1.006,
+  2 divergences; prior sensitivity passes (forecast moves 0.003); leakage 0 of 50.
+- **Reported:** the largest tail beyond 20 goals a side, 0.81, is one posterior draw's, not
+  a forecast's. 4 of 1,550 matches have a draw above 0.1, all 2019/20 qualifiers of a 13-
+  bundle side v a Phase 1a side, when training was thinnest; the median is 1e-9. The
+  matrices are renormalised, so it doesn't move the 1X2.
+- **What it says:** the ordering is right (large gains on both baselines), the level isn't.
+  Phase 1a hosts win more than the model gives them, and the away side's chances are not
+  spread enough. A re-specification (a home term for the Phase 1a groups, or a recalibrated
+  spread) would be a new decision, stated before any new score; this dev reading isn't re-
+  judged.
 
 ## Cross-cutting
 

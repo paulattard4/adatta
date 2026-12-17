@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import polars as pl
+import pytest
 from test_backtest import LEAGUES
 from test_serve import AS_OF, PROD, K, World
 
@@ -68,10 +69,15 @@ def test_the_rules_know_each_cups_extra_time() -> None:
         assert (why is None) == ok, season
 
 
-def test_a_pending_cup_is_not_served_and_the_served_cups_stay_the_five() -> None:
+def test_a_pending_cup_is_not_served_and_the_served_cups_stay_the_five(tmp_path: Path) -> None:
     assert set(cup_ties.cup_bundles()) == FIVE  # the European model's Elo history is unchanged
-    assert mc.served() == {}  # nothing is served before its dev check
-    why = mc.pending_reason(48)
+    # the six passed their pooled dev check (2026-12-17, CI run 50081463963)
+    assert mc.served() == mc.cups() and len(mc.served()) == 6
+    assert mc.pending_reason(48) is None
+    pending = tmp_path / "more_cups.yml"
+    pending.write_text(mc.PATH.read_text().replace("status: served", "status: pending"))
+    assert mc.served(pending) == {}  # nothing is served before its dev check
+    why = mc.pending_reason(48, pending)
     assert why is not None and "EFL Cup" in why
     assert mc.pending_reason(45) is None  # not one of D130's cups
     assert set(ct.COMPS) == {"2", "3", "848"}  # C1's inputs are unchanged
@@ -121,11 +127,16 @@ class CWorld(World):
         self.s.flush()
 
 
-def test_a_pending_cups_tie_is_listed_with_why_it_has_no_forecast(tmp_path: Path) -> None:
+def test_a_pending_cups_tie_is_listed_with_why_it_has_no_forecast(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     w = CWorld(tmp_path)
     mid = w.fixture(K, league=48, home=1, away=5, rnd="3rd Round")
     ctx = views.Context(bundles={"england": LEAGUES}, model_name=PROD, max_goals=10,
                         store=w.store)  # fmt: skip
+    assert 48 in ctx.cups and 48 not in ctx.pending_cups  # served since 2026-12-17
+    pending = {k: mc.PENDING for k in mc.cups()}
+    monkeypatch.setattr(mc, "status", lambda path=mc.PATH: pending)
     assert 48 not in ctx.cups and ctx.pending_cups[48] == "england"
     now = K - timedelta(days=2)
     fl = views.fixture_list(w.s, ctx, now)

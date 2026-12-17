@@ -3,18 +3,18 @@
 # and the European model's Elo history, which reads them, are unchanged until a cup here
 # passes its dev reference.
 #
-# status: pending  captured, not forecast: its dev reference (A1 on 2019-2023, ECE per
-#                  outcome at most 0.06) is still to be judged
+# status: pending  captured, not forecast: its dev reference (A1 on 2019-2023, the six cups
+#                  pooled, ECE per outcome within its noise floor) is still to be judged
 #         served   A1's 90' forecasts served as the five cups' are
 #         trial    failed the dev reference: shown as a trial once a look is stated
 # Other fields as config/cup_formats.yml (adatta/features/knockout.py reads the rules).
 formats:
-  48: {name: EFL Cup, bundle: england, second_meeting: leg, status: pending}
-  528: {name: Community Shield, bundle: england, second_meeting: none, status: pending}
-  556: {name: Supercopa de Espana, bundle: spain, second_meeting: leg, status: pending}
-  547: {name: Supercoppa Italiana, bundle: italy, second_meeting: none, status: pending}
-  529: {name: DFL Supercup, bundle: germany, second_meeting: none, status: pending}
-  526: {name: Trophee des Champions, bundle: france, second_meeting: none, status: pending}
+  48: {name: EFL Cup, bundle: england, second_meeting: leg, status: served}
+  528: {name: Community Shield, bundle: england, second_meeting: none, status: served}
+  556: {name: Supercopa de Espana, bundle: spain, second_meeting: leg, status: served}
+  547: {name: Supercoppa Italiana, bundle: italy, second_meeting: none, status: served}
+  529: {name: DFL Supercup, bundle: germany, second_meeting: none, status: served}
+  526: {name: Trophee des Champions, bundle: france, second_meeting: none, status: served}
 
 # Written 2026-12-16 from the competitions' rules, then checked against every stored tie of
 # 2016-2023 and 2026 (`python -m adatta.eval.more_cups rules`; the holdout seasons are not

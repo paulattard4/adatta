@@ -178,6 +178,30 @@ def fixture_matrices(draws: Draws, fd: FitData, fixtures: list[Fixture], max_goa
     draw) terms on log lambda_home and log lambda_away of the listed sides, added to the
     walk's. A `swapped` fixture is scored with its sides exchanged and its matrix transposed
     back, so every matrix is in the listed orientation."""
+    lam, mu_, rho, kappa, sw = _fixture_params(draws, fd, fixtures, walk, extra_offset)
+    mats = [score_matrices(lam[k], mu_[k], rho[k], kappa[k], max_goals)
+            for k in range(len(fixtures))]  # fmt: skip
+    return [m.transpose(0, 2, 1) if sw[k] else m for k, m in enumerate(mats)]
+
+
+def fixture_scored(draws: Draws, fd: FitData, fixtures: list[Fixture], max_goals: int,
+                   walk: hz.Walk | None = None) -> list[tuple[Arr, Arr, Arr]]:  # fmt: skip
+    """Per fixture, `fixture_matrices`' matrices with the per-draw goal rates they come from,
+    of the listed home and away sides (a swapped fixture's exchanged back), from one pass:
+    D131's extra time reads the rates."""
+    lam, mu_, rho, kappa, sw = _fixture_params(draws, fd, fixtures, walk, None)
+    out = []
+    for k in range(len(fixtures)):
+        m = score_matrices(lam[k], mu_[k], rho[k], kappa[k], max_goals)
+        out.append((m.transpose(0, 2, 1), mu_[k], lam[k]) if sw[k] else (m, lam[k], mu_[k]))
+    return out
+
+
+def _fixture_params(draws: Draws, fd: FitData, fixtures: list[Fixture], walk: hz.Walk | None,
+                    extra_offset: tuple[Arr, Arr] | None
+                    ) -> tuple[Arr, Arr, Arr, Arr, NDArray[np.bool_]]:  # fmt: skip
+    """(lam, mu, rho, kappa) per fixture and draw, in the scored orientation, and the
+    swapped flags."""
     if "delta" in draws:
         raise ValueError("D16 shifts are not served; the champion has none")
     tix = {int(t): i for i, t in enumerate(fd.team_ids)}
@@ -204,9 +228,7 @@ def fixture_matrices(draws: Draws, fd: FitData, fixtures: list[Fixture], max_goa
     rho = np.asarray(draws["rho"])
     rho = rho[league] if rho.ndim == 2 else np.broadcast_to(rho, lam.shape)
     kappa = np.asarray(draws["kappa"])[league] if "kappa" in draws else np.zeros_like(lam)
-    mats = [score_matrices(lam[k], mu_[k], rho[k], kappa[k], max_goals)
-            for k in range(len(fixtures))]  # fmt: skip
-    return [m.transpose(0, 2, 1) if sw[k] else m for k, m in enumerate(mats)]
+    return lam, mu_, rho, kappa, sw
 
 
 # --------------------------------------------------------------------------- refits

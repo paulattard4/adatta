@@ -394,6 +394,21 @@ def _playoff_trial(session: Session, settings: Any) -> Any:
                                                     walk=walk)  # fmt: skip
 
 
+def _tie_trial(session: Session, settings: Any) -> Any:
+    """D131: trial P(advance) of club knockout ties, in their own table; numpy and scipy."""
+    from adatta.eval import harness
+    from adatta.model import horizon as hz
+    from adatta.model.backtest import production_spec
+    from adatta.sim import tie_trial
+
+    cfg = harness.load_config()
+    spec = production_spec(cfg)
+    walk = hz.Walk(spec.seed, spec.structure) if spec.widen else None
+    store = make_store(settings)
+    return lambda now: tie_trial.run(session, store, dict(cfg.bundles), spec.model_name,
+                                     cfg.max_goals, now=now, walk=walk)  # fmt: skip
+
+
 def _refits_due(session: Session) -> Any:
     """Live refits due now (D33), as "bundle stamp" labels for the capture log."""
     from adatta.eval import c2, harness
@@ -499,6 +514,7 @@ def capture() -> None:
             c2=_c2_projector(session, settings), lineup_j=_lineup_j_shadow(session, settings),
             cards=_cards_shadow(session, settings), uefa=_uefa_trial(session, settings),
             playoffs=_playoff_trial(session, settings),
+            tie_trial=_tie_trial(session, settings),
             national_travel=_national_travel_shadow(session, settings),
             national_regulars=_national_regulars_shadow(session, settings),
             c2_laplace=_c2_laplace_shadow(session, settings),

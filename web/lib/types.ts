@@ -141,6 +141,7 @@ export interface QualifyLeg { match_id: number; home: string; away: string; kick
 export interface Qualify {
   milestone: string; generated_at: string; label: string; stage: string;
   home: Prob; away: Prob; path: Record<string, Prob>; legs: QualifyLeg[]; round: string;
+  trial?: string | null; // D131: a club tie's trial P(advance), and why it is one
 }
 
 export interface TournamentEntry { edition: string; name: string; as_of: string }

@@ -9,10 +9,10 @@ around now.
   (UEFA; read for the state only, no model reads it) or `config/tournament_formats.yml`
   `ties` (national). A round with no written rule shows its results only.
 - **The state** is explicit (`state`), from the stored 90', extra-time and penalty scores.
-- **Going through only where served.** National ties show the stored `Qualify` rows (the
-  match page's panel). Domestic cup ties show none: B3's P(advance) on 2026/27 cup ties is
-  the Stage B live window (D63), read once after 15 June 2027, and nothing here computes
-  it. UEFA ties have none; their legs show the trial forecast (D111), marked as one.
+- **Going through.** National ties show the stored `Qualify` rows (the match page's panel).
+  Domestic cup and UEFA ties show the stored trial (D131, `sim.tie_trial`: B3 on the legs'
+  forecasts), marked as one: the cups' test is D63's live window, read once after 15 June
+  2027, and nothing here computes P(advance).
 - **Leg forecasts** are the stored 1X2 of the latest milestone (the fixture list's headline),
   or why there is none.
 """
@@ -46,19 +46,15 @@ STOPPED = {"PST", "CANC", "ABD", "SUSP"}
 AWARDED = {"AWD", "WO"}
 GROUP_WORDS = ("group", "league stage", "league phase", "regular season")
 
-CUP_GATE = (
-    "Not served. P(advance) for domestic cup ties is the Stage B live test (D63): no "
-    "score on a 2026/27 tie is computed before it is read, once, after 15 June 2027."
-)
-UEFA_NONE = ("Not served: the European model is on trial (D111; its test is read after 30 June "
-             "2027), so there is no going-through probability.")  # fmt: skip
+UEFA_NONE = ("On trial: the European model is not proven (D111; its test is read after 30 "
+             "June 2027), so its legs and going-through probabilities (D131) are marked as a "
+             "trial.")  # fmt: skip
 NO_RULE = "No written rule for this round: its results only, never a state the rule decides."
 NOT_AVAILABLE = [
     sc.Unavailable(panel="UEFA league phase", reason="No league-phase simulator, so no "
                    "qualification probabilities for the 36-team tables."),
     sc.Unavailable(panel="CONCACAF Nations League", reason="No written tie rule (it needs the "
                    "regulations themselves): its rounds show results only."),
-    sc.Unavailable(panel="Domestic cups: going through", reason=CUP_GATE),
 ]  # fmt: skip
 
 
@@ -448,6 +444,10 @@ def cards(session: Session, ctx: v.Context, found: Sequence[Found], now: datetim
     uefa_ids = [m.match_id for f in found if f.comp.kind == UEFA for m in f.rows]
     trial = uefa.leg_headlines(session, uefa_ids)
     uefa_why = uefa.leg_reasons(session, [i for i in uefa_ids if i not in trial], now)
+    uefa_why_all = {i: w for i, w in uefa_why.items() if w}
+    from adatta.sim import tie_trial as tt
+
+    trial_rows = tt.latest(session, cup_ids + uefa_ids)  # D131
     out = []
     for f in found:
         t, names = f.tie, {r.home_id: r.home for r in f.rows} | {r.away_id: r.away for r in f.rows}
@@ -475,7 +475,8 @@ def cards(session: Session, ctx: v.Context, found: Sequence[Found], now: datetim
                 trial=uefa_trial.NOTE if on_trial and head is not None else None))  # fmt: skip
         q, sides, note = None, None, None
         if not f.done:
-            q, sides, note = _going_through(session, f, proj, nat_why)
+            q, sides, note = _going_through(session, f, proj, nat_why, now, trial_rows,
+                                            cup_why | uefa_why_all)  # fmt: skip
         s = f.state
         out.append(sc.KnockoutTie(
             key=f.key, competition_id=f.comp.competition_id, season=f.season, round=t.round,
@@ -506,16 +507,17 @@ def _leg_reason(kind: str, m: v.MatchRow, now: datetime, cup_why: Mapping[int, s
 
 def _going_through(session: Session, f: Found,
                    proj: Mapping[int, dict[str, list[models.MarketProjection]]],
-                   nat_why: Mapping[int, str]
+                   nat_why: Mapping[int, str], now: datetime,
+                   trial_rows: Mapping[int, models.TieTrial] | None = None,
+                   leg_why: Mapping[int, str] | None = None,
                    ) -> tuple[sc.Qualify | None, list[str] | None, str | None]:  # fmt: skip
-    """The going-through panel where one is served (national ties: the match page's panel,
-    from the next leg to play, else the last), its leg's listed sides, or why there is none."""
+    """The going-through panel where there is one (national ties: the match page's panel,
+    from the next leg to play, else the last; club ties: D131's stored trial), its leg's
+    listed sides, or why there is none."""
     if f.rule is None:
         return None, None, NO_RULE
-    if f.comp.kind == CUP:
-        return None, None, CUP_GATE
-    if f.comp.kind == UEFA:
-        return None, None, UEFA_NONE
+    if f.comp.kind in (CUP, UEFA):
+        return club_going_through(f, now, trial_rows or {}, leg_why or {})
     from adatta.api import national
     from adatta.sim import national_serve as ns
 
@@ -529,6 +531,57 @@ def _going_through(session: Session, f: Found,
     if q is None:
         return None, None, nat_why.get(nxt.match_id, ns.NOT_YET)
     return q, [nxt.home, nxt.away], None
+
+
+def _leg_score(p: knockout.Played) -> str | None:
+    if p.nt is None or p.status not in FINISHED:
+        return None
+    s = f"{p.nt[0]}-{p.nt[1]}"
+    et, pens = _pair(*p.et), _pair(*p.pens)
+    if et is not None and p.status in ("AET", "PEN"):
+        s += f" (aet {p.nt[0] + et[0]}-{p.nt[1] + et[1]})"
+    if pens is not None and p.status == "PEN":
+        s += f", {pens[0]}-{pens[1]} pens"
+    return s
+
+
+def club_going_through(f: Found, now: datetime, trial_rows: Mapping[int, models.TieTrial],
+                       leg_why: Mapping[int, str]
+                       ) -> tuple[sc.Qualify | None, list[str] | None, str | None]:  # fmt: skip
+    """D131: a club tie's stored trial P(advance) for its stage now, relative to the next
+    leg's listed sides, or why there is none. Reads stored rows only, computes nothing."""
+    from adatta.sim import tie_trial as tt
+
+    assert f.rule is not None
+    s = tt.stage_of(f.tie, f.rule, now)
+    if s is None:
+        return None, None, tt.IN_PLAY
+    if isinstance(s, str):
+        return None, None, s
+    row = trial_rows.get(s.next.match_id)
+    if row is None or row.stage != s.stage or (row.team_a, row.team_b) != (f.tie.a, f.tie.b):
+        why = next((leg_why[p.match_id] for p in s.need if p.match_id in leg_why), None)
+        if why is None:
+            why = tt.EARLY if s.next.kickoff > now + serve.HORIZON else tt.NOT_YET
+        return None, None, why
+    names = {m.home_id: m.home for m in f.rows} | {m.away_id: m.away for m in f.rows}
+    home_is_a = s.next.home == f.tie.a
+    side = {"a": "home" if home_is_a else "away", "b": "away" if home_is_a else "home"}
+
+    def prob(x: Sequence[float]) -> sc.Prob:
+        return sc.Prob(p=x[0], lo=x[1], hi=x[2])
+
+    pr = row.probs
+    by_side = {side["a"]: prob(pr["a"]), side["b"]: prob(pr["b"])}
+    path = {f"{side[k[0]]}_{k[2:]}": prob(x) for k, x in pr["path"].items()}
+    legs = [sc.QualifyLeg(match_id=p.match_id, home=names.get(p.home, str(p.home)),
+                          away=names.get(p.away, str(p.away)), kickoff=p.kickoff,
+                          score=_leg_score(p)) for p in f.tie.matches]  # fmt: skip
+    q = sc.Qualify(milestone="Trial", generated_at=v._utc(row.generated_at), label=tt.LABEL,
+                   stage=tt.STAGE_TEXT[s.stage], home=by_side["home"], away=by_side["away"],
+                   path=path, legs=legs, round=f.tie.round,
+                   trial=tt.NOTE if f.comp.kind == CUP else tt.UEFA_NOTE)  # fmt: skip
+    return q, [names.get(s.next.home, "?"), names.get(s.next.away, "?")], None
 
 
 # ---------------------------------------------------------------------------------- views
@@ -623,14 +676,34 @@ def round_view(session: Session, ctx: v.Context, now: datetime, competition_id: 
     return _round(season, round_, rf, {c.key: c for c in cards(session, ctx, rf, now)})
 
 
-def strip(session: Session, ctx: v.Context, match_id: int, now: datetime) -> sc.TieStrip | None:
-    """The match page's line for a knockout leg: which leg, the tie's state, and its card."""
+def _found(session: Session, ctx: v.Context, match_id: int, now: datetime) -> Found | None:
     m = session.get(models.Match, match_id)
     season = session.get(models.Season, m.season_id) if m is not None else None
     if season is None:
         return None
-    found = next((f for f in load(session, ctx, now, competition_id=season.competition_id)
-                  if any(x.match_id == match_id for x in f.rows)), None)  # fmt: skip
+    return next((f for f in load(session, ctx, now, competition_id=season.competition_id)
+                 if any(x.match_id == match_id for x in f.rows)), None)  # fmt: skip
+
+
+def club_qualify(session: Session, ctx: v.Context, match_id: int, now: datetime
+                 ) -> sc.Qualify | None:  # fmt: skip
+    """D131: the match page's trial going-through panel for a club tie's leg, shown on the
+    leg it was written for (the next to play), with the listed sides as the page's."""
+    f = _found(session, ctx, match_id, now)
+    if f is None or f.comp.kind not in (CUP, UEFA) or f.rule is None or f.done:
+        return None
+    from adatta.sim import tie_trial as tt
+
+    q, _, _ = club_going_through(f, now, tt.latest(session, [match_id]), {})
+    if q is None:
+        return None
+    s = tt.stage_of(f.tie, f.rule, now)
+    return q if isinstance(s, tt.Stage) and s.next.match_id == match_id else None
+
+
+def strip(session: Session, ctx: v.Context, match_id: int, now: datetime) -> sc.TieStrip | None:
+    """The match page's line for a knockout leg: which leg, the tie's state, and its card."""
+    found = _found(session, ctx, match_id, now)
     if found is None:
         return None
     t = found.tie

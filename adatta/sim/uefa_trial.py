@@ -202,13 +202,11 @@ def gap(post: dict[str, Any], home: int, away: int, season: int) -> Arr | float:
     return v3.offset(post, home, season) - v3.offset(post, away, season)
 
 
-def matrices(post: dict[str, Any], bundle_home: str, bundle_away: str, neutral: bool,
-             phase: str, home: dict[str, Any], away: dict[str, Any],
-             euro: Arr | float = 0.0) -> Arr:  # fmt: skip
-    """(draws, n, n) score matrices: draw k of the fit with draw k of both sides, as
-    `continental.predict` (acceptance 1 holds them equal). `euro` is the clubs' `gap`."""
-    from adatta.eval import cup_terms
-
+def rates(post: dict[str, Any], bundle_home: str, bundle_away: str, neutral: bool,
+          phase: str, home: dict[str, Any], away: dict[str, Any],
+          euro: Arr | float = 0.0) -> tuple[Arr, Arr, Arr, Arr]:  # fmt: skip
+    """(lam, mu, rho, kappa) per draw, as `matrices` scores them (D131's extra time reads
+    the rates)."""
     bi = {b: i for i, b in enumerate(ct.BUNDLE_ORDER)}
     dq = post["Q"][:, bi[bundle_home]] - post["Q"][:, bi[bundle_away]] + euro
     ah, dh = np.asarray(home["att"]), np.asarray(home["def"])
@@ -216,7 +214,18 @@ def matrices(post: dict[str, Any], bundle_home: str, bundle_away: str, neutral: 
     lam = np.exp(post["c"] + post["h"] * (1 - float(neutral)) + ah - da + dq)
     mu = np.exp(post["c"] + aa - dh - dq)
     rho = post["rho_u"][:, ct.PHASES.index(phase)]
-    return cup_terms.matrices(lam, mu, rho, np.asarray(home["kappa"]), ct.MAX_GOALS)
+    return lam, mu, rho, np.asarray(home["kappa"])
+
+
+def matrices(post: dict[str, Any], bundle_home: str, bundle_away: str, neutral: bool,
+             phase: str, home: dict[str, Any], away: dict[str, Any],
+             euro: Arr | float = 0.0) -> Arr:  # fmt: skip
+    """(draws, n, n) score matrices: draw k of the fit with draw k of both sides, as
+    `continental.predict` (acceptance 1 holds them equal). `euro` is the clubs' `gap`."""
+    from adatta.eval import cup_terms
+
+    lam, mu, rho, kappa = rates(post, bundle_home, bundle_away, neutral, phase, home, away, euro)
+    return cup_terms.matrices(lam, mu, rho, kappa, ct.MAX_GOALS)
 
 
 def _stat(x: Arr) -> list[float]:

@@ -134,11 +134,13 @@ def test_build_groups_unplayed_legs_with_the_cup_rules() -> None:
     assert r16.rule is not None and r16.rule.legs == 1 and r16.state.code == "not_started"
 
 
-def test_cups_get_no_going_through_and_nothing_computes_b3() -> None:
+def test_cups_read_the_stored_trial_and_nothing_computes_b3() -> None:
+    from adatta.sim import tie_trial as tt
+
     rules = ko.load_rules()
     found = ko.build([row(1, A, B, "NS", T0, round_="Round of 16")], {7: 2026}, {}, rules, set())
-    q, sides, why = ko._going_through(None, found[0], {}, {})  # type: ignore[arg-type]
-    assert (q, sides, why) == (None, None, ko.CUP_GATE)
+    q, sides, why = ko._going_through(None, found[0], {}, {}, T0 - timedelta(days=1))  # type: ignore[arg-type]
+    assert (q, sides, why) == (None, None, tt.NOT_YET)  # D131: no stored trial row yet
     # no P(advance) model is reached from the tracker: not B3, not the national tie model
     tree = ast.parse(Path("adatta/api/knockouts.py").read_text())
     used = {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}

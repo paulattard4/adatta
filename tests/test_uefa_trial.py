@@ -404,6 +404,7 @@ ALLOWED = {
     "adatta/db/models.py", "adatta/sim/uefa_trial.py", "adatta/model/continental_live.py",
     "adatta/cli.py", "adatta/capture/jobs.py", "adatta/api/uefa.py", "adatta/api/views.py",
     "adatta/api/knockouts.py",
+    "adatta/sim/tie_trial.py",  # D131: UEFA ties' P(advance), itself a trial kept apart
 }  # fmt: skip
 
 
@@ -496,4 +497,38 @@ def test_knockout_legs_give_the_trial_or_its_reason(tmp_path: Path) -> None:
     w.tick()
     assert set(uefa.leg_headlines(w.s, [mid, out])) == {mid}
     assert "outside" in str(uefa.leg_reasons(w.s, [out], NOW)[out])
-    assert "D111" in knockouts.UEFA_NONE
+    assert "D111" in knockouts.UEFA_NONE and "D131" in knockouts.UEFA_NONE
+
+
+def test_a_uefa_tie_gets_its_trial_p_advance_from_the_trial_models_legs(tmp_path: Path) -> None:
+    """D131: both legs of a UEFA tie scored by C1 v3, as the trial scores each leg."""
+    from adatta.features import cup_ties, knockout
+    from adatta.sim import tie_trial as tt
+
+    w = World(tmp_path)
+    w.fit()
+    one = w.match("2", ENG, FRA, round_="Round of 16")
+    two = w.match("2", FRA, ENG, KICK + timedelta(days=7), round_="Round of 16")
+    legs = [knockout.Played(one, cup_ties.LEG1, ENG, FRA, KICK, "NS", None, (None, None),
+                            (None, None)),
+            knockout.Played(two, cup_ties.LEG2, FRA, ENG, KICK + timedelta(days=7), "NS", None,
+                            (None, None), (None, None))]  # fmt: skip
+    got = tt.UefaScorer(w.s, w.store, NOW, FakeStrengths)(w.s, legs)
+    assert not isinstance(got, str)
+    scored, inputs = got
+    assert set(scored) == {one, two} and inputs["fit"] is not None
+    m, lam, mu = scored[one]
+    assert m.shape[0] == D == len(lam) == len(mu)
+    assert np.allclose(m.sum(axis=(1, 2)), 1) and (lam > 0).all() and (mu > 0).all()
+    w.tick()
+    stored = {r.match_id: r for r in w.rows()}
+    home_win = [x for x in stored[one].selections if x[:3] == ["1X2", None, "home"]][0][3]
+    assert np.tril(m, -1).sum(axis=(1, 2)).mean() == pytest.approx(home_win)  # the leg's forecast
+    rule = knockout.Rule(legs=2, extra_time=True)
+    p = tt.tie_prob(tt.Stage(tt.BEFORE, legs[0], tuple(legs)), rule, scored)
+    assert ((p.a > 0) & (p.a < 1)).all()
+    swiss = w.match("2", ENG, SWISS, round_="Round of 16")
+    lone = knockout.Played(swiss, cup_ties.SINGLE, ENG, SWISS, KICK, "NS", None, (None, None),
+                           (None, None))  # fmt: skip
+    out = tt.UefaScorer(w.s, w.store, NOW, FakeStrengths)(w.s, [lone])
+    assert isinstance(out, str) and "outside" in out

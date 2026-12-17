@@ -884,6 +884,8 @@ def match_view(session: Session, ctx: Context, match_id: int, now: datetime) -> 
         from adatta.api import knockouts
 
         view.tie = knockouts.strip(session, ctx, match_id, now)
+        if view.qualify is None and h.competition_tier == "cup":  # D131: the club tie's trial
+            view.qualify = knockouts.club_qualify(session, ctx, match_id, now)
     if view.milestones:
         view.market = _market_lines(session, {h.match_id: h.kickoff}, now).get(h.match_id)
         if view.trial is None:  # D111: a trial forecast is kept out of the edge analysis

@@ -848,6 +848,30 @@ class UefaTrial(Base):
     __table_args__ = (UniqueConstraint("match_id", "milestone"),)
 
 
+class TieTrial(Base):
+    """D131: a trial P(advance) of one club knockout tie (a domestic cup's, from the served
+    model's matrices; a UEFA one's, from C1 v3's), with Stage B's B3 extra time and shoot-out.
+    Written for the tie's next leg whenever its stage (single match, before leg 1, between
+    legs) or its inputs change. Shown with a "Trial" mark only; apart from market_projection
+    so that Bets, Edge, the live record, the monitors and every score of the served forecasts
+    can't see it, and nothing that scores forecasts may read it (a test): the cups' test is
+    O5, read once after 2027-06-15. Append-only; no odds."""
+
+    __tablename__ = "tie_trial"
+    tie_trial_id: Mapped[int] = mapped_column(BigIntPk, primary_key=True, autoincrement=True)
+    match_id: Mapped[int] = mapped_column(ForeignKey("match.match_id"))  # the next leg
+    generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    kind: Mapped[str] = mapped_column(String(8))  # cup | uefa
+    stage: Mapped[str] = mapped_column(String(16))  # single | before_leg1 | between_legs
+    team_a: Mapped[int] = mapped_column(Integer)  # home side of the single match or leg 1
+    team_b: Mapped[int] = mapped_column(Integer)
+    # the fits the legs' matrices came from: {bundle, model_run_id, as_of} or C1's fit and refits
+    inputs: Mapped[dict[str, Any]] = mapped_column(JsonType)
+    # {"a": [mean, 5th, 95th], "b": [...], "path": {"a_90": [...], ..., "b_pens": [...]}}
+    probs: Mapped[dict[str, Any]] = mapped_column(JsonType)
+    __table_args__ = (Index("ix_tie_trial_match_id", "match_id"),)
+
+
 class PlayoffTrial(Base):
     """D129: a trial forecast of one play-off match between two modelled sides at one
     milestone: the five bundles' served refit (A1's form) or a baseline league's Phase 1a

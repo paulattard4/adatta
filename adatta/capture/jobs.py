@@ -739,6 +739,7 @@ def run_capture(
     c2_laplace: Callable[[datetime], Any] | None = None,
     uefa: Callable[[datetime], Any] | None = None,
     playoffs: Callable[[datetime], Any] | None = None,
+    tie_trial: Callable[[datetime], Any] | None = None,
     national_refits_due: Callable[[datetime], list[str]] | None = None,
     national_dispatch: Callable[[], None] | None = None,
     monitor: Callable[[datetime], list[str]] | None = None,
@@ -846,6 +847,11 @@ def run_capture(
                 report.actions.update({f"playoff_trial_{k}": v for k, v in pt.written.items()})
                 report.actions["playoff_trial_no_refit"] += pt.no_refit
                 report.errors += _alert_once(session, "playoff_trial_alert", pt.problems, now)
+        if tie_trial is not None:  # D131 (adatta.sim.tie_trial): club ties' P(advance), no API
+            tt = step("tie_trial", "all", lambda: tie_trial(now))
+            if tt is not None:
+                report.actions.update({f"tie_trial_{k}": v for k, v in tt.written.items()})
+                report.errors += _alert_once(session, "tie_trial_alert", tt.problems, now)
         if odds_post is not None:  # D124: first markets to Discord, after the projections above
             posted = step("odds_alert_post", "all", lambda: odds_post(now))
             report.actions.update({f"odds_alert_{k}": v for k, v in (posted or {}).items()})

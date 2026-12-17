@@ -1980,6 +1980,24 @@ the redo on both sides; (2) (a) 0.06.
 - `goal_walk.yml`: stage `dev` (inputs `walk_scale` 2, `assemble` false for W2), then stage
   `redo` with `base` = the dev run (plan, redo, judge).
 
+**W2's dev run, 2026-12-17 (run 49764289427, redo 49876088278, against P's 43421580602):
+PASS, judged once.** 18,682 warm matches, 928 weekly refits. The redo refitted W2's 151
+failing refits and P's 7. Relative to P (negative is better):
+- 1: total-goals CRPS −0.179% [−0.292, −0.066]; O/U 2.5 log loss −0.176% [−0.297, −0.055].
+  Pass.
+- 2: 1X2 log loss +0.010% [−0.022, +0.041]; RPS −0.011% [−0.047, +0.025]. Pass.
+- 3: BTTS log loss −0.100% [−0.193, −0.006]. Pass.
+- 4: no league worse than 1.0% (the worst, 136 on total-goals CRPS, +0.126%). Pass.
+- 5: D85's calibration, O/U 2.5 (slope 0.948 [0.867, 1.028], P 0.971) and BTTS (0.850
+  [0.732, 0.969], P 0.856); bias within tolerance on both. Pass.
+- 6: weekly refits passing the gates after the redo, W2 100% and P 100%; identifiability,
+  largest |corr| 0.248; all 25 audits at W2's scale pass. Pass.
+- 7: leakage, 0 of 50. Pass.
+
+As stated in the draft, the audits' halving (0.03) repeats a comparison A's audits already
+read, so the live window is the real test. Next, per D123 (2)(a): `config/goal_walk_gate.yml`
+is drafted for approval, and the window opens after D110's second look (after 15 June 2027).
+
 ## Out of scope for 1b (spec places them later)
 Global cross-league layer / Q_league (§10.1; needs continental bridging data), neutral and host
 flags (needed with play-offs and cups), attendance modifier (`has_attendance_data` is absent),

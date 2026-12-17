@@ -376,6 +376,7 @@ class Qualify(BaseModel):
     path: dict[str, Prob]  # home_90 / home_et / home_pens / away_... (sum to 1)
     legs: list[QualifyLeg]
     round: str
+    trial: str | None = None  # D131: a club tie's trial P(advance), and why it is one
 
 
 class TieStrip(BaseModel):
@@ -402,7 +403,7 @@ class MatchView(BaseModel):
     no_projection_reason: str | None
     squad: Squad | None = None
     unavailable: list[Unavailable]
-    qualify: Qualify | None = None  # national knockout ties (Stage D v2)
+    qualify: Qualify | None = None  # national knockout ties; club ties' trial (D131)
     # P3b-2: the half markets (HT1X2, HTFT, HTOU) of the latest milestone recompute from
     # its refits; shown only when coherent. Otherwise `half_reason` says why there are none.
     half_coherence: Coherence | None = None
@@ -1329,7 +1330,7 @@ class KnockoutTie(BaseModel):
     winner: str | None
     how: str | None
     legs: list[KnockoutLeg]
-    qualify: Qualify | None  # served national ties only
+    qualify: Qualify | None  # served national ties; club ties' trial (D131)
     qualify_sides: list[str] | None = None  # the listed home and away of qualify's leg
     going_through: str | None  # why there is no going-through probability
 

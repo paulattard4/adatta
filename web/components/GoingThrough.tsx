@@ -1,3 +1,4 @@
+import { TrialBadge } from "@/components/Badges";
 import { ProbCell } from "@/components/Prob";
 import { interval, kickoffLocal, pct } from "@/lib/format";
 import type { Qualify } from "@/lib/types";
@@ -11,7 +12,7 @@ export function GoingThrough({ q, home, away, odds }: { q: Qualify; home: string
     <>
       <div className="markets">
         <div className="market">
-          <div className="market-name">To go through <span className="dim">· {q.stage}</span></div>
+          <div className="market-name">To go through <span className="dim">· {q.stage}</span>{q.trial && <> <TrialBadge note={q.trial} /></>}</div>
           <div className="market-sels">
             <ProbCell prob={q.home} label={home} odds={odds} />
             <ProbCell prob={q.away} label={away} odds={odds} />
@@ -39,7 +40,7 @@ export function GoingThrough({ q, home, away, odds }: { q: Qualify; home: string
           ))}
         </p>
       )}
-      <p className="dim">{q.label}. {q.milestone} projection, posterior mean and 90% interval.</p>
+      <p className="dim">{q.label}. {q.trial ? `${q.trial} Posterior mean and 90% interval.` : `${q.milestone} projection, posterior mean and 90% interval.`}</p>
     </>
   );
 }

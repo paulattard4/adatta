@@ -295,7 +295,7 @@ export default function MatchPage() {
       {v.qualify && (
         <section className="panel">
           <h3>Going through</h3>
-          <GoingThrough q={v.qualify} home={h.home} away={h.away} odds />
+          <GoingThrough q={v.qualify} home={h.home} away={h.away} odds={!v.qualify.trial} />
         </section>
       )}
 

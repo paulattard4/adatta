@@ -6761,6 +6761,42 @@ with D129 and D130).
    - (a) with C1 v3, as a trial **(recommended)**;
    - (b) not until O4 is read.
 
+**Built 2026-12-16:**
+- **What is computed:** `adatta/sim/tie_trial.py`, in the capture tick (numpy and scipy, no
+  API requests). For each open club tie of the knockout tracker whose next leg is within 14
+  days, P(advance) of each side per posterior draw, with its path (normal time or aggregate,
+  extra time, penalties). It is B3: the legs' 90' matrices, extra time at κ = 1 and a
+  coin-flip shoot-out, by the arithmetic the national ties use (`sim.ties`):
+  - a single match: B3's closed form;
+  - between the legs: leg 1's 90' score fixed, on the leg-2 matrices;
+  - before leg 1: both legs' goal differences convolved.
+  Tests hold it equal to Stage B's `single` and `two_legs_m`, and before leg 1 equal to the
+  between-legs number averaged over leg 1's scores.
+- **The legs' matrices are the forecasts shown beside them:** domestic cups from the served
+  model as A1 scores a cup tie (`serve.fixture_scored`, the same pass as `fixture_matrices`,
+  which now also returns the rates; served numbers unchanged); UEFA ties from C1 v3
+  (`uefa_trial.rates`), with its scope and reasons.
+- **Stored apart:** `tie_trial` (migration 0028), one row for the tie's next leg whenever
+  its stage or inputs change; never `market_projection`. A test holds that only the trial's
+  own modules, the tracker and the tick name the table, and that nothing under `eval`,
+  `monitor` or `edge` does: no bet, Edge figure, live record, monitor or score reads it, O5
+  included.
+- **Shown:** the knockout card and the leg's match page show "To go through" with the Trial
+  badge and why ("The cups' test is read once after 15 June 2027 (D63) ..."; UEFA ties: the
+  European trial's note), without fair odds. Otherwise the reason: a side outside the
+  bundle, outside the European trial's leagues, too early (more than 14 days before the next
+  leg), not projected yet, in play, or a rule outside the arithmetic. No 2026/27 rule of the
+  five cups or UEFA has away goals; replay rounds (FA Cup qualifying) and seeded play-off
+  rules are listed as not covered.
+- **Scope now:** the five cups and the UEFA competitions. The D130 cups join when served (the
+  tracker reads `cup_formats.yml` and the served set). Play-offs (D129) are not on the
+  knockout tracker yet; going through on them is a later step.
+- **Read-only check on the live data (2026-12-16, nothing written):** 7 open cup ties within
+  14 days, all single matches (P(A) from 0.39 to 0.86; each path sums to 1); 29 with a side
+  outside the bundle; 39 later than 14 days. No UEFA knockout tie is open until February.
+- **Needs:** `uv run alembic upgrade head` (0027 and 0028) before the tick writes rows; until
+  then the step logs an error and the cards show "not projected yet".
+
 ### An earlier look at C1 v3, after the league phase (drafted 2026-12-16 before any 2026/27 C1 score; D134, approved 2026-12-16: "approve d134", the recommended choice in each)
 
 Owner, 2026-12-16: "how important is draw calibration? is there nothing else we can do?

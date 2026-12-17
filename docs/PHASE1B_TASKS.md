@@ -1998,6 +1998,59 @@ As stated in the draft, the audits' halving (0.03) repeats a comparison A's audi
 read, so the live window is the real test. Next, per D123 (2)(a): `config/goal_walk_gate.yml`
 is drafted for approval, and the window opens after D110's second look (after 15 June 2027).
 
+**A's live gate (D137; drafted 2026-12-17, before any live W2 forecast).** Owner, 2026-12-17:
+"draft the goal walk live gate". The draft is `config/goal_walk_gate.yml` (register O33 on
+approval). D123 fixed the shape: the five bundles' warm league matches at T-24h, from the
+first Monday after D110's second look (21 June 2027), against whatever is served then, with
+checks 1-5 at 95%. What is new here:
+- **The window is too short at half a season.** Dev's paired intervals, scaled to the live
+  count (about 1,800 warm matches a half-season), give O/U 2.5 a 95% half-width near ±0.39%
+  against dev's gain of 0.176%. Simulated from dev's intervals, checks 1-3 together pass:
+
+  | window | at dev's gain | at half of it | at no totals gain |
+  |---|---|---|---|
+  | half a season (D59's default) | 0.08 | 0.04 | 0.02 |
+  | one season, two looks | 0.27 | 0.12 | 0.04 |
+  | two seasons, four looks | 0.66 | 0.34 | 0.10 |
+
+  "No totals gain" can still pass: route 2T is a non-inferiority test with a +0.10% margin.
+  O/U 2.5's smallest gain that passes at 80% power is about 0.30% over one season and about
+  0.20% over two. So, as GATE_POLICY's power rule requires, the draft names a longer window.
+- **Looks (D135):** one after each half-season, at O'Brien-Fleming intervals (99.99%,
+  99.58%, 98.06%, 95.70%). A large gain can pass early; the last look is almost a plain 95%.
+- **Checks at each look:** D123's 1-5 (route 2T on O/U 2.5 and CRPS; 1X2 log loss and RPS
+  upper bounds under +0.10%; BTTS no worse; no league credibly worse than 1.0% (D135); D85
+  on over 2.5 and BTTS), plus 6: W2's weekly live refits pass the gates (after D128's redo
+  and D135's divergence allowance) at least as often as the served refits, minus 2 points.
+- **D110 if O17 passes for the five:** the comparator is then the served model with D110's
+  level, and W2 is judged without it (D123: D110 sits on the new model only after a fresh
+  dev check). D110's dev gain on the five (−0.135% on O/U 2.5) is most of W2's (−0.176%), so
+  W2's live gain may be about half of dev's or less: about 0.34 over two seasons.
+- **To build before 21 June 2027 (about two days):** W2's weekly live refit for the five in
+  CI beside the served refit (with the redo), a `goal_walk_shadow` table and capture step
+  writing T-24h pairs, and the look judge. 0 API requests, no money; CI minutes are free on
+  the public repo.
+- **Other open tests:** O17 closes before the window opens, so there is no family (D70). No
+  other registered test reads the five's goals markets in those dates. O1, O12 and O13 still
+  decide when the walk could be served.
+
+**Owner choices (D137):**
+1. **Window:**
+   - (a) two seasons, 2027/28 and 2028/29 (kickoffs 21 June 2027 to 30 June 2029), four
+     looks **(recommended: the only length with a better than even chance at dev's gain)**;
+   - (b) one season, 2027/28, two looks (about 0.27);
+   - (c) half a season, D59's default (about 0.08);
+   - (d) close A now: the live test is long for a gain this size.
+2. **If O17 passes for the five:**
+   - (a) as D123: W2 against the served model with D110 **(recommended: it tests what
+     would actually replace today's forecasts)**;
+   - (b) D110's level applied to both arms from the same refit, as O28 does, testing
+     whether the walk adds to D110.
+
+Owner, 2026-12-17: "Approve D137", the recommended choice in each: (1) (a) two seasons with
+four looks; (2) (a) W2 against the served model with D110. Register O33. The live refit,
+shadow table and judge are built before 21 June 2027.
+
 ## Out of scope for 1b (spec places them later)
 Global cross-league layer / Q_league (§10.1; needs continental bridging data), neutral and host
 flags (needed with play-offs and cups), attendance modifier (`has_attendance_data` is absent),

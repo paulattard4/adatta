@@ -5248,6 +5248,29 @@ likely fail check 4 a third time.
 **Cost:** (a) about 2 hours of local fits, no money, no API requests; a dev run later only on
 a new draft.
 
+**The exploration, 2026-12-17 (choice 1a).** v2 with Student-t strengths whose scale is
+multiplied by exp(−b_gap × the centred log of a side's training matches), b_gap ~ N(0, 0.5),
+the same two dates, 1,000 draws, training rows only:
+
+| Form | 4+ check, 2023-01-09 | 4+ check, 2024-08-05 | Sampling |
+|---|---|---|---|
+| v2 + Student-t + gap term | 0.855 | **0.932** | R-hat 1.017 and 1.014 (fails at both); ESS too at the second |
+
+- The margin check lands inside the band at both dates (0.932 against v2 + Student-t's 0.967
+  at the second date).
+- But b_gap comes out negative (−0.23 [−0.45, −0.02] and −0.17 [−0.33, −0.01]): sides with
+  little history get a *narrower* strength scale, the opposite of the idea. The better
+  margin check is not the mechanism the draft described.
+- Adding the term brings back the R-hat failures Student-t had fixed, so a dev test of this
+  form would fail D117's sampling gates as fitted.
+- The rule set by choice 1a ("draft the dev test only if both dates land inside the band")
+  is met on the margin check and not on sampling; raised to the owner, not decided here.
+
+**Stopped, 2026-12-17 (owner: "Stop here"), as choice 1c.** Women's internationals stay shown
+without a forecast until there is more data or a new idea; no dev test is drafted and the
+holdout (2025 to 7 December 2026) stays unopened. Student-t strengths stay the women's form
+for any later attempt (choice 2).
+
 ## Women's club leagues (D119; drafted 2026-12-09 before building, approved 2026-12-09)
 
 Owner, 2026-12-09: "Yes, draft it" (women's club football, after learning D117 covers national

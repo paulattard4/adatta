@@ -71,7 +71,8 @@ NOT_SERVED = {
     "C2 second tiers": "Not forecast: history in its C2 bundle, so a promoted club arrives "
                        "with its record (D49).",
     "UEFA": "Not modelled: UEFA competitions wait for Stage C (docs/BEYOND_LEAGUES_PLAN.md).",
-    "Women's national teams": "Not forecast yet: the women's model is being tested (D117).",
+    "Women's national teams": "Not forecast: no women's model has passed its checks yet "
+                              "(D117, D138).",
     "Third tiers": "Not modelled: stored as history for cup ties (Stage A).",
     "Calendar only": "Never modelled: loaded for the fixture calendar only (congestion, §6.2).",
     "Baseline countries' cups": "Not modelled yet: fixtures for D130's data check; each "

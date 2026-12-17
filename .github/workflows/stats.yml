@@ -1,0 +1,81 @@
+# D132 step 1 (docs/PHASE3B_TASKS.md "P3b-10"): team and match counts of one stat (shots or
+# shots on target) on dev, judged by config/stats_dev_gate.yml. Manual dispatch only:
+#   dev   one job per bundle x dev season x part: B_clim, B_team, S0, S1, S2 on the 28-day
+#         Mondays (S1 and S2's prior sensitivity at each part's last refit), scored at
+#         T-24h; then the dev gate, read once per stat
+# The stats table is built beforehand, locally (python -m adatta.features.stats), and named
+# by its digest; P's expected goals come from P3-e's pmf run (no refit). The repo is public:
+# logs carry metrics only; per-match rows go to R2 (stats/...). Holdout seasons are refused.
+# One backtest-type run at a time, never on a Monday: each stat runs alone.
+name: stats
+on:
+  workflow_dispatch:
+    inputs:
+      stat:
+        description: "shots | sot"
+        required: true
+      table:
+        description: "stats table digest (features/stats/v1; latest = newest)"
+        default: "latest"
+      bundles:
+        description: "JSON list of bundles"
+        default: '["england","spain","italy","germany","france"]'
+      seasons:
+        description: "JSON list of dev seasons"
+        default: "[2019,2020,2021,2022,2023]"
+      parts:
+        description: "JSON list of parts i/n (n the same in all)"
+        default: '["0/3","1/3","2/3"]'
+permissions:
+  contents: read
+concurrency:
+  group: stats
+  cancel-in-progress: false
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  STORAGE_BACKEND: r2
+jobs:
+  dev:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 11  # leaves the capture poller its slots
+      matrix:
+        bundle: ${{ fromJSON(inputs.bundles) }}
+        season: ${{ fromJSON(inputs.seasons) }}
+        part: ${{ fromJSON(inputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: fit and score
+        run: >-
+          uv run --frozen --group model python -m adatta.model.stat_counts run
+          --stat ${{ inputs.stat }} --bundle ${{ matrix.bundle }} --season ${{ matrix.season }}
+          --part ${{ matrix.part }} --upload ${{ github.run_id }} --table ${{ inputs.table }}
+  assemble:
+    needs: dev
+    if: ${{ !cancelled() && needs.dev.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: dev gate
+        env:
+          PARTS: ${{ inputs.parts }}
+        run: >-
+          uv run --frozen --group model python -m adatta.model.stat_counts assemble
+          --stat ${{ inputs.stat }} --fetch ${{ github.run_id }} --table ${{ inputs.table }}
+          --parts "$(python3 -c 'import json,os; print(json.loads(os.environ["PARTS"])[0].split("/")[1])')"
+          | tee -a "$GITHUB_STEP_SUMMARY"

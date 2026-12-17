@@ -2150,3 +2150,36 @@ run one after another.
       - So the provider is not the limit; the detail loaded is. Each stat's scope is the
         league-seasons at the bar, and wider scope comes from loading detail (D130 Part A
         does it for the calendar cups).
+
+      **D132 step 1 built, 2026-12-17: shots and shots on target, team and match (O34, O35),
+      pending their dev runs.** The acceptance above, made exact in
+      `config/stats_dev_gate.yml` before any dev score:
+      - **Table:** `python -m adatta.features.stats` stores every finished match's team
+        counts (shots, shots on target, fouls, offsides, saves, corners) in the league-seasons
+        where both sides' statistics are present on at least 95% of matches: digest
+        d6ec7018c86a8325, 79,538 team-matches, the ten bundle leagues 2016-2026 (Ligue 2 has
+        10 seasons, one below the bar).
+      - **Model** (`adatta/model/stat_counts.py`): each side's count negative binomial,
+        dispersion per league, mean from the league-season level and home (S0), plus the
+        side's own rate and its opponent's concession, shrunk to the league (S1), plus P's
+        expected goals for the side, centred (S2), with a match term shared by the two sides
+        (the cards form, D69). The total is the joint's sum, so team and match agree. Nested:
+        S1 replaces S0, then S2 replaces S1, only when the total's RPS is better, paired 95%
+        upper bound below 0. P's expected goals are P3-e's pmf run (44688838616, P's weekly
+        refits, no refit here); S2 is fitted where at least 1,500 training rows have them,
+        else S1 stands in (early 2019, before P's dev rows).
+      - **Baselines:** B_clim, each league's team counts at home and away; B_team, the
+        side's average for and its opponent's against (shrunk with 5 matches to the league),
+        scaled to the league's home or away mean, negative binomial at the league's moment
+        dispersion.
+      - **Gate** (`adatta/eval/stat_counts.py`): (1) the chosen variant's refits pass the
+        inference gates, the total's dispersion PPC and the prior sensitivity at 97% or
+        more; (2) team and total RPS better than both baselines; (3) main lines (shots
+        24.5 total, 12.5 team; shots on target 8.5 and 4.5): ECE within the noise floor +
+        0.005 and D85 against B_team; (4) no league credibly worse than 1.0% (D135);
+        (5) leakage, 0 of 50 refits, including P's expected goals taken before each match.
+      - **Run:** `.github/workflows/stats.yml`, stage dev, one stat at a time, the five
+        bundles x five seasons x three parts (75 jobs, at most 11 at once), read once per
+        stat. Checked: ruff, mypy, the tests (`tests/test_stat_counts.py`, the model build
+        in the Linux image), and a smoke run of the refit loop on synthetic data in the
+        model image. Not yet run on real data: queued behind C1 wide, never on a Monday.

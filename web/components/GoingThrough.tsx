@@ -22,7 +22,12 @@ export function GoingThrough({ q, home, away, odds }: { q: Qualify; home: string
       <table className="history qualify-path">
         <thead><tr><th>How</th><th className="r">{home}</th><th className="r">{away}</th></tr></thead>
         <tbody>
-          {HOW.map(([k, label]) => (
+          {HOW.map(([k, label]) => k === "et" && q.extra_time === false ? (
+            <tr key={k}>
+              <td>{label}</td>
+              <td colSpan={2} className="r dim">none in this round: a draw goes straight to penalties</td>
+            </tr>
+          ) : (
             <tr key={k}>
               <td>{k === "90" && legs ? "on aggregate" : label}</td>
               {["home", "away"].map((s) => {

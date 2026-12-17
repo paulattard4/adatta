@@ -950,6 +950,10 @@ asked for B, C, D and then A3, in that order, each with its own acceptance.
     - 496 shootouts; 359 dev shootouts at a home ground, where the home side won 0.461.
     - δ -0.11 (sd 0.09); prior sd 0.1 / 0.25 / 0.5 give -0.07 / -0.11 / -0.12.
     - Against the coin flip: +0.003 [-0.006, +0.012].
+    - Owner, 2026-12-17: the coin flip is a good prior, and the shoot-out may be modelled
+      better later. Not a decision. The spec's route is §9.3's kick-by-kick model (taker
+      and goalkeeper rates pooled player -> team -> league), which needs Phase 3's
+      lineups; a team-level edge has been tried once (B2, above) and was not used.
   - **B3, P(advance): fails check 2 (ECE).**
     - 774 dev bundle ties.
     - Log loss 0.5676 against the baseline's 0.5741: -0.0065 [-0.0095, -0.0034], -1.13%,

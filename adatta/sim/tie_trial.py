@@ -48,6 +48,8 @@ CUP, UEFA = "cup", "uefa"
 SINGLE, BEFORE, BETWEEN = "single", "before_leg1", "between_legs"
 STAGE_TEXT = {SINGLE: "single match", BEFORE: "before leg 1", BETWEEN: "between legs"}
 LABEL = "Stage B's B3 on the 90' forecasts: extra time at κ = 1 and a coin-flip shoot-out"
+LABEL_NO_ET = ("Stage B's B3 on the 90' forecasts. No extra time in this round: a level "
+               "match goes straight to the shoot-out, a coin flip")  # fmt: skip
 NOTE = ("Trial: going through on club ties is new (D131). The cups' test is read once after "
         "15 June 2027 (D63); until then it is not bet on, scored or compared.")  # fmt: skip
 UEFA_NOTE = ("Trial: from the European trial model (D111) with Stage B's extra time and "

@@ -577,7 +577,9 @@ def club_going_through(f: Found, now: datetime, trial_rows: Mapping[int, models.
     legs = [sc.QualifyLeg(match_id=p.match_id, home=names.get(p.home, str(p.home)),
                           away=names.get(p.away, str(p.away)), kickoff=p.kickoff,
                           score=_leg_score(p)) for p in f.tie.matches]  # fmt: skip
-    q = sc.Qualify(milestone="Trial", generated_at=v._utc(row.generated_at), label=tt.LABEL,
+    et = f.rule.extra_time
+    q = sc.Qualify(milestone="Trial", generated_at=v._utc(row.generated_at),
+                   label=tt.LABEL if et else tt.LABEL_NO_ET, extra_time=et,
                    stage=tt.STAGE_TEXT[s.stage], home=by_side["home"], away=by_side["away"],
                    path=path, legs=legs, round=f.tie.round,
                    trial=tt.NOTE if f.comp.kind == CUP else tt.UEFA_NOTE)  # fmt: skip

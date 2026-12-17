@@ -377,6 +377,7 @@ class Qualify(BaseModel):
     legs: list[QualifyLeg]
     round: str
     trial: str | None = None  # D131: a club tie's trial P(advance), and why it is one
+    extra_time: bool = True  # False: the round goes straight to penalties when level
 
 
 class TieStrip(BaseModel):

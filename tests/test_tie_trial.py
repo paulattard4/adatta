@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import dataclasses
 import sys
 from collections.abc import Sequence
 from datetime import datetime, timedelta
@@ -140,6 +141,11 @@ def test_a_row_is_written_once_per_stage_and_inputs_and_shown_as_a_trial() -> No
     assert q.home.p == pytest.approx(got.probs["a"][0])
     assert q.home.p + q.away.p == pytest.approx(1.0)
     assert sum(x.p for x in q.path.values()) == pytest.approx(1.0)
+    assert q.extra_time and q.label == tt.LABEL
+    # a round with no extra time (the Coupe de France from 2020/21) says so on the card
+    no_et = dataclasses.replace(found[0], rule=dataclasses.replace(ET, legs=2, extra_time=False))
+    q, _, _ = ko.club_going_through(no_et, NOW, tt.latest(s, [1, 2]), {})
+    assert q is not None and not q.extra_time and q.label == tt.LABEL_NO_ET
 
     # leg 1 played: the stored before-leg-1 row is not shown, and a between-legs row follows
     rows = [row(1, A, B, "FT", T0), row(2, B, A, "NS", T0 + timedelta(days=21))]

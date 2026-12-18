@@ -44,9 +44,27 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
                clock: Callable[[], datetime] = lambda: datetime.now(UTC),
                live_feed: LiveFeed | None = None,
                writer: Callable[[], Session] | None = None, operator: str = "owner",
-               git_commit: str = "unknown") -> FastAPI:  # fmt: skip
-    """`writer`: the writable sessions of the override endpoints (D95); `sessions` if None."""
+               git_commit: str = "unknown", keep_warm: bool = False) -> FastAPI:  # fmt: skip
+    """`writer`: the writable sessions of the override endpoints (D95); `sessions` if None.
+    `keep_warm`: the slow default views are kept and rebuilt in the background
+    (`adatta.api.warm`), and built once at start-up."""
+    from adatta.api.warm import Warm
+
     app = FastAPI(title="adatta dashboard API", docs_url=None, redoc_url=None)
+    kept = Warm(sessions, clock) if keep_warm else None
+
+    def all_fixtures(s: Session) -> sc.FixtureList:
+        return views.fixture_list(s, ctx, clock(), None, None, None, None, None)
+
+    def all_played(s: Session) -> sc.PlayedList:
+        return views.played(s, ctx, clock(), None, None, None, views.PlayedFilter(), None, None)
+
+    def bets_at(milestone: str | None, markets: str | None) -> Callable[[Session], sc.BetList]:
+        return lambda s: views.bets(s, ctx, clock(), milestone, markets)
+
+    if kept is not None:
+        kept.warm({"played": all_played, ("bets", None, None): bets_at(None, None),
+                   "fixtures": all_fixtures})  # fmt: skip
 
     def session() -> Iterator[Session]:
         s = sessions()
@@ -64,6 +82,9 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
                  team_level: Annotated[str | None, Query(max_length=32)] = None,
                  markets: Annotated[str | None, Query(pattern=GROUP)] = None,
                  ) -> sc.FixtureList:  # fmt: skip
+        if kept is not None and (start, end, competition_id, team_level, markets) == (None,) * 5:
+            out: sc.FixtureList = kept.get("fixtures", all_fixtures)  # the dropdown's list
+            return out
         return views.fixture_list(db, ctx, clock(), start, end, competition_id, team_level, markets)
 
     @app.get("/api/matches/{match_id}", response_model=sc.MatchView)
@@ -107,6 +128,10 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
             selections=tuple(selection or ()), gap_min=gap_min, gap_max=gap_max,
             odds_min=odds_min, odds_max=odds_max, settle=settle,
         )  # fmt: skip
+        if kept is not None and (start, end, milestone, markets) == (None,) * 4 \
+                and f == views.PlayedFilter():  # fmt: skip
+            out: sc.PlayedList = kept.get("played", all_played)  # the dropdowns' list
+            return out
         return views.played(db, ctx, clock(), start, end, None, f, milestone, markets)
 
     @app.get("/api/bets", response_model=sc.BetList)
@@ -117,6 +142,9 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
     ) -> sc.BetList:
         """Bets at the last forecast before kickoff, or at `milestone` (Decision at); the
         main markets, or a switcher group's (`markets`)."""
+        if kept is not None:
+            out: sc.BetList = kept.get(("bets", milestone, markets), bets_at(milestone, markets))
+            return out
         return views.bets(db, ctx, clock(), milestone, markets)
 
     @app.get("/api/edge", response_model=sc.EdgeView)
@@ -398,4 +426,5 @@ def production_app() -> FastAPI:
     writer = sessionmaker(create_engine(settings.database_url, pool_pre_ping=True),
                           expire_on_commit=False)  # fmt: skip
     return create_app(factory, ctx, live_feed=feed, writer=writer,
-                      operator=settings.adatta_operator, git_commit=_git_sha())  # fmt: skip
+                      operator=settings.adatta_operator, git_commit=_git_sha(),
+                      keep_warm=True)  # fmt: skip

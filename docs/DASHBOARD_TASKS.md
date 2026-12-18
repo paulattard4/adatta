@@ -1747,7 +1747,7 @@ marker; the naive baseline takes each bundle's leagues; `open_register`, `window
 - **Found while building:** the C2 holdout's read (2026-11-26, run 45837877281, rejected in
   all eight top flights) has no row in the register; it is recorded in BEYOND_LEAGUES_PLAN
   "(g) result". Not added here: the register is append-only and a new row is the owner's
-  call.
+  call. Added as row 82 the same day (owner: "Add the row").
 
 ## Team profile (spec §16.9 team part, wave 2; D89, approved 2026-12-02)
 

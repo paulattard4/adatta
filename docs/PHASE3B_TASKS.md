@@ -2252,3 +2252,24 @@ time, never on a Monday.
      (saves, which would meet the same issue).
 2. **Local check before CI**, as above: yes **(recommended)** / no, dispatch directly.
 3. **The correlation PPC gating:** yes **(recommended)** / reported only.
+
+      **D139 built, 2026-12-18:** the match term a shared part plus a part of opposite sign
+      (`adatta/model/stat_counts.py`), both integrated out on a 9 x 9 Gauss-Hermite grid; the
+      sides' correlation PPC gates with the total's dispersion; gate
+      `config/stats_dev_gate_d139.yml`; shots registered as O36, O35 amended before any score.
+
+      **Local check, 2026-12-18 (S1, training rows only, no forecast scored):**
+
+      | Refit | sides' correlation, observed / replicated (q) | total dispersion q | sigma_s | sigma_d | sampling |
+      |---|---|---|---|---|---|
+      | England, 2019-12-16 | −0.365 / −0.322 (0.04) | 0.03 | 0.023 | 0.161 | R-hat 1.017, ESS 303: fail |
+      | Italy, 2022-01-03 | −0.310 / −0.264 (0.035) | 0.06 | 0.031 | 0.155 | R-hat 1.035, ESS 170: fail |
+      | Germany, 2023-12-11 | −0.264 / −0.216 (0.105) | 0.055 | 0.029 | 0.148 | ESS 377: fail |
+
+      - D139's rule is met: both PPCs pass at all three, and sigma_s and sigma_d are
+        identified (posterior sd 0.05-0.11 of the prior's). The opposite part carries the
+        term (sigma_d about 0.15, sigma_s near 0). The PPC quantiles sit close to the band's
+        lower edge.
+      - But the inference gates fail at all three (R-hat or ESS), as D132's S1 already did
+        (R-hat 1.016-1.020 in run 50101200186). A dev run now would most likely fail check 1
+        on sampling alone. Not dispatched; raised to the owner.

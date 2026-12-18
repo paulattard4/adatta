@@ -2273,3 +2273,137 @@ time, never on a Monday.
       - But the inference gates fail at all three (R-hat or ESS), as D132's S1 already did
         (R-hat 1.016-1.020 in run 50101200186). A dev run now would most likely fail check 1
         on sampling alone. Not dispatched; raised to the owner.
+
+      **Sampling-only fix tried, 2026-12-18 (owner: "Try the sampling fix"):** the worst-mixing
+      parameter was sigma_s (near 0: R-hat 1.035, ESS 170 at Italy), then log_alpha and sigma_d
+      (R-hat about 1.014), which trade off against it; the per-match terms and team effects
+      mixed well. The same three fits with 2,500 tuning steps and 2,500 draws per chain (from
+      1,000; the model and priors unchanged):
+
+      | Refit | R-hat | ESS bulk | total dispersion q | correlation q | passes |
+      |---|---|---|---|---|---|
+      | England, 2019-12-16 | 1.005 | 826 | **0.015** | 0.04 | no (PPC) |
+      | Italy, 2022-01-03 | 1.006 | 572 | 0.04 | 0.08 | yes |
+      | Germany, 2023-12-11 | **1.0115** | 746 | 0.07 | 0.10 | no (R-hat) |
+
+      - Longer chains fix ESS and most of R-hat, but not at all three.
+      - The total's dispersion PPC sits low at every fit (q 0.015-0.07 over six fits, three
+        dates): the model's match totals are still a little more spread than the observed
+        ones. That is a small, consistent misfit, not noise, and it would fail check 1 on a
+        share of refits whatever the sampler does.
+      - Check 1 also asks 97% of refits to pass two PPCs each judged in a 95% band: a
+        perfectly specified model would fail one of them in about a tenth of refits on
+        average, so the bar is close to unreachable as written. D139 added the second PPC
+        on my recommendation; the flaw is raised here, not changed.
+      - **Not dispatched** (D139: no further form without a new decision). O35 and O36 stay
+        unread; the holdout is unopened.
+
+### P3b-10b Shots and shots on target: the dispersion misfit and check 1's bar (D140; drafted 2026-12-18; approved 2026-12-18: "Approve D140")
+
+Owner, 2026-12-18: "Draft it", after D139's local check and the longer-chain retry (above).
+
+**What is known, and what has been seen.** Only fits on training rows (PPCs and sampling
+diagnostics) have been looked at since D132's shots dev read; no forecast of D139's form has
+been scored. O35 and O36 are unread, and the holdout (2024/25-2025/26) is unopened.
+
+Across the six local fits (three dates, two chain lengths):
+
+- Each side's own spread fits: the team-count dispersion PPC sits mid-band (q 0.27-0.39).
+- Both match-level PPCs lean the same way at every fit. The replicated correlation between
+  the sides is less negative than the observed one (e.g. −0.32 against −0.365; q 0.035-0.105),
+  and the replicated match totals are more spread out than the observed ones (q 0.015-0.07).
+  In other words, the model's sides do not pull apart enough.
+- The opposite part carries the match term (σ_d about 0.15, σ_s near 0). Each side also
+  keeps its negative binomial's own extra spread, which is independent between the sides:
+  it widens the total and dilutes the correlation. The slow mixing was σ_s against the
+  league dispersions (log α), which share the same job.
+- Why the fit prefers the negative binomial's spread to a larger σ_d is not established
+  (the α prior is weak: log 20, sd 1, per league). The local check below tests the obvious
+  candidate rather than assuming it.
+
+**Check 1's bar.** It asks 97% of refits to pass the inference gates and both PPCs, each
+judged inside its 95% band. A perfectly specified model passes both PPCs at a refit about
+90% of the time (0.95²), so it would fail check 1 on the PPCs alone. D139 added the second
+PPC on my recommendation; that flaw is mine. A bar per refit also cannot tell a correct
+model's 5% misses from a small, consistent misfit like D139's. D139's own local-check rule
+had the same flaw: a correct model passes "both PPCs at all three fits" about 74% of the time.
+
+**Proposed (everything else as D139's):**
+
+1. **A Poisson base.** Each side's count is Poisson given its mean, and the two match parts
+   (shared and opposite) carry all the extra spread, as a bivariate log-normal per match.
+   The sides' variance then comes from σ_s² + σ_d² and their covariance from σ_s² − σ_d²,
+   with no independent per-side spread to widen the total. This drops the league
+   dispersions (one parameter per league) and the trade-off that slowed sampling.
+   Forecasts as D139's (9 × 9 Gauss-Hermite); S0, S1, S2, the baselines, the nesting and
+   the 730-day window are unchanged.
+2. **The PPCs judged across refits** (stat counts only; the inference gates stay per refit
+   at 97%, and other models' gates are unchanged). For each PPC (the total's dispersion and
+   the sides' correlation):
+   - at most 10% of refits outside the 95% band (a correct model sits at 5%; refits share
+     training rows, so the allowance is wider than a binomial bound);
+   - the median q across refits within [0.25, 0.75]. This catches a misfit that is small
+     but always on one side; D139's fits would fail it (median q about 0.04).
+3. **Longer chains:** 2,500 tuning steps and 2,500 draws per chain (from 1,000) for stat
+   counts. The dev run's longest job was 76 min (shots, run 50101200186); about 2 to 2.5
+   times that fits the 350-minute job limit.
+
+**Acceptance, stated before any score of this form:**
+
+- D139's checks 2-5 and their limits unchanged; check 1 as in (2) and (3); written in a new
+  gate file (`config/stats_dev_gate_d140.yml`). D139's gate file is left as written and
+  closes unread.
+- Shots stays O36 and shots on target O35, both amended to D140 before any score, with a
+  dated note. Each is read once on dev, shots first.
+- **A local check before CI (no forecast scored):** S1 in the new form, fitted on training
+  rows only at D139's three dates, with the longer chains. The dev run is dispatched only if:
+  - the inference gates pass at all three;
+  - each PPC's median q over the three lies in [0.1, 0.9] (a correct model meets this
+    about 89% of the time; D139's fits would not);
+  - σ_s and σ_d are identified (posterior sd under half the prior's).
+- If not, stop shots and shots on target: no further form without a new decision. D132
+  then moves to its next step (saves, which may meet the same issue).
+
+**Cost:** about two hours to build; the local check about an hour (Docker, no CI). Then
+one CI dev run per stat, about 10 to 12 hours each (the shots run took 5 h 20 min at 1,000
+draws). No money, no API requests. One backtest at a time, never on a Monday.
+
+**Owner choices (D140):**
+1. **The form:**
+   - (a) the Poisson base, as above **(recommended)**: the one change that removes the
+     independent per-side spread the PPCs point at;
+   - (b) D139's form unchanged, judged under the new bar: expected to fail, since all six
+     local fits sat in the lowest 7% of the total's band;
+   - (c) stop shots and shots on target now.
+2. **Check 1's PPC bar:**
+   - (a) across refits, as above **(recommended)**;
+   - (b) per refit, with each band widened to 99%: a correct model passes both about 98% of
+     the time, which is barely above 97% and still blind to a small, consistent misfit.
+3. **Chains:** 2,500 tuning steps and draws **(recommended)** / keep 1,000.
+
+      **D140 built, 2026-12-18:** the Poisson base (`adatta/model/stat_counts.py`: no league
+      dispersions; each side Poisson given its mean and the match term's two parts), 2,500
+      tuning steps and draws; a refit passes on the inference gates and the prior
+      sensitivity, and the two PPCs are judged across the chosen variant's refits
+      (`adatta/eval/stat_counts.py`, `ppc_across`); gate `config/stats_dev_gate_d140.yml`
+      (D139's left as written, closed unread); O35 and O36 amended before any score.
+
+      **D140 local check, 2026-12-18 (S1, training rows only, no forecast scored; 2,500
+      draws):**
+
+      | Refit | R-hat | ESS bulk | total dispersion q | correlation, observed / replicated (q) | sigma_s | sigma_d | minutes |
+      |---|---|---|---|---|---|---|---|
+      | England, 2019-12-16 | 1.0035 | 973 | 0.135 | −0.365 / −0.336 (0.175) | 0.062 | 0.176 | 5.9 |
+      | Italy, 2022-01-03 | 1.004 | 1,695 | 0.095 | −0.310 / −0.277 (0.145) | 0.089 | 0.178 | 4.3 |
+      | Germany, 2023-12-11 | 1.0033 | 2,354 | 0.125 | −0.264 / −0.233 (0.21) | 0.088 | 0.172 | 3.0 |
+
+      - D140's rule is met: the inference gates pass at all three, each PPC's median q over
+        the three lies in [0.1, 0.9] (total dispersion 0.125, correlation 0.175), and sigma_s
+        and sigma_d are identified (posterior sd 0.04-0.08 of the prior's). The dev run may
+        be dispatched.
+      - The Poisson base moved both PPCs off the band's edge (from q 0.015-0.07) and fits two
+        to four times faster than D139's form. Each side's own dispersion still fits (q
+        0.32-0.37).
+      - Both PPCs still lean low (q 0.095-0.21). The dev gate asks for a median q of at
+        least 0.25 across refits, so check 1 may still fail on it; that bar was set before
+        any score and stays as written.

@@ -6395,6 +6395,54 @@ shadow forecasts), then the next capture tick's projection.
   took 3.9-7.3 s, so part of the rise from 3.8-4.7 s is the database's day-to-day variation.
   Below the 14 s that was fixed on 2026-12-07; no change made.
 
+### Phase 6 wave B, step 1 check (f) (2026-12-18): passes on the total; wave B is above D104's estimate
+
+A week of capture with wave B (live from the tick after 5dd7305 on 11 December), 12-17
+December, against 4-10 December. Read-only; the one /status call is free. At 10:46 UTC today
+the provider reported 1,110 used and the capture log came to 1,110, so the log is the
+account's count (the 11 December fix holds). Backfill is not in the log; it is added below
+where it ran.
+
+| | 4-10 Dec | 11 | 12 | 13 | 14 | 15 | 16 | 17 |
+|---|---|---|---|---|---|---|---|---|
+| capture | 1,476-2,170, mean 1,729 | 3,292 | 4,184 | 3,719 | 3,115 | 2,637 | 2,343 | 2,155 |
+| share of 7,500 | 20-29% | 44% | 56% | 50% | 42% | 35% | 31% | 29% |
+| backfill (wave B; D130 on the 16th) | | 1,225 | 1,707 | 2,186 | | | 703 | |
+
+**Wave B's own requests**, by job, for its 25 top flights (second tiers are history only):
+
+| | 12 Dec | 13 | 14 | 15 | 16 | 17 |
+|---|---|---|---|---|---|---|
+| squads | 310 | 310 | 516 | 414 | 310 | 309 |
+| status | 100 | 100 | 100 | 104 | 100 | 100 |
+| calendar, detail | 50 | 50 | 82 | 68 | 50 | 50 |
+| initial odds, no market yet (tries) | 420 | 363 | 289 | 285 | 212 | 199 |
+| **total** | 880 | 823 | 987 | 871 | 672 | 658 |
+
+Odds captured are not split by league (the per-tick odds job), so they are not in these
+rows; the odds job itself ran 2,703 and 2,088 on 12-13 December (the first pass over every
+new fixture) and 694 and 618 on 16-17 December, against 515-1,020 the week before.
+
+**Verdict:**
+- **The total passes:** 29-35% a day once the first pass is done (15-17 December), against
+  the 50% bar, and under the 70% upgrade trigger.
+- **The first days were high:** capture 50-56% on 12-13 December, and with that day's
+  backfill the account reached about 5,890 (79%) on 12 December and 5,900 (79%) on 13
+  December: over 70% for two days, not sustained. A one-off; a later wave can spread its
+  backfill so it doesn't fall on its first-pass days.
+- **Wave B is above D104's 350-500 a day:** about 660-990 (26-40 per league), falling as
+  initial-odds tries turn into markets. It is close to the 820 a day projected after wave
+  A's check. Squads are again the largest share (each team's squad, daily: 310 a day).
+- D130's six cups, captured live from 16 December, add about 30-50 a day.
+
+**For D119 (the women's club leagues, next):** its 170-280 a day assumed almost no odds,
+near a calendar-only league's cost plus detail. If the capture tick fetches each women's
+team's squad daily, as it does for the men's leagues, squads alone would add about 12 a
+day per league (about 290 for 24), so its live cost would be about 460-570 a day. With that,
+the steady total would be about 2,650-2,950 (35-39%), still under its bar. Its backfill
+(about 2,500-3,500) goes over three days or more, not on its first-pass days if it can be
+avoided. So D119 can load now.
+
 ### Phase 6 wave A: a route for the four rejected leagues (draft 2026-12-06; D105, approved 2026-12-06)
 
 Owner, 2026-12-06: "yes do all" (item 4: draft a route back for the four). A draft only:

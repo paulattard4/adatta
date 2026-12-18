@@ -1,4 +1,4 @@
-"""D132 step 1 in D139's form: the stats table, the count model's arithmetic, the baselines,
+"""D132 step 1 in D140's form: the stats table, the count model's arithmetic, the baselines,
 the dev gate and its leakage check (the PyMC fit itself runs in CI)."""
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ def test_the_table_keeps_league_seasons_at_the_bar_and_both_sides() -> None:
     assert three_gone.is_empty()
 
 
-def test_the_negative_binomial_and_the_ladder_add_up() -> None:
+def test_the_count_pmfs_and_the_ladder_add_up() -> None:
     p = sc.nb_pmf(np.array(12.0), np.array(15.0), 200)
     k = np.arange(201)
     assert p.sum() == pytest.approx(1.0, abs=1e-9)
@@ -63,11 +63,13 @@ def test_the_negative_binomial_and_the_ladder_add_up() -> None:
     assert (k**2 * p).sum() - 144 == pytest.approx(12 + 144 / 15, rel=1e-4)
     poisson = sc.nb_pmf(np.array(3.0), np.array(1e7), 30)
     assert poisson[2] == pytest.approx(np.exp(-3) * 9 / 2, rel=1e-4)
+    assert sc.poisson_pmf(np.array(3.0), 30) == pytest.approx(poisson, abs=1e-6)
+    assert sc.poisson_pmf(np.array(12.0), 200).sum() == pytest.approx(1.0, abs=1e-12)
     # no match term: the joint is the product, the total its convolution
     d = 3
     eh, ea = np.log(np.full(d, 12.0)), np.log(np.full(d, 10.0))
-    al, zero = np.full(d, 15.0), np.zeros(d)
-    joint, ph, pa = sc.match_pmfs(eh, ea, al, al, zero, zero, 60)
+    zero = np.zeros(d)
+    joint, ph, pa = sc.match_pmfs(eh, ea, zero, zero, 60)
     sc.coherent(joint, ph, pa)
     assert sc.joint_total(joint)[0] == pytest.approx(sc.total_pmf(ph[0], pa[0]), abs=1e-12)
     kk = np.arange(61)
@@ -76,8 +78,8 @@ def test_the_negative_binomial_and_the_ladder_add_up() -> None:
         return float(np.einsum("i,j,ij->", kk, kk, j[0]) - (kk * h[0]).sum() * (kk * a[0]).sum())
 
     # the shared part links the two sides; the opposite part pulls them apart (D139)
-    shared = sc.match_pmfs(eh, ea, al, al, np.full(d, 0.2), zero, 60)
-    apart = sc.match_pmfs(eh, ea, al, al, zero, np.full(d, 0.2), 60)
+    shared = sc.match_pmfs(eh, ea, np.full(d, 0.2), zero, 60)
+    apart = sc.match_pmfs(eh, ea, zero, np.full(d, 0.2), 60)
     for j, h, a in (shared, apart):
         sc.coherent(j, h, a)
     assert cov(*shared) > 0 > cov(*apart)
@@ -89,6 +91,11 @@ def test_the_negative_binomial_and_the_ladder_add_up() -> None:
     k2 = np.arange(len(tot[0]))
     var = [float((k2**2 * t).sum() - (k2 * t).sum() ** 2) for t in tot]
     assert var[1] < var[0]
+    # D140: the Poisson base, so each side's extra spread is the match term's alone
+    m, v2 = (kk * apart[1][0]).sum(), 0.2**2
+    side_var = float((kk**2 * apart[1][0]).sum() - m**2)
+    mean = 12 * np.exp(v2 / 2)  # log-normal mean: E[mu] + Var[mu]
+    assert side_var == pytest.approx(mean + 144 * np.exp(v2) * (np.exp(v2) - 1), rel=1e-3)
 
 
 def _ppc_design(n: int, sigma_s: float, sigma_d: float, seed: int = 6) -> sc.Design:
@@ -98,7 +105,7 @@ def _ppc_design(n: int, sigma_s: float, sigma_d: float, seed: int = 6) -> sc.Des
     home = np.tile([1.0, 0.0], n)
     match = np.repeat(np.arange(n), 2)
     mu = np.exp(np.log(12.0) + zs[match] + (2 * home - 1) * zd[match])
-    y = rng.negative_binomial(20.0, 20.0 / (20.0 + mu)).astype(np.int64)
+    y = rng.poisson(mu).astype(np.int64)
     ix = sc.Index((1,), ((1, 2021),), (1, 2), 0.0)
     z = np.zeros(2 * n, dtype=np.int64)
     return sc.Design(y=y, home=home, ls=z, ls_league=np.zeros(1, dtype=np.int64), team=z,
@@ -111,7 +118,7 @@ def test_the_correlation_ppc_gates_and_catches_a_pull_the_model_lacks() -> None:
 
     def post(sigma_s: float, sigma_d: float) -> dict[str, Any]:
         return {"c_ls": np.full((1, k), np.log(12.0)), "h": np.zeros(k),
-                "alpha": np.full((1, k), 20.0), "sigma_s": np.full(k, sigma_s),
+                "sigma_s": np.full(k, sigma_s),
                 "sigma_d": np.full(k, sigma_d)}  # fmt: skip
 
     right = sc.ppc(post(0.0, 0.35), d)
@@ -211,7 +218,8 @@ def _pred(n: int, edge: dict[str, float], seed: int = 3
         y_away=pl.lit(10),
     )  # fmt: skip
     diags = [{"variant": v, "as_of": as_of.isoformat(), "fitted": True, "ok": True,
-              "ppc": {"disp_team": {"q": 0.5}, "corr": {"obs": 0.1, "rep_mean": 0.1}}}
+              "ppc": {"disp_team": {"q": 0.5}, "disp_total": {"q": 0.5},
+                      "corr": {"obs": 0.1, "rep_mean": 0.1, "q": 0.5}}}
              for v in sc.VARIANTS]  # fmt: skip
     return pred, diags
 
@@ -232,15 +240,51 @@ def test_the_gate_chooses_nested_and_needs_both_baselines_beaten() -> None:
     assert es.effective(pred, bad, "S1")["rps_total"].sum() == pytest.approx(
         pred.filter(pl.col("model") == "S0")["rps_total"].sum()
     )
-    assert "D139" in es.markdown(SHOTS, v, "abc")
+    assert "D140" in es.markdown(SHOTS, v, "abc")
 
 
-@pytest.mark.parametrize("name", ["stats_dev_gate", "stats_dev_gate_d139"])
+def _refits(q_total: list[float], q_corr: list[float]) -> list[dict[str, Any]]:
+    return [{"ppc": {"disp_total": {"q": a}, "corr": {"q": b}}}
+            for a, b in zip(q_total, q_corr, strict=True)]  # fmt: skip
+
+
+def test_the_ppcs_are_judged_across_refits() -> None:
+    rng = np.random.default_rng(1)
+    n = 300
+    # a correct model: quantiles uniform, about 5% outside each band, so it passes
+    # although about a tenth of refits miss one of the two PPCs (D139's bar would fail it)
+    right = es.ppc_across(_refits(list(rng.uniform(size=n)), list(rng.uniform(size=n))))
+    assert right["pass"]
+    assert right["disp_total"]["outside"] <= es.PPC_OUTSIDE_MAX
+    # D139's local fits: always low, most inside the band, so a per-refit bar is blind to it
+    low = es.ppc_across(_refits(list(rng.uniform(0.02, 0.08, n)), list(rng.uniform(size=n))))
+    assert not low["pass"] and not low["disp_total"]["pass"] and low["corr"]["pass"]
+    # too many refits outside the band, though centred
+    wide = np.where(rng.random(n) < 0.2, 0.01, 0.5)
+    assert not es.ppc_across(_refits(list(wide), list(rng.uniform(size=n))))["pass"]
+    assert not es.ppc_across([])["pass"]
+
+
+def test_a_refit_passes_on_the_inference_gates_and_the_ppcs_in_the_gate() -> None:
+    pred, diags = _pred(400, {"B_clim": 0.0, "B_team": -0.02, "S0": -0.01, "S1": -0.06,
+                              "S2": -0.061})  # fmt: skip
+    leak = {"refits": 50, "violations": 0}
+    low = [dict(g, ppc={**g["ppc"], "disp_total": {"q": 0.04}}) for g in diags]
+    v = es.gate(SHOTS, pred, low, leak)
+    assert v["c1"]["refits_ok"]["S1"] == 1.0 and not v["c1"]["ppc"]["pass"]
+    assert not v["c1"]["passes"] and not v["passed"]
+
+
+@pytest.mark.parametrize("name", ["stats_dev_gate", "stats_dev_gate_d139", "stats_dev_gate_d140"])
 def test_code_constants_match_the_gate_file(name: str) -> None:
     g = yaml.safe_load((ROOT / f"config/{name}.yml").read_text())[name]
-    if name == "stats_dev_gate_d139":
+    if name in ("stats_dev_gate_d139", "stats_dev_gate_d140"):
         assert tuple(g["ppc_band"]) == sc.PPC_BAND and g["gh_nodes"] == sc.GH_NODES
         assert g["registers"] == {"shots": "O36", "sot": "O35"}
+    if name == "stats_dev_gate_d140":
+        assert g["draws"] == sc.DRAWS
+        assert g["ppc_outside_max"] == es.PPC_OUTSIDE_MAX
+        assert tuple(g["ppc_median"]) == es.PPC_MEDIAN
     assert (g["refit_pass"], g["ece_margin"], g["segment_max"], g["leak_refits"]) == (
         es.REFIT_PASS,
         es.ECE_MARGIN,

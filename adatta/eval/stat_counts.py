@@ -1,13 +1,15 @@
-"""D132 step 1's dev gate in D139's form (docs/PHASE3B_TASKS.md "P3b-10a",
-config/stats_dev_gate_d139.yml; D132's own, config/stats_dev_gate.yml, was read for shots). Pure
+"""D132 step 1's dev gate in D140's form (docs/PHASE3B_TASKS.md "P3b-10b",
+config/stats_dev_gate_d140.yml; D132's own, config/stats_dev_gate.yml, was read for shots;
+D139's, config/stats_dev_gate_d139.yml, closed unread). Pure
 numpy / polars. Rows: one per match and model (B_clim, B_team, S0, S1, S2) with the scores
 of `model.stat_counts.score`; diagnostics one per refit and variant (`fitted`, `ok`).
 
 Checks, at T-24h on the five bundles' dev seasons, read once:
   1. the variant: S1 replaces S0, then S2 the chosen, when its total RPS's paired 95% upper
-     bound is below 0; the chosen variant's fitted refits pass (gates, the total's
-     dispersion PPC and the sides' correlation PPC (D139), the prior sensitivity) at
-     REFIT_PASS or more;
+     bound is below 0; the chosen variant's fitted refits pass the inference gates and the
+     prior sensitivity at REFIT_PASS or more, and across those refits each PPC (the total's
+     dispersion, the sides' correlation) has at most PPC_OUTSIDE_MAX outside its 95% band
+     and a median quantile within PPC_MEDIAN (D140);
   2. RPS of the team count and of the match total better than B_clim and B_team, each paired
      95% upper bound below 0;
   3. the main total line and the main team line (both sides pooled): ECE within its noise
@@ -33,6 +35,9 @@ from adatta.model import stat_counts as sc
 FALLBACK = {"S2": "S1", "S1": "S0", "S0": "B_clim"}
 BASELINES = ("B_clim", "B_team")
 REFIT_PASS = 0.97
+PPC_OUTSIDE_MAX = 0.10  # a correct model sits at 5% (D140)
+PPC_MEDIAN = (0.25, 0.75)
+PPCS = ("disp_total", "corr")
 ECE_MARGIN = 0.005
 SEGMENT_MAX = 0.010
 LEAK_REFITS = 50
@@ -83,6 +88,21 @@ def _line_check(rows: pl.DataFrame, comp: pl.DataFrame, p_cols: tuple[str, ...],
             "d85": c.as_dict(), "pass": bool(e <= null + ECE_MARGIN and c.passed)}  # fmt: skip
 
 
+def ppc_across(gs: list[dict[str, Any]]) -> dict[str, Any]:
+    """D140's PPC check over the chosen variant's fitted refits: per PPC, the share of refits
+    outside the 95% band and the median quantile."""
+    out: dict[str, Any] = {}
+    for name in PPCS:
+        q = np.array([g["ppc"][name]["q"] for g in gs], dtype=np.float64)
+        outside = float(np.mean((q < sc.PPC_BAND[0]) | (q > sc.PPC_BAND[1]))) if len(q) else 1.0
+        med = float(np.median(q)) if len(q) else float("nan")
+        out[name] = {"outside": outside, "median_q": med,
+                     "pass": bool(len(q) and outside <= PPC_OUTSIDE_MAX
+                                  and PPC_MEDIAN[0] <= med <= PPC_MEDIAN[1])}  # fmt: skip
+    out["pass"] = all(out[n]["pass"] for n in PPCS)
+    return out
+
+
 def gate(stat: sc.Stat, pred: pl.DataFrame, diags: list[dict[str, Any]],
          leak: dict[str, Any]) -> dict[str, Any]:  # fmt: skip
     pred = pred.with_columns(y_total=pl.col("y_home") + pl.col("y_away"))
@@ -101,8 +121,9 @@ def gate(stat: sc.Stat, pred: pl.DataFrame, diags: list[dict[str, Any]],
     ok = {v: float(np.mean([g["ok"] for g in gs])) if gs else 0.0 for v, gs in fitted.items()}
     share = {v: len(gs) / max(1, sum(g["variant"] == v for g in diags))
              for v, gs in fitted.items()}  # fmt: skip
+    pp = ppc_across(fitted[chosen])
     out["c1"] = {"steps": steps, "chosen": chosen, "refits_ok": ok, "fitted_share": share,
-                 "passes": ok[chosen] >= REFIT_PASS}  # fmt: skip
+                 "ppc": pp, "passes": ok[chosen] >= REFIT_PASS and pp["pass"]}  # fmt: skip
     c = eff[chosen]
     # 2. better than both baselines on both levels
     c2 = {f"{m} vs {b}": paired(c, base[b], m) for m in METRICS for b in BASELINES}
@@ -138,8 +159,7 @@ def gate(stat: sc.Stat, pred: pl.DataFrame, diags: list[dict[str, Any]],
     gs = [g for g in fitted[chosen]]
     out["medians"] = {k: float(np.median([g[k] for g in gs if k in g])) if any(k in g for g in gs)
                       else float("nan")
-                      for k in ("sigma_a", "sigma_b", "sigma_s", "sigma_d", "alpha",
-                                "gamma")}  # fmt: skip
+                      for k in ("sigma_a", "sigma_b", "sigma_s", "sigma_d", "gamma")}  # fmt: skip
     out["ppc_team_q"] = float(np.median([g["ppc"]["disp_team"]["q"] for g in gs])) if gs else 0.0
     out["ppc_corr"] = (float(np.median([g["ppc"]["corr"]["obs"] - g["ppc"]["corr"]["rep_mean"]
                                         for g in gs])) if gs else 0.0)  # fmt: skip
@@ -179,7 +199,7 @@ def _pct(r: dict[str, float]) -> str:
 def markdown(stat: sc.Stat, v: dict[str, Any], digest: str) -> str:
     """Metrics only."""
     ok = {True: "pass", False: "FAIL"}
-    lines = [f"# D139 {stat.label} on dev (T-24h), stats table {digest}", "",
+    lines = [f"# D140 {stat.label} on dev (T-24h), stats table {digest}", "",
              f"**Dev gate: {'PASS' if v['passed'] else 'FAIL'}; chosen {v['chosen']}** "
              f"({v['n_matches']} matches)", ""]  # fmt: skip
     for s in v["c1"]["steps"]:
@@ -188,7 +208,12 @@ def markdown(stat: sc.Stat, v: dict[str, Any], digest: str) -> str:
     lines.append("- 1 fitted refits passing: " + ", ".join(
         f"{k} {x:.1%} (fitted {v['c1']['fitted_share'][k]:.0%})"
         for k, x in v["c1"]["refits_ok"].items())
-        + f"; chosen needs {REFIT_PASS:.0%}: {ok[v['c1']['passes']]}")  # fmt: skip
+        + f" (inference gates and prior sensitivity); chosen needs {REFIT_PASS:.0%}")  # fmt: skip
+    pp = v["c1"]["ppc"]
+    lines.append("- 1 PPCs across refits: " + "; ".join(
+        f"{n} {pp[n]['outside']:.1%} outside (max {PPC_OUTSIDE_MAX:.0%}), median q "
+        f"{pp[n]['median_q']:.3f}: {ok[pp[n]['pass']]}" for n in PPCS)
+        + f"; check 1: {ok[v['c1']['passes']]}")  # fmt: skip
     for k, r in v["c2"].items():
         if k != "passes":
             lines.append(f"- 2 {v['chosen']} vs {k.split(' vs ')[1]}, {k.split(' vs ')[0]}: "

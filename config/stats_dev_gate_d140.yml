@@ -1,0 +1,66 @@
+# D140 (docs/PHASE3B_TASKS.md "P3b-10b"; register O36 shots, O35 shots on target, both
+# amended 2026-12-18 before any score): D132 step 1's dev acceptance for team and match
+# counts of shots and of shots on target, in D140's form. Approved 2026-12-18 ("Approve
+# D140") and written the same day before any score of this form; never edited after it is
+# committed. D139's gate (config/stats_dev_gate_d139.yml) closes unread: its local check
+# (training rows only, no forecast scored) found both match PPCs low at every fit and a
+# check 1 bar a correct model would fail. Shots' dev years were looked at once under D132
+# (run 50101200186); shots on target's have not been. Holdout unopened.
+#
+# Model: as D139's, with a Poisson base: each side's count is Poisson given its mean, and
+# the match term's two parts (shared, sigma_s; opposite sign, sigma_d) carry all the extra
+# spread; no negative binomial dispersion. 2,500 tuning steps and 2,500 draws per chain.
+# Code: adatta/model/stat_counts.py, adatta/eval/stat_counts.py (their constants must equal
+# these; tests/test_stat_counts.py checks).
+#
+# Checks (all must pass), D139's unchanged except check 1:
+#   1. the chosen variant's fitted refits pass the inference gates (R-hat, ESS, D135's
+#      divergence allowance) and the prior sensitivity at refit_pass or more; and across
+#      those refits, for each PPC (the total's dispersion, the sides' correlation), at most
+#      ppc_outside_max of refits outside the ppc_band and a median quantile within
+#      ppc_median (a correct model sits at 5% outside and a median near 0.5);
+#   2. team-count RPS and match-total RPS better than B_clim and B_team, each paired 95%
+#      upper bound below 0;
+#   3. the main total line and main team line: ECE within its noise floor + ece_margin, and
+#      D85's calibration check against B_team;
+#   4. no league credibly worse than segment_max against either baseline on either RPS
+#      (D135);
+#   5. leakage: 0 of leak_refits sampled refits with a training row not final by its as-of
+#      or an expected-goals value from a P refit after its match.
+#
+# Before the CI run (D140, not gating the dev read): S1 fitted on training rows only at
+# D139's three refit dates; the dev run is dispatched only if the inference gates pass at
+# all three, each PPC's median quantile over the three lies within local_check.median_q,
+# and sigma_s and sigma_d are identified (posterior sd under half the prior's). Otherwise
+# stop shots and shots on target and report.
+#
+# Then each stat that passes gets its own half-season live shadow (D132 (2)), its gate
+# written before that window opens.
+stats_dev_gate_d140:
+  decision: D140
+  registers: {shots: O36, sot: O35}
+  stats: [shots, sot]
+  order: [shots, sot]
+  bundles: [england, spain, italy, germany, france]
+  seasons: [2019, 2020, 2021, 2022, 2023]
+  milestone: T-24h
+  grid_days: 28
+  window_days: 730
+  draws: 2500
+  refit_pass: 0.97
+  ppc_band: [0.025, 0.975]
+  ppc_outside_max: 0.10
+  ppc_median: [0.25, 0.75]
+  ece_margin: 0.005
+  segment_max: 0.010
+  leak_refits: 50
+  gh_nodes: 9
+  lines:
+    shots: {total: [21.5, 24.5, 27.5], team: [9.5, 12.5, 15.5], main_total: 24.5, main_team: 12.5}
+    sot: {total: [6.5, 8.5, 10.5], team: [2.5, 4.5, 6.5], main_total: 8.5, main_team: 4.5}
+  pmf_run: "44688838616"  # P3-e's: P's team goal distributions on dev, no refit
+  local_check:
+    variant: S1
+    dates: {england: "2019-12-16", italy: "2022-01-03", germany: "2023-12-11"}
+    median_q: [0.1, 0.9]
+    identified_sd_ratio: 0.5

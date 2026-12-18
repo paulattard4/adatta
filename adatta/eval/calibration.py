@@ -13,6 +13,11 @@ The binned ECE (10 equal-count bins) is reported beside them, with the comparato
 decides nothing. The comparator is the served model, or the baseline an acceptance names
 where nothing is served. Used by acceptances drafted after 2026-12-01; windows registered
 before keep their own checks.
+
+D144 (2026-12-18): where the comparator is a baseline (nothing served), an acceptance drafted
+after its approval passes `baseline=True`, which drops both comparator branches: the slope must
+lie in the band or its interval include 1, and the bias be within max(0.005, 1.96 se). The
+comparator's values stay reported. Default off, so every earlier gate reads as before.
 """
 
 from __future__ import annotations
@@ -91,9 +96,10 @@ class Check:
         return asdict(self) | {"passed": self.passed}
 
 
-def calibration_check(p: Arr, p_comparator: Arr, y: Arr) -> Check:
+def calibration_check(p: Arr, p_comparator: Arr, y: Arr, baseline: bool = False) -> Check:
     """D85's check for one binary outcome: `p` the challenger's probabilities, `p_comparator`
-    the comparator's on the same rows, `y` 1 where the outcome happened."""
+    the comparator's on the same rows, `y` 1 where the outcome happened. `baseline` (D144):
+    the comparator is a baseline, so neither check passes on the comparator branch."""
     p, pc, yy = (np.asarray(a, float) for a in (p, p_comparator, y))
     if not (len(p) == len(pc) == len(yy)) or len(yy) < 2:
         raise ValueError("p, p_comparator and y need the same length, at least 2")
@@ -106,11 +112,13 @@ def calibration_check(p: Arr, p_comparator: Arr, y: Arr) -> Check:
     spread_ok = (
         SLOPE_BAND[0] <= r.slope <= SLOPE_BAND[1]
         or lo <= 1.0 <= hi
-        or abs(r.slope - 1) <= abs(rc.slope - 1) + SLOPE_MARGIN  # False when rc has none
-    )
+        or (not baseline and abs(r.slope - 1) <= abs(rc.slope - 1) + SLOPE_MARGIN)
+    )  # the comparator branch is False when rc has no slope
     bias, se = level(p, yy)
     bias_c, _ = level(pc, yy)
-    level_ok = abs(bias) <= max(LEVEL, Z95 * se) or abs(bias) <= abs(bias_c) + LEVEL
+    level_ok = abs(bias) <= max(LEVEL, Z95 * se) or (
+        not baseline and abs(bias) <= abs(bias_c) + LEVEL
+    )
     return Check(
         n=len(yy), slope=r.slope, slope_lo=lo, slope_hi=hi, slope_comparator=rc.slope,
         bias=bias, bias_se=se, bias_comparator=bias_c, ece=ece(p, yy),
@@ -118,10 +126,12 @@ def calibration_check(p: Arr, p_comparator: Arr, y: Arr) -> Check:
     )  # fmt: skip
 
 
-def check_1x2(p: Arr, p_comparator: Arr, outcome: NDArray[np.int64]) -> dict[str, Check]:
+def check_1x2(p: Arr, p_comparator: Arr, outcome: NDArray[np.int64],
+              baseline: bool = False) -> dict[str, Check]:  # fmt: skip
     """The check on each 1X2 outcome; `p` and `p_comparator` are (n, 3) home / draw / away,
-    `outcome` 0 / 1 / 2."""
-    return {name: calibration_check(p[:, j], p_comparator[:, j], (outcome == j).astype(float))
+    `outcome` 0 / 1 / 2; `baseline` as in `calibration_check` (D144)."""
+    return {name: calibration_check(p[:, j], p_comparator[:, j], (outcome == j).astype(float),
+                                    baseline)
             for j, name in enumerate(("home", "draw", "away"))}  # fmt: skip
 
 

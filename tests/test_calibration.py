@@ -78,3 +78,37 @@ def test_the_1x2_form_checks_each_outcome() -> None:
     assert "slope" in cal.line(out["draw"]) and out["draw"].as_dict()["passed"] is True
     with pytest.raises(ValueError):
         cal.calibration_check(p[:, 0], p[:5, 0], o == 0)
+
+
+def test_d144_against_a_baseline_the_comparator_branch_is_dropped() -> None:
+    """D144: as far from 1 as a mis-spread baseline passes D85, but not with `baseline`."""
+    p, y = _world(50_000)
+    comp = _stretch(p, 1 / 0.75)
+    chal = _stretch(p, 1 / 0.74)
+    assert cal.calibration_check(chal, comp, y).spread_ok
+    c = cal.calibration_check(chal, comp, y, baseline=True)
+    assert not c.spread_ok and not c.passed and c.slope_comparator < cal.SLOPE_BAND[0]
+
+
+def test_d144_a_baselines_bias_no_longer_excuses_the_models() -> None:
+    p, y = _world(50_000)
+    comp = np.clip(p + 0.03, 0, 1)
+    chal = np.clip(p + 0.028, 0, 1)
+    assert cal.calibration_check(chal, comp, y).level_ok
+    assert not cal.calibration_check(chal, comp, y, baseline=True).level_ok
+
+
+def test_d144_a_calibrated_model_still_passes_against_a_baseline() -> None:
+    p, y = _world(20_000)
+    assert cal.calibration_check(p, _stretch(p, 1 / 0.7), y, baseline=True).passed
+    rng = np.random.default_rng(3)
+    q = rng.dirichlet([4, 2.5, 3], 10_000)
+    o = np.array([rng.choice(3, p=row) for row in q])
+    assert all(c.passed for c in cal.check_1x2(q, q, o, baseline=True).values())
+
+
+def test_d144_a_small_window_still_reads_the_slope_interval() -> None:
+    p, y = _world(300, seed=4)
+    c = cal.calibration_check(_stretch(p, 1 / 0.8), p, y, baseline=True)
+    assert c.spread_ok == (cal.SLOPE_BAND[0] <= c.slope <= cal.SLOPE_BAND[1]
+                           or c.slope_lo <= 1 <= c.slope_hi)  # fmt: skip

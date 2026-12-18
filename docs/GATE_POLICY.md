@@ -67,6 +67,10 @@ metric in their acceptance, and routes 1 and 2 apply to that metric in the same 
    or within the comparator's + 0.005. ECE is reported and decides nothing. Earlier
    acceptances keep the check they registered (1X2 ECE per outcome within its noise floor,
    or within +0.005 of production's).
+   **D144 (2026-12-18):** where the comparator is a baseline (nothing served), acceptances
+   drafted from 2026-12-18 drop both comparator branches: slope in the band or its interval
+   holding 1, bias within max(0.005, 1.96 se). D132's stat-count gates also gate on each main
+   line's ECE within its noise floor + 0.005, a written exception for count markets on dev.
 3. Segments: no league x market segment worse than production by more than 1.0% (D28, point
    estimate).
 4. Feasibility: it runs within the production budget.
@@ -413,3 +417,87 @@ holdout, leakage, odds never features, power stated in every acceptance.
   O'Brien-Fleming intervals (`adatta/eval/looks.py`).
 - O1, O4, O5 and O6's gate files get a dated amendment note and their new looks, before any
   of their scores exists; the test register's rows follow.
+
+## D144: no comparator clause when the comparator is a baseline (drafted 2026-12-18; owner: "Draft narrower D144"; approved 2026-12-18: "Approve D144", the recommended choice in each)
+
+Owner, 2026-12-18: "Draft it" (a decision on calibration bars), then, after the simulation below
+showed the first idea was wrong, "Draft narrower D144".
+
+### Why
+
+D85's spread check passes a challenger whose calibration slope is within 0.05 of the
+comparator's distance from 1, and its level check one whose bias is within the comparator's
++ 0.005. "The comparator is production, or the baseline the acceptance names where nothing is
+served." Against production that is the right question: no worse than what is served. Against a
+baseline it asks only that the model be no worse calibrated than a simple benchmark, and
+benchmarks can be badly mis-spread. Two reads passed on that clause alone:
+
+| Read | Line | Slope [95%] | Comparator's slope |
+|---|---|---|---|
+| Shots dev under D140 (2026-12-18, row 83) | total O/U 24.5 | 0.764 [0.724, 0.805] | B_team 0.726 |
+| P3b-8 half markets, dev (2026-12-02) | HT over 1.5 | 0.558 [0.426, 0.691] | B_clim 0.444 |
+
+Both are real faults (forecasts too spread out), not noise: shots' total line was caught only
+by D132's separate ECE bar, and HT over 1.5 was found too spread after the verdict. D116's
+national cups acceptance already wrote "No comparator clause" for the same reason.
+
+**What was checked first, and found wrong.** The first idea was that ECE bars fail good models.
+At small samples across three outcomes they did (D135's simulation: 13-15%), but every
+unread window of that kind is already corrected (O32 by D141, at 1 - 0.05/3 per outcome; O8 at
+0.99). At large samples they don't. On S2's own shots forecasts (dev, already read; outcomes
+simulated, 200 draws each, seed 20261218), the share of draws failing each bar:
+
+| True slope | ECE bar, total line | D85 band or interval, total line | ECE bar, team line | D85 band or interval, team line |
+|---|---|---|---|---|
+| 1.00 (calibrated) | 0% | 3.5% | 0% | 2.5% |
+| 0.95 | 1.5% | 6% | 2.5% | 13% |
+| 0.90 | 15% | 11% | 66.5% | 40.5% |
+| 0.85 | 75% | 53% | 100% | 88.5% |
+| 0.80 | 99.5% | 98.5% | 100% | 100% |
+
+So loosening a bar would let real faults through; the gap is the comparator clause.
+
+### The change
+
+Where the acceptance's comparator is a baseline (nothing is served for that market or
+population), D85's check drops its comparator branches:
+- **Spread:** the slope is in [0.85, 1.15], or its 95% interval contains 1.
+- **Level:** |bias| ≤ max(0.005, 1.96 × the binomial se of the observed rate).
+- ECE and the baseline's slope, level and ECE stay reported.
+
+Against production nothing changes. A comparator with one value (a climatology) already has no
+slope (D135), so only the level branch changes there.
+
+**Also recorded:** safeguard 2 says ECE decides nothing for acceptances drafted after
+2026-12-01, but D132's stat-count gates (O34-O36, O35 still open) gate on each main line's ECE
+within its noise floor + 0.005 as well as D85's check, as approved. The simulation above shows
+that bar fails a calibrated count line about 0% of the time at these sizes, so it is kept as a
+written exception for count markets read on dev at large samples, not removed.
+
+### Owner choices
+
+1. **Which branches go, against a baseline:**
+   - (a) both, slope and level (recommended): a benchmark's bias shouldn't excuse the model's;
+   - (b) the slope branch only;
+   - (c) neither: keep D85 as it is.
+2. **Scope:**
+   - (a) acceptances drafted after approval (recommended);
+   - (b) also registered windows with no score yet whose comparator is a baseline: O13
+     (shots on target M2 live, vs B_R1) and O35 (shots on target counts, vs B_team; its gate
+     file says it is never edited, so a new one). O37 (C1 wide, vs B_elo) is being scored now
+     and is left out under either choice.
+3. **D132's ECE bar:**
+   - (a) a written exception, kept for count markets on dev (recommended);
+   - (b) dropped from the next stat step's gate (D85 alone, as changed here).
+
+**Not changed:** no read is re-judged; shots stays a fail (row 83); O36's and O34's results
+stand. Code: a `baseline` flag on `calibration_check` (default off, so every current gate is
+unchanged), with tests on known cases; gate files written after approval set it.
+
+**Approved 2026-12-18** ("Approve D144"): (1) (a) both branches go against a baseline;
+(2) (a) acceptances drafted from 2026-12-18 on; (3) (a) D132's ECE bar kept as a written
+exception for count markets on dev. **Built the same day:** `calibration_check(...,
+baseline=True)` and `check_1x2(..., baseline=True)` in `adatta/eval/calibration.py`, default
+off, with tests in `tests/test_calibration.py` (a slope and a bias as far off as a mis-spread
+baseline pass without the flag and fail with it; calibrated forecasts and small windows still
+pass). No gate file and no register row changed: O13, O35 and O37 keep their checks.

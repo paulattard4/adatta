@@ -72,9 +72,6 @@ export default function Browser() {
           </select>
         </label>
         <label>Markets <MarketSwitch value={group} onChange={pickGroup} /></label>
-        <span className="filter-note" title="§13.2: a headline confidence label needs a backtested combining formula; edge analytics is wave 2.">
-          Confidence-tier and “has edge” filters: not yet available
-        </span>
       </div>
       {live.data && <InPlay live={live.data} group={group} />}
       {tours.data && tours.data.tournaments.length > 0 && (

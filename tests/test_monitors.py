@@ -98,6 +98,7 @@ def test_an_overdue_result_is_raised(w: World) -> None:
     ref = w.match(NOW - dq.RESULT_OVERDUE - timedelta(minutes=5), "NS")
     w.match(NOW - dq.OVERDUE_LOOKBACK - timedelta(hours=1), "NS")  # too old: not watched
     w.match(NOW - timedelta(days=1), "2H")
+    w.match(NOW - timedelta(days=1), "TBD")  # no fixed kickoff: its date is a placeholder
     found = dq.overdue_results(w.s, [LEAGUE], NOW)
     assert len(found) == 1 and str(ref) in found[0].refs and len(found[0].refs) == 2
     assert dq.overdue_results(w.s, [999], NOW) == []  # another league's matches are not ours

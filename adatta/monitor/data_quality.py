@@ -47,6 +47,10 @@ NOT_PLAYED = ("PST", "CANC", "Canc")  # "Canc" is a provider variant (features.c
 # API-Football's documented short statuses, plus the provider's "Canc" variant
 KNOWN_STATUSES = frozenset(FINAL + PENDING + NOT_PLAYED + ("ABD", "AWD", "WO"))
 
+# A result is overdue only for a match with a fixed kickoff: "TBD" (time to be defined) carries
+# a placeholder date, and the provider can flip a postponed match between PST and TBD
+AWAITING_RESULT = tuple(s for s in PENDING if s != "TBD")
+
 RESULT_OVERDUE = timedelta(hours=6)
 OVERDUE_LOOKBACK = timedelta(days=7)
 CALENDAR_STALE = timedelta(hours=36)
@@ -85,7 +89,7 @@ def _league_matches(league_ids: Iterable[int]) -> Select[Any]:
 def overdue_results(session: Session, league_ids: Iterable[int], now: datetime) -> list[Finding]:
     M = models.Match
     q = _league_matches(league_ids).where(
-        M.status.in_(PENDING),
+        M.status.in_(AWAITING_RESULT),
         M.kickoff_time < now - RESULT_OVERDUE,
         M.kickoff_time >= now - OVERDUE_LOOKBACK,
     )

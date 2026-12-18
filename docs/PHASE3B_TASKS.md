@@ -2412,3 +2412,21 @@ draws). No money, no API requests. One backtest at a time, never on a Monday.
       50297449166, commit e228cee, stats table d6ec7018c86a8325): read once against
       `config/stats_dev_gate_d140.yml` (O36). Shots on target (O35) waits for it; no other
       backtest meanwhile.
+
+      **Dev read under D140 (2026-12-18, run 50297449166, read once; register row 83): FAIL
+      on check 3 alone.** `stats/reports/50297449166/shots/gate.json`; S2 chosen, 19,248
+      matches.
+      - Check 1 passes: S1 replaces S0 (total RPS -1.50% [-1.94%, -1.06%]), S2 replaces S1
+        (-0.20% [-0.35%, -0.05%]); refits passing 100% of fitted (S2 fitted at 78% of refits); PPCs across
+        refits 0% outside the 95% band, median q 0.250 (total dispersion, exactly at the
+        bar) and 0.275 (sides' correlation).
+      - Check 2 passes: S2 vs B_team -3.22% team RPS, -2.26% total RPS; vs B_clim -8.43%,
+        -6.19%; every interval below 0.
+      - **Check 3 fails:** each main line's ECE must be within its noise floor + 0.005.
+        Total O/U 24.5: ECE 0.0251, bar 0.0159. Team O/U 12.5: ECE 0.0152, bar 0.0126.
+        D85's slope and level pass on both (slope 0.76 vs B_team's 0.73; 0.88 vs 0.76), and
+        B_team's own ECE is higher on both (0.0288, 0.0325), so the bar is one no baseline
+        here meets. Raised, not changed: the bar was set before any score.
+      - Check 4 passes (worst league +0.04% vs B_team); check 5, leakage 0 of 50.
+      - Nothing is served; the holdout stays unopened. Shots on target (O35) is "read once
+        on dev after shots"; it has not been dispatched.

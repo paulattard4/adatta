@@ -7338,6 +7338,10 @@ priors; D136's file left as read and now refused by `load_gate`), the live gate'
 amended to D142's before any live score, register O37, workflow `uefa_wide.yml` pointed at the
 new gate. The dev re-run waits for the shots run (one backtest at a time, never on a Monday).
 
+**Dev re-run dispatched 2026-12-18** (owner: "Dispatch D142 dev"; CI run 50335381918, commit
+3ac8321, D142's code from dd60ce0), after the shots run finished: a go/stop only, read once
+against `config/uefa_wide_gate_d142.yml` (O37). About 14 hours; no other backtest meanwhile.
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16; done):** Phase 3 came next. Stage A finished the A1 run and A2,

@@ -1,14 +1,19 @@
-"""D132 step 1 (docs/PHASE3B_TASKS.md "P3b-10"): team and match counts of a stat (shots, shots
-on target), one model per stat at team level, the match total their sum.
+"""D132 step 1 (docs/PHASE3B_TASKS.md "P3b-10"), in D139's form ("P3b-10a"): team and match
+counts of a stat (shots, shots on target), one model per stat at team level, the match total
+their sum.
 
-For team j against opponent o in match i (league l, season s):
+For team j against opponent o in match i (league l, season s), side sign q_ij (+1 home,
+-1 away):
 
-    y_ij | e_i ~ NegBin(mean exp(eta_ij + e_i), dispersion alpha_l),  e_i ~ Normal(0, sigma_m)
-    eta_ij = c[l, s] + h home_ij + a[j] + b[o] + gamma x_ij
+    y_ij | z_i ~ NegBin(mean exp(eta_ij + sigma_s zs_i + q_ij sigma_d zd_i), dispersion alpha_l)
+    eta_ij = c[l, s] + h home_ij + a[j] + b[o] + gamma x_ij,   zs_i, zd_i ~ Normal(0, 1)
 
 a is the side's own rate, b what its opponent concedes (both shrunk to the league, non-
-centred, sigma ~ HalfNormal(0.3 x scale)); e_i, shared by the two sides, links them (the
-cards form, D69); c[l, s] = c_l + delta, delta ~ Normal(0, SEASON_SD) fixed (as cards);
+centred, sigma ~ HalfNormal(0.3 x scale)). The match term has a part shared by the two sides
+(sigma_s) and a part of opposite sign (sigma_d), so the sides' terms have covariance
+sigma_s^2 - sigma_d^2: within a match shots pull apart (D132's shots dev read: -0.25), which
+D132's shared term alone (the cards form, D69) could not fit. c[l, s] = c_l + delta,
+delta ~ Normal(0, SEASON_SD) fixed (as cards);
 x_ij = log of P's expected goals for the side, centred on the training rows: the share of
 the game the side is expected to have (the plan's "times the match's expected goals").
 Variants, nested: S0 (c, h), S1 (+ a, b), S2 (+ gamma x). P's expected goals come from
@@ -24,9 +29,10 @@ its opponent's average against (each shrunk with TEAM_PSEUDO matches at the leag
 average), scaled to the league's home or away mean, negative binomial with the league's
 moment dispersion. Both B's treat the two sides as independent.
 
-Prediction at T-24h: the 28-day as-of grid (cards' D14 grid), the match term integrated by
-Gauss-Hermite quadrature; the total is the joint's anti-diagonals. A team, league-season or
-expected-goals value without training data gets 0, a draw of delta, or S1's rows.
+Prediction at T-24h: the 28-day as-of grid (cards' D14 grid), the match term's two parts
+integrated by Gauss-Hermite quadrature (GH_NODES x GH_NODES); the total is the joint's
+anti-diagonals. A team, league-season or expected-goals value without training data gets 0,
+a draw of delta, or S1's rows.
 
 CLI (CI, model group; one backtest-type run at a time, never on a Monday):
   run      --stat S --bundle B --season Y --upload RUN [--part i/n] [--table D] [--pmf RUN]
@@ -62,7 +68,8 @@ SEED = 20261217
 SEASON_SD, SIGMA_SD, H_SD, C_SD = 0.1, 0.3, 0.2, 0.5
 LOG_ALPHA_MEAN, LOG_ALPHA_SD = float(np.log(20.0)), 1.0
 GAMMA_SD = 1.0
-GH_NODES = 9
+GH_NODES = 9  # per part of the match term: GH_NODES ** 2 nodes
+PPC_BAND = (0.025, 0.975)  # the total's dispersion and the sides' correlation (D139)
 S2_MIN_ROWS = 1500  # team-rows with P's expected goals before S2 is fitted
 TEAM_PSEUDO = 5.0
 SENS_SCALES = (0.5, 2.0)
@@ -169,16 +176,19 @@ def build(d: Design, variant: str, c_mean: float, prior_scale: float = 1.0) -> A
         if variant == "S2":
             eta = eta + pm.Normal("gamma", 0.0, GAMMA_SD * k) * d.x
         log_alpha = pm.Normal("log_alpha", LOG_ALPHA_MEAN, LOG_ALPHA_SD, shape=len(ix.leagues))
-        s_m = pm.HalfNormal("sigma_match", SIGMA_SD * k)
-        z_m = pm.Normal("z_match", 0.0, 1.0, shape=int(d.match.max()) + 1)
+        nm = int(d.match.max()) + 1
+        s_s = pm.HalfNormal("sigma_s", SIGMA_SD * k)
+        s_d = pm.HalfNormal("sigma_d", SIGMA_SD * k)
+        z_s = pm.Normal("z_s", 0.0, 1.0, shape=nm)
+        z_d = pm.Normal("z_d", 0.0, 1.0, shape=nm)
+        e = s_s * z_s[d.match] + (2.0 * d.home - 1.0) * s_d * z_d[d.match]
         alpha = pt.exp(log_alpha)[d.ls_league[d.ls]]
-        pm.NegativeBinomial("y", mu=pt.exp(eta + s_m * z_m[d.match]), alpha=alpha,
-                            observed=d.y)  # fmt: skip
+        pm.NegativeBinomial("y", mu=pt.exp(eta + e), alpha=alpha, observed=d.y)
     return model
 
 
 def post_draws(idata: Any, variant: str, n: int = PRED_DRAWS) -> dict[str, Arr]:
-    """The thinned posterior: c_league (L, D), c_ls (LS, D), alpha (L, D), h, sigma_match (D);
+    """The thinned posterior: c_league (L, D), c_ls (LS, D), alpha (L, D), h, sigma_s, sigma_d (D);
     S1+: a, b (T, D), sigma_a, sigma_b; S2: gamma (D)."""
     post = idata["posterior"]
     flat = {v: np.asarray(post[v].values).reshape(-1, *post[v].shape[2:])
@@ -187,7 +197,7 @@ def post_draws(idata: Any, variant: str, n: int = PRED_DRAWS) -> dict[str, Arr]:
     f = {k: v[take] for k, v in flat.items()}
     out: dict[str, Arr] = {"c_league": f["c_league"].T, "c_ls": f["c_ls"].T, "h": f["h"],
                            "alpha": np.exp(f["log_alpha"]).T,
-                           "sigma_match": f["sigma_match"]}  # fmt: skip
+                           "sigma_s": f["sigma_s"], "sigma_d": f["sigma_d"]}  # fmt: skip
     if variant in ("S1", "S2"):
         out |= {"a": (f["z_a"] * f["sigma_a"][:, None]).T,
                 "b": (f["z_b"] * f["sigma_b"][:, None]).T,
@@ -237,15 +247,19 @@ def nb_pmf(mu: Arr, alpha: Arr, cap: int) -> Arr:
     return np.asarray(np.exp(lp))
 
 
-def match_pmfs(eta_h: Arr, eta_a: Arr, alpha_h: Arr, alpha_a: Arr, sigma_m: Arr,
-               cap: int) -> tuple[Arr, Arr, Arr]:  # fmt: skip
-    """Per draw (D,): the joint (D, K, K) of the two sides' counts with the match term
-    integrated out (Gauss-Hermite), and each side's own (D, K)."""
+def match_pmfs(eta_h: Arr, eta_a: Arr, alpha_h: Arr, alpha_a: Arr, sigma_s: Arr,
+               sigma_d: Arr, cap: int) -> tuple[Arr, Arr, Arr]:  # fmt: skip
+    """Per draw (D,): the joint (D, K, K) of the two sides' counts with the match term's two
+    parts integrated out (Gauss-Hermite on a GH_NODES x GH_NODES grid), and each side's own
+    (D, K)."""
     x, w = np.polynomial.hermite.hermgauss(GH_NODES)
-    wq = w / np.sqrt(np.pi)
-    e = np.sqrt(2.0) * sigma_m[:, None] * x[None, :]
-    ph = nb_pmf(np.exp(eta_h[:, None] + e), np.broadcast_to(alpha_h[:, None], e.shape), cap)
-    pa = nb_pmf(np.exp(eta_a[:, None] + e), np.broadcast_to(alpha_a[:, None], e.shape), cap)
+    xs, xd = (np.sqrt(2.0) * g.ravel() for g in np.meshgrid(x, x, indexing="ij"))
+    wq = np.outer(w, w).ravel() / np.pi
+    shared = sigma_s[:, None] * xs[None, :]
+    apart = sigma_d[:, None] * xd[None, :]
+    eh, ea = shared + apart, shared - apart
+    ph = nb_pmf(np.exp(eta_h[:, None] + eh), np.broadcast_to(alpha_h[:, None], eh.shape), cap)
+    pa = nb_pmf(np.exp(eta_a[:, None] + ea), np.broadcast_to(alpha_a[:, None], ea.shape), cap)
     joint = np.einsum("dqi,dqj,q->dij", ph, pa, wq)
     return joint, np.einsum("dqi,q->di", ph, wq), np.einsum("dqi,q->di", pa, wq)
 
@@ -387,14 +401,16 @@ def train_eta(post: dict[str, Arr], d: Design) -> Arr:
 
 def ppc(post: dict[str, Arr], d: Design, seed: int = SEED, n: int = 200) -> dict[str, Any]:
     """Dispersion (variance / mean) of team counts and match totals, and the two sides'
-    correlation, observed against the posterior predictive (replicates share each match's
-    term). Only the total's dispersion gates (inside its 95% band), as cards."""
+    correlation, observed against the posterior predictive (replicates draw each match's two
+    terms). The total's dispersion and the sides' correlation gate, each inside its 95% band
+    (D139); the team dispersion is reported."""
     rng = np.random.default_rng(seed)
     cols = np.linspace(0, len(post["h"]) - 1, min(n, len(post["h"]))).astype(np.int64)
     eta = train_eta(post, d)[:, cols]
     nm = int(d.match.max()) + 1
-    e = rng.standard_normal((nm, len(cols))) * post["sigma_match"][cols][None, :]
-    mu = np.exp(eta + e[d.match])
+    zs = rng.standard_normal((nm, len(cols))) * post["sigma_s"][cols][None, :]
+    zd = rng.standard_normal((nm, len(cols))) * post["sigma_d"][cols][None, :]
+    mu = np.exp(eta + zs[d.match] + (2.0 * d.home - 1.0)[:, None] * zd[d.match])
     alpha = post["alpha"][d.ls_league[d.ls]][:, cols]
     rep = rng.negative_binomial(alpha, alpha / (alpha + mu)).astype(np.float64)
     y = d.y.astype(np.float64)
@@ -420,12 +436,13 @@ def ppc(post: dict[str, Arr], d: Design, seed: int = SEED, n: int = 200) -> dict
     for name, obs, sims in (("team", disp(y), disp(rep)),
                             ("total", disp(totals(y)), disp(totals(rep)))):  # fmt: skip
         q = float((sims <= obs).mean())
-        out[f"disp_{name}"] = {"obs": float(obs), "q": q, "pass": 0.025 <= q <= 0.975}
+        out[f"disp_{name}"] = {"obs": float(obs), "q": q, "pass": PPC_BAND[0] <= q <= PPC_BAND[1]}
     oc = float(np.corrcoef(yh[both], ya[both])[0, 1])
     rc = [float(np.corrcoef(rh[both, j], ra[both, j])[0, 1]) for j in range(rep.shape[1])]
-    out["corr"] = {"obs": oc, "rep_mean": float(np.mean(rc)),
-                   "q": float(np.mean(np.array(rc) <= oc))}  # fmt: skip
-    out["pass"] = out["disp_total"]["pass"]
+    qc = float(np.mean(np.array(rc) <= oc))
+    out["corr"] = {"obs": oc, "rep_mean": float(np.mean(rc)), "q": qc,
+                   "pass": PPC_BAND[0] <= qc <= PPC_BAND[1]}  # fmt: skip
+    out["pass"] = out["disp_total"]["pass"] and out["corr"]["pass"]
     return out
 
 
@@ -567,7 +584,7 @@ def score_refit(stat: Stat, posts: Mapping[str, tuple[dict[str, Arr], Index]],
             if not keep[i]:
                 continue  # S2 without P's expected goals for both sides: S1's rows stand in
             joint, ph, pa = match_pmfs(eta[2 * i], eta[2 * i + 1], al[2 * i], al[2 * i + 1],
-                                       post["sigma_match"], stat.cap)  # fmt: skip
+                                       post["sigma_s"], post["sigma_d"], stat.cap)  # fmt: skip
             coherent(joint, ph, pa)
             rows.append({**b, "model": v, **score(stat, joint_total(joint).mean(axis=0),
                                                   ph.mean(axis=0), pa.mean(axis=0),
@@ -607,7 +624,10 @@ def run_part(table: pl.DataFrame, stat: Stat, bundle: str, season: int,
             post, diag = fit(dv, v, cm)
             pp = ppc(post, dv)
             diag |= {**info, "fitted": True, "ppc": pp, "ppc_ok": pp["pass"],
-                     "n_train": len(dv.y), "sigma_match": float(post["sigma_match"].mean()),
+                     "n_train": len(dv.y), "sigma_s": float(post["sigma_s"].mean()),
+                     "sigma_d": float(post["sigma_d"].mean()),
+                     "sigma_s_sd": float(post["sigma_s"].std()),
+                     "sigma_d_sd": float(post["sigma_d"].std()),
                      "alpha": float(post["alpha"].mean())}  # fmt: skip
             if v != "S0":
                 diag |= {"sigma_a": float(post["sigma_a"].mean()),

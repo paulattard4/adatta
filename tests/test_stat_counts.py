@@ -1,5 +1,5 @@
-"""D132 step 1: the stats table, the count model's arithmetic, the baselines, the dev gate and
-its leakage check (the PyMC fit itself runs in CI)."""
+"""D132 step 1 in D139's form: the stats table, the count model's arithmetic, the baselines,
+the dev gate and its leakage check (the PyMC fit itself runs in CI)."""
 
 from __future__ import annotations
 
@@ -65,18 +65,59 @@ def test_the_negative_binomial_and_the_ladder_add_up() -> None:
     assert poisson[2] == pytest.approx(np.exp(-3) * 9 / 2, rel=1e-4)
     # no match term: the joint is the product, the total its convolution
     d = 3
-    joint, ph, pa = sc.match_pmfs(np.log(np.full(d, 12.0)), np.log(np.full(d, 10.0)),
-                                  np.full(d, 15.0), np.full(d, 15.0), np.zeros(d), 60)  # fmt: skip
+    eh, ea = np.log(np.full(d, 12.0)), np.log(np.full(d, 10.0))
+    al, zero = np.full(d, 15.0), np.zeros(d)
+    joint, ph, pa = sc.match_pmfs(eh, ea, al, al, zero, zero, 60)
     sc.coherent(joint, ph, pa)
     assert sc.joint_total(joint)[0] == pytest.approx(sc.total_pmf(ph[0], pa[0]), abs=1e-12)
-    # a shared match term keeps each side's margin and links the two
-    joint, ph, pa = sc.match_pmfs(np.log(np.full(d, 12.0)), np.log(np.full(d, 10.0)),
-                                  np.full(d, 15.0), np.full(d, 15.0), np.full(d, 0.2),
-                                  60)  # fmt: skip
-    sc.coherent(joint, ph, pa)
     kk = np.arange(61)
-    cov = np.einsum("i,j,ij->", kk, kk, joint[0]) - (kk * ph[0]).sum() * (kk * pa[0]).sum()
-    assert cov > 0
+
+    def cov(j: Any, h: Any, a: Any) -> float:
+        return float(np.einsum("i,j,ij->", kk, kk, j[0]) - (kk * h[0]).sum() * (kk * a[0]).sum())
+
+    # the shared part links the two sides; the opposite part pulls them apart (D139)
+    shared = sc.match_pmfs(eh, ea, al, al, np.full(d, 0.2), zero, 60)
+    apart = sc.match_pmfs(eh, ea, al, al, zero, np.full(d, 0.2), 60)
+    for j, h, a in (shared, apart):
+        sc.coherent(j, h, a)
+    assert cov(*shared) > 0 > cov(*apart)
+    # each side's own count is the same either way: only the link differs
+    assert apart[1] == pytest.approx(shared[1], abs=1e-12)
+    assert apart[2] == pytest.approx(shared[2], abs=1e-12)
+    # the total is narrower when the sides pull apart
+    tot = [sc.joint_total(j)[0] for j, _, _ in (shared, apart)]
+    k2 = np.arange(len(tot[0]))
+    var = [float((k2**2 * t).sum() - (k2 * t).sum() ** 2) for t in tot]
+    assert var[1] < var[0]
+
+
+def _ppc_design(n: int, sigma_s: float, sigma_d: float, seed: int = 6) -> sc.Design:
+    """n matches, one league-season, home and away rows drawn from the model."""
+    rng = np.random.default_rng(seed)
+    zs, zd = rng.standard_normal(n) * sigma_s, rng.standard_normal(n) * sigma_d
+    home = np.tile([1.0, 0.0], n)
+    match = np.repeat(np.arange(n), 2)
+    mu = np.exp(np.log(12.0) + zs[match] + (2 * home - 1) * zd[match])
+    y = rng.negative_binomial(20.0, 20.0 / (20.0 + mu)).astype(np.int64)
+    ix = sc.Index((1,), ((1, 2021),), (1, 2), 0.0)
+    z = np.zeros(2 * n, dtype=np.int64)
+    return sc.Design(y=y, home=home, ls=z, ls_league=np.zeros(1, dtype=np.int64), team=z,
+                     opp=z, x=np.zeros(2 * n), match=match, index=ix)  # fmt: skip
+
+
+def test_the_correlation_ppc_gates_and_catches_a_pull_the_model_lacks() -> None:
+    d = _ppc_design(3000, 0.0, 0.35)  # the sides pull apart, as shots do
+    k = 200
+
+    def post(sigma_s: float, sigma_d: float) -> dict[str, Any]:
+        return {"c_ls": np.full((1, k), np.log(12.0)), "h": np.zeros(k),
+                "alpha": np.full((1, k), 20.0), "sigma_s": np.full(k, sigma_s),
+                "sigma_d": np.full(k, sigma_d)}  # fmt: skip
+
+    right = sc.ppc(post(0.0, 0.35), d)
+    assert right["corr"]["obs"] < -0.1 and right["corr"]["pass"] and right["pass"]
+    shared_only = sc.ppc(post(0.1, 0.0), d)  # D132's form
+    assert not shared_only["corr"]["pass"] and not shared_only["pass"]
 
 
 def test_scores_and_lines() -> None:
@@ -191,11 +232,15 @@ def test_the_gate_chooses_nested_and_needs_both_baselines_beaten() -> None:
     assert es.effective(pred, bad, "S1")["rps_total"].sum() == pytest.approx(
         pred.filter(pl.col("model") == "S0")["rps_total"].sum()
     )
-    assert "D132" in es.markdown(SHOTS, v, "abc")
+    assert "D139" in es.markdown(SHOTS, v, "abc")
 
 
-def test_code_constants_match_the_gate_file() -> None:
-    g = yaml.safe_load((ROOT / "config/stats_dev_gate.yml").read_text())["stats_dev_gate"]
+@pytest.mark.parametrize("name", ["stats_dev_gate", "stats_dev_gate_d139"])
+def test_code_constants_match_the_gate_file(name: str) -> None:
+    g = yaml.safe_load((ROOT / f"config/{name}.yml").read_text())[name]
+    if name == "stats_dev_gate_d139":
+        assert tuple(g["ppc_band"]) == sc.PPC_BAND and g["gh_nodes"] == sc.GH_NODES
+        assert g["registers"] == {"shots": "O36", "sot": "O35"}
     assert (g["refit_pass"], g["ece_margin"], g["segment_max"], g["leak_refits"]) == (
         es.REFIT_PASS,
         es.ECE_MARGIN,

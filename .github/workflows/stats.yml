@@ -1,5 +1,5 @@
 # D132 step 1 (docs/PHASE3B_TASKS.md "P3b-10"): team and match counts of one stat (shots or
-# shots on target) on dev, judged by config/stats_dev_gate.yml. Manual dispatch only:
+# shots on target) on dev, judged by config/stats_dev_gate_d139.yml (D139). Manual dispatch only:
 #   dev   one job per bundle x dev season x part: B_clim, B_team, S0, S1, S2 on the 28-day
 #         Mondays (S1 and S2's prior sensitivity at each part's last refit), scored at
 #         T-24h; then the dev gate, read once per stat

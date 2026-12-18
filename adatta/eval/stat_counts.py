@@ -1,11 +1,13 @@
-"""D132 step 1's dev gate (docs/PHASE3B_TASKS.md "P3b-10", config/stats_dev_gate.yml). Pure
+"""D132 step 1's dev gate in D139's form (docs/PHASE3B_TASKS.md "P3b-10a",
+config/stats_dev_gate_d139.yml; D132's own, config/stats_dev_gate.yml, was read for shots). Pure
 numpy / polars. Rows: one per match and model (B_clim, B_team, S0, S1, S2) with the scores
 of `model.stat_counts.score`; diagnostics one per refit and variant (`fitted`, `ok`).
 
 Checks, at T-24h on the five bundles' dev seasons, read once:
   1. the variant: S1 replaces S0, then S2 the chosen, when its total RPS's paired 95% upper
      bound is below 0; the chosen variant's fitted refits pass (gates, the total's
-     dispersion PPC, the prior sensitivity) at REFIT_PASS or more;
+     dispersion PPC and the sides' correlation PPC (D139), the prior sensitivity) at
+     REFIT_PASS or more;
   2. RPS of the team count and of the match total better than B_clim and B_team, each paired
      95% upper bound below 0;
   3. the main total line and the main team line (both sides pooled): ECE within its noise
@@ -136,7 +138,8 @@ def gate(stat: sc.Stat, pred: pl.DataFrame, diags: list[dict[str, Any]],
     gs = [g for g in fitted[chosen]]
     out["medians"] = {k: float(np.median([g[k] for g in gs if k in g])) if any(k in g for g in gs)
                       else float("nan")
-                      for k in ("sigma_a", "sigma_b", "sigma_match", "alpha", "gamma")}  # fmt: skip
+                      for k in ("sigma_a", "sigma_b", "sigma_s", "sigma_d", "alpha",
+                                "gamma")}  # fmt: skip
     out["ppc_team_q"] = float(np.median([g["ppc"]["disp_team"]["q"] for g in gs])) if gs else 0.0
     out["ppc_corr"] = (float(np.median([g["ppc"]["corr"]["obs"] - g["ppc"]["corr"]["rep_mean"]
                                         for g in gs])) if gs else 0.0)  # fmt: skip
@@ -176,7 +179,7 @@ def _pct(r: dict[str, float]) -> str:
 def markdown(stat: sc.Stat, v: dict[str, Any], digest: str) -> str:
     """Metrics only."""
     ok = {True: "pass", False: "FAIL"}
-    lines = [f"# D132 {stat.label} on dev (T-24h), stats table {digest}", "",
+    lines = [f"# D139 {stat.label} on dev (T-24h), stats table {digest}", "",
              f"**Dev gate: {'PASS' if v['passed'] else 'FAIL'}; chosen {v['chosen']}** "
              f"({v['n_matches']} matches)", ""]  # fmt: skip
     for s in v["c1"]["steps"]:

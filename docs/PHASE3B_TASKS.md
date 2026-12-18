@@ -2183,3 +2183,72 @@ run one after another.
         stat. Checked: ruff, mypy, the tests (`tests/test_stat_counts.py`, the model build
         in the Linux image), and a smoke run of the refit loop on synthetic data in the
         model image. Not yet run on real data: queued behind C1 wide, never on a Monday.
+
+      **Shots dev read, 2026-12-17 (CI run 50101200186): FAIL (checks 1, 2 and 4); shots on
+      target held.**
+      - Every refit of every variant failed the total's dispersion PPC (S0, S1 and S2: 0%
+        passing against 97%), so every forecast fell back to B_clim: the chosen S0 scores
+        exactly B_clim's (team RPS 2.6843, total RPS 3.3476), and B_team beats it by 5.69%
+        (team) and 4.20% (total). Check 3 passed for the total line and failed for the team
+        line; leakage 0 of 50.
+      - **Why:** within a match the two sides' shot counts are negatively correlated (dev,
+        19,248 matches: −0.25 overall, −0.28 within leagues; shots on target −0.10 and
+        −0.11). The shared match term (the cards form) can only add positive correlation,
+        so its scale fell to 0.011 and the model's totals stay more dispersed than the
+        observed ones (variance/mean 1.43 against team counts' 2.01). The PPC caught a
+        mis-specification, not noise.
+      - **Shots on target held:** its dev read would test the same form, which the data
+        above says cannot fit it either. Not dispatched; O35 stays unread.
+      - The holdout is unopened. A form with a term that moves the two sides apart (one
+        side's chances up, the other's down) is a re-specification, so a new decision.
+
+### P3b-10a Shots and shots on target, a match term that moves the sides apart (D139; drafted 2026-12-17; approved 2026-12-18: "Approve D139")
+
+Owner, 2026-12-17: "Draft it", after the shots dev read failed (above; run 50101200186).
+
+**What is known, and what has been seen.** The shots dev read is open: its scores were seen
+before this draft, so a new form is tested on dev years already looked at, as a new test in
+the register (not O34 again). The fault it found is in the fit, not the scores: every refit
+failed the total's dispersion PPC before any forecast was made, because within a match the
+sides' counts pull apart (shots −0.25, shots on target −0.10 on 19,248 dev matches) and
+D132's shared match term only adds a positive pull. Shots on target's dev read (O35) has
+not been run, and the holdout (2024/25-2025/26) is unopened for both.
+
+**Proposed form (everything else as D132's):** each side's match term is now the sum of a
+shared part and a part with opposite signs for the two sides:
+
+- home: log mean = η_home + σ_s z_s + σ_d z_d; away: η_away + σ_s z_s − σ_d z_d;
+  z_s, z_d ~ N(0, 1) per match, σ_s, σ_d ~ HalfNormal (D132's scale);
+- so the sides' match terms have covariance σ_s² − σ_d²: negative when the game tilts one
+  way more than both sides rise together. The data decides which.
+- Forecasts integrate both terms out (9 × 9 Gauss-Hermite nodes instead of 9); team counts,
+  match totals and lines still come from one joint, so they still agree.
+- S0, S1, S2, the baselines, the nesting and the 730-day window are unchanged.
+
+**Acceptance, stated before any score of this form:**
+- D132's dev gate unchanged (checks 1-5 and their limits, `config/stats_dev_gate.yml`),
+  with one gating check added to the refit pass: the sides' correlation PPC (observed
+  inside the replicated 95% band), as well as the total's dispersion. It is what failed,
+  so it gates.
+- Shots under a new register line (O36), read once on dev. Shots on target: O35 amended
+  to this form before any score, with a dated note, read once on dev after shots.
+- **A local check before CI (no forecast scored):** S1 fitted on training rows only at
+  three refit dates (one bundle each, spread over 2019-2023). The dev run is dispatched
+  only if the total's dispersion and the sides' correlation PPCs pass at all three and
+  σ_s and σ_d are identified (posterior sd under half the prior's). If not, stop and
+  report; no further form without a new decision.
+
+**Cost:** about half a day to build; the local check about an hour (Docker, no CI); then
+one CI dev run per stat, about 6 to 7 hours each (shots took 5 h 20 min; the 81 nodes
+add to the forecast step, not the fit). No money, no API requests. One backtest at a
+time, never on a Monday.
+
+**Owner choices (D139):**
+1. **The match term:**
+   - (a) shared plus opposite parts, as above **(recommended)**: covers counts that pull
+     apart (shots, shots on target, saves) and ones that may rise together (fouls);
+   - (b) the opposite part only: simpler, but cannot fit a stat whose sides rise together;
+   - (c) stop: shots and shots on target are not offered; D132 moves to its next step
+     (saves, which would meet the same issue).
+2. **Local check before CI**, as above: yes **(recommended)** / no, dispatch directly.
+3. **The correlation PPC gating:** yes **(recommended)** / reported only.

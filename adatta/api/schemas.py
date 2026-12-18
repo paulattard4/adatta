@@ -892,12 +892,27 @@ class BtRegisterRow(BaseModel):
     result: str
     verdict: str
     source: str
+    window_kind: str = "other"  # D143: dev, holdout, live or other
+    verdict_kind: str = "partial"  # D143: pass, fail or partial
+
+
+class BtOpenRow(BaseModel):
+    """A registered test not yet read (D143): what it is and when it is read; no score
+    field, because none exists until it is read."""
+
+    id: str
+    item: str
+    decision: str
+    window: str
+    gate: str
+    read: str
 
 
 class BtList(BaseModel):
     reports: list[BtReport]
     not_shown: dict[str, str]  # stamp -> why (another scope, the live period, unopened)
     experiments: list[BtRegisterRow]  # the register's other tests: verdicts only (D88 (1))
+    open_tests: list[BtOpenRow] = []  # the register's open rows, never a score (D143)
     metrics: list[str]
     segments: list[str]
     holdout_label: str

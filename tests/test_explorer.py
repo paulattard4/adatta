@@ -14,8 +14,8 @@ from test_harness import league_df
 
 from adatta.adapters.storage import LocalStore
 from adatta.api import schemas as sc
+from adatta.eval import c2, harness
 from adatta.eval import explorer as ex
-from adatta.eval import harness
 from adatta.eval import holdout as ho
 from adatta.model import backtest
 
@@ -157,7 +157,8 @@ def test_the_register_lists_closed_rows_only(tmp_path: Path) -> None:
                  "|---|---|\n| 9 | 2026-11-11 | holdout | w | r | pass | src |\n")  # fmt: skip
     rows = ex.register(p)
     assert rows == [{"n": "9", "date": "2026-11-11", "item": "holdout", "window": "w",
-                     "result": "r", "verdict": "pass", "source": "src"}]  # fmt: skip
+                     "result": "r", "verdict": "pass", "source": "src",
+                     "window_kind": "other", "verdict_kind": "pass"}]  # fmt: skip
 
 
 def test_detectable_gain_is_the_power_statement(world: tuple[pl.DataFrame, pl.DataFrame]) -> None:
@@ -170,3 +171,57 @@ def test_detectable_gain_is_the_power_statement(world: tuple[pl.DataFrame, pl.Da
     d = (w["league_poisson"] - w["dixon_coles"]).to_numpy()
     base = float(w["dixon_coles"].mean())  # type: ignore[arg-type]
     assert v["detectable_rel"] == pytest.approx(2.8 * d.std(ddof=1) / np.sqrt(len(d)) / base)
+
+
+def test_d143_c2_reports_are_shown_and_open_only_through_c2s_marker() -> None:
+    every = [*CFG.bundles, *c2.load_config().bundles]
+    dev = man(["phase1b_x_portugal_2019-2020.parquet"])
+    assert ex.classify(dev, CFG, lambda _: False, every)[0] is None  # D88's default: five only
+    assert ex.classify(dev, CFG, lambda _: False, every, every) == ("dev", "")
+    hold = man(["phase1b_x_portugal_2024.parquet", "phase1b_x_portugal_2025.parquet"],
+               opening="c2")  # fmt: skip
+    assert ex.classify(hold, CFG, lambda o: o == "phase1b", every, every)[0] is None
+    assert ex.classify(hold, CFG, lambda o: o == "c2", every, every) == ("holdout", "")
+    unnamed = man(["phase1b_x_portugal_2024.parquet"])  # never through the five's marker
+    assert ex.classify(unnamed, CFG, lambda _: True, every, every)[0] is None
+    live = man([f"phase1b_x_portugal_{CFG.live_from_season}.parquet"])
+    assert ex.classify(live, CFG, lambda _: True, every, every)[0] is None
+    five = man(["phase1b_x_italy_2024.parquet", "phase1b_x_italy_2025.parquet"])
+    assert ex.classify(five, CFG, lambda o: o == "c2", every, every)[0] is None
+    assert ex.classify(five, CFG, lambda o: o == "phase1b", every, every) == ("holdout", "")
+
+
+def test_d143_register_rows_carry_their_kinds_and_open_rows_no_score(tmp_path: Path) -> None:
+    p = tmp_path / "r.md"
+    p.write_text(
+        "## Open (pre-registered, not read)\n\n| # | item | decision | window | gate | read |\n"
+        "|---|---|---|---|---|---|\n| O3 | a test | D1 | 2026/27 | g | after 2027-02-07 |\n\n"
+        "## Closed\n\n| # | date |\n|---|---|\n"
+        "| 1 | 2026-11-01 | t | dev, 100 | r | pass (champion) | s |\n"
+        "| 2 | 2026-11-02 | t | 2024/25-2025/26, 9 | r | fail (rejected) | s |\n"
+        "| 3 | 2026-11-03 | t | 2026/27 to 2026-11-27, 5 | r | 9 of 13 leagues pass | s |\n"
+        "| 4 | 2026-11-04 | t | as row 3 | r | pass | s |\n"
+    )  # fmt: skip
+    rows = ex.register(p)
+    assert [(r["window_kind"], r["verdict_kind"]) for r in rows] == [
+        ("dev", "pass"),
+        ("holdout", "fail"),
+        ("live", "partial"),
+        ("other", "pass"),
+    ]
+    opens = ex.open_register(p)
+    assert opens == [{"id": "O3", "item": "a test", "decision": "D1", "window": "2026/27",
+                      "gate": "g", "read": "after 2027-02-07"}]  # fmt: skip
+    assert not {"result", "verdict"} & set(sc.BtOpenRow.model_fields)
+
+
+def test_d143_the_register_table_is_the_file() -> None:
+    import re
+
+    text = Path("docs/TEST_REGISTER.md").read_text()
+    closed = text[text.index("## Closed") :]
+    n_closed = len(re.findall(r"^\| \d+ \|", closed, flags=re.M))
+    rows = ex.register()
+    assert len(rows) == n_closed and len({r["n"] for r in rows}) == n_closed
+    assert len(ex.open_register()) == len(re.findall(r"^\| O\d+ \|", text, flags=re.M))
+    assert {r["window_kind"] for r in rows} <= {"dev", "holdout", "live", "other"}

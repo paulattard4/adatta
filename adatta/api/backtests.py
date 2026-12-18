@@ -29,16 +29,21 @@ class Explorer:
 
     def st(self) -> ex.Store:
         if self._st is None:
-            self._st = ex.Store(self.store, self.cfg,
-                                [*self.cfg.bundles, *c2.load_config().bundles])  # fmt: skip
+            every = list(self.leagues())
+            self._st = ex.Store(self.store, self.cfg, every, shown=every)  # D143: C2's too
         return self._st
+
+    def leagues(self) -> dict[str, list[int]]:
+        """Each sliceable bundle's leagues: the five's and, by D143, C2's."""
+        return {**{b: list(v) for b, v in self.cfg.bundles.items()},
+                **{b: list(v) for b, v in c2.load_config().bundles.items()}}  # fmt: skip
 
     def rows(self, session: Session, stamp: str) -> pl.DataFrame:
         if stamp not in self._rows:
             pred = self.st().rows(stamp)
             if self._frames is None:
-                self._frames = ex.frames(session, self.cfg)
-            naive = ex.naive_rows(pred, self._frames, self.cfg)
+                self._frames = ex.frames(session, self.cfg, self.leagues())
+            naive = ex.naive_rows(pred, self._frames, self.cfg, self.leagues())
             both = pl.concat([pred, naive], how="diagonal_relaxed")
             self._rows[stamp] = ex.attach(both, *_segments(session, both))
         return self._rows[stamp]
@@ -73,6 +78,7 @@ def listing(e: Explorer) -> sc.BtList:
         reports=[_report(r) for r in sorted(st.reports().values(), key=lambda r: r.stamp,
                                             reverse=True)],
         not_shown=st.skipped(), experiments=[sc.BtRegisterRow(**r) for r in ex.register()],
+        open_tests=[sc.BtOpenRow(**r) for r in ex.open_register()],
         metrics=list(ex.METRICS), segments=list(ex.SEGMENTS), holdout_label=ex.HOLDOUT_LABEL,
     )  # fmt: skip
 

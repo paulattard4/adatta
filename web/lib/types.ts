@@ -288,9 +288,10 @@ export type BtReport = {
   bundles: string[]; seasons: number[]; reference: string | null; verdict: string | null;
   holdout_run: string | null; refit_every_days: number | null;
 };
-export type BtRegisterRow = { n: string; date: string; item: string; window: string; result: string; verdict: string; source: string };
+export type BtRegisterRow = { n: string; date: string; item: string; window: string; result: string; verdict: string; source: string; window_kind: string; verdict_kind: string };
+export type BtOpenRow = { id: string; item: string; decision: string; window: string; gate: string; read: string };
 export type BtList = {
-  reports: BtReport[]; not_shown: Record<string, string>; experiments: BtRegisterRow[];
+  reports: BtReport[]; not_shown: Record<string, string>; experiments: BtRegisterRow[]; open_tests: BtOpenRow[];
   metrics: string[]; segments: string[]; holdout_label: string;
 };
 export type BtVersus = {

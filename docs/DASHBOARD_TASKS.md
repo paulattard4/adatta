@@ -1664,6 +1664,91 @@ Disclosed against the draft:
   band (the summer break) is clipped rather than squashing the rest. In the reliability
   chart, tenths with under 20 forecasts are dots, not joined to the line.
 
+## Backtest explorer, widened (D143; drafted 2026-12-18; approved 2026-12-18; built 2026-12-18)
+
+Owner, 2026-12-18: "Draft D143", then "Approve D143": (1) (a) the five and the six C2
+reports, (2) (a) a filterable table with the open tests beside it, (3) (a) no per-check
+detail. Amends D88 (1).
+
+**Why.** D88 scoped slicing to the five bundles. Two things have changed since:
+- **Six C2 reports sit in R2 in the explorer's own row format** (`backtest/reports/`
+  20261126T000658Z, T053938Z, T090420Z, T112721Z, T141356Z, T191651Z). The page lists them
+  under "Reports not shown" with the reason "outside the five bundles (D88 (1))". D88's
+  build note already said adding them is a scope change only.
+- **The register has grown to 81 closed tests** (C1, C2, the waves, cups, internationals,
+  women, cards, shots, play-offs and others). The page shows them as one collapsed list at
+  its foot, unfiltered, and not the 32 open (registered, unread) tests.
+
+**What was looked at (2026-12-18).** R2 holds 47 stored verdict files outside the five's
+reports. Most record `passed` and a pass/fail per named check, but in about a dozen shapes.
+They cover only about half the register: C2's and the waves' verdicts, play-offs, rates,
+selection, formation, goal walk and the extra cups have none in R2. Register rows almost
+never cite their run ids (1 of 10 tried), so linking a stored verdict to its row would need
+a hand-kept index.
+
+### Owner choices
+
+1. **What can be sliced.**
+   - (a) The five bundles and the six C2 reports **(recommended)**. One row format, one
+     tested path; the guard (no season inside a locked holdout without its opening marker)
+     and D88's labels apply unchanged.
+   - (b) The five only (D88 as it is).
+   - (c) Also convert the other tests' predictions (C1, cups, internationals, half split,
+     ...) into the row format. About a dozen converters, each needing its own equality
+     check; several days.
+2. **The register on the page.**
+   - (a) A table, open by default: one row per closed test (date, item, window, result,
+     verdict), filterable by verdict (pass / fail), window (dev / holdout / live) and text.
+     The open tests are listed beside it (id, item, window, when it is read), with no
+     score, because none exists yet **(recommended)**.
+   - (b) The same table, closed tests only.
+   - (c) As now.
+3. **Per-check detail from the stored verdict files.**
+   - (a) No: the register's result column says what each read found **(recommended)**.
+   - (b) Yes: show each stored verdict's checks next to its register row, through a
+     hand-kept index of the 47 files. It covers about half the tests and must be kept up to
+     date by hand.
+
+### Acceptance test (stated before building)
+
+1. **Equal to the recorded verdicts, C2 too.** `python -m adatta.eval.explorer verify` adds
+   one C2 report: its explorer paired differences equal its recorded `compare_*.csv` /
+   `vs_*.csv` to the printed precision, every n equal. Any mismatch blocks the build.
+2. **The guard holds.** No report with a season inside a locked holdout whose opening
+   marker is absent is listed; the live period stays off the page (D88 (4)). Tested with a
+   synthetic C2 report in each case.
+3. **The register table is the file.** Every closed row of `docs/TEST_REGISTER.md` appears
+   once, its cells unchanged; each filter keeps exactly the rows it names (tested); open
+   rows carry no score field.
+4. **Nothing else changes:** the five's reports slice as before (the existing tests pass),
+   and the repo stays metrics-only.
+
+**Cost.** About a day: the scope change and its verify case (half), the register table and
+its filters (half). 0 API requests.
+
+### Built 2026-12-18
+
+`adatta/eval/explorer.py` (`classify` / `Store` take the bundles that may be sliced; a holdout
+opens through the manifest's own `opening`, and a report with a C2 bundle only through C2's
+marker; the naive baseline takes each bundle's leagues; `open_register`, `window_kind`,
+`verdict_kind`), `adatta/api/backtests.py` (the five and C2), `adatta/api/schemas.py`
+(`BtOpenRow`, the kinds), `web/app/backtests/page.tsx` (the register section), 3 new tests in
+`tests/test_explorer.py`.
+- **Acceptance 1:** `python -m adatta.eval.explorer verify` adds two C2 reports, the C2
+  holdout (20261126T191651Z) and a C2 dev run (20261126T000658Z): 136 rows each, largest
+  difference 7e-18, every n equal. The C2 holdout reads 1X2 log loss -0.38% [-0.81%, +0.06%],
+  RPS -0.50% [-1.18%, +0.18%], as recorded.
+- **Acceptance 2:** 43 reports shown (37 before), the one live-period report still not.
+  Tested: a C2 holdout is refused through the five's marker, and a C2 holdout naming no
+  opening is refused even with every marker present.
+- **Acceptance 3:** 81 closed rows and 32 open rows, each once, cells as in the file
+  (tested against the file itself). Windows: 71 dev, 4 holdout, 3 live, 3 other ("as row
+  N" twice, one span 2019 to July 2026). Verdicts: 38 pass, 40 fail, 3 partly passed.
+- **Found while building:** the C2 holdout's read (2026-11-26, run 45837877281, rejected in
+  all eight top flights) has no row in the register; it is recorded in BEYOND_LEAGUES_PLAN
+  "(g) result". Not added here: the register is append-only and a new row is the owner's
+  call.
+
 ## Team profile (spec §16.9 team part, wave 2; D89, approved 2026-12-02)
 
 Owner, 2026-12-02: "Approve D89": (1) (a) the five's teams now, (2) (a) cached refits from 2016

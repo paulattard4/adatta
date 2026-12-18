@@ -3,9 +3,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Legend, MonthlyScores, ReliabilityThree } from "@/components/BacktestCharts";
 import { MultiSelect } from "@/components/MultiSelect";
 import { useJson } from "@/lib/fetch";
-import type { BtList, BtSegment, BtVersus, BtView } from "@/lib/types";
+import type { BtList, BtOpenRow, BtRegisterRow, BtSegment, BtVersus, BtView } from "@/lib/types";
 
-/** Backtest explorer (spec §16.11, wave 1; D88): the five bundles' walk-forward reports,
+/** Backtest explorer (spec §16.11, wave 1; D88, widened by D143): the five bundles' and the C2
+ * bundles' walk-forward reports,
  * sliced by league, bundle, season, market, metric, span, team level and confederation, with
  * the naive base rate on every chart and a per-segment breakdown, worst first. Read-only.
  * The live period is on the Ops page; windows registered and unread are never shown. */
@@ -124,7 +125,7 @@ export default function BacktestsPage() {
     <>
       <div className="filters" style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
         <h2 style={{ margin: 0 }}>Backtest explorer</h2>
-        <span className="note">The five bundles&apos; walk-forward reports. Read-only; the live period is on the Ops page.</span>
+        <span className="note">The five bundles&apos; and C2&apos;s walk-forward reports, then every test in the register. Read-only; the live period is on the Ops page.</span>
       </div>
 
       <div className="filters">
@@ -232,24 +233,76 @@ export default function BacktestsPage() {
         </>
       )}
 
-      <details className="panel">
-        <summary>Other experiments: verdicts only ({list.experiments.length} closed tests in the register)</summary>
-        <p className="note">C2, cups, internationals, the half split, cards, corners and the rest are in their own formats; D88 lists their verdicts here rather than slicing them.</p>
-        <div className="table-wrap">
-          <table className="scores">
-            <thead><tr><th>#</th><th>Date</th><th>Test</th><th>Window</th><th>Result</th><th>Verdict</th></tr></thead>
-            <tbody>
-              {list.experiments.map((r) => (
-                <tr key={r.n}><td className="num">{r.n}</td><td className="num">{r.date}</td><td>{r.item}</td><td className="small">{r.window}</td><td className="small">{r.result}</td><td>{r.verdict}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
+      <Register closed={list.experiments} open={list.open_tests ?? []} />
       <details className="panel">
         <summary>Reports not shown ({Object.keys(list.not_shown).length})</summary>
         <ul className="small">{Object.entries(list.not_shown).map(([k, why]) => <li key={k}><span className="num">{k}</span>: {why}</li>)}</ul>
       </details>
     </>
+  );
+}
+
+const VERDICTS: Record<string, string> = { "": "All", pass: "Pass", fail: "Fail", partial: "Partly passed" };
+const WINDOWS: Record<string, string> = { "": "All", dev: "Dev", holdout: "Holdout", live: "Live", other: "Other" };
+
+/** D143: every test in docs/TEST_REGISTER.md. Closed tests with their verdicts, filterable by
+ * verdict, window and text; open tests (registered, not read) with when they are read and no
+ * score, because none exists until they are read. */
+function Register({ closed, open }: { closed: BtRegisterRow[]; open: BtOpenRow[] }) {
+  const [verdict, setVerdict] = useState("");
+  const [win, setWin] = useState("");
+  const [text, setText] = useState("");
+  const q = text.trim().toLowerCase();
+  const has = (...cells: string[]) => !q || cells.some((c) => c.toLowerCase().includes(q));
+  const rows = [...closed].reverse().filter((r) => (!verdict || r.verdict_kind === verdict)
+    && (!win || r.window_kind === win) && has(r.item, r.window, r.result, r.verdict, r.source));
+  const opens = open.filter((r) => has(r.id, r.item, r.decision, r.window, r.gate, r.read));
+  return (
+    <section className="panel">
+      <h3>Every test in the register</h3>
+      <p className="note">
+        The five bundles and C2 can be sliced above. Every other test (C1, the waves, cups, internationals, women, the
+        half split, cards, shots, play-offs and the rest) keeps its rows in its own format, so it is listed here with its
+        verdict as the register records it (D88, D143).
+      </p>
+      <div className="filters">
+        <label>Verdict
+          <select value={verdict} onChange={(e) => setVerdict(e.target.value)}>
+            {Object.entries(VERDICTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+        <label>Window
+          <select value={win} onChange={(e) => setWin(e.target.value)}>
+            {Object.entries(WINDOWS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </label>
+        <label>Search
+          <input type="search" value={text} placeholder="e.g. C2, cards, holdout" onChange={(e) => setText(e.target.value)} />
+        </label>
+      </div>
+      <h4>Read ({rows.length} of {closed.length}, newest first)</h4>
+      <div className="table-wrap">
+        <table className="scores">
+          <thead><tr><th>#</th><th>Date</th><th>Test</th><th>Window</th><th>Result</th><th>Verdict</th></tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.n}><td className="num">{r.n}</td><td className="num">{r.date}</td><td>{r.item}</td><td className="small">{r.window}</td><td className="small">{r.result}</td><td className={r.verdict_kind === "pass" ? "better" : r.verdict_kind === "fail" ? "worse" : ""}>{r.verdict}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <h4>Registered, not read yet ({opens.length} of {open.length})</h4>
+      <p className="note">Each was registered before any score of its window existed; nothing is shown until it is read.</p>
+      <div className="table-wrap">
+        <table className="scores">
+          <thead><tr><th>#</th><th>Test</th><th>Decision</th><th>Window</th><th>Gate</th><th>Read</th></tr></thead>
+          <tbody>
+            {opens.map((r) => (
+              <tr key={r.id}><td className="num">{r.id}</td><td>{r.item}</td><td className="small">{r.decision}</td><td className="small">{r.window}</td><td className="small">{r.gate}</td><td className="small">{r.read}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }

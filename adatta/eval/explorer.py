@@ -8,7 +8,8 @@ holds every challenger's rows and Phase 1a's (`dixon_coles`) on the same refit p
 use the gate's own arithmetic (`harness.paired`, `backtest.compare`'s rel), so `verify`
 reproduces the recorded CSVs exactly.
 
-Owner choices (D88): (1) the five bundles only; (2) the opened Phase 1b holdout shown,
+Owner choices (D88): (1) the five bundles only, widened by D143 to the C2 bundles' reports
+(their holdout opens only through C2's own marker); (2) the opened Phase 1b holdout shown,
 labelled "opened holdout: read-only, never for tuning"; (3) Phase 1a where stored, plus any
 model of the report as the reference; (4) the live period stays on the ops page (P4-d), so
 a report with a season from `live_from_season` on is not listed.
@@ -95,22 +96,34 @@ def _bundles_seasons(parts: Sequence[str], bundles: Sequence[str]) -> tuple[set[
 
 
 def classify(manifest: Mapping[str, Any], cfg: harness.EvalConfig, opened: Callable[[str], bool],
-             all_bundles: Sequence[str]) -> tuple[str | None, str]:  # fmt: skip
+             all_bundles: Sequence[str], shown: Sequence[str] | None = None,
+             ) -> tuple[str | None, str]:  # fmt: skip
     """(span, reason): span "dev" or "holdout" when the report is shown, None with the
-    reason when it is not (another scope, the live period, or a holdout not opened)."""
+    reason when it is not (another scope, the live period, or a holdout not opened).
+    `shown`: the bundles that may be sliced, the five by default (D88 (1)); D143 adds C2's.
+    A holdout opens through the manifest's own `opening` when it names one; a report with a
+    bundle outside the five opens only through C2's marker (D143), never the five's."""
     bs, ss = _bundles_seasons(manifest.get("parts") or [], all_bundles)
     five = set(cfg.bundles)
+    allowed = set(shown) if shown is not None else five
     if not bs:
         return None, "no part names a bundle"
-    if bs - five:
-        return None, "outside the five bundles (D88 (1))"
+    if bs - allowed:
+        return None, ("outside the five bundles (D88 (1))" if shown is None
+                      else "outside the five bundles and C2 (D143)")  # fmt: skip
     if any(s >= cfg.live_from_season for s in ss):
         return None, "the live period stays on the ops page (D88 (4))"
     locked = ss & set(cfg.holdout_seasons)
     if locked:
-        opening = "phase2" if manifest.get("reference") or "phase2" in str(
+        named = manifest.get("opening")
+        opening = str(named) if named else "phase2" if manifest.get("reference") or "phase2" in str(
             manifest.get("run", "")) else "phase1b"  # fmt: skip
-        if not (opened("phase1b") and (opening == "phase1b" or opened(opening))):
+        if bs - five and opening != "c2":
+            return None, "a C2 holdout opens only through C2's marker (D143)"
+        if opening not in ho.MARKERS:
+            return None, f"an unknown opening ({opening})"
+        need = {opening, "phase1b"} if opening in ("phase1b", "phase2") else {opening}
+        if not all(opened(o) for o in need):
             return None, "a locked holdout not opened"
         if ss - set(cfg.holdout_seasons):
             return None, "mixes holdout and other seasons"
@@ -121,9 +134,10 @@ def classify(manifest: Mapping[str, Any], cfg: harness.EvalConfig, opened: Calla
 class Store:
     """Reports listed and loaded from R2 once per process."""
 
-    def __init__(self, store: RawStore, cfg: harness.EvalConfig,
-                 all_bundles: Sequence[str]) -> None:  # fmt: skip
+    def __init__(self, store: RawStore, cfg: harness.EvalConfig, all_bundles: Sequence[str],
+                 shown: Sequence[str] | None = None) -> None:  # fmt: skip
         self.store, self.cfg, self.all_bundles = store, cfg, list(all_bundles)
+        self.shown = None if shown is None else list(shown)
         self._reports: dict[str, Report] | None = None
         self._skipped: dict[str, str] = {}
         self._rows: dict[str, pl.DataFrame] = {}
@@ -153,7 +167,7 @@ class Store:
                 self._skipped[stamp] = "no manifest"
                 continue
             man = json.loads(raw)
-            span, why = classify(man, self.cfg, self.opened, self.all_bundles)
+            span, why = classify(man, self.cfg, self.opened, self.all_bundles, self.shown)
             if span is None:
                 self._skipped[stamp] = why
                 continue
@@ -201,11 +215,14 @@ def _model_of(part: str, bundles: Sequence[str]) -> str | None:
 
 
 def naive_rows(pred: pl.DataFrame, frames: Mapping[str, pl.DataFrame],
-               cfg: harness.EvalConfig) -> pl.DataFrame:  # fmt: skip
+               cfg: harness.EvalConfig,
+               bundles: Mapping[str, Sequence[int]] | None = None) -> pl.DataFrame:  # fmt: skip
     """The naive baseline on the report's own (match, as-of) pairs: the league's outcome
     frequencies over the matches observable at the as-of (kickoff + the result lag at or
     before it, within the lookback), exactly the harness's `base_rate` model. A row's own
-    result is never in its window (it kicks off at or after the as-of)."""
+    result is never in its window (it kicks off at or after the as-of). `bundles`: each
+    bundle's leagues, the five's by default (D143 adds C2's)."""
+    leagues_of = bundles if bundles is not None else cfg.bundles
     keys = pred.filter(pl.col("model") == REFERENCE).select(
         "match_id", "league_id", "season", "kickoff", "as_of", "hg", "ag", "bundle", "cold_start"
     )
@@ -214,7 +231,7 @@ def naive_rows(pred: pl.DataFrame, frames: Mapping[str, pl.DataFrame],
     out: list[dict[str, Any]] = []
     for (bundle,), g in keys.group_by(["bundle"]):
         df = frames[str(bundle)]
-        leagues = cfg.bundles[str(bundle)]
+        leagues = leagues_of[str(bundle)]
         lidx = {lid: i for i, lid in enumerate(leagues)}
         kick = np.array([round(t.timestamp()) for t in df["kickoff"].to_list()], dtype=np.int64)
         lg = np.array([lidx[x] for x in df["league_id"].to_list()], dtype=np.int64)
@@ -239,9 +256,12 @@ def naive_rows(pred: pl.DataFrame, frames: Mapping[str, pl.DataFrame],
     return pl.DataFrame(out)
 
 
-def frames(session: Any, cfg: harness.EvalConfig) -> dict[str, pl.DataFrame]:
+def frames(
+    session: Any, cfg: harness.EvalConfig, bundles: Mapping[str, Sequence[int]] | None = None
+) -> dict[str, pl.DataFrame]:
     """Each bundle's matches as the harness loads them (the naive baseline's training)."""
-    return {b: harness.load_matches(session, leagues)[0] for b, leagues in cfg.bundles.items()}
+    every = bundles if bundles is not None else cfg.bundles
+    return {b: harness.load_matches(session, list(leagues))[0] for b, leagues in every.items()}
 
 
 PHASE1A_REPORT = "20261105T162900Z"  # the Phase 1a dev report: its `base_rate` rows
@@ -475,8 +495,29 @@ def verify(pred: pl.DataFrame, rec: pl.DataFrame, a: str, b: str) -> dict[str, A
     return {"rows": checked, **worst}
 
 
+def verdict_kind(verdict: str) -> str:
+    """D143's filter: "pass" or "fail" as the verdict cell starts, else "partial" (some of a
+    test's parts passed, e.g. "9 of 13 leagues pass")."""
+    v = verdict.strip().lower()
+    return "pass" if v.startswith("pass") else "fail" if v.startswith("fail") else "partial"
+
+
+def window_kind(window: str) -> str:
+    """D143's filter: "dev", "holdout" (the 2024/25-2025/26 seasons), "live" (2026/27) or
+    "other", from the register's window cell."""
+    w = window.strip().lower()
+    if w.startswith("dev"):
+        return "dev"
+    if "holdout" in w or "2024/25-2025/26" in w:
+        return "holdout"
+    if "2026/27" in w or "live" in w:
+        return "live"
+    return "other"
+
+
 def register(path: Path = Path("docs/TEST_REGISTER.md")) -> list[dict[str, str]]:
-    """The register's closed rows (the other experiments, D88 (1) (a)): verdicts only."""
+    """The register's closed rows (the other experiments, D88 (1) (a)): verdicts only, each
+    with D143's window and verdict kinds."""
     if not path.exists():
         return []
     out = []
@@ -489,7 +530,28 @@ def register(path: Path = Path("docs/TEST_REGISTER.md")) -> list[dict[str, str]]
             closed = False
         if closed and re.match(r"^\| \d+ \|", line):
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
-            out.append(dict(zip(head, cells[:7], strict=False)))
+            row = dict(zip(head, cells[:7], strict=False))
+            row["window_kind"] = window_kind(row.get("window", ""))
+            row["verdict_kind"] = verdict_kind(row.get("verdict", ""))
+            out.append(row)
+    return out
+
+
+def open_register(path: Path = Path("docs/TEST_REGISTER.md")) -> list[dict[str, str]]:
+    """The register's open rows (D143): pre-registered, not read. Their columns are what
+    was registered (item, decision, window, gate) and when they are read; there is no
+    result or verdict column, so no score can reach the page."""
+    if not path.exists():
+        return []
+    out = []
+    head = ("id", "item", "decision", "window", "gate", "read")
+    in_open = False
+    for line in path.read_text().splitlines():
+        if line.startswith("## "):
+            in_open = line.startswith("## Open")
+        if in_open and re.match(r"^\| O\d+ \|", line):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            out.append(dict(zip(head, (cells + [""] * 6)[:6], strict=True)))
     return out
 
 
@@ -504,6 +566,12 @@ CHECKS = (  # acceptance 1: (stamp, compare CSV, model a, model b, the register 
     ("20261113T081402Z", "vs_phase1b_strength_open_xg_ctx-style__phase1b_strength_open_xg.csv",
      "phase1b_strength_open_xg_ctx-style", "phase1b_strength_open_xg",
      "row 17, Phase 2 G7 style on dev, pass: total CRPS -0.12% [-0.18%, -0.05%]"),
+    # D143: the C2 reports, the same row format
+    ("20261126T191651Z", "compare_phase1b_strength_open_xg.csv", "phase1b_strength_open_xg",
+     REFERENCE, "C2 holdout (BEYOND_LEAGUES (g), 2026-11-26), rejected: pooled 1X2 log loss "
+     "-0.38% [-0.81%, +0.06%], RPS -0.50% [-1.18%, +0.18%]"),
+    ("20261126T000658Z", "compare_phase1b_strength_open_xg.csv", "phase1b_strength_open_xg",
+     REFERENCE, "C2 dev, Phase 1b vs 1a (BEYOND_LEAGUES C2)"),
 )  # fmt: skip
 
 
@@ -520,7 +588,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     args = ap.parse_args(argv)
     cfg = harness.load_config()
     all_bundles = [*cfg.bundles, *c2.load_config().bundles]
-    st = Store(make_store(get_settings()), cfg, all_bundles)
+    st = Store(make_store(get_settings()), cfg, all_bundles, shown=all_bundles)  # D143
     if args.cmd == "list":
         for r in st.reports().values():
             print(f"{r.stamp} {r.span:8} {','.join(r.models)} {r.seasons}")

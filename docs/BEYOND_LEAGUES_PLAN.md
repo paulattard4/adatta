@@ -6786,6 +6786,85 @@ fitted here; R-hat above 1.01 in 1, divergences in 1; largest tail 4e-9).
   gate wasn't amended before this reference was scored, and the reference sits at about the
   noise floor, so any change now is made knowing a score. It is the owner's decision.
 
+### The play-offs look's check (D141; drafted 2026-12-18; approved 2026-12-18: "Approve D141")
+
+Owner, 2026-12-18: "Draft the play-offs gate fix", after the dev reference showed the look
+can't be met as registered (above).
+
+**What has been seen.** The dev reference's 126 matches of 2019-2023 were scored on
+2026-12-17 (run 50074925563): ECE home 0.114, draw 0.066, away 0.108, about a perfectly
+calibrated forecast's median at that size. No 2026/27 play-off has been played; the look
+opens after 2027-07-01 and has not been read.
+
+**The fault.** `config/playoffs_live_gate.yml` asks each outcome's ECE (equal-count deciles)
+to be at most 0.06, A1's margin on about 800 ties. On play-off-sized samples a perfectly
+calibrated forecast can't meet it. Simulated on play-off-like forecasts:
+
+| matches | perfect forecast's median ECE | its 95th percentile | passes 0.06 on all three |
+|---|---|---|---|
+| 30 (one season of the bundles) | 0.21 | 0.30 | never |
+| 130 (one season, both groups) | 0.10-0.11 | 0.14-0.15 | never |
+| 260 (two seasons) | 0.07 | 0.10-0.11 | about 1% |
+
+So both groups would be withdrawn in July 2027 whatever the model does. It is D130's flaw,
+which was amended there before any score (owner: "Pool them, null ECE"). Here the dev
+reference was scored first, so any change is made knowing it; the draft keeps the change
+away from what was seen.
+
+**Proposed:**
+1. **The check: each outcome's ECE within its noise floor,** A1's form (`a1_calibration`:
+   outcomes drawn jointly from the same forecasts, 2,000 draws, the same deciles), with the
+   floor at the 98.3rd percentile (5% split over three outcomes), so a correct model fails
+   about 5% of the time overall. A1's and D130's checks use the 95th percentile per outcome,
+   which a correct model fails about 14% of the time over three; that is raised here, not
+   changed.
+2. **Only unseen matches gate:** the 2026/27 play-offs. The dev reference is reported beside
+   the verdict, never gating (it was scored on 2026-12-17).
+3. **One pooled verdict** over both groups (about 110-130 matches a season: some 27 in the
+   five bundles, some 100 in the baseline leagues, those against an outside side left out),
+   each group's ECE reported, as D130. A pass drops the trial mark from both; a fail
+   withdraws both. Per group, the bundles' 30 or so matches a season can't judge anything.
+4. **Reported, not gating:** each outcome's level (mean forecast against the observed share)
+   and second legs' draws. The dev reference under-forecast away wins (0.283 against 0.341)
+   and over-forecast second-leg draws (30% against 17% on 52 matches). That is a model
+   question for its own decision, not this gate's.
+
+**What it can detect** (simulated, about 130 matches, the 98.3rd-percentile floor):
+
+| miscalibration (home, draw, away shift) | caught |
+|---|---|
+| none | about 4% (a false fail) |
+| −0.03, −0.03, +0.06 (the dev reference's away gap) | about 20% |
+| −0.05, −0.05, +0.10 | about 30% |
+| −0.08, −0.04, +0.12 | about 40% |
+
+At two seasons (about 260 matches) those become about 25%, 60% and 80%. One season's look
+is a guard against gross miscalibration only; it can't prove the forecasts calibrated.
+
+**Cost:** an amended gate file (dated note, before any 2026/27 score) and its judge, about
+two hours; no requests, no money, no CI run.
+
+**Owner choices (D141):**
+1. **The check:**
+   - (a) within the noise floor, 5% overall, as above **(recommended)**;
+   - (b) within the noise floor at the 95th percentile per outcome, as A1 and D130 (a correct
+     model fails about 14% of the time);
+   - (c) keep 0.06: both groups are withdrawn in July 2027 whatever the model does.
+2. **The window:**
+   - (a) one season, read after 2027-07-01, as registered **(recommended)**: the trial mark
+     comes off or the forecasts go a year sooner, with the weak guard above;
+   - (b) two seasons, read after 2028-07-01: about twice the power, a year longer as a trial.
+3. **The groups:** pooled into one verdict **(recommended)** / judged apart (the bundles'
+   group then can't fail on calibration it shows, about 30 matches).
+
+**Built 2026-12-18 (before any 2026/27 score):** `config/playoffs_live_gate.yml` amended with
+a dated note (the 0.06 bar gone; the pooled noise-floor check; the dev reference reported,
+`gating: false`); the judge `adatta/eval/playoffs_look.py` (`run` refuses before
+2027-07-01), tests `tests/test_playoffs_look.py` (a calibrated forecast at 130 matches
+passes where 0.06 would have failed it; a gross away under-forecast fails; groups and the
+dev reference never gate; constants equal the gate file). The trial table's guard now
+allows the judge as its one reader in `adatta/eval`. O32 amended in the register.
+
 ### More cups: the domestic super cups and league cups, then the other leagues' cups (drafted 2026-12-16 before building; D130, approved 2026-12-16: "approve all four")
 
 Owner, 2026-12-16: "we need to consider all relevant domestic cups/knockouts ie the EFL Cup,

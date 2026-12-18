@@ -187,15 +187,18 @@ def _mentions(path: Path) -> bool:
 ALLOWED = {
     "adatta/db/models.py", "adatta/sim/playoff_trial.py", "adatta/cli.py",
     "adatta/api/playoffs.py", "adatta/api/c2.py",
+    "adatta/eval/playoffs_look.py",  # the look itself (D129, D141): refuses before it opens
 }  # fmt: skip
+LOOK = "adatta/eval/playoffs_look.py"
 
 
 def test_only_the_trials_own_modules_read_the_table() -> None:
     """Bets, edge, the live record, the monitors, Discord and every score can't see a
-    play-off trial forecast."""
+    play-off trial forecast; the look's judge alone, and only after it opens."""
     users = {str(p) for p in _py("adatta") if _mentions(p)}
     assert users <= ALLOWED, users - ALLOWED
-    assert not [p for p in _py("adatta/eval", "adatta/monitor", "adatta/edge") if _mentions(p)]
+    assert [str(p) for p in _py("adatta/eval", "adatta/monitor", "adatta/edge")
+            if _mentions(p)] == [LOOK]  # fmt: skip
 
 
 def test_the_trial_reads_no_odds_and_no_result() -> None:

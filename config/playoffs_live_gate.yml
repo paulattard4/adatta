@@ -1,27 +1,45 @@
-# D129, the play-off trial's look (registered 2026-12-16, before any score; its judge is
-# built before the look opens). Read once, after the 2026/27 play-offs.
+# D129, the play-off trial's look (registered 2026-12-16, before any score), its check amended
+# by D141 (2026-12-18, before any 2026/27 score; see below). Read once, after the 2026/27
+# play-offs. Judge: adatta/eval/playoffs_look.py (its constants must equal these;
+# tests/test_playoffs_look.py checks).
 #
-# Population, per group:
-# - bundles: play-off matches between two sides of one of the five bundles' fits. The
-#   2026/27 matches' trial forecasts at the T-24h milestone (`playoff_trial`), plus the dev
-#   reference's 2019-2023 matches (the first completed run of .github/workflows/playoffs.yml,
-#   the served model as of each match's Monday).
-# - baseline: play-off matches between two sides of one served baseline fit (C2, Phase 6
-#   waves A and B): the 2026/27 matches' trial forecasts at T-24h. No dev reference.
-# A match without a T-24h trial forecast is left out and counted; called-off and unfinished
-# matches are left out.
+# Amended 2026-12-18 by D141 (owner: "Approve D141"), before any 2026/27 play-off was
+# played or scored. As registered, the check was each outcome's ECE at most 0.06 per group,
+# with the dev reference's 2019-2023 matches in the bundles group. A perfectly calibrated
+# forecast can't meet 0.06 on play-off samples (median ECE about 0.10 at 130 matches), so
+# both groups would have been withdrawn whatever the model did. The dev reference was scored
+# on 2026-12-17 (run 50074925563: ECE home 0.114, draw 0.066, away 0.108), so it no longer
+# gates: it is reported beside the verdict.
 #
-# Check, per group: the 1X2 expected calibration error (equal-count deciles, as A1's
-# `phase2.ece`) of home, draw and away, each at most 0.06 (A1's promotion margin on cups).
-# Reported beside it, not gating: 1X2 log loss and RPS against the group's own base rates.
+# Population: play-off matches between two sides of one modelled fit, 2026/27, with a trial
+# forecast at the T-24h milestone (`playoff_trial`), both groups pooled:
+# - bundles: the five bundles' full model (family `bundles`);
+# - baseline: a served baseline fit (C2, Phase 6 waves A and B).
+# A finished match without a T-24h trial forecast is left out and counted; called-off and
+# unfinished matches are left out.
 #
-# Outcome, per group: a pass drops the trial mark; a fail withdraws the group's play-off
-# forecasts. Either way the look is never re-read.
+# Check (pooled): the 1X2 expected calibration error (equal-count deciles, as A1's
+# `phase2.ece`) of home, draw and away, each within its noise floor: the floor_quantile of a
+# perfectly calibrated forecast's ECE on the same forecasts (outcomes drawn jointly from them,
+# n_sims draws, seeded; A1's form). floor_quantile = 1 - 0.05 / 3, so a correct model fails
+# about 5% of the time over the three outcomes.
+# Reported beside it, not gating: each group's ECE and floor; each outcome's level (mean
+# forecast against the observed share); second legs' draws; 1X2 log loss and RPS against the
+# pooled base rates; the dev reference's ECE against its own floor.
+# Detectable (D141, simulated at about 130 matches): an away under-forecast of 0.06 caught
+# about 20% of the time, 0.10 about 30%, 0.12 about 40%; a correct model fails about 4%.
+#
+# Outcome: a pass drops the trial mark from both groups; a fail withdraws both groups'
+# play-off forecasts. Either way the look is never re-read.
 playoffs_live_gate:
+  decision: [D129, D141]
   seasons: [2026]
   milestone: T-24h
   groups: [bundles, baseline]
-  dev_reference: {group: bundles, seasons: [2019, 2020, 2021, 2022, 2023]}
-  ece_max: 0.06
+  pooled: true
   ece_bins: 10
+  floor_quantile: 0.98333
+  n_sims: 2000
+  seed: 20261218
+  dev_reference: {group: bundles, seasons: [2019, 2020, 2021, 2022, 2023], run: "50074925563", gating: false}
   opens_after: "2027-07-01"

@@ -150,6 +150,7 @@ def write_capabilities(
         level=comp.level,
         tier=str(comp.tier),
         is_national=comp.national,
+        gender=comp.gender,
     )
     db_season = normalize.ensure_season(session, db_comp.competition_id, audit.season)
     counts = {"inserted": 0, "confirmed": 0, "superseded": 0}

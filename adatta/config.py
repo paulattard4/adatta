@@ -62,6 +62,8 @@ class Competition(BaseModel):
     # A knockout id inside a league's pyramid (play-offs, play-outs under their own league id):
     # not a round robin, so the completeness report does not count its rounds.
     knockout: bool = False
+    # D119: a women's competition (`women`): the clubs that play in it are women's clubs.
+    gender: str = "men"
 
 
 def load_competitions(path: Path | str = "config/competitions.yml") -> list[Competition]:

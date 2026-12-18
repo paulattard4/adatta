@@ -2407,3 +2407,8 @@ draws). No money, no API requests. One backtest at a time, never on a Monday.
       - Both PPCs still lean low (q 0.095-0.21). The dev gate asks for a median q of at
         least 0.25 across refits, so check 1 may still fail on it; that bar was set before
         any score and stays as written.
+
+      **Shots dev run under D140 dispatched 2026-12-18** (owner: "Push and dispatch"; CI run
+      50297449166, commit e228cee, stats table d6ec7018c86a8325): read once against
+      `config/stats_dev_gate_d140.yml` (O36). Shots on target (O35) waits for it; no other
+      backtest meanwhile.

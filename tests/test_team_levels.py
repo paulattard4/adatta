@@ -127,3 +127,50 @@ def test_a_nation_the_provider_flags_as_a_club_stays_national() -> None:
     assert tl.apply_clubs(teams, provider, nations) == ["Catalonia Selection", "Hull City"]
     assert [t.is_national for t in teams] == [True, True, True, False, False]
     assert tl.load_nations() >= nations  # the hand-checked list in the config
+
+
+def test_clubs_take_their_competitions_gender() -> None:
+    """D119: a club seen in a women's competition is a women's club; a men's competition never
+    changes a club, and national sides keep their name-based classing."""
+    s = _session()
+    men = normalize.teams_by_ref(s, {"42": "Arsenal"}, country="England")
+    women = normalize.teams_by_ref(s, {"1859": "Arsenal W", "99": "Old Club"},
+                                   country="England", gender="women")  # fmt: skip
+    assert men["42"].gender == "men"
+    assert women["1859"].gender == "women" and women["1859"].team_level == "senior"
+    assert not women["1859"].is_national
+    # a club row made by another path (lineups, stats) before its fixtures is classed then
+    early = normalize.teams_by_ref(s, {"7": "7"})
+    assert early["7"].gender == "men"
+    assert normalize.teams_by_ref(s, {"7": "x"}, gender="women")["7"].gender == "women"
+    # a men's competition, or a call without a gender, never changes any club
+    again = normalize.teams_by_ref(s, {"42": "Arsenal", "1859": "Arsenal W", "7": "x"})
+    assert [again[k].gender for k in ("42", "1859", "7")] == ["men", "women", "women"]
+    # national sides: unchanged by a gender argument
+    nat = normalize.teams_by_ref(s, {"10": "Spain", "11": "Spain W"}, national=True,
+                                 gender="women")  # fmt: skip
+    assert (nat["10"].gender, nat["11"].gender) == ("men", "women")
+
+
+def test_fixtures_of_a_womens_competition_make_womens_clubs() -> None:
+    from typing import Any
+
+    s = _session()
+
+    def fx(fid: int, home: int, away: int) -> dict[str, Any]:
+        return {"fixture": {"id": fid, "date": "2024-09-01T15:00:00+00:00",
+                            "status": {"short": "NS"}},
+                "league": {"id": 0, "round": "Regular Season - 1"},
+                "teams": {"home": {"id": home, "name": f"T{home}"},
+                          "away": {"id": away, "name": f"T{away}"}},
+                "goals": {"home": None, "away": None},
+                "score": {"halftime": {"home": None, "away": None},
+                          "fulltime": {"home": None, "away": None}}}  # fmt: skip
+
+    for league, gender, teams in ((39, "men", (1, 2)), (44, "women", (3, 4))):
+        comp = normalize.ensure_competition(s, league_id=league, name="x", country="England",
+                                            level="senior", tier="1", gender=gender)  # fmt: skip
+        season = normalize.ensure_season(s, comp.competition_id, 2024)
+        normalize.ingest_fixtures(s, season, [fx(league * 100, *teams)], "England")
+    got = normalize.teams_by_ref(s, {str(i): f"T{i}" for i in (1, 2, 3, 4)})
+    assert [got[str(i)].gender for i in (1, 2, 3, 4)] == ["men", "men", "women", "women"]

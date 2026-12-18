@@ -63,6 +63,16 @@ GROUPS: tuple[tuple[str, str, str], ...] = (
         "Women's national teams",
         "women's national-team competitions",
     ),
+    (
+        "config/wclub_competitions.yml",
+        "Women's club leagues",
+        "24 women's top flights (D119)",
+    ),
+    (
+        "config/wclub_history.yml",
+        "Women's club second tiers",
+        "history for two women's leagues (D119)",
+    ),
     ("config/regional_cups.yml", "Regional cups", "senior men's regional cups (D116)"),
     ("config/calendar_competitions.yml", "Calendar only", "fixture calendars for congestion"),
     ("config/baseline_cups.yml", "Baseline countries' cups", "the data check of D130 Part B"),
@@ -73,6 +83,8 @@ NOT_SERVED = {
     "UEFA": "Not modelled: UEFA competitions wait for Stage C (docs/BEYOND_LEAGUES_PLAN.md).",
     "Women's national teams": "Not forecast: no women's model has passed its checks yet "
                               "(D117, D138).",
+    "Women's club leagues": "Not forecast yet: each league waits for its own checks (D119).",
+    "Women's club second tiers": "Not forecast: history for its league (D119).",
     "Third tiers": "Not modelled: stored as history for cup ties (Stage A).",
     "Calendar only": "Never modelled: loaded for the fixture calendar only (congestion, §6.2).",
     "Baseline countries' cups": "Not modelled yet: fixtures for D130's data check; each "

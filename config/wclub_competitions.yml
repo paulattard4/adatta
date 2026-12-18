@@ -1,0 +1,36 @@
+# Women's club leagues (D119, docs/BEYOND_LEAGUES_PLAN.md "Women's club leagues"): the 24 women's
+# top flights, live capture and history from 2016. The capture tick loads this file
+# (adatta/cli.py CAPTURE_FILES) and takes each id's current season from /leagues, so `seasons`
+# below only drives the backfill (as wave B's). Not modelled yet: no forecasts until each league
+# passes its own acceptance (D119 (e)-(g), wave B's route). Cups are left out (D119).
+#   uv run adatta audit --config config/wclub_competitions.yml
+#   uv run adatta backfill-run --config config/wclub_competitions.yml
+# league_id values from the provider's full /leagues list of 2026-12-09 (one request; the payload
+# is kept), never typed in. Seasons are the provider's within 2016-2025; every first season
+# matches D119's table. `gender: women` classes each club that plays here as a women's club
+# (competition.gender, migration 0029); national sides keep their name-based classing.
+competitions:
+  - {name: FA WSL, country: England, league_id: 44, level: senior, tier: 1, priority: 9, gender: women, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: NWSL Women, country: USA, league_id: 254, level: senior, tier: 1, priority: 9, gender: women, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Primera División Femenina, country: Spain, league_id: 142, level: senior, tier: 1, priority: 9, gender: women, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Frauen Bundesliga, country: Germany, league_id: 82, level: senior, tier: 1, priority: 9, gender: women, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Feminine Division 1, country: France, league_id: 64, level: senior, tier: 1, priority: 9, gender: women, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Serie A Women, country: Italy, league_id: 139, level: senior, tier: 1, priority: 9, gender: women, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Eredivisie Women, country: Netherlands, league_id: 91, level: senior, tier: 1, priority: 9, gender: women, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: A-League Women, country: Australia, league_id: 190, level: senior, tier: 1, priority: 9, gender: women, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Brasileiro Women, country: Brazil, league_id: 74, level: senior, tier: 1, priority: 9, gender: women, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Super League Women, country: Belgium, league_id: 146, level: senior, tier: 1, priority: 9, gender: women, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Kvindeliga, country: Denmark, league_id: 638, level: senior, tier: 1, priority: 9, gender: women, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Frauenliga, country: Austria, league_id: 484, level: senior, tier: 1, priority: 9, gender: women, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Damallsvenskan, country: Sweden, league_id: 549, level: senior, tier: 1, priority: 9, gender: women, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Supreme Division Women, country: Russia, league_id: 649, level: senior, tier: 1, priority: 9, gender: women, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Úrvalsdeild Women, country: Iceland, league_id: 671, level: senior, tier: 1, priority: 9, gender: women, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Liga Femenina, country: Colombia, league_id: 712, level: senior, tier: 1, priority: 9, gender: women, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: "AXA Women’s Super League", country: Switzerland, league_id: 739, level: senior, tier: 1, priority: 9, gender: women, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Liga MX Femenil, country: Mexico, league_id: 673, level: senior, tier: 1, priority: 9, gender: women, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Kansallinen Liiga, country: Finland, league_id: 640, level: senior, tier: 1, priority: 9, gender: women, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Toppserien, country: Norway, league_id: 725, level: senior, tier: 1, priority: 9, gender: women, seasons: [2021, 2022, 2023, 2024, 2025]}
+  - {name: WE League, country: Japan, league_id: 854, level: senior, tier: 1, priority: 9, gender: women, seasons: [2021, 2022, 2023, 2024, 2025]}
+  - {name: Liga 1 Feminin, country: Romania, league_id: 728, level: senior, tier: 1, priority: 9, gender: women, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: I Liga - Women, country: Slovakia, league_id: 733, level: senior, tier: 1, priority: 9, gender: women, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: 1. Liga Women, country: Czech-Republic, league_id: 669, level: senior, tier: 1, priority: 9, gender: women, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}

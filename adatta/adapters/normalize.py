@@ -73,7 +73,7 @@ def ensure_source(session: Session) -> None:
 
 def ensure_competition(
     session: Session, *, league_id: int, name: str, country: str, level: str, tier: str,
-    is_national: bool = False,
+    is_national: bool = False, gender: str = "men",
 ) -> models.Competition:  # fmt: skip
     comp = session.scalar(
         select(models.Competition).where(
@@ -90,11 +90,15 @@ def ensure_competition(
             level=level,
             tier=tier,
             is_national=is_national,
+            gender=gender,
         )
         session.add(comp)
         session.flush()
-    elif is_national and not comp.is_national:
-        comp.is_national = True
+    else:
+        if is_national and not comp.is_national:
+            comp.is_national = True
+        if gender != "men" and comp.gender != gender:
+            comp.gender = gender  # classed from the config, never back to men
     return comp
 
 
@@ -243,12 +247,17 @@ def chunks(xs: list[Any], n: int = 500) -> Iterator[list[Any]]:
 
 
 def teams_by_ref(
-    session: Session, teams: dict[str, str], country: str = "", national: bool = False
+    session: Session,
+    teams: dict[str, str],
+    country: str = "",
+    national: bool = False,
+    gender: str = "men",
 ) -> dict[str, models.Team]:
     """Bulk get-or-create teams from {source_ref: name}: one SELECT per 500 refs, one flush.
     National sides (teams of a national-team competition) are stored with is_national, their
     own name as country, and a gender and team_level from the name; an existing row is
-    upgraded, never downgraded."""
+    upgraded, never downgraded. Clubs take `gender` from their competition (D119): a club seen
+    in a women's competition is a women's club; a men's competition never changes a club."""
     T = models.Team
     out: dict[str, models.Team] = {}
     for part in chunks(sorted(teams)):
@@ -263,11 +272,15 @@ def teams_by_ref(
             if not t.is_national:
                 t.is_national, t.country = True, t.name
                 t.gender, t.team_level = _profile(t.name)
+    elif gender != "men":
+        for t in out.values():
+            if not t.is_national and t.gender != gender:
+                t.gender = gender
     new = [
         T(source_id=SOURCE_ID, source_ref=ref, name=name,
           country=name if national else country, is_national=national,
           team_level=team_level_of(name) if national else "senior",
-          gender=gender_of(name) if national else "men")
+          gender=gender_of(name) if national else gender)
         for ref, name in teams.items()
         if ref not in out
     ]  # fmt: skip
@@ -374,13 +387,15 @@ def ingest_fixtures(
     database, per-row round trips made a 380-fixture season take minutes.
     """
     now = datetime.now(UTC)
-    national = bool(session.scalar(select(models.Competition.is_national).where(
-        models.Competition.competition_id == season.competition_id)))  # fmt: skip
+    found = session.execute(
+        select(models.Competition.is_national, models.Competition.gender).where(
+            models.Competition.competition_id == season.competition_id)).first()  # fmt: skip
+    national, gender = found if found is not None else (False, "men")
     teams = teams_by_ref(
         session,
         {str(fx["teams"][side]["id"]): fx["teams"][side]["name"] for fx in fixtures
          for side in ("home", "away")},
-        country, national,
+        country, bool(national), gender or "men",
     )  # fmt: skip
     matches = matches_by_ref(session, (str(fx["fixture"]["id"]) for fx in fixtures))
     keys = {str(fx["fixture"]["id"]): venue_key(fx) for fx in fixtures}

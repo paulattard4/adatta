@@ -1,0 +1,10 @@
+# Women's club second tiers (D119): history only, so a promoted club arrives with its last
+# season complete. Backfilled, refreshed each summer; not captured live, never forecast (as
+# config/p6b_history.yml).
+#   uv run adatta audit --config config/wclub_history.yml
+#   uv run adatta backfill-run --config config/wclub_history.yml
+# league_id values from the provider's /leagues list of 2026-12-09. Only England's (from 2020)
+# and Germany's (from 2023) second tiers have full seasons there (D119).
+competitions:
+  - {name: "Women's Championship", country: England, league_id: 699, level: senior, tier: 2, priority: 10, gender: women, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: 2. Frauen Bundesliga, country: Germany, league_id: 1034, level: senior, tier: 2, priority: 10, gender: women, seasons: [2023, 2024, 2025]}

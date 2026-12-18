@@ -64,6 +64,8 @@ class Competition(Base):
     is_national: Mapped[bool] = mapped_column(Boolean, default=False)
     tier: Mapped[str] = mapped_column(String(16), default="")
     sport: Mapped[str] = mapped_column(String(32), default="football")
+    # D119: its clubs are classed by it (a women's league's clubs are women's clubs)
+    gender: Mapped[str] = mapped_column(String(16), default="men", server_default="men")
     __table_args__ = (UniqueConstraint("source_id", "source_ref"),)
 
 

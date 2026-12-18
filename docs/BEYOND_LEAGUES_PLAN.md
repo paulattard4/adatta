@@ -5398,6 +5398,39 @@ but that is a guess until (e).
 locked from approval; youth: no restriction (D60), and these are senior leagues; D108's rules for
 markets and for leagues that fail; no change to the men's data or models.
 
+### Women's club leagues, step 1 (load): config built (2026-12-18)
+
+Owner, 2026-12-18: "Build D119's config", after wave B's quota check (f) passed (D119 (2) (a)).
+Built, not loaded: no request made, nothing written to the database.
+
+- **`config/wclub_competitions.yml`:** the 24 top flights, live and history, `priority: 9`.
+  Ids from the provider's full league list of 2026-12-09 (stored payload, one request then),
+  never typed in. Seasons are the provider's within 2016-2025; every first season matches
+  D119's table. The capture tick reads it (`CAPTURE_FILES`) and takes each league's current
+  season from `/leagues`, as wave B's.
+- **`config/wclub_history.yml`:** England's Women's Championship (699, from 2020) and the 2.
+  Frauen-Bundesliga (1034, from 2023), history only, never captured live.
+- **Women's clubs classed from their competition:** a `gender` on each competition (config
+  field, migration 0029, default men). Fixtures of a women's competition create its clubs as
+  women's clubs, and a club row made earlier by another path (lineups, stats) is classed when
+  its fixtures load. A men's competition, or a call without a gender, never changes a club;
+  national sides keep their name-based classing.
+- **(c) No side effects, in code:** no existing config changed; none of the changed files is in
+  a fit key's code list; the men's loaders that read every club match are a venue report, a
+  UEFA bridge count (which follows men's UEFA matches only) and two evals limited to bundle
+  targets. (c) is checked again on the data after the backfill.
+- **Tests:** the config against D119's table, no league in two files, every other file men's
+  or national; competition and club gender, men's clubs unchanged.
+
+**The load, in order (after the shots dev run, run 50297449166, finishes; not on a Monday):**
+1. `uv run alembic upgrade head` (0029, additive) before the code is pushed, so the capture
+   tick finds the column.
+2. Push: the next capture tick starts on the 24 leagues.
+3. `adatta audit` and `adatta backfill-run` for both files, spread by the quota planner over
+   three days or more (fixture lists, then match detail: about 2,500-3,500 requests).
+4. Checks (a)-(d) on the loaded data, then a week's quota check (D119's live estimate: about
+   170-280 requests a day).
+
 ## More men's leagues: wave C and wave D (D120; drafted 2026-12-09 before building, approved 2026-12-09)
 
 Owner, 2026-12-09: "can we draft a plan to add more men leagues too?". Then "Approve both" (D120

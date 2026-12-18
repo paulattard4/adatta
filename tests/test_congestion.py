@@ -170,3 +170,15 @@ def test_isolated_and_reads_no_odds() -> None:
     assert not {x for x in names if "Odds" in x or "Projection" in x or "ModelRun" in x}
     mods = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
     assert "adatta.api.market" not in mods
+
+
+def test_the_served_leagues_are_the_fixtures_pages_waves_included(tmp_path: Path) -> None:
+    from adatta.api import c2 as c2v
+    from adatta.eval import p6a, p6b
+
+    w, _ = world(tmp_path)
+    got = cg.served_leagues(ctx(w))
+    assert len(got) == len(set(got))
+    assert set(c2v.leagues()) <= set(got)  # the C2 top flights and both waves' targets
+    for pc in (p6a.load_config(), p6b.load_config()):
+        assert {lg for b in pc.bundles for lg in pc.targets_of(b)} <= set(got)

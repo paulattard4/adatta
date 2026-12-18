@@ -62,12 +62,13 @@ def kind(tier: str, country: str, national: bool) -> str:
 
 
 def served_leagues(ctx: views.Context) -> list[int]:
-    """Provider ids of the leagues the served models forecast: the five bundles' leagues
-    and the C2 top flights (each C2 bundle's first league)."""
-    from adatta.eval import c2
+    """Provider ids of the leagues the fixtures page forecasts: the five bundles' leagues,
+    the C2 top flights (each C2 bundle's first league) and Phase 6 waves A's and B's target
+    leagues (`adatta.api.c2.leagues`)."""
+    from adatta.api import c2 as c2v
 
     five = [lg for ls in ctx.bundles.values() for lg in ls]
-    return five + [int(ls[0]) for ls in c2.load_config().bundles.values()]
+    return five + [int(lg) for lg in c2v.leagues() if lg not in five]
 
 
 @dataclass(frozen=True)

@@ -1,9 +1,16 @@
 """D136, C1 wide (docs/BEYOND_LEAGUES_PLAN.md "European matches with clubs from the Phase 1a
-leagues"): C1 v3 extended to the clubs of the served Phase 1a top flights.
+leagues"), in D142's form ("C1 wide, re-specified"): C1 v3 extended to the clubs of the served
+Phase 1a top flights.
 
-    log lambda_home = c + h (1 - neutral) + att_home - def_away + Q[home] - Q[away]
-                      + (u_home - u_away) + e_home
-    log lambda_away = c + att_away - def_home - Q[home] + Q[away] - (u_home - u_away) + e_away
+    log lambda_home = c + (h + h_P P_home) (1 - neutral) + k_home att_home - k_away def_away
+                      + Q[home] - Q[away] + (u_home - u_away) + e_home
+    log lambda_away = c + k_away att_away - k_home def_home - Q[home] + Q[away]
+                      - (u_home - u_away) + e_away
+
+D142: k = kappa for a Phase 1a side (its league fit's att / def stretched onto the European
+scale), 1 for a 13-bundle side, kappa ~ LogNormal(0, 0.3); h_P ~ Normal(0, 0.2) the extra
+home term of a Phase 1a host (P_home 1) at its own ground. Both are C1 wide's alone: B_own
+stays D136's (Q = 0, kappa = 1, h_P = 0).
 
 A 13-bundle club's att / def come from its bundle's refit as of the match's Monday and its
 level Q from C1 v3's 13 (England 0); a Phase 1a club's att / def from its league's served
@@ -48,12 +55,14 @@ from adatta.model import continental_v3 as v3
 Arr = NDArray[np.float64]
 PREFIX = f"{ct.PREFIX}/wide"
 OPENING = "uefa_wide"
-MODEL_NAME = "c1_wide"
-GATE_FILE = "config/uefa_wide_gate.yml"
+MODEL_NAME = "c1_wide_d142"  # D136's form was "c1_wide" (its dev read: run 49942251840)
+GATE_FILE = "config/uefa_wide_gate_d142.yml"  # D136's, config/uefa_wide_gate.yml, was read
 SEED = ct.SEED
 Q_MU_PRIOR = (-0.3, 0.3)
 Q_TAU_PRIOR = 0.3
 SPREAD_PRIOR = 0.15
+KAPPA_PRIOR = (0.0, 0.3)  # D142: log kappa ~ Normal
+HOME_P_PRIOR = (0.0, 0.2)  # D142: h_P ~ Normal
 NEW = ("13vP", "PvP")  # the scored pairings; 13v13 matches only train
 SEGMENT_MAX = 0.01
 OUTCOMES = ("home", "draw", "away")
@@ -98,7 +107,8 @@ def load_gate(path: str = GATE_FILE) -> dict[str, Any]:
 
     g = dict(_gate_raw(path))
     want = {"model": MODEL_NAME,
-            "priors": {"q_mu": list(Q_MU_PRIOR), "q_tau": Q_TAU_PRIOR, "spread": SPREAD_PRIOR},
+            "priors": {"q_mu": list(Q_MU_PRIOR), "q_tau": Q_TAU_PRIOR, "spread": SPREAD_PRIOR,
+                       "kappa": list(KAPPA_PRIOR), "home_p": list(HOME_P_PRIOR)},
             "dev_seasons": list(ct.DEV),
             "holdout_seasons": list(harness.load_config().holdout_seasons),
             "grid_days": ct.REFIT_DAYS, "max_goals": ct.MAX_GOALS, "paired_interval": 0.95,
@@ -316,8 +326,8 @@ def fit_wide(train: pl.DataFrame, with_q: bool, prior_scale: float = 1.0, seed: 
              target_accept: float = 0.9, draws: int = ct.DRAWS, euro: Any = None
              ) -> tuple[dict[str, Arr], dict[str, Any]]:  # fmt: skip
     """C1 wide (with_q) or B_own on the training matches. Returns thinned draws {c, h, Q (k,
-    groups), rho_u (k, 4), spread (k, Phase 1a groups)[, u ...]} and diagnostics, with D135's
-    divergence counts per chain."""
+    groups), rho_u (k, 4), spread (k, Phase 1a groups), kappa, h_p (k,)[, u ...]} and
+    diagnostics, with D135's divergence counts per chain. B_own has kappa 1 and h_p 0."""
     import pymc as pm
     import pytensor.tensor as pt
 
@@ -329,15 +339,22 @@ def fit_wide(train: pl.DataFrame, with_q: bool, prior_scale: float = 1.0, seed: 
     gh, ga = _index(train, names)
     rows_p = np.flatnonzero((gh >= n13) | (ga >= n13))
     neu = train["neutral"].cast(pl.Float64).to_numpy()
-    base_h = (train["att_home"] - train["def_away"]).to_numpy()
-    base_a = (train["att_away"] - train["def_home"]).to_numpy()
+    p_h, p_a = (gh >= n13).astype(np.float64), (ga >= n13).astype(np.float64)
+    att_h, def_h = train["att_home"].to_numpy(), train["def_home"].to_numpy()
+    att_a, def_a = train["att_away"].to_numpy(), train["def_away"].to_numpy()
     hg, ag = train["hg"].to_numpy(), train["ag"].to_numpy()
     ps = prior_scale
     with pm.Model():
         c = pm.Normal("c", 0.2, 0.5 * ps)
         hh = pm.Normal("h", 0.25, 0.25 * ps)
         dq: Any = 0.0
+        k_h: Any = 1.0
+        k_a: Any = 1.0
+        home_p: Any = 0.0
         if with_q:
+            kappa = pm.LogNormal("kappa", KAPPA_PRIOR[0], KAPPA_PRIOR[1] * ps)
+            k_h, k_a = 1.0 + p_h * (kappa - 1.0), 1.0 + p_a * (kappa - 1.0)
+            home_p = pm.Normal("h_p", HOME_P_PRIOR[0], HOME_P_PRIOR[1] * ps) * p_h
             q12 = pm.Normal("q", 0.0, 0.5 * ps, shape=n13 - 1)
             mu_q = pm.Normal("q_mu", Q_MU_PRIOR[0], Q_MU_PRIOR[1] * ps)
             tau_q = pm.HalfNormal("q_tau", Q_TAU_PRIOR * ps)
@@ -346,8 +363,8 @@ def fit_wide(train: pl.DataFrame, with_q: bool, prior_scale: float = 1.0, seed: 
             dq = q[gh] - q[ga]
         if euro is not None:
             dq = dq + euro.term(pm)
-        eta_h = c + hh * (1 - neu) + base_h + dq
-        eta_a = c + base_a - dq
+        eta_h = c + (hh + home_p) * (1 - neu) + k_h * att_h - k_a * def_a + dq
+        eta_a = c + k_a * att_a - k_h * def_h - dq
         if len(rows_p):
             s = pm.HalfNormal("spread", SPREAD_PRIOR * ps, shape=n_p)
             s_all = pt.concatenate([pt.zeros(n13), s])
@@ -386,7 +403,14 @@ def fit_wide(train: pl.DataFrame, with_q: bool, prior_scale: float = 1.0, seed: 
                            "spread": (flat["spread"][idx] if "spread" in flat
                                       else np.zeros((len(idx), n_p)))}  # fmt: skip
     if with_q:
-        out |= {"q_mu": flat["q_mu"][idx], "q_tau": flat["q_tau"][idx]}
+        out |= {
+            "q_mu": flat["q_mu"][idx],
+            "q_tau": flat["q_tau"][idx],
+            "kappa": flat["kappa"][idx],
+            "h_p": flat["h_p"][idx],
+        }
+    else:
+        out |= {"kappa": np.ones(len(idx)), "h_p": np.zeros(len(idx))}
     if euro is not None:
         out |= euro.offsets(flat, idx)
     by = {c_.name: c_ for c_ in checks}
@@ -415,8 +439,9 @@ def fit_redo(train: pl.DataFrame, with_q: bool, euro: Any = None, prior_scale: f
 
 def rates(post: dict[str, Arr], r: dict[str, Any]) -> tuple[Arr, Arr]:
     """(k,) home and away rates of one target at each kept draw: its groups' Q, both sides'
-    att / def draws (with any European offset already in them, `continental_v3.shifted`), and
-    the point-fit spread, its noise seeded by the match so a forecast never depends on others."""
+    att / def draws (a Phase 1a side's stretched by kappa and any European offset already in
+    them: `prepare`), a Phase 1a host's extra home term, and the point-fit spread, its noise
+    seeded by the match so a forecast never depends on others."""
     names = order()
     n13 = len(ct.BUNDLE_ORDER)
     i, j = names.index(r["bundle_home"]), names.index(r["bundle_away"])
@@ -425,10 +450,33 @@ def rates(post: dict[str, Arr], r: dict[str, Any]) -> tuple[Arr, Arr]:
     s_a = post["spread"][:, j - n13] if j >= n13 else 0.0
     sd = np.sqrt(np.asarray(s_h) ** 2 + np.asarray(s_a) ** 2)
     z = np.random.default_rng([SEED, int(r["match_id"])]).normal(size=(2, len(post["c"])))
-    eta_h = (post["c"] + post["h"] * (1 - float(r["neutral"])) + np.asarray(r["att_draws_home"])
+    h = post["h"] + (post["h_p"] if i >= n13 else 0.0)
+    eta_h = (post["c"] + h * (1 - float(r["neutral"])) + np.asarray(r["att_draws_home"])
              - np.asarray(r["def_draws_away"]) + dq)  # fmt: skip
     eta_a = post["c"] + np.asarray(r["att_draws_away"]) - np.asarray(r["def_draws_home"]) - dq
     return np.exp(eta_h + sd * z[0]), np.exp(eta_a + sd * z[1])
+
+
+def scaled(post: dict[str, Arr], tg: pl.DataFrame) -> pl.DataFrame:
+    """The targets with each Phase 1a side's att / def draws multiplied by kappa (D142), draw
+    by draw; a 13-bundle side's unchanged."""
+    p_groups = set(order()[len(ct.BUNDLE_ORDER) :])
+    kappa = np.asarray(post["kappa"])
+    cols: dict[str, list[list[float]]] = {}
+    for side in ("home", "away"):
+        is_p = [g in p_groups for g in tg[f"bundle_{side}"]]
+        for v in ("att", "def"):
+            col = f"{v}_draws_{side}"
+            cols[col] = [(np.asarray(x) * kappa).tolist() if p else list(x)
+                         for x, p in zip(tg[col], is_p, strict=True)]  # fmt: skip
+    f = pl.List(pl.Float64)
+    return tg.with_columns(*(pl.Series(k, v, dtype=f) for k, v in cols.items()))
+
+
+def prepare(post: dict[str, Arr], tg: pl.DataFrame) -> pl.DataFrame:
+    """The targets as `predict` reads them: kappa first (strengths only), then each match's
+    European offset gap (`continental_v3.shifted`)."""
+    return v3.shifted(post, scaled(post, tg))
 
 
 def predict(post: dict[str, Arr], tg: pl.DataFrame) -> tuple[Arr, Arr]:
@@ -524,8 +572,8 @@ def run_refits(tg: pl.DataFrame, refits: list[tuple[datetime, pl.DataFrame]],
         train = training(tg, t)
         post_q, dq = fitter(train, True, euro=v3.Euro.of(train))
         post_0, d0 = fitter(train, False, euro=v3.Euro.of(train))
-        pq, tail = predict(post_q, v3.shifted(post_q, mine))
-        p0, _ = predict(post_0, v3.shifted(post_0, mine))
+        pq, tail = predict(post_q, prepare(post_q, mine))
+        p0, _ = predict(post_0, prepare(post_0, mine))
         x = np.array([elo[m] for m in train["match_id"]]) / 100
         b, c1, c2 = ct.ordered_logit(x, ct.outcome(train["hg"].to_numpy(),
                                                    train["ag"].to_numpy()))  # fmt: skip
@@ -543,6 +591,8 @@ def run_refits(tg: pl.DataFrame, refits: list[tuple[datetime, pl.DataFrame]],
             "q_sd": dict(zip(names, qs.tolist(), strict=True)),
             "q_mu": [float(post_q["q_mu"].mean()), float(post_q["q_mu"].std())],
             "q_tau": [float(post_q["q_tau"].mean()), float(post_q["q_tau"].std())],
+            "kappa": [float(post_q["kappa"].mean()), float(post_q["kappa"].std())],
+            "h_p": [float(post_q["h_p"].mean()), float(post_q["h_p"].std())],
             "spread": dict(zip(names[len(ct.BUNDLE_ORDER):],
                                post_q["spread"].mean(axis=0).tolist(), strict=True)),
         })  # fmt: skip
@@ -551,11 +601,12 @@ def run_refits(tg: pl.DataFrame, refits: list[tuple[datetime, pl.DataFrame]],
             f"{sum(dq['div_per_chain'])}{' (redone)' if dq['redone'] else ''} gates "
             f"{'pass' if dq['gates_ok'] else 'FAIL'}; B_own gates "
             f"{'pass' if d0['gates_ok'] else 'FAIL'}; Q mean {diags[-1]['q_mu'][0]:+.2f} "
-            f"tau {diags[-1]['q_tau'][0]:.2f}", flush=True)  # fmt: skip
+            f"tau {diags[-1]['q_tau'][0]:.2f} kappa {diags[-1]['kappa'][0]:.2f} h_P "
+            f"{diags[-1]['h_p'][0]:+.2f}", flush=True)  # fmt: skip
     return (pl.concat(rows) if rows else pl.DataFrame()), diags
 
 
-SENS_VARS = ("q_mu", "q_tau", "sigma_u", "phi_u")
+SENS_VARS = ("q_mu", "q_tau", "sigma_u", "phi_u", "kappa", "h_p")
 
 
 def sensitivity(tg: pl.DataFrame, scored: Sequence[int], fitter: Any = fit_redo
@@ -567,7 +618,7 @@ def sensitivity(tg: pl.DataFrame, scored: Sequence[int], fitter: Any = fit_redo
     out: dict[str, Any] = {"as_of": t.isoformat()}
     for k in (0.5, 1.0, 2.0):
         post, _ = fitter(train, True, euro=v3.Euro.of(train, k), prior_scale=k)
-        p, _ = predict(post, v3.shifted(post, mine))
+        p, _ = predict(post, prepare(post, mine))
         out[str(k)] = {
             **{v: [float(post[v].mean()), float(post[v].std())] for v in SENS_VARS},
             "spread": [post["spread"].mean(axis=0).tolist(), post["spread"].std(axis=0).tolist()],
@@ -760,11 +811,12 @@ def smoke() -> None:
     train = synthetic()
     for with_q in (True, False):
         post, d = fit_wide(train, with_q, draws=300, euro=v3.Euro.of(train))
-        p, tail = predict(post, v3.shifted(post, train.head(20)))
+        p, tail = predict(post, prepare(post, train.head(20)))
         print(
             f"{'C1 wide' if with_q else 'B_own'}: rhat {d['rhat']:.3f}, ess {d['ess_bulk']:.0f}"
             f", divergences {d['div_per_chain']}, gates {d['gates_ok']}; Q sd "
-            f"{post['Q'].std():.3f}; spread {post['spread'].mean():.3f}; 1X2 rows sum to 1: "
+            f"{post['Q'].std():.3f}; spread {post['spread'].mean():.3f}; kappa "
+            f"{post['kappa'].mean():.2f}; h_P {post['h_p'].mean():+.2f}; 1X2 rows sum to 1: "
             f"{bool(np.allclose(p.sum(axis=1), 1))}; largest tail {tail.max():.1e}"
         )
 

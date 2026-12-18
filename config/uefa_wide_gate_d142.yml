@@ -1,0 +1,79 @@
+# D142, C1 wide re-specified (docs/BEYOND_LEAGUES_PLAN.md "C1 wide, re-specified"; register
+# O37). Written 2026-12-18 after "Approve D142", before any score of this form;
+# `continental_wide.load_gate` refuses a file that does not describe the scoring code.
+#
+# What has been seen: D136's dev read (config/uefa_wide_gate.yml, run 49942251840, read once
+# 2026-12-17: fail on check 4 alone) and, to draft D142, its dev predictions broken down by host
+# and pairing. This form was designed on those dev matches, so its dev re-run is a go/stop only:
+# it can stop the form, not prove it. The 2024/25-2025/26 holdout (marker "uefa_wide") is
+# unopened; no European model has scored it.
+#
+# Model: D136's (population, groups, training, spread, Q's shared distribution, rho_U, the
+# European offsets, the venue rule, 20 goals, the 28-day grid), with two terms, C1 wide's alone:
+#   kappa ~ LogNormal(0, 0.3): a Phase 1a side's att / def from its league fit multiplied by
+#     kappa (one shared value; 1 is D136's form);
+#   h_P ~ Normal(0, 0.2): added to the UEFA home term when the host is a Phase 1a club at its
+#     own ground.
+# Baselines as D136's: B_own (Q = 0, kappa = 1, h_P = 0; rho_U, offsets and spread kept) and
+# B_elo.
+#
+# Each stage is judged on D136's checks 1-6, all gating, unchanged (config/uefa_wide_gate.yml
+# states them). Stages: the dev re-run (2019/20-2023/24 scored), a go/stop; then the 2024/25-
+# 2025/26 holdout opened once, the real test (at 834 matches a 1X2 log-loss gain of about 2.9%
+# is detectable at 80% power; D85's level check about 0.035 of home bias); then the live looks
+# (config/uefa_wide_live_gate.yml, amended to this form before any live score). D136's holdout
+# caveat stands: rho_U was designed after C1's UEFA holdout showed those seasons' league-phase
+# draw rate, so check 4's draw side is not blind there.
+uefa_wide_gate:
+  model: c1_wide_d142
+  decision: D142
+  register: O37
+  groups:
+    a:
+      norway: 103
+      sweden: 113
+      greece: 197
+      croatia: 210
+      romania: 283
+      serbia: 286
+      cyprus: 318
+      slovenia: 373
+    b:
+      wales: 110
+      belarus: 116
+      iceland: 164
+      bulgaria: 172
+      finland: 244
+      hungary: 271
+      andorra: 312
+      bosnia: 315
+      georgia: 327
+      slovakia: 332
+      ukraine: 333
+      armenia: 342
+      latvia: 365
+      north_macedonia: 371
+      israel: 383
+      kazakhstan: 389
+      moldova: 394
+      northern_ireland: 408
+      azerbaijan: 419
+  priors:
+    q_mu: [-0.3, 0.3]
+    q_tau: 0.3
+    spread: 0.15
+    kappa: [0.0, 0.3]
+    home_p: [0.0, 0.2]
+  dev_seasons: [2019, 2020, 2021, 2022, 2023]
+  holdout_seasons: [2024, 2025]
+  grid_days: 28
+  max_goals: 20
+  paired_interval: 0.95
+  segments: [comp, pairing, rounds]
+  max_segment_rel_worse: 0.01
+  segment_rule: credible
+  calibration: d85
+  calibration_comparator: elo
+  inference: d135
+  leakage_n: 50
+  checks: [1, 2, 3, 4, 5, 6]

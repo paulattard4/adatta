@@ -7261,6 +7261,83 @@ holdout stays unopened and nothing is shown (D136: dev is go or stop).** 1,550 m
   spread) would be a new decision, stated before any new score; this dev reading isn't re-
   judged.
 
+### C1 wide, re-specified: the gap to the 13 leagues and Phase 1a home sides (D142; drafted 2026-12-18; approved 2026-12-18: "Approve D142")
+
+Owner, 2026-12-18: "Draft C1 wide", after the dev read failed check 4 alone (above).
+
+**What has been seen.** The dev read (2019/20-2023/24, 1,550 matches) was opened on
+2026-12-17 and its predictions were broken down on 2026-12-18 to draft this (below). So any
+new form is designed on dev and can't be proved there. The 2024/25-2025/26 holdout (834
+matches) is unopened, and no European model has scored it.
+
+**Where the misfit sits** (dev, C1 wide's forecasts against what happened; D85 against B_elo):
+
+| Matches | n | home: forecast / seen | draw | away |
+|---|---|---|---|---|
+| a 13-league host v a Phase 1a visitor | 411 | 0.598 / **0.713** | 0.214 / **0.153** | 0.188 / 0.134 |
+| a Phase 1a host v a 13-league visitor | 346 | 0.321 / 0.309 | 0.244 / **0.182** | 0.434 / **0.509** |
+| Phase 1a v Phase 1a, at the home side's ground | 513 | 0.460 / **0.503** | 0.247 / 0.281 | 0.293 / **0.216** |
+| at a neutral ground | 280 | 0.294 / 0.354 | 0.272 / **0.189** | 0.433 / 0.457 |
+
+- **13 v Phase 1a:** the 13-league side wins more than forecast at either ground, and draws
+  are rarer. The gap between the two tiers is wider than the model puts it. The likely
+  cause is that a Phase 1a club's strength comes from its own league's point fit on that
+  league's scale; the league's level (Q) can shift it but not stretch it. The extra spread
+  (s_l), which flattens forecasts, adds to it.
+- **Phase 1a v Phase 1a:** the host wins more than forecast and the visitor less, with draws
+  about right: a home advantage the UEFA home term, set mostly by the 13 leagues' clubs,
+  doesn't give small-league hosts (travel, pitches, climate).
+- **Neutral grounds** (280, mostly single-leg qualifiers): draws over-forecast. Reported, not
+  addressed: 90-minute draws in single-leg ties may differ for reasons the model doesn't
+  carry.
+
+**Proposed form (everything else as D136's):**
+1. **A scale on Phase 1a strengths:** a Phase 1a side's attack and defence from its league's
+   fit multiplied by κ before its level is added, κ ~ LogNormal(0, 0.3), one shared value,
+   fitted. κ > 1 stretches the gap to the 13 leagues; κ = 1 is D136's form.
+2. **A home term for Phase 1a hosts:** h_P ~ Normal(0, 0.2) added to the UEFA home term when
+   the host is a Phase 1a club at its own ground; 13-league hosts keep the UEFA term alone.
+3. The extra spread, Q's shared distribution, ρ_U, the European offsets, B_own and B_elo
+   unchanged.
+
+**How it is judged:**
+- **Dev re-run first, as a go/stop only** (checks 1-6 as D136's): designed on these matches,
+  it can stop the form (if it doesn't even fix dev's calibration) but can't prove it. A new
+  gate file, `config/uefa_wide_gate_d142.yml`; D136's stays as read.
+- **Then the holdout, once:** 2024/25-2025/26, 834 matches, checks 1-6 as D136's. It is the
+  real test. D136's caveat stands: the league-phase draw rate of those seasons informed ρ_U.
+- **Then the live looks** as D136's (2026/27, after 2027-02-07 and at the season end).
+- **Register:** a new line (O37), since O31's dev read is spent.
+- **Detectable:** at 834 matches, a 1X2 log-loss gain of about 2.9% at 80% power (dev showed
+  7-10%); D85's level check, a home bias of about 0.035 (twice its standard error).
+
+**Shown:** as D136: a trial on the holdout pass, served on the live pass.
+
+**Cost:** about half a day to build; one CI dev run (D136's took about 14 hours end to end, run 49942251840), then one
+holdout run. No requests, no money. One backtest at a time, never on a Monday: after the
+shots run.
+
+**Owner choices (D142):**
+1. **The form:**
+   - (a) the scale and the Phase 1a home term **(recommended)**: one parameter for each
+     finding;
+   - (b) the scale only: fixes 13 v Phase 1a, leaves the Phase 1a hosts' home bias;
+   - (c) a calibration map fitted on dev's forecasts (D59's blend route), judged on the
+     holdout: no model change, but it hides where the misfit comes from;
+   - (d) stop: C1 wide stays unshown, and Phase 1a clubs' European matches keep "Not
+     forecast".
+2. **Before the holdout:** a dev re-run as a go/stop **(recommended)** / straight to the
+   holdout (saves a run, but a form that doesn't fix dev would spend it).
+3. **Shown:** as D136 **(recommended)** / a trial from the dev re-run's pass.
+
+**Built 2026-12-18 (before any score of this form):** `adatta/model/continental_wide.py`
+(model `c1_wide_d142`: kappa and h_P in C1 wide's fit, B_own unchanged; prediction stretches a
+Phase 1a side's strength draws by kappa before the European offset gap is added, so the offset
+is never scaled), gate `config/uefa_wide_gate_d142.yml` (D136's checks 1-6 unchanged, the new
+priors; D136's file left as read and now refused by `load_gate`), the live gate's model
+amended to D142's before any live score, register O37, workflow `uefa_wide.yml` pointed at the
+new gate. The dev re-run waits for the shots run (one backtest at a time, never on a Monday).
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16; done):** Phase 3 came next. Stage A finished the A1 run and A2,

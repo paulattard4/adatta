@@ -1,5 +1,5 @@
-"""D136, C1 wide: the gate file, the pairings, prediction and the verdict (no fit here: PyMC
-runs on CI, where `continental_wide smoke` fits synthetic matches)."""
+"""D136, C1 wide, in D142's form: the gate file, the pairings, prediction and the verdict (no
+fit here: PyMC runs on CI, where `continental_wide smoke` fits synthetic matches)."""
 
 from __future__ import annotations
 
@@ -20,10 +20,27 @@ from adatta.model import continental_wide as w
 def test_the_gate_file_matches_the_code_and_the_served_waves() -> None:
     g = w.load_gate()
     assert g["checks"] == [1, 2, 3, 4, 5, 6]
+    assert g["model"] == w.MODEL_NAME == "c1_wide_d142" and g["register"] == "O37"
+    assert g["priors"]["kappa"] == [0.0, 0.3] and g["priors"]["home_p"] == [0.0, 0.2]
     grp = w.groups()
     assert len(grp) == 27 and "cyprus" in grp and grp["cyprus"] == ("a", 318)
     assert not set(grp) & set(ct.BUNDLE_ORDER)
     assert w.order()[: len(ct.BUNDLE_ORDER)] == ct.BUNDLE_ORDER
+
+
+def test_d136s_gate_file_stays_as_read_and_no_longer_describes_the_code() -> None:
+    old = "config/uefa_wide_gate.yml"
+    g = yaml.safe_load(Path(old).read_text())["uefa_wide_gate"]
+    assert g["model"] == "c1_wide" and "kappa" not in g["priors"]
+    new = yaml.safe_load(Path(w.GATE_FILE).read_text())["uefa_wide_gate"]
+    keep = ("groups", "dev_seasons", "holdout_seasons", "grid_days", "max_goals", "segments",
+            "max_segment_rel_worse", "segment_rule", "calibration", "calibration_comparator",
+            "inference", "leakage_n", "checks", "paired_interval")  # fmt: skip
+    assert {k: g[k] for k in keep} == {k: new[k] for k in keep}  # D136's checks unchanged
+    w._gate_raw.cache_clear()
+    with pytest.raises(ValueError, match="does not match the scoring code"):
+        w.load_gate(old)
+    w._gate_raw.cache_clear()
 
 
 def test_the_workflow_covers_every_bundle_and_group() -> None:
@@ -46,7 +63,8 @@ def test_the_holdout_needs_its_own_opening() -> None:
     assert scored == (2024, 2025) and loaded[-2:] == (2024, 2025)
 
 
-def _post(q: dict[str, float], spread: float = 0.0, k: int = ct.SIDE_DRAWS) -> dict[str, Any]:
+def _post(q: dict[str, float], spread: float = 0.0, k: int = ct.SIDE_DRAWS,
+          kappa: float = 1.0, h_p: float = 0.0) -> dict[str, Any]:  # fmt: skip
     names = w.order()
     n13 = len(ct.BUNDLE_ORDER)
     Q = np.zeros((k, len(names)))
@@ -54,7 +72,8 @@ def _post(q: dict[str, float], spread: float = 0.0, k: int = ct.SIDE_DRAWS) -> d
         Q[:, names.index(g)] = v
     return {"c": np.full(k, 0.1), "h": np.full(k, 0.25), "Q": Q,
             "rho_u": np.full((k, len(ct.PHASES)), -0.05),
-            "spread": np.full((k, len(names) - n13), spread)}  # fmt: skip
+            "spread": np.full((k, len(names) - n13), spread),
+            "kappa": np.full(k, kappa), "h_p": np.full(k, h_p)}  # fmt: skip
 
 
 def test_rates_use_both_groups_levels_and_the_point_fit_spread() -> None:
@@ -152,8 +171,39 @@ def test_the_euro_offset_reaches_prediction_through_the_attack_draws() -> None:
             "z_u": np.ones((k, len(euro.clubs), len(euro.seasons)))}  # fmt: skip
     post |= euro.offsets(flat, np.arange(k))
     p0, _ = w.predict(_post({}), tg)
-    p1, _ = w.predict(post, v3.shifted(post, tg))
+    p1, _ = w.predict(post, w.prepare(post, tg))
     assert p0.shape == p1.shape and np.allclose(p1.sum(axis=1), 1)
+    # kappa stretches strengths only: the offset gap is added after it, unscaled
+    post2 = post | {"kappa": np.full(k, 2.0)}
+    r = w.scaled(post2, tg)
+    got = w.prepare(post2, tg)
+    gap = np.asarray(got["att_draws_home"][0]) - np.asarray(r["att_draws_home"][0])
+    assert np.allclose(gap, np.asarray(v3.shifted(post, tg)["att_draws_home"][0])
+                       - np.asarray(tg["att_draws_home"][0]))  # fmt: skip
+
+
+def test_kappa_stretches_phase_1a_sides_only() -> None:
+    tg = w.synthetic(1).with_columns(bundle_home=pl.lit("england"), bundle_away=pl.lit("cyprus"))
+    same = w.scaled(_post({}), tg)
+    assert same["att_draws_away"].to_list() == tg["att_draws_away"].to_list()  # kappa 1: D136
+    got = w.scaled(_post({}, kappa=1.5), tg)
+    for v in ("att", "def"):
+        assert got[f"{v}_draws_home"].to_list() == tg[f"{v}_draws_home"].to_list()  # England
+        assert np.allclose(np.asarray(got[f"{v}_draws_away"][0]),
+                           1.5 * np.asarray(tg[f"{v}_draws_away"][0]))  # fmt: skip
+
+
+def test_a_phase_1a_hosts_extra_home_term() -> None:
+    r = w.synthetic(1).row(0, named=True) | {"neutral": False}
+    for home, away, moved in (("cyprus", "england", True), ("cyprus", "wales", True),
+                              ("england", "cyprus", False)):  # fmt: skip
+        x = r | {"bundle_home": home, "bundle_away": away}
+        lam0, mu0 = w.rates(_post({}), x)
+        lam, mu = w.rates(_post({}, h_p=0.3), x)
+        assert np.allclose(np.log(lam / lam0), 0.3 if moved else 0.0)
+        assert np.allclose(mu, mu0)
+    neutral = r | {"bundle_home": "cyprus", "bundle_away": "england", "neutral": True}
+    assert np.allclose(w.rates(_post({}, h_p=0.3), neutral)[0], w.rates(_post({}), neutral)[0])
 
 
 def test_the_live_gate_has_two_obrien_fleming_looks() -> None:
@@ -165,3 +215,4 @@ def test_the_live_gate_has_two_obrien_fleming_looks() -> None:
     assert looks[0].interval == pytest.approx(0.9948, abs=1e-4)
     assert looks[1].interval == pytest.approx(0.952, abs=1e-3)
     assert g["checks"] == w.load_gate()["checks"]
+    assert g["model"] == w.MODEL_NAME  # D142: amended before any live score

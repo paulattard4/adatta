@@ -1,6 +1,7 @@
 # D136, C1 wide (docs/BEYOND_LEAGUES_PLAN.md "European matches with clubs from the Phase 1a
 # leagues"): European matches with a club from a served Phase 1a league, judged by
-# config/uefa_wide_gate.yml. Manual dispatch only, one stage per run:
+# config/uefa_wide_gate_d142.yml (D142; D136's config/uefa_wide_gate.yml was read).
+# Manual dispatch only, one stage per run:
 #   smoke    fit synthetic matches (no data): the model compiles and samples
 #   dev      side strengths, then the walk-forward refits and prior sensitivity, then the
 #            verdict (2019/20-2023/24), read once
@@ -66,7 +67,7 @@ jobs:
       fail-fast: false
       max-parallel: 11  # leaves the capture poller its slots
       matrix:
-        # C1 v3's 13 bundles, then the 27 Phase 1a groups (config/uefa_wide_gate.yml)
+        # C1 v3's 13 bundles, then the 27 Phase 1a groups (config/uefa_wide_gate_d142.yml)
         group: [england, spain, italy, germany, france, portugal, netherlands, belgium,
                 austria, scotland, turkey, czechia, denmark,
                 norway, sweden, greece, croatia, romania, serbia, cyprus, slovenia,

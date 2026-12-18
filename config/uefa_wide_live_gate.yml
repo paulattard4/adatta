@@ -6,8 +6,11 @@
 # look1 95.2%): look0 on the matches final by 2027-01-31, read once after 2027-02-07; if not
 # passed, look1 on the whole season after 2027-06-30. A pass serves C1 wide for these matches
 # with UEFA matches' serving acceptance (D62); a fail at look1 ends the test.
+# Amended 2026-12-18 by D142 (owner: "Approve D142"), before any live score: the model is
+# D142's (`c1_wide_d142`) and checks 1-6 are config/uefa_wide_gate_d142.yml's (D136's, unchanged);
+# the live looks follow only if D142's dev re-run and holdout pass.
 uefa_wide_live_gate:
-  model: c1_wide
+  model: c1_wide_d142  # D142, amended 2026-12-18 before any live score (was c1_wide)
   seasons: [2026]
   checks: [1, 2, 3, 4, 5, 6]
   segment_rule: credible

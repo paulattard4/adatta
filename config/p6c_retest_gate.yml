@@ -1,0 +1,53 @@
+# Phase 6 wave C: the live retest of the three tiers the holdout rejected (D120, whose checks are
+# D108's, choice 2 (a); docs/BEYOND_LEAGUES_PLAN.md "Wave C: holdout result"). Written
+# 2026-12-19, after the holdout verdict (read 2026-12-19) and before the first shadow forecast,
+# and never edited. Register O41.
+#
+# The tiers and why they were rejected (reports/p6c/holdout/local-p6c-20261219):
+#   National (63): 1X2 log loss -0.6% [-2.1%, +0.9%] (check 1), and D85 failed on the draw;
+#   3. Liga (80): 1X2 log loss -1.6% [-3.2%, +0.03%], the interval reaching 0 (check 1);
+#   Spain (435; groups 435-438 and 692, 435 and 436 since 2021/22): -0.1% [-1.1%, +0.9%].
+#
+# The same model (Phase 1a, `adatta.model.p6c_live`, the bundles' Monday refits with
+# `phase1a_selected` and 20-goal matrices, the second tier above as history) and the same gate
+# as the holdout (config/p6c_gate.yml), on live forecasts:
+#   - each Monday refit of a bundle with a retested tier stores, once, the forecasts of that
+#     tier's in-scope fixtures of the next 7 days that have not kicked off
+#     (`adatta.sim.p6c_serve.shadow`, under serving/p6c_shadow/), with each group's base rates
+#     from the same training rows. Never shown or served;
+#   - a match counts when it kicks off from `start` to before `end`, after its forecast was
+#     stored; the latest stored forecast before kickoff is used; warm matches only, as the
+#     holdout;
+#   - read once, after `end`, opening `opening`. Each tier is judged alone, its groups together
+#     (`tiers`). It passes when both hold against its base rates:
+#       1. 1X2 log loss and 1X2 RPS better, each paired 95% interval below 0;
+#       2. D85 calibration of each 1X2 outcome (slope and level), as registered for the holdout
+#          (its comparator branches kept: D120 predates D144's scope).
+#     Goals markets market by market: a passing tier's over/under lines are served only if
+#     OU2.5 log loss is no more than 1.0% worse than the base rates', and both teams to score
+#     likewise. On a pass the tier is served as Serie C is; on a fail it stays unserved.
+#     Counts may be read at any time; scores only at the reading.
+#
+# Start: wave C's refits run from serve.yml, whose step is added with Serie C's C2-level capture
+# after the women's quota week (26 December), so the first Monday refit after the verdict is
+# 2026-12-28. A Monday without a stored shadow file adds no matches; the start does not move.
+#
+# Volume, stated now (counts only, from the 2024/25-2025/26 holdout): about 260 warm matches a
+# season for National, 350 for the 3. Liga and 700 for Spain's two groups, so about 1.5
+# seasons to 2028-07-01 (the rest of 2026/27 and all of 2027/28): roughly 400, 520 and 1,050.
+# Each is about the holdout's size, so the detectable gains stated there (2.6%, 2.3%, 1.8%)
+# hold roughly; a tier as good on 1X2 as on dev (1.4-1.6%) would likely fail again.
+p6c_retest:
+  decision: D120
+  opening: p6c_retest
+  leagues: [63, 80, 435, 436, 437, 438, 692]   # National, 3. Liga, Spain's groups
+  tiers: {63: [63], 80: [80], 435: [435, 436, 437, 438, 692]}
+  start: "2026-12-28T00:00:00Z"   # the first Monday refit of wave C after the verdict
+  end: "2028-07-01T00:00:00Z"
+  model: dixon_coles
+  comparator: base_rate
+  paired_interval: 0.95
+  metrics: ["1X2:log_loss", "1X2:rps"]
+  calibration: d85
+  market_metrics: ["OU2.5:log_loss", "BTTS:log_loss"]
+  max_market_rel_worse: 0.010

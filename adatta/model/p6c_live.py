@@ -4,7 +4,8 @@ Wave B's route (`adatta.model.p6b_live`), reused and never edited, on `config/p6
 (Serie C's three groups fitted with Serie B, which is training data from kickoff + the lag).
 Refits are `phase1a_p6c` rows (component p6c, window live). Only tiers recorded as champion at
 their holdout (`phase1a_p6c_<tier>`) are projected (`adatta.sim.p6c_serve`), every group of the
-tier with them.
+tier with them. The bundles of the tiers under the live retest (National, the 3. Liga, Spain)
+are refitted too, for their shadow forecasts, which are stored and never served.
 
     python -m adatta.model.p6c_live refit                        # every served bundle, this Monday
     python -m adatta.model.p6c_live refit --as-of 2026-12-28 --bundle italy_3
@@ -134,6 +135,17 @@ def served_bundles(session: Session, conf: p6c.P6cConfig) -> list[str]:
     return [b for b in conf.bundles if any(lg in champs for lg in conf.targets_of(b))]
 
 
+def refit_bundles(session: Session, conf: p6c.P6cConfig) -> list[str]:
+    """The served bundles, and those with a tier under the live retest (refitted for its
+    shadow forecasts, never served), in the config's order."""
+    from adatta.sim import p6c_serve
+
+    gate = p6c_serve.retest_gate()
+    served = set(served_bundles(session, conf))
+    return [b for b in conf.bundles
+            if b in served or p6c_serve.retest_leagues(conf, b, gate)]  # fmt: skip
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="python -m adatta.model.p6c_live")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -146,6 +158,7 @@ def main() -> None:
     from adatta.db.session import get_session
     from adatta.eval.baseline import _git_sha
     from adatta.model import backtest as bt
+    from adatta.sim import p6c_serve
 
     conf = p6c.load_config()
     if args.as_of and datetime.strptime(args.as_of, "%Y-%m-%d").weekday() != 0:
@@ -156,7 +169,7 @@ def main() -> None:
     store = bt._store(args.cache)
     failed, not_ready = [], []
     with get_session() as s:
-        for bundle in args.bundle or served_bundles(s, conf):
+        for bundle in args.bundle or refit_bundles(s, conf):
             df = bt._load(conf.bundles[bundle])
             try:
                 row = refit(s, store, bundle, as_of, df, conf, git_commit=_git_sha())
@@ -170,6 +183,16 @@ def main() -> None:
                   f"{row.manifest['n_train']} training matches")  # fmt: skip
             if row.status != "ok":
                 failed.append(f"{bundle}: {row.manifest['gate_failures']}")
+                continue
+            try:  # the retested tiers' shadow forecasts, stored once
+                n = p6c_serve.shadow(s, store, conf, bundle, row, df)
+            except Exception as exc:  # a shadow failure never stops the other bundles
+                s.rollback()
+                failed.append(f"{bundle} shadow: {type(exc).__name__}: {exc}")
+                continue
+            s.rollback()
+            if n is not None:
+                print(f"{bundle} shadow (D120 retest): {n} forecasts stored")
     if failed:
         raise SystemExit(f"wave C Phase 1a refits failed: {failed}")
     if not_ready and args.as_of:

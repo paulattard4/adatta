@@ -5977,6 +5977,27 @@ D120), `p6c.serving_check`, and `tests/test_p6c_live.py` (5 tests).
   after the women's quota week is read (26 December); the `serve.yml` step is added with it,
   and the capture tick is timed then.
 
+### Wave C: the three tiers' live retest (2026-12-19, owner: "Write the retest gate")
+
+`config/p6c_retest_gate.yml`, written after the holdout verdict and before any shadow
+forecast, never edited; register O41. National, the 3. Liga and Spain (its groups together)
+are retested on the same model and the holdout's gate (D108 choice 2 (a)): each Monday refit
+of their bundles stores, once, the next 7 days' forecasts under `serving/p6c_shadow/`
+(`p6c_serve.shadow`), never shown or served; kickoffs from 2026-12-28 to before 2028-07-01;
+read once after the end (`python -m adatta.eval.p6c_retest read`, opening "p6c_retest");
+counts at any time (`status`). Built: `p6c_live.refit_bundles` (served plus retested),
+`adatta/eval/p6c_retest.py` (from the women's reader, judging by tier), the "p6c_retest" key,
+`tests/test_p6c_retest.py` (7 tests).
+
+- **Start 2026-12-28:** wave C's refits run from `serve.yml`, whose step is added with Serie C's
+  capture after 26 December, so that is the first Monday refit after the verdict. A Monday
+  without a stored file adds no matches; the start does not move.
+- **Volume, stated now** (counts only): about 260, 350 and 700 warm matches a season, so roughly
+  400, 520 and 1,050 by the end, about the holdout's sizes. A tier as good as on dev (1.4-1.6%)
+  would likely fail again; that is stated now, not read later.
+- **Capture:** the retest needs results only, which the calendar capture records; these tiers
+  stay at calendar capture.
+
 ## Youth football (D121; drafted 2026-12-09 before building, approved 2026-12-09)
 
 Owner, 2026-12-09: "and what about youth competitions". Then "Approve both": (1) (a) a shared

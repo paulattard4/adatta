@@ -5951,6 +5951,32 @@ matched and the base rates are hard to beat there. The holdout is not re-judged.
   its first shadow forecast (a new O-row). Their capture stays at calendars until then; the
   retest needs only results.
 
+### Wave C: Serie C serving (g)-(h) (2026-12-19, owner: "Build Serie C serving"): passes; switched on with its capture
+
+**Built:** `adatta/model/p6c_live.py` (Monday refits, `phase1a_p6c`, component p6c; wave B's
+fit reused, never edited; a champion tier serves every group, so Serie C's 138, 942 and 943),
+`adatta/sim/p6c_serve.py` (markets, withheld per tier from the verdict file; the label), the
+"p6c" family in `sim.c2_serve.families()` (outside the play-off trial, O32's population
+unchanged), the API (bundle names, "third tier and second tier", the stability text citing
+D120), `p6c.serving_check`, and `tests/test_p6c_live.py` (5 tests).
+
+- **Reproduction** (`reports/p6c/serving/20261219T091704Z/serving_check.json`): the live fit
+  against 88 cold one-week dev refits, largest 1X2 difference 3.3e-16 (bar 1e-9); against 90
+  of the holdout's warm-started scored forecasts, 2.5e-4 (the optimiser's tolerance).
+- **Shadow** (metrics only), the serving path on 2026/27 to date, group by group with the fit
+  on the whole bundle (C2's `shadow_bundle` scores a bundle's first league only, so it is called
+  once per group): 545 matches, 18 Monday refits; 1X2 log loss against the base rates −0.0186
+  [−0.0376, +0.0004] (warm −0.0239 [−0.0444, −0.0035]); group A −0.033, B −0.036, C +0.013
+  (reported); milestones, sums to one (1.1e-16), truncation (2.7e-12) and beats-base-rate pass.
+- **Edge test (h):** wave C's ten target leagues (served or rejected) added to
+  `exclude_leagues` in `config/edge_live_gate.yml` before any is served (72 in all).
+- **Fixture list** (local API, an explicit two-week window, uncached): 5.4-5.9 s before; after,
+  17.4 s on the first call, then 5.9-6.3 s.
+- **Not switched on yet:** nothing is served until a `p6c_live` refit exists, and refits run
+  only from `serve.yml`. As stated in the acceptance, Serie C's C2-level capture comes first,
+  after the women's quota week is read (26 December); the `serve.yml` step is added with it,
+  and the capture tick is timed then.
+
 ## Youth football (D121; drafted 2026-12-09 before building, approved 2026-12-09)
 
 Owner, 2026-12-09: "and what about youth competitions". Then "Approve both": (1) (a) a shared

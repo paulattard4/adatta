@@ -1,0 +1,169 @@
+{
+  "reproduce": {
+    "bundle": "italy_3",
+    "cold_max": 3.3306690738754696e-16,
+    "n_cold": 88,
+    "cold_ok": true,
+    "scored_max": 0.0002488868429654234,
+    "n_scored": 90
+  },
+  "shadow": {
+    "n": 545,
+    "weeks": 18,
+    "pooled": {
+      "n": 545.0,
+      "mean_diff": -0.018577378542351385,
+      "lo": -0.037570787717173426,
+      "hi": 0.00041603063247065697
+    },
+    "warm": {
+      "n": 459.0,
+      "mean_diff": -0.02394582965127179,
+      "lo": -0.044425874124415926,
+      "hi": -0.003465785178127647
+    },
+    "per_league": {
+      "942": {
+        "n": 182.0,
+        "mean_diff": -0.035779415227860004,
+        "lo": -0.07073332775401117,
+        "hi": -0.0008255027017088426
+      },
+      "138": {
+        "n": 180.0,
+        "mean_diff": -0.03332201821903747,
+        "lo": -0.06408440950985447,
+        "hi": -0.002559626928220475
+      },
+      "943": {
+        "n": 183.0,
+        "mean_diff": 0.013033582214840234,
+        "lo": -0.01945604020229737,
+        "hi": 0.04552320463197784
+      }
+    },
+    "max_tail": 2.65987232239695e-12,
+    "max_sum_err": 1.1102230246251565e-16,
+    "checks": {
+      "milestones": true,
+      "sums_to_one": true,
+      "truncation": true,
+      "beats_base_rate": true
+    },
+    "pass": true,
+    "reliability": [
+      {
+        "bin": 0.0,
+        "n": 1,
+        "predicted": 0.09405458615089829,
+        "observed": 1.0,
+        "outcome": "away"
+      },
+      {
+        "bin": 1.0,
+        "n": 72,
+        "predicted": 0.16418953803451516,
+        "observed": 0.125,
+        "outcome": "away"
+      },
+      {
+        "bin": 2.0,
+        "n": 236,
+        "predicted": 0.2566998752196343,
+        "observed": 0.25,
+        "outcome": "away"
+      },
+      {
+        "bin": 3.0,
+        "n": 169,
+        "predicted": 0.3443915582598432,
+        "observed": 0.27218934911242604,
+        "outcome": "away"
+      },
+      {
+        "bin": 4.0,
+        "n": 57,
+        "predicted": 0.44225073774577245,
+        "observed": 0.3684210526315789,
+        "outcome": "away"
+      },
+      {
+        "bin": 5.0,
+        "n": 10,
+        "predicted": 0.5311487399068813,
+        "observed": 0.6,
+        "outcome": "away"
+      },
+      {
+        "bin": 1.0,
+        "n": 2,
+        "predicted": 0.17898094232351786,
+        "observed": 0.0,
+        "outcome": "draw"
+      },
+      {
+        "bin": 2.0,
+        "n": 319,
+        "predicted": 0.27049080602345565,
+        "observed": 0.3103448275862069,
+        "outcome": "draw"
+      },
+      {
+        "bin": 3.0,
+        "n": 224,
+        "predicted": 0.3192509376115152,
+        "observed": 0.32142857142857145,
+        "outcome": "draw"
+      },
+      {
+        "bin": 1.0,
+        "n": 8,
+        "predicted": 0.18106352415008314,
+        "observed": 0.125,
+        "outcome": "home"
+      },
+      {
+        "bin": 2.0,
+        "n": 60,
+        "predicted": 0.2615053412991312,
+        "observed": 0.2,
+        "outcome": "home"
+      },
+      {
+        "bin": 3.0,
+        "n": 181,
+        "predicted": 0.35276821560773003,
+        "observed": 0.4198895027624309,
+        "outcome": "home"
+      },
+      {
+        "bin": 4.0,
+        "n": 192,
+        "predicted": 0.4477560400649842,
+        "observed": 0.4270833333333333,
+        "outcome": "home"
+      },
+      {
+        "bin": 5.0,
+        "n": 87,
+        "predicted": 0.547800518232849,
+        "observed": 0.5977011494252874,
+        "outcome": "home"
+      },
+      {
+        "bin": 6.0,
+        "n": 16,
+        "predicted": 0.6433624314867793,
+        "observed": 0.5,
+        "outcome": "home"
+      },
+      {
+        "bin": 7.0,
+        "n": 1,
+        "predicted": 0.712956917259202,
+        "observed": 1.0,
+        "outcome": "home"
+      }
+    ]
+  }
+}

@@ -1,0 +1,48 @@
+# Women's club leagues: the live retest of the four leagues D119's holdout rejected (D119 (h),
+# approved 2026-12-09, as D108 choice 2 (a); docs/BEYOND_LEAGUES_PLAN.md "Women's club leagues").
+# Written 2026-12-19, after the holdout verdict (read 2026-12-19) and before the first shadow
+# forecast, and never edited. Register O40.
+#
+# The leagues and why they were rejected (reports/wclub/holdout/local-wclub-20261219):
+#   Australia (190): 1X2 log loss -2.5% [-6.4%, +1.4%], RPS interval reaching 0 (check 1);
+#   Sweden (549), Russia (649), Czech Republic (669): better on 1X2 with intervals well below 0,
+#     but each failed D85 on the draw against the base rates (check 2).
+#
+# The same model (Phase 1a, `adatta.model.wclub_live`, the bundles' Monday refits with
+# `phase1a_selected` and 30-goal matrices) and the same gate as the holdout
+# (config/wclub_gate.yml), on live forecasts:
+#   - each Monday refit of a bundle with a retested league stores, once, the forecasts of that
+#     league's in-scope fixtures of the next 7 days that have not kicked off
+#     (`adatta.sim.wclub_serve.shadow`, under serving/wclub_shadow/), with the league's base
+#     rates from the same training rows. Never shown or served;
+#   - a match counts when it kicks off from `start` to before `end`, after its forecast was
+#     stored; the latest stored forecast before kickoff is used; warm matches only, as the
+#     holdout;
+#   - read once, after `end`, opening `opening`. Each league is judged alone. It passes when
+#     both hold against its base rates:
+#       1. 1X2 log loss and 1X2 RPS better, each paired 95% interval below 0;
+#       2. D85 calibration of each 1X2 outcome (slope and level), as registered for D119 (its
+#          comparator branches kept: D119 predates D144's scope).
+#     Goals markets market by market: a passing league's over/under lines are served only if
+#     OU2.5 log loss is no more than 1.0% worse than the base rates', and both teams to score
+#     likewise. On a pass the league is served as the 20 are; on a fail it stays unserved.
+#     Counts may be read at any time; scores only at the reading.
+#
+# Volume, stated now (counts only, from the 2024-2025 holdout): about 120-170 warm matches a
+# season each (Australia about 125, Sweden 167, Russia 151, Czech Republic 75), so about 2.5
+# seasons to 2028-07-01. Sweden's and Russia's 2026 seasons ended in November and Australia's
+# and Czech Republic's 2026/27 run to spring 2027, so the first Swedish and Russian shadow
+# forecasts come in March 2027.
+wclub_retest:
+  decision: D119
+  opening: wclub_retest
+  leagues: [190, 549, 649, 669]   # Australia, Sweden, Russia, Czech Republic
+  start: "2026-12-21T00:00:00Z"   # the first Monday refit after the verdict (2026-12-19)
+  end: "2028-07-01T00:00:00Z"
+  model: dixon_coles
+  comparator: base_rate
+  paired_interval: 0.95
+  metrics: ["1X2:log_loss", "1X2:rps"]
+  calibration: d85
+  market_metrics: ["OU2.5:log_loss", "BTTS:log_loss"]
+  max_market_rel_worse: 0.010

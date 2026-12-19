@@ -5709,6 +5709,28 @@ has an unclassed label in its upcoming fixtures. **NWSL's 2026 shadow** (metrics
 serving path as of each Monday): 240 matches, 27 refits, 1X2 log loss against the base rates
 −0.034 [−0.056, −0.012]; every serving check passes.
 
+### Women's club leagues (h): the live retest of the four rejected (2026-12-19, owner: "Write the retest gate")
+
+- **Gate:** `config/wclub_retest_gate.yml`, written after the holdout verdict and before the
+  first shadow forecast, never edited after it is committed. Australia, Sweden, Russia and
+  Czech Republic; the holdout's gate unchanged (each league alone, 1X2 log loss and RPS
+  intervals below 0, D85 as registered for D119, goals markets market by market at 1.0%);
+  kickoffs from 2026-12-21 (the first Monday refit after the verdict) to before 2028-07-01, the
+  latest forecast stored before kickoff, warm matches; read once after the end under opening
+  `wclub_retest` (`holdout.MARKERS`). Volume stated in the file: about 75-170 warm matches a
+  season each, about 2.5 seasons. Register O40.
+- **Shadow:** each Monday refit of a retested league's bundle stores its next 7 days' forecasts
+  once under `serving/wclub_shadow/` (`wclub_serve.shadow`, wave A's `shadow_forecasts` with
+  the bundle's settings and 30 goals), never projected, shown or served. `wclub_live`
+  refits the 20 served bundles and the four retested ones (24 each Monday).
+- **Reading:** `adatta/eval/wclub_retest.py`, wave B's reader on the women's gate and store:
+  `status` gives counts only at any time; `read` refuses before 2028-07-01, then claims
+  `wclub_retest` and judges with `p6b.league_verdict`. A league with no scored match fails.
+- **Tests:** `tests/test_wclub_retest.py` (6). **Dry check** (nothing written): the four
+  bundles refit with passing gates; Monday 2026-12-21 would store 2 Australian forecasts
+  (Czech Republic in its winter break, Sweden and Russia between seasons); `status` reads 0
+  files.
+
 **Served from:** the serve run of Monday 2026-12-21 (the first women's refits), then the next
 capture tick's projection, once this code is on main.
 

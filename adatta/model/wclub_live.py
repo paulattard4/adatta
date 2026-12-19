@@ -11,6 +11,8 @@ through `p6b_live.fit_as_of`.
 
 Refits are `phase1a_wclub` rows (component wclub, window live). Only leagues recorded as
 champion at their holdout (`phase1a_wclub_<league>`) are projected (`adatta.sim.wclub_serve`).
+The bundles of the leagues under the live retest (D119 (h)) are refitted too, for their shadow
+forecasts, which are stored and never served.
 
     python -m adatta.model.wclub_live refit                       # every served bundle, this Monday
     python -m adatta.model.wclub_live refit --as-of 2026-12-21 --bundle usa
@@ -142,9 +144,14 @@ def served_bundles(session: Session, conf: wclub.WclubConfig) -> list[str]:
 
 
 def refit_bundles(session: Session, conf: wclub.WclubConfig) -> list[str]:
-    """The bundles refitted each Monday: those served. (The rejected leagues' live retest,
-    D119 (h), adds its bundles when its gate is written.)"""
-    return served_bundles(session, conf)
+    """The served bundles, and those with a league under the live retest (refitted for its
+    shadow forecasts, never served), in the config's order."""
+    from adatta.sim import wclub_serve
+
+    gate = wclub_serve.retest_gate()
+    served = set(served_bundles(session, conf))
+    return [b for b in conf.bundles
+            if b in served or wclub_serve.retest_leagues(conf, b, gate)]  # fmt: skip
 
 
 def main() -> None:
@@ -159,6 +166,7 @@ def main() -> None:
     from adatta.db.session import get_session
     from adatta.eval.baseline import _git_sha
     from adatta.model import backtest as bt
+    from adatta.sim import wclub_serve
 
     conf = wclub.load_config()
     if args.as_of and datetime.strptime(args.as_of, "%Y-%m-%d").weekday() != 0:
@@ -183,6 +191,16 @@ def main() -> None:
                   f"{row.manifest['n_train']} training matches")  # fmt: skip
             if row.status != "ok":
                 failed.append(f"{bundle}: {row.manifest['gate_failures']}")
+                continue
+            try:  # D119 (h): the retested leagues' shadow forecasts, stored once
+                n = wclub_serve.shadow(s, store, conf, bundle, row, df)
+            except Exception as exc:  # a shadow failure never stops the other bundles
+                s.rollback()
+                failed.append(f"{bundle} shadow: {type(exc).__name__}: {exc}")
+                continue
+            s.rollback()
+            if n is not None:
+                print(f"{bundle} shadow (D119 retest): {n} forecasts stored")
     if failed:
         raise SystemExit(f"women's Phase 1a refits failed: {failed}")
     if not_ready and args.as_of:

@@ -1,0 +1,309 @@
+{
+ "44": {
+  "bundle": "england",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 264,
+  "holdout_warm": 264,
+  "pass": true
+ },
+ "254": {
+  "bundle": "usa",
+  "first_season": 2019,
+  "scored_dev_seasons": [
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 364,
+  "holdout_warm": 354,
+  "pass": true
+ },
+ "142": {
+  "bundle": "spain",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 480,
+  "holdout_warm": 480,
+  "pass": true
+ },
+ "82": {
+  "bundle": "germany",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 314,
+  "holdout_warm": 314,
+  "pass": true
+ },
+ "64": {
+  "bundle": "france",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 260,
+  "holdout_warm": 231,
+  "pass": true
+ },
+ "139": {
+  "bundle": "italy",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 262,
+  "holdout_warm": 243,
+  "pass": true
+ },
+ "91": {
+  "bundle": "netherlands",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 264,
+  "holdout_warm": 245,
+  "pass": true
+ },
+ "190": {
+  "bundle": "australia",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 248,
+  "holdout_warm": 248,
+  "pass": true
+ },
+ "74": {
+  "bundle": "brazil",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 240,
+  "holdout_warm": 204,
+  "pass": true
+ },
+ "146": {
+  "bundle": "belgium",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 216,
+  "holdout_warm": 206,
+  "pass": true
+ },
+ "638": {
+  "bundle": "denmark",
+  "first_season": 2019,
+  "scored_dev_seasons": [
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 172,
+  "holdout_warm": 152,
+  "pass": true
+ },
+ "484": {
+  "bundle": "austria",
+  "first_season": 2019,
+  "scored_dev_seasons": [
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 229,
+  "holdout_warm": 200,
+  "pass": true
+ },
+ "549": {
+  "bundle": "sweden",
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 364,
+  "holdout_warm": 335,
+  "pass": true
+ },
+ "649": {
+  "bundle": "russia",
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 312,
+  "holdout_warm": 302,
+  "pass": true
+ },
+ "671": {
+  "bundle": "iceland",
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 221,
+  "holdout_warm": 192,
+  "pass": true
+ },
+ "712": {
+  "bundle": "colombia",
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 281,
+  "holdout_warm": 234,
+  "pass": true
+ },
+ "739": {
+  "bundle": "switzerland",
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 180,
+  "holdout_warm": 180,
+  "pass": true
+ },
+ "673": {
+  "bundle": "mexico",
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 612,
+  "holdout_warm": 612,
+  "pass": true
+ },
+ "640": {
+  "bundle": "finland",
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 203,
+  "holdout_warm": 183,
+  "pass": true
+ },
+ "725": {
+  "bundle": "norway",
+  "first_season": 2021,
+  "scored_dev_seasons": [
+   2022,
+   2023
+  ],
+  "holdout_matches": 270,
+  "holdout_warm": 251,
+  "pass": true
+ },
+ "854": {
+  "bundle": "japan",
+  "first_season": 2021,
+  "scored_dev_seasons": [
+   2022,
+   2023
+  ],
+  "holdout_matches": 264,
+  "holdout_warm": 264,
+  "pass": true
+ },
+ "728": {
+  "bundle": "romania",
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 208,
+  "holdout_warm": 181,
+  "pass": true
+ },
+ "733": {
+  "bundle": "slovakia",
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 258,
+  "holdout_warm": 243,
+  "pass": true
+ },
+ "669": {
+  "bundle": "czech_republic",
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 160,
+  "holdout_warm": 150,
+  "pass": true
+ }
+}

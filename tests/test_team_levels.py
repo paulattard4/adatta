@@ -174,3 +174,29 @@ def test_fixtures_of_a_womens_competition_make_womens_clubs() -> None:
         normalize.ingest_fixtures(s, season, [fx(league * 100, *teams)], "England")
     got = normalize.teams_by_ref(s, {str(i): f"T{i}" for i in (1, 2, 3, 4)})
     assert [got[str(i)].gender for i in (1, 2, 3, 4)] == ["men", "men", "women", "women"]
+
+
+def test_a_men_club_in_a_womens_fixture_keeps_its_class() -> None:
+    """D119 (c): a women's fixture that carries a men's club id (the provider's 2018 Serie A
+    Women match with men's Sassuolo) does not make that club a women's club."""
+    from typing import Any
+
+    s = _session()
+
+    def fx(fid: int, home: int, away: int) -> dict[str, Any]:
+        return {"fixture": {"id": fid, "date": "2024-09-01T15:00:00+00:00",
+                            "status": {"short": "NS"}},
+                "league": {"id": 0, "round": "Regular Season - 1"},
+                "teams": {"home": {"id": home, "name": f"T{home}"},
+                          "away": {"id": away, "name": f"T{away}"}},
+                "goals": {"home": None, "away": None},
+                "score": {"halftime": {"home": None, "away": None},
+                          "fulltime": {"home": None, "away": None}}}  # fmt: skip
+
+    for league, gender, teams in ((135, "men", (488, 2)), (139, "women", (488, 5))):
+        comp = normalize.ensure_competition(s, league_id=league, name="x", country="Italy",
+                                            level="senior", tier="1", gender=gender)  # fmt: skip
+        season = normalize.ensure_season(s, comp.competition_id, 2018)
+        normalize.ingest_fixtures(s, season, [fx(league * 100, *teams)], "Italy")
+    got = normalize.teams_by_ref(s, {"488": "T488", "2": "T2", "5": "T5"})
+    assert [got[k].gender for k in ("488", "2", "5")] == ["men", "men", "women"]

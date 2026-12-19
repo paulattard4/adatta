@@ -1,0 +1,354 @@
+{
+ "isolation": {
+  "women_club_sides_not_women": 1,
+  "women_club_sides_national": 6,
+  "sides_in_both": 9,
+  "women_clubs_elsewhere": 2
+ },
+ "untouched": [],
+ "refits": [
+  {
+   "family": "five",
+   "bundle": "england",
+   "as_of": "2026-12-14 23:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "five",
+   "bundle": "spain",
+   "as_of": "2026-12-14 23:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "five",
+   "bundle": "italy",
+   "as_of": "2026-12-14 22:45:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "five",
+   "bundle": "germany",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "five",
+   "bundle": "france",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "c2",
+   "bundle": "portugal",
+   "as_of": "2026-12-14 23:15:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "c2",
+   "bundle": "netherlands",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "c2",
+   "bundle": "belgium",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "c2",
+   "bundle": "austria",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "c2",
+   "bundle": "scotland",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "c2",
+   "bundle": "turkey",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "c2",
+   "bundle": "czechia",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "c2",
+   "bundle": "denmark",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "p6a",
+   "bundle": "england_lower",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "p6a",
+   "bundle": "malta",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": null,
+   "why": "loader fails: round labels not classed in config/c2_bundles.yml: [(393, 'First Stage - Main')]"
+  },
+  {
+   "family": "p6a",
+   "bundle": "switzerland",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "p6a",
+   "bundle": "greece",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": false,
+   "why": ""
+  },
+  {
+   "family": "p6a",
+   "bundle": "cyprus",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": false,
+   "why": ""
+  },
+  {
+   "family": "p6a",
+   "bundle": "norway",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "p6a",
+   "bundle": "sweden",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": false,
+   "why": ""
+  },
+  {
+   "family": "p6a",
+   "bundle": "croatia",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "p6a",
+   "bundle": "slovenia",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": false,
+   "why": ""
+  },
+  {
+   "family": "p6a",
+   "bundle": "romania",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": false,
+   "why": ""
+  },
+  {
+   "family": "p6a",
+   "bundle": "serbia",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": false,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "ukraine",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": false,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "poland",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "armenia",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "bulgaria",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": false,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "slovakia",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "hungary",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "finland",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "bosnia",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": false,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "kazakhstan",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "ireland",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "israel",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "latvia",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "iceland",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "azerbaijan",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "gibraltar",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": false,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "moldova",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": false,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "northern_ireland",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "wales",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": false,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "kosovo",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "north_macedonia",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "lithuania",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": false,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "georgia",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "albania",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": true,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "belarus",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": false,
+   "why": ""
+  },
+  {
+   "family": "p6b",
+   "bundle": "andorra",
+   "as_of": "2026-12-14 00:00:00+00:00",
+   "same": false,
+   "why": ""
+  }
+ ]
+}

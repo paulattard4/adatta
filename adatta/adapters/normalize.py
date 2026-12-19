@@ -246,6 +246,20 @@ def chunks(xs: list[Any], n: int = 500) -> Iterator[list[Any]]:
         yield xs[i : i + n]
 
 
+def _in_men_clubs(session: Session, team_ids: list[int]) -> set[int]:
+    """The teams among `team_ids` with a match in a men's club competition."""
+    M, S, C = models.Match, models.Season, models.Competition
+    found: set[int] = set()
+    for part in chunks(team_ids):
+        for col in (M.home_team_id, M.away_team_id):
+            found |= set(session.scalars(
+                select(col).distinct().join(S, S.season_id == M.season_id)
+                .join(C, C.competition_id == S.competition_id)
+                .where(C.gender == "men", C.is_national.is_(False), col.in_(part))
+            ))  # fmt: skip
+    return found
+
+
 def teams_by_ref(
     session: Session,
     teams: dict[str, str],
@@ -273,8 +287,11 @@ def teams_by_ref(
                 t.is_national, t.country = True, t.name
                 t.gender, t.team_level = _profile(t.name)
     elif gender != "men":
+        # A club already in a men's club competition keeps its class: a women's fixture that
+        # carries a men's club id is a provider slip (Sassuolo, Serie A Women 2018), D119 (c).
+        men = _in_men_clubs(session, [t.team_id for t in out.values()])
         for t in out.values():
-            if not t.is_national and t.gender != gender:
+            if not t.is_national and t.gender != gender and t.team_id not in men:
                 t.gender = gender
     new = [
         T(source_id=SOURCE_ID, source_ref=ref, name=name,

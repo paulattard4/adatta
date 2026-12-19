@@ -5431,6 +5431,61 @@ Built, not loaded: no request made, nothing written to the database.
 4. Checks (a)-(d) on the loaded data, then a week's quota check (D119's live estimate: about
    170-280 requests a day).
 
+### Women's club leagues, step 1 result: loaded 2026-12-18; (a)-(d) pass 2026-12-19
+
+**Load (2026-12-18, owner: "Start the backfill"):** in one go, inside the day's budget.
+- Top flights: 181 season jobs, 23,361 matches with detail, 1,421 requests.
+- Second tiers (history): 9 jobs, 1,295 matches with detail, 79 requests.
+- 1,500 requests in all (plan: 2,500-3,500). The account's use that day was about 4,850 of
+  7,500 (65%, under the 70% trigger), so live capture kept its reserve.
+- The audits: the 2. Frauen-Bundesliga 2025 has no cards or substitution times.
+
+**Checks (2026-12-19, owner: "Start the checks"),** with `config/wclub_bundles.yml` (the 24
+bundles, England's and Germany's with their second tier; every round label classed) and
+`python -m adatta.eval.wclub` (new; `p6a.py`, `p6b.py`, `c2.py` and their configs reused, not
+edited). Reports in `reports/wclub/`.
+- **(a) Data scope: pass.** 417 round-label families classed (301 regular, the rest phase or
+  excluded; an unlisted label fails loading). Through 2025: 22,439 regular and 1,587 phase
+  rows; 520 excluded (knockouts, finals, play-offs), 89 cross-tier, 21 ties; 23,988 kept,
+  none unscorable (`scope_20261219T063449Z.csv`). Odd labels: Australia's "R65813" and
+  "R68207" are finals-series dates (excluded); Colombia's "Group Stage" is its league phase
+  in 2020, 2021 and 2025 (regular); Mexico's "Apertura -\tQuarter-finals" has a tab
+  (excluded).
+- **(b) Enough matches: all 24 pass** (`counts_20261219T063459Z.json`). The narrowest: the
+  Czech league, 150 warm holdout matches against 150; Denmark 152; Romania and Finland 181
+  and 183. Norway and Japan (from 2021) score two dev seasons, the minimum.
+- **(c) No side effects: pass**, with one fix (`sides_20261219T064024Z.json`):
+  - the men's configs and loaders are untouched since before D119's build;
+  - each served men's bundle's last refit before the load (2026-12-14) was redone from
+    today's data. The five: training hashes identical. C2's eight, waves A and B: 33 of 43
+    identical to 1e-9 against the stored fit; 14 have the same rows, sides and per-side
+    counts, with parameters 2e-9 to 0.04 apart (the optimiser stopping differently on this
+    platform; Gibraltar's is the 0.04). The stored hashes of the point fits can't be
+    compared off CI: they include half-life weights from `np.exp`, whose last bits differ
+    by platform;
+  - Wales: one row fewer, not from the load. The provider moved Haverfordwest v Caernarfon
+    (match 233759) on 2026-12-19 from played on 5 December (1-2) to not started, 22
+    December, after the 14 December refit;
+  - Malta (wave A, in the live retest, not served): its loader fails on a round label
+    first seen in August 2026, "First Stage - Main" (66 matches), unclassed in
+    `config/p6a_bundles.yml`. Before this load; left for the owner (the file is in wave A's
+    live fit key);
+  - **fixed:** the provider's Roma W v Sassuolo (Serie A Women, 2018-05-27, a relegation
+    play-off) carries the men's Sassuolo id, so the load had classed men's Sassuolo (team
+    70) a women's club. No men's model reads a club's gender. Team 70 restored to men;
+    `normalize.teams_by_ref` now never reclasses a club with a men's club match
+    (tests/test_team_levels.py). The match is a play-off, so (a) excludes it;
+  - the women's national set: unchanged by the load (the classing never touches a national
+    side). Six women's clubs are flagged national (Zürich W, Spartak Moskva W, Zvezda Perm
+    W, Csikszereda MC W, América W, San Diego Wave W): made so when "Friendlies Women" (666)
+    loaded under D117, before this load; they may count as national sides in the women's
+    national model. Left for the owner.
+- **(d) Second tiers as production sees them: pass.** England's Women's Championship and the
+  2. Frauen-Bundesliga become training rows on 1 July after their season (tested,
+  `tests/test_wclub.py`).
+- **Next:** a week's quota check (to 2026-12-26), then D108's venue rule for `no_home` and
+  the dev bar (e), a CI run, one backtest at a time, never on a Monday.
+
 ## More men's leagues: wave C and wave D (D120; drafted 2026-12-09 before building, approved 2026-12-09)
 
 Owner, 2026-12-09: "can we draft a plan to add more men leagues too?". Then "Approve both" (D120

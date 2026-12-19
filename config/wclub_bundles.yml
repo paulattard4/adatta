@@ -1,0 +1,505 @@
+# D119 women's club leagues, step 2's data scope (docs/BEYOND_LEAGUES_PLAN.md "Women's club
+# leagues"): the 24 top flights of config/wclub_competitions.yml and the two history-only second
+# tiers of config/wclub_history.yml, on wave B's route (adatta/eval/p6a.py's loader and C2's
+# `scope`, reused, not edited). A new file: config/p6a_bundles.yml, config/p6b_bundles.yml and
+# config/c2_bundles.yml are part of live fit keys and stay untouched. Written 2026-12-19, after
+# the load and before any score.
+#
+# bundles: one per country, the top flight first (the target, D104); England's and Germany's
+# add their second tier, history only.
+# second_tier_available: a second tier's season becomes training rows on 1 July after its
+# start year (check (d)); both are August-May leagues.
+#
+# rounds: every round-label family loaded 2016-2026 (the label with a trailing " - <n>"
+# stripped), classed as waves A and B:
+#   regular   the regular season, or a table that replaces it: the 2016/17 "<league> - Round
+#             <n>" labels (one table), Brazil's "1st Phase" and its 2016-2018 league groups,
+#             the Netherlands' 2016/17 championship and placement groups (no regular season
+#             those years), Mexico's Apertura and Clausura, Colombia's "Apertura" and its
+#             "Group Stage" (the league phase in 2020, 2021 and 2025)
+#   phase     a post-split phase between the same league's sides: counts only if both sides
+#             played that league-season's regular season, and a group of fewer than three
+#             sides is a tie (adatta.eval.c2.scope). Groups that take in second-tier sides
+#             (Denmark's and Switzerland's "Relegation", Finland's 2026 play-off groups) fall
+#             out there as cross-tier. Colombia's "Quadrangular Semi-finals" (2024) are
+#             four-side round robins, as Bulgaria's play-off group in wave B.
+#   excluded  knockouts, finals, play-offs and play-outs; Sweden's "Relegation Round" (two-
+#             legged ties with the tier below); Iceland's 2026 "Relegation"; Australia's
+#             "R65813" and "R68207" (one match each, finals-series dates, 2022 and 2023)
+# A label not listed fails loading (tests/test_wclub.py).
+#
+# no_home: empty until D108's venue rule is read for these leagues, before any score.
+second_tier_available: "07-01"
+
+bundles:
+  england: [44, 699]
+  usa: [254]
+  spain: [142]
+  germany: [82, 1034]
+  france: [64]
+  italy: [139]
+  netherlands: [91]
+  australia: [190]
+  brazil: [74]
+  belgium: [146]
+  denmark: [638]
+  austria: [484]
+  sweden: [549]
+  russia: [649]
+  iceland: [671]
+  colombia: [712]
+  switzerland: [739]
+  mexico: [673]
+  finland: [640]
+  norway: [725]
+  japan: [854]
+  romania: [728]
+  slovakia: [733]
+  czech_republic: [669]
+
+no_home: []
+
+rounds:
+  44:   # England FA WSL
+    Regular Season: regular
+    FA WSL (Women Super League) - Round 1: regular
+    FA WSL (Women Super League) - Round 2: regular
+    FA WSL (Women Super League) - Round 3: regular
+    FA WSL (Women Super League) - Round 4: regular
+    FA WSL (Women Super League) - Round 5: regular
+    FA WSL (Women Super League) - Round 6: regular
+    FA WSL (Women Super League) - Round 7: regular
+    FA WSL (Women Super League) - Round 8: regular
+    FA WSL (Women Super League) - Round 9: regular
+    FA WSL (Women Super League) - Round 10: regular
+    FA WSL (Women Super League) - Round 11: regular
+    FA WSL (Women Super League) - Round 12: regular
+    FA WSL (Women Super League) - Round 13: regular
+    FA WSL (Women Super League) - Round 14: regular
+    FA WSL (Women Super League) - Round 15: regular
+    FA WSL (Women Super League) - Round 16: regular
+    FA WSL (Women Super League) - Round 17: regular
+    FA WSL (Women Super League) - Round 18: regular
+    Final: excluded
+  699:   # England Women's Championship
+    Regular Season: regular
+  254:   # USA NWSL
+    Regular Season: regular
+    Play-offs - Semi-finals: excluded
+    Play-offs - 1st Round: excluded
+    Championship - Final: excluded
+    Play-offs - Quarter-finals: excluded
+    Quarter-finals: excluded
+    Semi-finals: excluded
+    Final: excluded
+  142:   # Spain Liga F
+    Regular Season: regular
+    Primera Division Women - Round 1: regular
+    Primera Division Women - Round 10: regular
+    Primera Division Women - Round 11: regular
+    Primera Division Women - Round 12: regular
+    Primera Division Women - Round 13: regular
+    Primera Division Women - Round 14: regular
+    Primera Division Women - Round 15: regular
+    Primera Division Women - Round 16: regular
+    Primera Division Women - Round 17: regular
+    Primera Division Women - Round 18: regular
+    Primera Division Women - Round 19: regular
+    Primera Division Women - Round 2: regular
+    Primera Division Women - Round 20: regular
+    Primera Division Women - Round 21: regular
+    Primera Division Women - Round 22: regular
+    Primera Division Women - Round 23: regular
+    Primera Division Women - Round 24: regular
+    Primera Division Women - Round 25: regular
+    Primera Division Women - Round 26: regular
+    Primera Division Women - Round 27: regular
+    Primera Division Women - Round 28: regular
+    Primera Division Women - Round 29: regular
+    Primera Division Women - Round 3: regular
+    Primera Division Women - Round 30: regular
+    Primera Division Women - Round 4: regular
+    Primera Division Women - Round 5: regular
+    Primera Division Women - Round 6: regular
+    Primera Division Women - Round 7: regular
+    Primera Division Women - Round 8: regular
+    Primera Division Women - Round 9: regular
+  82:   # Germany Frauen-Bundesliga
+    Regular Season: regular
+    Women Bundesliga - Round 1: regular
+    Women Bundesliga - Round 10: regular
+    Women Bundesliga - Round 11: regular
+    Women Bundesliga - Round 12: regular
+    Women Bundesliga - Round 13: regular
+    Women Bundesliga - Round 14: regular
+    Women Bundesliga - Round 15: regular
+    Women Bundesliga - Round 16: regular
+    Women Bundesliga - Round 17: regular
+    Women Bundesliga - Round 18: regular
+    Women Bundesliga - Round 19: regular
+    Women Bundesliga - Round 2: regular
+    Women Bundesliga - Round 20: regular
+    Women Bundesliga - Round 21: regular
+    Women Bundesliga - Round 22: regular
+    Women Bundesliga - Round 3: regular
+    Women Bundesliga - Round 4: regular
+    Women Bundesliga - Round 5: regular
+    Women Bundesliga - Round 6: regular
+    Women Bundesliga - Round 7: regular
+    Women Bundesliga - Round 8: regular
+    Women Bundesliga - Round 9: regular
+  1034:   # Germany 2. Frauen-Bundesliga
+    Regular Season: regular
+  64:   # France Division 1 Féminine
+    Regular Season: regular
+    Feminine Division 1 - Round 10: regular
+    Feminine Division 1 - Round 11: regular
+    Feminine Division 1 - Round 12: regular
+    Feminine Division 1 - Round 13: regular
+    Feminine Division 1 - Round 14: regular
+    Feminine Division 1 - Round 15: regular
+    Feminine Division 1 - Round 16: regular
+    Feminine Division 1 - Round 17: regular
+    Feminine Division 1 - Round 18: regular
+    Feminine Division 1 - Round 19: regular
+    Feminine Division 1 - Round 2: regular
+    Feminine Division 1 - Round 20: regular
+    Feminine Division 1 - Round 21: regular
+    Feminine Division 1 - Round 22: regular
+    Feminine Division 1 - Round 3: regular
+    Feminine Division 1 - Round 4: regular
+    Feminine Division 1 - Round 5: regular
+    Feminine Division 1 - Round 6: regular
+    Feminine Division 1 - Round 7: regular
+    Feminine Division 1 - Round 8: regular
+    Feminine Division 1 - Round 9: regular
+    Feminine Division 1 - Round 1: regular
+    Championship - Semi-finals: excluded
+    Championship - Final: excluded
+    Semi-finals: excluded
+    Championship - 3rd Place Final: excluded
+    Final: excluded
+  139:   # Italy Serie A Women
+    Regular Season: regular
+    Serie A Women - Round 1: regular
+    Serie A Women - Round 10: regular
+    Serie A Women - Round 11: regular
+    Serie A Women - Round 12: regular
+    Serie A Women - Round 13: regular
+    Serie A Women - Round 14: regular
+    Serie A Women - Round 15: regular
+    Serie A Women - Round 16: regular
+    Serie A Women - Round 17: regular
+    Serie A Women - Round 18: regular
+    Serie A Women - Round 19: regular
+    Serie A Women - Round 2: regular
+    Serie A Women - Round 20: regular
+    Serie A Women - Round 21: regular
+    Serie A Women - Round 22: regular
+    Serie A Women - Round 3: regular
+    Serie A Women - Round 4: regular
+    Serie A Women - Round 5: regular
+    Serie A Women - Round 6: regular
+    Serie A Women - Round 7: regular
+    Serie A Women - Round 8: regular
+    Serie A Women - Round 9: regular
+    Relegation Round: phase
+    Championship Round: phase
+    A Women Relegation P.Off - RPO: excluded
+    A Women Champions League P.Off - CLPO: excluded
+    A Women Championship P.Off - CPO: excluded
+    A Women Relegation Decider P.Off - RPO: excluded
+    Play Out - PO: excluded
+  91:   # Netherlands Eredivisie Women
+    Regular Season: regular
+    Championship Group - Round 10: regular
+    Championship Group - Round 12: regular
+    Championship Group - Round 15: regular
+    Championship Group - Round 1: regular
+    Championship Group - Round 11: regular
+    Championship Group - Round 17: regular
+    Championship Group - Round 3: regular
+    Championship Group - Round 6: regular
+    Championship Group - Round 7: regular
+    Championship Group - Round 14: regular
+    Championship Group - Round 18: regular
+    Championship Group - Round 19: regular
+    Championship Group - Round 2: regular
+    Championship Group - Round 4: regular
+    Championship Group - Round 5: regular
+    Championship Group - Round 9: regular
+    Championship Group - Round 13: regular
+    Championship Group - Round 16: regular
+    Championship Group - Round 8: regular
+    Placement Group - Round 13: regular
+    Placement Group - Round 3: regular
+    Placement Group - Round 6: regular
+    Championship Group - Round 20: regular
+    Championship Group - Round 21: regular
+    Championship Group - Round 22: regular
+    Championship Group - Round 23: regular
+    Championship Group - Round 24: regular
+    Championship Group - Round 25: regular
+    Championship Group - Round 26: regular
+    Championship Group - Round 27: regular
+    Placement Group - Round 1: regular
+    Placement Group - Round 15: regular
+    Placement Group - Round 16: regular
+    Placement Group - Round 2: regular
+    Placement Group - Round 20: regular
+    Placement Group - Round 21: regular
+    Placement Group - Round 22: regular
+    Placement Group - Round 23: regular
+    Placement Group - Round 24: regular
+    Placement Group - Round 25: regular
+    Placement Group - Round 26: regular
+    Placement Group - Round 27: regular
+    Placement Group - Round 4: regular
+    Placement Group - Round 8: regular
+    Placement Group - Round 9: regular
+    Placement Group - Round 10: regular
+    Placement Group - Round 12: regular
+    Placement Group - Round 18: regular
+    Placement Group - Round 5: regular
+    Placement Group - Round 7: regular
+    Championship Group - Round 28: regular
+    Placement Group - Round 11: regular
+    Placement Group - Round 14: regular
+    Placement Group - Round 19: regular
+    Placement Group - Round 17: regular
+    Championship Round: phase
+    Lower Table Round: phase
+  190:   # Australia A-League Women
+    Regular Season: regular
+    W-League - Round 1: regular
+    W-League - Round 10: regular
+    W-League - Round 11: regular
+    W-League - Round 13: regular
+    W-League - Round 14: regular
+    W-League - Round 2: regular
+    W-League - Round 3: regular
+    W-League - Round 4: regular
+    W-League - Round 6: regular
+    W-League - Round 7: regular
+    W-League - Round 12: regular
+    W-League - Round 5: regular
+    W-League - Round 8: regular
+    W-League - Round 9: regular
+    Semi-finals: excluded
+    Elimination Finals: excluded
+    Final: excluded
+    Grand Final: excluded
+    Elimination Final: excluded
+    Quarter-finals: excluded
+    Semi Finals: excluded
+    Semi-final: excluded
+    Wl P.Off Sf - Semi Finals: excluded
+    Grand Final - GF: excluded
+    R65813: excluded
+    R68207: excluded
+    Wl P.Off Gf - Final: excluded
+  74:   # Brazil Brasileiro Women
+    1st Phase: regular
+    Regular Season: regular
+    GROUP A - Round 1: regular
+    GROUP A - Round 10: regular
+    GROUP A - Round 11: regular
+    GROUP A - Round 12: regular
+    GROUP A - Round 13: regular
+    GROUP A - Round 14: regular
+    GROUP A - Round 2: regular
+    GROUP A - Round 3: regular
+    GROUP A - Round 4: regular
+    GROUP A - Round 5: regular
+    GROUP A - Round 6: regular
+    GROUP A - Round 7: regular
+    GROUP A - Round 8: regular
+    GROUP A - Round 9: regular
+    GROUP B - Round 1: regular
+    GROUP B - Round 10: regular
+    GROUP B - Round 11: regular
+    GROUP B - Round 12: regular
+    GROUP B - Round 13: regular
+    GROUP B - Round 14: regular
+    GROUP B - Round 2: regular
+    GROUP B - Round 3: regular
+    GROUP B - Round 4: regular
+    GROUP B - Round 5: regular
+    GROUP B - Round 6: regular
+    GROUP B - Round 7: regular
+    GROUP B - Round 8: regular
+    GROUP B - Round 9: regular
+    GROUP 1 - Round 1: regular
+    GROUP 1 - Round 2: regular
+    GROUP 1 - Round 3: regular
+    GROUP 1 - Round 4: regular
+    GROUP 1 - Round 5: regular
+    GROUP 2 - Round 1: regular
+    GROUP 2 - Round 2: regular
+    GROUP 2 - Round 3: regular
+    GROUP 2 - Round 4: regular
+    GROUP 2 - Round 5: regular
+    GROUP 3 - Round 1: regular
+    GROUP 3 - Round 2: regular
+    GROUP 3 - Round 3: regular
+    GROUP 3 - Round 4: regular
+    GROUP 3 - Round 5: regular
+    GROUP 4 - Round 1: regular
+    GROUP 4 - Round 2: regular
+    GROUP 4 - Round 3: regular
+    GROUP 4 - Round 4: regular
+    GROUP 4 - Round 5: regular
+    GROUP 5 - Round 1: regular
+    GROUP 5 - Round 2: regular
+    GROUP 5 - Round 3: regular
+    GROUP 5 - Round 4: regular
+    GROUP 5 - Round 5: regular
+    GROUP 5 - Round 6: regular
+    GROUP 6 - Round 1: regular
+    GROUP 6 - Round 2: regular
+    GROUP 6 - Round 3: regular
+    GROUP 6 - Round 4: regular
+    GROUP 6 - Round 5: regular
+    GROUP 6 - Round 6: regular
+    Quarter-finals: excluded
+    Semi-finals: excluded
+    Finals: excluded
+    Bw P.Off Qf - First Leg: excluded
+    Bw P.Off Qf - Second Leg: excluded
+    BW P.Off Sf - First Leg: excluded
+    BW P.Off Sf - Second Leg: excluded
+    Bw P.Off Sf - First Leg: excluded
+    Bw P.Off Sf - Second Leg: excluded
+    Final: excluded
+    BW P.Off Final - First Leg: excluded
+    BW P.Off Final - Second Leg: excluded
+    Bw P.Off Final - First Leg: excluded
+    Bw P.Off Final - Second Leg: excluded
+  146:   # Belgium Super League Women
+    Regular Season: regular
+    Super League Women - Round 1: regular
+    Super League Women - Round 10: regular
+    Super League Women - Round 11: regular
+    Super League Women - Round 12: regular
+    Super League Women - Round 13: regular
+    Super League Women - Round 14: regular
+    Super League Women - Round 15: regular
+    Super League Women - Round 16: regular
+    Super League Women - Round 17: regular
+    Super League Women - Round 18: regular
+    Super League Women - Round 19: regular
+    Super League Women - Round 2: regular
+    Super League Women - Round 20: regular
+    Super League Women - Round 3: regular
+    Super League Women - Round 4: regular
+    Super League Women - Round 5: regular
+    Super League Women - Round 6: regular
+    Super League Women - Round 7: regular
+    Super League Women - Round 8: regular
+    Super League Women - Round 9: regular
+    Super League Women - Round 21: regular
+    Super League Women - Round 22: regular
+    Super League Women - Round 23: regular
+    Super League Women - Round 24: regular
+    Super League Women - Round 25: regular
+    Super League Women - Round 26: regular
+    Super League Women - Round 27: regular
+    Super League Women - Round 28: regular
+    Championship Round: phase
+    Lower Table Round: phase
+    Relegation Round: phase
+    Losers Stage: phase
+    Winners Stage: phase
+    Championship P.Off Round - Round 1: phase
+    Championship P.Off Round - Round 2: phase
+    Championship P.Off Round - Round 3: phase
+    Championship P.Off Round - Round 4: phase
+    Championship P.Off Round - Round 5: phase
+    Championship P.Off Round - Round 6: phase
+    Relegation Play-offs: excluded
+    Relegation P.Off Round - First Leg: excluded
+    Relegation P.Off Round - Second Leg: excluded
+  638:   # Denmark Kvindeliga
+    Regular Season: regular
+    Championship Round: phase
+    Relegation: phase
+    Championship Group: phase
+    Relegation Round: phase
+  484:   # Austria Frauenliga
+    Regular Season: regular
+    Relegation Round: phase
+    Championship Group: phase
+    Championship Round: phase
+    Relegation Group: phase
+  549:   # Sweden Damallsvenskan
+    Regular Season: regular
+    Final: excluded
+    Relegation Round: excluded
+  649:   # Russia Supreme Division Women
+    Regular Season: regular
+    Lower Table Round: phase
+    Championship Round: phase
+  671:   # Iceland Úrvalsdeild Women
+    Regular Season: regular
+    Championship Round: phase
+    Relegation Round: phase
+    Relegation: excluded
+  712:   # Colombia Liga Femenina
+    Apertura: regular
+    Group Stage: regular
+    Regular Season: regular
+    Promotion Group: phase
+    Quadrangular Semi-finals: phase
+    Quarter-finals: excluded
+    Semi-finals: excluded
+    Final: excluded
+    Championship - Final: excluded
+  739:   # Switzerland Women's Super League
+    Regular Season: regular
+    Relegation: phase
+    Quarter-finals: excluded
+    Semi-finals: excluded
+    Final: excluded
+    5th Place Final: excluded
+    7th Place Final: excluded
+  673:   # Mexico Liga MX Femenil
+    Apertura: regular
+    Clausura: regular
+    Apertura - Quarter-finals: excluded
+    Clausura - Quarter-finals: excluded
+    Apertura - Semi-finals: excluded
+    Clausura - Semi-finals: excluded
+    Apertura - Finals: excluded
+    Clausura - Finals: excluded
+    "Apertura -\tQuarter-finals": excluded
+    Apertura - Final: excluded
+    Clausura - Final: excluded
+  640:   # Finland Kansallinen Liiga
+    Regular Season: regular
+    Championship Round: phase
+    Relegation Round: phase
+    Championship Playoffs: phase
+    Relegation Play-Off: phase
+  725:   # Norway Toppserien
+    Regular Season: regular
+    Championship Round: phase
+    Final: excluded
+    Relegation - Semi-finals: excluded
+  854:   # Japan WE League
+    Regular Season: regular
+  728:   # Romania Liga 1 Feminin
+    Regular Season: regular
+    Championship Round: phase
+    Relegation Round: phase
+    Championship Group: phase
+    Relegation Group: phase
+  733:   # Slovakia I Liga Women
+    Regular Season: regular
+    Championship Round: phase
+    Relegation Round: phase
+    Group Stage: phase
+    Championship Group: phase
+  669:   # Czech 1. Liga Women
+    Regular Season: regular
+    Championship Round: phase
+    Relegation Round: phase

@@ -1,0 +1,77 @@
+"""D119 women's club leagues, checks (a)-(d): the bundle file matches the two competition
+files, every round label is classed (an unclassed one fails), targets are the top flights, a
+second tier becomes training data only on 1 July after its season (check (d)), and no men's
+file or module reads the women's file. Synthetic data only."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import polars as pl
+import pytest
+import yaml
+
+from adatta.eval import c2, harness, p6a, p6b, wclub
+
+
+def _ids(path: str) -> list[int]:
+    return [int(c["league_id"]) for c in yaml.safe_load(Path(path).read_text())["competitions"]]
+
+
+def test_bundles_match_the_competition_files() -> None:
+    conf = wclub.load_config()
+    tops, second = _ids(wclub.COMPETITION_FILES[0]), _ids(wclub.COMPETITION_FILES[1])
+    assert len(conf.bundles) == 24 and len(tops) == 24
+    assert sorted(conf.targets_of(b)[0] for b in conf.bundles) == sorted(tops)
+    assert all(conf.targets_of(b) == ls[:1] for b, ls in conf.bundles.items())
+    assert conf.bundles["england"] == [44, 699] and conf.bundles["germany"] == [82, 1034]
+    assert sorted(lg for ls in conf.bundles.values() for lg in ls[1:]) == sorted(second)
+    for bundle, leagues in conf.bundles.items():
+        assert all(lg in conf.rounds for lg in leagues), bundle
+    assert set(conf.rounds) == {lg for ls in conf.bundles.values() for lg in ls}
+    assert conf.no_home == []
+
+
+def test_no_women_league_is_in_a_men_bundle() -> None:
+    men = [*harness.load_config().bundles.values(), *c2.load_config().bundles.values(),
+           *p6a.load_config().bundles.values(), *p6b.load_config().bundles.values()]  # fmt: skip
+    seen = {lg for ls in men for lg in ls}
+    assert not seen & {lg for ls in wclub.load_config().bundles.values() for lg in ls}
+
+
+def test_men_files_do_not_read_the_women_file() -> None:
+    """(c): the women's bundles have their own file and module; no men's loader reads them."""
+    assert wclub.FILE not in (p6a.FILE, p6b.FILE, c2.FILE)
+    for path in wclub.MEN_FILES:
+        assert "wclub" not in Path(path).read_text(), path
+
+
+def test_second_tiers_load_after_their_season() -> None:
+    """(d): England's Championship and the 2. Frauen-Bundesliga as production sees them."""
+    conf = wclub.load_config()
+    assert conf.loaded(699, 2023) == datetime(2024, 7, 1, tzinfo=UTC)
+    assert conf.loaded(1034, 2024) == datetime(2025, 7, 1, tzinfo=UTC)
+    k = datetime(2024, 3, 10, 13, tzinfo=UTC)
+    df = pl.DataFrame({"league_id": [82, 1034], "season": [2023] * 2, "kickoff": [k] * 2})
+    by = {r["league_id"]: r for r in p6a.annotate(df, "germany", conf, 3.0).iter_rows(named=True)}
+    assert by[82]["target"] and by[82]["available_at"] == k + timedelta(hours=3)
+    assert not by[1034]["target"] and by[1034]["available_at"] == datetime(2024, 7, 1, tzinfo=UTC)
+
+
+def test_an_unclassed_label_fails_and_odd_labels_are_classed() -> None:
+    conf = wclub.load_config()
+    df = pl.DataFrame({"league_id": [44, 44], "round": ["Regular Season - 3", "Mystery Cup"]})
+    with pytest.raises(c2.UnclassedRound):
+        c2.classify(df, conf.rounds)
+    assert conf.rounds[673]["Apertura -\tQuarter-finals"] == "excluded"
+    assert conf.rounds[190]["R65813"] == "excluded" and conf.rounds[712]["Group Stage"] == "regular"
+    assert conf.rounds[91]["Placement Group - Round 27"] == "regular"
+    assert conf.rounds[146]["Championship P.Off Round - Round 1"] == "phase"
+    assert all(k in ("regular", "phase", "excluded") for r in conf.rounds.values()
+               for k in r.values())  # fmt: skip
+
+
+def test_load_matches_refuses_a_men_bundle() -> None:
+    with pytest.raises(ValueError):
+        wclub.load_matches(None, [39], 3.0)  # type: ignore[arg-type]

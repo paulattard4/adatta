@@ -1,0 +1,122 @@
+{
+  "run_id": "local-wclub-nwsl-20261219",
+  "opening": "wclub_nwsl",
+  "gate": "config/wclub_nwsl_gate.yml",
+  "decision": "D146",
+  "verdicts": {
+    "254": {
+      "n": 344,
+      "checks": [
+        {
+          "check": "1 1X2:log_loss",
+          "rel": -0.033555131086090234,
+          "lo": -0.051414994736519365,
+          "hi": -0.015695267435661103,
+          "n": 344.0,
+          "pass": true
+        },
+        {
+          "check": "1 1X2:rps",
+          "rel": -0.05267197404582037,
+          "lo": -0.0813660335768207,
+          "hi": -0.023977914514820033,
+          "n": 344.0,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) home",
+          "slope": 1.3960310090961854,
+          "bias": 0.008679885842382107,
+          "ece": 0.07955744254762584,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) draw",
+          "slope": 0.19668549456777928,
+          "bias": -0.00415362907904987,
+          "ece": 0.058383419479493624,
+          "pass": true
+        },
+        {
+          "check": "2 calibration (D85) away",
+          "slope": 1.5805894539691943,
+          "bias": -0.0045262567633321815,
+          "ece": 0.06941373839218098,
+          "pass": true
+        }
+      ],
+      "pass": true,
+      "markets": {
+        "OU2.5:log_loss": {
+          "rel": 0.009859408088537896,
+          "n": 344.0,
+          "served": true
+        },
+        "BTTS:log_loss": {
+          "rel": 0.008875575735614495,
+          "n": 344.0,
+          "served": true
+        }
+      }
+    }
+  },
+  "pooled (reported)": {
+    "n": 344,
+    "checks": [
+      {
+        "check": "1 1X2:log_loss",
+        "rel": -0.033555131086090234,
+        "lo": -0.051414994736519365,
+        "hi": -0.015695267435661103,
+        "n": 344.0,
+        "pass": true
+      },
+      {
+        "check": "1 1X2:rps",
+        "rel": -0.05267197404582037,
+        "lo": -0.0813660335768207,
+        "hi": -0.023977914514820033,
+        "n": 344.0,
+        "pass": true
+      },
+      {
+        "check": "2 calibration (D85) home",
+        "slope": 1.3960310090961854,
+        "bias": 0.008679885842382107,
+        "ece": 0.07955744254762584,
+        "pass": true
+      },
+      {
+        "check": "2 calibration (D85) draw",
+        "slope": 0.19668549456777928,
+        "bias": -0.00415362907904987,
+        "ece": 0.058383419479493624,
+        "pass": true
+      },
+      {
+        "check": "2 calibration (D85) away",
+        "slope": 1.5805894539691943,
+        "bias": -0.0045262567633321815,
+        "ece": 0.06941373839218098,
+        "pass": true
+      }
+    ],
+    "pass": true,
+    "markets": {
+      "OU2.5:log_loss": {
+        "rel": 0.009859408088537896,
+        "n": 344.0,
+        "served": true
+      },
+      "BTTS:log_loss": {
+        "rel": 0.008875575735614495,
+        "n": 344.0,
+        "served": true
+      }
+    }
+  },
+  "passed": [
+    254
+  ],
+  "rejected": []
+}

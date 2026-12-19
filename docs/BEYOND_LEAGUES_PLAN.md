@@ -5604,6 +5604,45 @@ may well fail for lack of matches; stated before the opening. Command:
 `python -m adatta.eval.wclub holdout --run-id <id> --gate config/wclub_nwsl_gate.yml`, then
 `record`. Opened only on the owner's word.
 
+### Women's club leagues: holdout result (D119 (f) and D146, read 2026-12-19)
+
+Opened once each on the owner's word ("Open both"): opening `wclub` (run
+`local-wclub-20261219`, the 23) and `wclub_nwsl` (run `local-wclub-nwsl-20261219`, NWSL in
+D146's form), each under its committed gate. Reports `reports/wclub/holdout/<run>/verdict.json`
+(match-level predictions stay local). Recorded in `model_run` as `phase1a_wclub_<league>`.
+
+**20 of 24 pass and become champions:** England, Spain, Germany, France, Italy, Netherlands,
+Brazil, Belgium, Denmark, Austria, Iceland, Colombia, Switzerland, Mexico, Finland, Norway,
+Japan, Romania, Slovakia and USA's NWSL. Every passing league is better than its base rates on
+1X2 log loss with its interval below 0: from −3.4% (NWSL, [−5.1%, −1.6%]) and −11.6% (Italy)
+to −25.0% (France); RPS −5.3% to −36.1%.
+
+**Four rejected:**
+- Australia (190): 1X2 log loss −2.5% [−6.4%, +1.4%], RPS −4.5% (upper +1.6%): intervals
+  include 0, as the gate warned (dev 2.5% against 7.3% detectable).
+- Sweden (549), Russia (649), Czech Republic (669): better on 1X2 by −14.8%, −21.9% and −41.6%,
+  intervals well below 0, but each fails D85 on the draw against the base rates (slope 1.47,
+  0.43 and 2.76; bias +0.048, +0.042 and +0.069: draws come more often than the model says).
+  D85 was applied as registered for D119; the holdout is not re-judged.
+These four get D108 (2) (a)'s live shadow retest with the same gate to 2028-07-01, its gate file
+written before its first shadow forecast.
+
+**Goals markets** (passing leagues, market by market at 1.0%): OU2.5 withheld in Belgium
+(+2.04%), Denmark (+1.63%), Colombia (+2.80%) and Finland (+3.05%); BTTS withheld in Italy
+(+1.29%), Netherlands (+2.23%), Brazil (+1.45%), Austria (+3.76%), Colombia (+1.75%), Norway
+(+1.88%), Romania (+2.63%) and Slovakia (+3.09%). The rest are served with their league.
+
+**Pooled over the 23 (reported only):** 1X2 log loss −18.7%, RPS −28.3%. Expected lucky
+passes about 0.6 of 23; NWSL's alone was a single test.
+
+**Counts:** warm holdout matches judged were slightly fewer than check (b)'s (Spain 451 against
+480, NWSL 344 against 354): (b) counts warmth over the whole history, the walk-forward also
+marks newly promoted sides cold. The gates' detectable gains were so about 1-3% optimistic;
+no verdict sits near that margin.
+
+**Next:** the serving check (g) for the 20 (the live refit reproduces the scored fits), then
+metrics-only shadow; the retest gate for the four.
+
 ## More men's leagues: wave C and wave D (D120; drafted 2026-12-09 before building, approved 2026-12-09)
 
 Owner, 2026-12-09: "can we draft a plan to add more men leagues too?". Then "Approve both" (D120

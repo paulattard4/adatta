@@ -1,0 +1,145 @@
+league_id,competition,season,n_finished,capability,declared,n_sampled,n_with,coverage_ratio,status,mismatch
+699,Women's Championship,2020,110,has_lineups,true,40,40,1.0,available,false
+699,Women's Championship,2020,110,has_player_match_stats,false,40,0,0.0,absent,false
+699,Women's Championship,2020,110,has_shot_stats,false,40,0,0.0,absent,false
+699,Women's Championship,2020,110,has_xg,,40,0,0.0,absent,false
+699,Women's Championship,2020,110,has_corners_data,false,40,0,0.0,absent,false
+699,Women's Championship,2020,110,has_cards_data,true,40,4,0.1,partial,false
+699,Women's Championship,2020,110,has_half_split_stats,,40,40,1.0,available,false
+699,Women's Championship,2020,110,has_substitution_timestamps,true,40,40,1.0,available,false
+699,Women's Championship,2020,110,has_referee_history,,40,38,0.95,available,false
+699,Women's Championship,2020,110,has_event_coordinates,,40,0,0.0,absent,false
+699,Women's Championship,2020,110,has_physical_load_data,,40,0,0.0,absent,false
+699,Women's Championship,2020,110,has_attendance_data,,40,0,0.0,absent,false
+699,Women's Championship,2020,110,supports_lineup_strength_adjustment,,0,0,,unknown,false
+699,Women's Championship,2020,110,supports_player_goal_props,,0,0,,unknown,false
+699,Women's Championship,2020,110,supports_player_shot_props,,0,0,,unknown,false
+699,Women's Championship,2020,110,supports_player_discipline_props,,0,0,,unknown,false
+699,Women's Championship,2021,132,has_lineups,true,40,40,1.0,available,false
+699,Women's Championship,2021,132,has_player_match_stats,false,40,0,0.0,absent,false
+699,Women's Championship,2021,132,has_shot_stats,false,40,0,0.0,absent,false
+699,Women's Championship,2021,132,has_xg,,40,0,0.0,absent,false
+699,Women's Championship,2021,132,has_corners_data,false,40,0,0.0,absent,false
+699,Women's Championship,2021,132,has_cards_data,true,40,2,0.05,partial,false
+699,Women's Championship,2021,132,has_half_split_stats,,40,40,1.0,available,false
+699,Women's Championship,2021,132,has_substitution_timestamps,true,40,40,1.0,available,false
+699,Women's Championship,2021,132,has_referee_history,,40,40,1.0,available,false
+699,Women's Championship,2021,132,has_event_coordinates,,40,0,0.0,absent,false
+699,Women's Championship,2021,132,has_physical_load_data,,40,0,0.0,absent,false
+699,Women's Championship,2021,132,has_attendance_data,,40,0,0.0,absent,false
+699,Women's Championship,2021,132,supports_lineup_strength_adjustment,,0,0,,unknown,false
+699,Women's Championship,2021,132,supports_player_goal_props,,0,0,,unknown,false
+699,Women's Championship,2021,132,supports_player_shot_props,,0,0,,unknown,false
+699,Women's Championship,2021,132,supports_player_discipline_props,,0,0,,unknown,false
+699,Women's Championship,2022,132,has_lineups,true,40,40,1.0,available,false
+699,Women's Championship,2022,132,has_player_match_stats,false,40,0,0.0,absent,false
+699,Women's Championship,2022,132,has_shot_stats,false,40,0,0.0,absent,false
+699,Women's Championship,2022,132,has_xg,,40,0,0.0,absent,false
+699,Women's Championship,2022,132,has_corners_data,false,40,0,0.0,absent,false
+699,Women's Championship,2022,132,has_cards_data,true,40,0,0.0,absent,true
+699,Women's Championship,2022,132,has_half_split_stats,,40,40,1.0,available,false
+699,Women's Championship,2022,132,has_substitution_timestamps,true,40,40,1.0,available,false
+699,Women's Championship,2022,132,has_referee_history,,40,40,1.0,available,false
+699,Women's Championship,2022,132,has_event_coordinates,,40,0,0.0,absent,false
+699,Women's Championship,2022,132,has_physical_load_data,,40,0,0.0,absent,false
+699,Women's Championship,2022,132,has_attendance_data,,40,0,0.0,absent,false
+699,Women's Championship,2022,132,supports_lineup_strength_adjustment,,0,0,,unknown,false
+699,Women's Championship,2022,132,supports_player_goal_props,,0,0,,unknown,false
+699,Women's Championship,2022,132,supports_player_shot_props,,0,0,,unknown,false
+699,Women's Championship,2022,132,supports_player_discipline_props,,0,0,,unknown,false
+699,Women's Championship,2023,132,has_lineups,true,40,40,1.0,available,false
+699,Women's Championship,2023,132,has_player_match_stats,false,40,0,0.0,absent,false
+699,Women's Championship,2023,132,has_shot_stats,false,40,0,0.0,absent,false
+699,Women's Championship,2023,132,has_xg,,40,0,0.0,absent,false
+699,Women's Championship,2023,132,has_corners_data,false,40,0,0.0,absent,false
+699,Women's Championship,2023,132,has_cards_data,true,40,4,0.1,partial,false
+699,Women's Championship,2023,132,has_half_split_stats,,40,40,1.0,available,false
+699,Women's Championship,2023,132,has_substitution_timestamps,true,40,40,1.0,available,false
+699,Women's Championship,2023,132,has_referee_history,,40,40,1.0,available,false
+699,Women's Championship,2023,132,has_event_coordinates,,40,0,0.0,absent,false
+699,Women's Championship,2023,132,has_physical_load_data,,40,0,0.0,absent,false
+699,Women's Championship,2023,132,has_attendance_data,,40,0,0.0,absent,false
+699,Women's Championship,2023,132,supports_lineup_strength_adjustment,,0,0,,unknown,false
+699,Women's Championship,2023,132,supports_player_goal_props,,0,0,,unknown,false
+699,Women's Championship,2023,132,supports_player_shot_props,,0,0,,unknown,false
+699,Women's Championship,2023,132,supports_player_discipline_props,,0,0,,unknown,false
+699,Women's Championship,2024,110,has_lineups,true,40,40,1.0,available,false
+699,Women's Championship,2024,110,has_player_match_stats,false,40,0,0.0,absent,false
+699,Women's Championship,2024,110,has_shot_stats,false,40,0,0.0,absent,false
+699,Women's Championship,2024,110,has_xg,,40,0,0.0,absent,false
+699,Women's Championship,2024,110,has_corners_data,false,40,0,0.0,absent,false
+699,Women's Championship,2024,110,has_cards_data,true,40,0,0.0,absent,true
+699,Women's Championship,2024,110,has_half_split_stats,,40,40,1.0,available,false
+699,Women's Championship,2024,110,has_substitution_timestamps,true,40,40,1.0,available,false
+699,Women's Championship,2024,110,has_referee_history,,40,40,1.0,available,false
+699,Women's Championship,2024,110,has_event_coordinates,,40,0,0.0,absent,false
+699,Women's Championship,2024,110,has_physical_load_data,,40,0,0.0,absent,false
+699,Women's Championship,2024,110,has_attendance_data,,40,0,0.0,absent,false
+699,Women's Championship,2024,110,supports_lineup_strength_adjustment,,0,0,,unknown,false
+699,Women's Championship,2024,110,supports_player_goal_props,,0,0,,unknown,false
+699,Women's Championship,2024,110,supports_player_shot_props,,0,0,,unknown,false
+699,Women's Championship,2024,110,supports_player_discipline_props,,0,0,,unknown,false
+699,Women's Championship,2025,132,has_lineups,true,40,40,1.0,available,false
+699,Women's Championship,2025,132,has_player_match_stats,false,40,0,0.0,absent,false
+699,Women's Championship,2025,132,has_shot_stats,false,40,0,0.0,absent,false
+699,Women's Championship,2025,132,has_xg,,40,0,0.0,absent,false
+699,Women's Championship,2025,132,has_corners_data,false,40,0,0.0,absent,false
+699,Women's Championship,2025,132,has_cards_data,true,40,36,0.9,partial,false
+699,Women's Championship,2025,132,has_half_split_stats,,40,40,1.0,available,false
+699,Women's Championship,2025,132,has_substitution_timestamps,true,40,40,1.0,available,false
+699,Women's Championship,2025,132,has_referee_history,,40,6,0.15,partial,false
+699,Women's Championship,2025,132,has_event_coordinates,,40,0,0.0,absent,false
+699,Women's Championship,2025,132,has_physical_load_data,,40,0,0.0,absent,false
+699,Women's Championship,2025,132,has_attendance_data,,40,0,0.0,absent,false
+699,Women's Championship,2025,132,supports_lineup_strength_adjustment,,0,0,,unknown,false
+699,Women's Championship,2025,132,supports_player_goal_props,,0,0,,unknown,false
+699,Women's Championship,2025,132,supports_player_shot_props,,0,0,,unknown,false
+699,Women's Championship,2025,132,supports_player_discipline_props,,0,0,,unknown,false
+1034,2. Frauen Bundesliga,2023,182,has_lineups,true,40,40,1.0,available,false
+1034,2. Frauen Bundesliga,2023,182,has_player_match_stats,false,40,0,0.0,absent,false
+1034,2. Frauen Bundesliga,2023,182,has_shot_stats,false,40,0,0.0,absent,false
+1034,2. Frauen Bundesliga,2023,182,has_xg,,40,0,0.0,absent,false
+1034,2. Frauen Bundesliga,2023,182,has_corners_data,false,40,0,0.0,absent,false
+1034,2. Frauen Bundesliga,2023,182,has_cards_data,true,40,0,0.0,absent,true
+1034,2. Frauen Bundesliga,2023,182,has_half_split_stats,,40,40,1.0,available,false
+1034,2. Frauen Bundesliga,2023,182,has_substitution_timestamps,true,40,40,1.0,available,false
+1034,2. Frauen Bundesliga,2023,182,has_referee_history,,40,40,1.0,available,false
+1034,2. Frauen Bundesliga,2023,182,has_event_coordinates,,40,0,0.0,absent,false
+1034,2. Frauen Bundesliga,2023,182,has_physical_load_data,,40,0,0.0,absent,false
+1034,2. Frauen Bundesliga,2023,182,has_attendance_data,,40,0,0.0,absent,false
+1034,2. Frauen Bundesliga,2023,182,supports_lineup_strength_adjustment,,0,0,,unknown,false
+1034,2. Frauen Bundesliga,2023,182,supports_player_goal_props,,0,0,,unknown,false
+1034,2. Frauen Bundesliga,2023,182,supports_player_shot_props,,0,0,,unknown,false
+1034,2. Frauen Bundesliga,2023,182,supports_player_discipline_props,,0,0,,unknown,false
+1034,2. Frauen Bundesliga,2024,182,has_lineups,true,40,40,1.0,available,false
+1034,2. Frauen Bundesliga,2024,182,has_player_match_stats,false,40,0,0.0,absent,false
+1034,2. Frauen Bundesliga,2024,182,has_shot_stats,false,40,0,0.0,absent,false
+1034,2. Frauen Bundesliga,2024,182,has_xg,,40,0,0.0,absent,false
+1034,2. Frauen Bundesliga,2024,182,has_corners_data,false,40,0,0.0,absent,false
+1034,2. Frauen Bundesliga,2024,182,has_cards_data,true,40,0,0.0,absent,true
+1034,2. Frauen Bundesliga,2024,182,has_half_split_stats,,40,40,1.0,available,false
+1034,2. Frauen Bundesliga,2024,182,has_substitution_timestamps,true,40,40,1.0,available,false
+1034,2. Frauen Bundesliga,2024,182,has_referee_history,,40,40,1.0,available,false
+1034,2. Frauen Bundesliga,2024,182,has_event_coordinates,,40,0,0.0,absent,false
+1034,2. Frauen Bundesliga,2024,182,has_physical_load_data,,40,0,0.0,absent,false
+1034,2. Frauen Bundesliga,2024,182,has_attendance_data,,40,0,0.0,absent,false
+1034,2. Frauen Bundesliga,2024,182,supports_lineup_strength_adjustment,,0,0,,unknown,false
+1034,2. Frauen Bundesliga,2024,182,supports_player_goal_props,,0,0,,unknown,false
+1034,2. Frauen Bundesliga,2024,182,supports_player_shot_props,,0,0,,unknown,false
+1034,2. Frauen Bundesliga,2024,182,supports_player_discipline_props,,0,0,,unknown,false
+1034,2. Frauen Bundesliga,2025,183,has_lineups,true,40,0,0.0,absent,true
+1034,2. Frauen Bundesliga,2025,183,has_player_match_stats,false,40,0,0.0,absent,false
+1034,2. Frauen Bundesliga,2025,183,has_shot_stats,false,40,0,0.0,absent,false
+1034,2. Frauen Bundesliga,2025,183,has_xg,,40,0,0.0,absent,false
+1034,2. Frauen Bundesliga,2025,183,has_corners_data,false,40,0,0.0,absent,false
+1034,2. Frauen Bundesliga,2025,183,has_cards_data,true,40,0,0.0,absent,true
+1034,2. Frauen Bundesliga,2025,183,has_half_split_stats,,40,40,1.0,available,false
+1034,2. Frauen Bundesliga,2025,183,has_substitution_timestamps,true,40,0,0.0,absent,true
+1034,2. Frauen Bundesliga,2025,183,has_referee_history,,40,11,0.275,partial,false
+1034,2. Frauen Bundesliga,2025,183,has_event_coordinates,,40,0,0.0,absent,false
+1034,2. Frauen Bundesliga,2025,183,has_physical_load_data,,40,0,0.0,absent,false
+1034,2. Frauen Bundesliga,2025,183,has_attendance_data,,40,0,0.0,absent,false
+1034,2. Frauen Bundesliga,2025,183,supports_lineup_strength_adjustment,,0,0,,unknown,false
+1034,2. Frauen Bundesliga,2025,183,supports_player_goal_props,,0,0,,unknown,false
+1034,2. Frauen Bundesliga,2025,183,supports_player_shot_props,,0,0,,unknown,false
+1034,2. Frauen Bundesliga,2025,183,supports_player_discipline_props,,0,0,,unknown,false

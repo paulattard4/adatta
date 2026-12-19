@@ -7342,6 +7342,32 @@ new gate. The dev re-run waits for the shots run (one backtest at a time, never 
 3ac8321, D142's code from dd60ce0), after the shots run finished: a go/stop only, read once
 against `config/uefa_wide_gate_d142.yml` (O37). About 14 hours; no other backtest meanwhile.
 
+**Dev re-run read once, 2026-12-18** (owner: "Yes, read it"; run 50335381918; TEST_REGISTER
+row 84): **fail on checks 4 and 5.** A stop: C1 wide ends here, the 2024/25-2025/26 holdout
+stays unopened (marker `uefa_wide` unset), nothing is shown, and the live gate is not used.
+
+- **Checks 1-3, 6 pass** on 1,550 matches (13vP 863, PvP 687), 47 refits:
+  - vs B_own: 1X2 log loss −0.0734 [−0.0892, −0.0575] (−7.39%), RPS −11.59%;
+  - vs B_elo: −0.1075 [−0.1279, −0.0871] (−10.47%), RPS −16.48%;
+  - no segment worse; the smallest gain is Phase 1a v Phase 1a vs B_elo, −3.44%;
+  - leakage 0 of 50.
+- **Check 4 fails (D85 against B_elo), much as under D136:**
+  - home bias −0.0507 (se 0.0127; B_elo −0.0251), was −0.0526;
+  - away slope 1.295 [1.132, 1.459] (B_elo 0.808), was 1.264;
+  - home slope 1.099, the draw and the away level pass.
+- **Check 5 fails on prior sensitivity (D135):** at the last refit Q's level moves 1.415
+  posterior sds and the group spread 1.286 (limit 1), and the 1X2 forecasts move up to 0.012
+  (limit 0.005). The inference gates pass: 0 of 47 refits fail (C1 1 and B_own 2 redone),
+  worst R-hat 1.006, no divergences.
+- **What the new terms did:** kappa settled near 0.60 at every refit (Phase 1a strengths
+  shrunk by about 40%) with Q near −0.73, and h_P near 0 (+0.00 to +0.01). The home term the
+  form added for the dev pattern was not taken up by training, so the home and away misfit
+  stayed; kappa and Q trade against each other, which the sensitivity check picks up.
+- **Reported:** the largest tail beyond 20 goals a side is 0.55, one posterior draw's as under
+  D136 (matrices renormalised). The report's heading still says "(D136)"; the run used D142's
+  model (kappa and h_P are in its sensitivity line).
+- Per D142, the dev reading is not re-judged; any further form would be a new decision.
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16; done):** Phase 3 came next. Stage A finished the A1 run and A2,

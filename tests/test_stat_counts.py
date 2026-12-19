@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -240,7 +241,7 @@ def test_the_gate_chooses_nested_and_needs_both_baselines_beaten() -> None:
     assert es.effective(pred, bad, "S1")["rps_total"].sum() == pytest.approx(
         pred.filter(pl.col("model") == "S0")["rps_total"].sum()
     )
-    assert "D140" in es.markdown(SHOTS, v, "abc")
+    assert "D145" in es.markdown(SHOTS, v, "abc")
 
 
 def _refits(q_total: list[float], q_corr: list[float]) -> list[dict[str, Any]]:
@@ -275,13 +276,25 @@ def test_a_refit_passes_on_the_inference_gates_and_the_ppcs_in_the_gate() -> Non
     assert not v["c1"]["passes"] and not v["passed"]
 
 
-@pytest.mark.parametrize("name", ["stats_dev_gate", "stats_dev_gate_d139", "stats_dev_gate_d140"])
+@pytest.mark.parametrize(
+    "name", ["stats_dev_gate", "stats_dev_gate_d139", "stats_dev_gate_d140", "stats_dev_gate_d145"]
+)
 def test_code_constants_match_the_gate_file(name: str) -> None:
     g = yaml.safe_load((ROOT / f"config/{name}.yml").read_text())[name]
-    if name in ("stats_dev_gate_d139", "stats_dev_gate_d140"):
+    if name in ("stats_dev_gate_d139", "stats_dev_gate_d140", "stats_dev_gate_d145"):
         assert tuple(g["ppc_band"]) == sc.PPC_BAND and g["gh_nodes"] == sc.GH_NODES
-        assert g["registers"] == {"shots": "O36", "sot": "O35"}
-    if name == "stats_dev_gate_d140":
+        assert g["registers"] == ({"shots": "O38", "sot": "O35"} if name.endswith("d145")
+                                  else {"shots": "O36", "sot": "O35"})  # fmt: skip
+    if name == "stats_dev_gate_d145":
+        assert g["form"] == sc.FORM and g["d85_baseline"] is True
+        lc = g["local_check"]
+        assert (lc["season"], tuple(lc["months"]), lc["compare"]) == (
+            sc.LOCAL_SEASON,
+            sc.LOCAL_MONTHS,
+            "d140",
+        )
+        assert tuple(lc["median_q"]) == sc.LOCAL_MEDIAN_Q and lc["slope_min"] == sc.LOCAL_SLOPE_MIN
+    if name in ("stats_dev_gate_d140", "stats_dev_gate_d145"):
         assert g["draws"] == sc.DRAWS
         assert g["ppc_outside_max"] == es.PPC_OUTSIDE_MAX
         assert tuple(g["ppc_median"]) == es.PPC_MEDIAN
@@ -324,5 +337,132 @@ def test_the_model_builds_each_variant() -> None:
     t = _table(weeks=60)
     d = sc.design(t, SHOTS)
     for v in sc.VARIANTS:
-        m = sc.build(d, v, sc.c_mean_of(t, SHOTS))
-        assert "y" in m.named_vars
+        for form in sc.FORMS:
+            m = sc.build(d, v, sc.c_mean_of(t, SHOTS), form=form)
+            assert "y" in m.named_vars
+            if v != "S0":
+                assert set(sc.TEAM_SCALES[form]) <= set(m.named_vars)
+
+
+class _Var:
+    def __init__(self, v: np.ndarray) -> None:
+        self.values, self.shape = v, v.shape
+
+
+class _Post(dict):  # type: ignore[type-arg]
+    @property
+    def data_vars(self) -> list[str]:
+        return list(self)
+
+
+def test_d145_strength_and_openness_build_a_and_b() -> None:
+    """a = o + s, b = o - s: a small openness scale makes a side's for and against move
+    apart, with the correlation (sigma_open^2 - sigma_str^2) / their sum."""
+    rng = np.random.default_rng(5)
+    nt, ch, dr = 4000, 1, 2
+    post = _Post(
+        {
+            k: _Var(
+                rng.standard_normal((ch, dr, 3))
+                if k in ("c_league", "c_ls")
+                else rng.standard_normal((ch, dr))
+            )
+            for k in ("c_league", "c_ls", "h")
+        }
+    )
+    post |= {"sigma_s": _Var(np.full((ch, dr), 0.1)), "sigma_d": _Var(np.full((ch, dr), 0.2)),
+             "sigma_str": _Var(np.full((ch, dr), 0.125)),
+             "sigma_open": _Var(np.full((ch, dr), 0.06)),
+             "z_str": _Var(rng.standard_normal((ch, dr, nt))),
+             "z_open": _Var(rng.standard_normal((ch, dr, nt)))}  # fmt: skip
+    out = sc.post_draws({"posterior": post}, "S1")
+    o = 0.06 * post["z_open"].values[0].T
+    st = 0.125 * post["z_str"].values[0].T
+    assert np.allclose(out["a"], o + st) and np.allclose(out["b"], o - st)
+    r = np.corrcoef(out["a"][:, 0], out["b"][:, 0])[0, 1]
+    assert r == pytest.approx((0.06**2 - 0.125**2) / (0.06**2 + 0.125**2), abs=0.05)
+    assert set(sc.TEAM_SCALES[sc.FORM]) <= set(out) and "sigma_a" not in out
+
+
+def test_d145_the_local_check_reads_only_its_own_season() -> None:
+    t = _table()
+    plans = sc.local_plan(t, "england")
+    assert plans and len({a.month for a, _, _ in plans}) == len(plans)
+    for as_of, tgt, train in plans:
+        assert as_of.month in sc.LOCAL_MONTHS
+        assert (tgt["season"] == sc.LOCAL_SEASON).all()
+        assert (train["kickoff"] + sc.LAG <= as_of).all()
+    assert sc.LOCAL_SEASON not in sc.DEV and sc.LOCAL_SEASON not in sc.HOLDOUT
+
+
+def test_d145_the_local_check_resumes_from_kept_fits(tmp_path: Any, monkeypatch: Any) -> None:
+    from adatta.adapters.storage import LocalStore
+
+    t, stat, store = _table(), sc.STATS["shots"], LocalStore(tmp_path)
+    plans = sc.local_plan(t, "england")
+    for as_of, _, _ in plans:
+        for i, form in enumerate(sc.FORMS):
+            key = f"{sc.PREFIX}/local/d145/{stat.name}/england_{as_of:%Y%m%d}_{form}"
+            m = pl.DataFrame(
+                {
+                    "league_id": [39] * 4,
+                    "season": [sc.LOCAL_SEASON] * 4,
+                    "mean": [20.0, 22, 24, 26],
+                    "y": [19.0, 23, 23, 27],
+                }
+            )
+            store.put(f"{key}.parquet", sc._parquet(m))
+            rec = {"bundle": "england", "form": form, "i": i}
+            store.put(f"{key}.json", json.dumps(rec).encode())
+
+    def no_fit(*_: Any, **__: Any) -> Any:
+        raise AssertionError("a kept fit was refitted")
+
+    monkeypatch.setattr(sc, "fit", no_fit)
+    monkeypatch.setattr(sc, "local_verdict", lambda fits, means: {"n": len(fits)})
+    out = sc.local_check(t, stat, ["england"], store)
+    assert out["verdict"] == {"n": len(plans) * len(sc.FORMS)}
+    assert out["matches"] == 4 * len(plans)
+
+
+def test_d145_the_within_league_slope() -> None:
+    rng = np.random.default_rng(6)
+    m = rng.normal(0, 2, 20_000)
+    lg = np.repeat([39, 140], 10_000)
+    shift = np.where(lg == 39, 0.0, 5.0)  # league levels differ; centring removes them
+    obs = 0.6 * m + rng.normal(0, 1, len(m)) + shift
+    df = pl.DataFrame({"league_id": lg, "obs": obs, "mean": m + 24 + 3 * shift})
+    assert sc.within_slope(df) == pytest.approx(0.6, abs=0.02)
+
+
+def test_d145_the_local_verdict() -> None:
+    def fits(ratio: float = 0.2, q: float = 0.4, ok: bool = True) -> list[dict[str, Any]]:
+        return [{"form": f, "gates_ok": ok, "ppc": {"disp_total": {"q": q}, "corr": {"q": q}},
+                 "sd_ratio": {k: ratio for k in sc.TEAM_SCALES[f]}}
+                for f in sc.FORMS for _ in range(4)]  # fmt: skip
+
+    def means(slope: float) -> pl.DataFrame:
+        m = np.linspace(-3, 3, 50)
+        return pl.DataFrame({"league_id": [39] * 50, "obs": slope * m, "mean": m})
+
+    good = {"d140": means(0.6), "d145": means(0.9)}
+    assert sc.local_verdict(fits(), good)["pass"]
+    assert not sc.local_verdict(fits(), {"d140": means(0.6), "d145": means(0.8)})["pass"]
+    assert not sc.local_verdict(fits(), {"d140": means(0.95), "d145": means(0.9)})["pass"]
+    assert not sc.local_verdict(fits(ratio=0.7), good)["identified"]
+    assert not sc.local_verdict(fits(q=0.05), good)["median_q_ok"]
+    assert not sc.local_verdict(fits(ok=False), good)["gates"]
+
+
+def test_d145_mean_totals_integrate_the_match_term() -> None:
+    t = _table(weeks=4)
+    d = sc.design(t, SHOTS)
+    nd = 3
+    lvl, nt = np.log(12.0), len(d.index.teams)
+    post = {"c_league": np.full((1, nd), lvl), "c_ls": np.full((len(d.index.ls), nd), lvl),
+            "h": np.zeros(nd), "sigma_s": np.full(nd, 0.1), "sigma_d": np.full(nd, 0.1),
+            "a": np.zeros((nt, nd)), "b": np.zeros((nt, nd))}  # fmt: skip
+    m = sc.mean_totals(post, d.index, t, SHOTS)
+    assert m.height == t["match_id"].n_unique()
+    # each side's mean is exp(c + (sigma_s^2 + sigma_d^2) / 2)
+    assert m["mean"].mean() == pytest.approx(2 * 12 * np.exp(0.01), rel=0.01)

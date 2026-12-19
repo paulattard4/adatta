@@ -1,6 +1,7 @@
-"""D132 step 1's dev gate in D140's form (docs/PHASE3B_TASKS.md "P3b-10b",
-config/stats_dev_gate_d140.yml; D132's own, config/stats_dev_gate.yml, was read for shots;
-D139's, config/stats_dev_gate_d139.yml, closed unread). Pure
+"""D132 step 1's dev gate in D145's form (docs/PHASE3B_TASKS.md "P3b-10c",
+config/stats_dev_gate_d145.yml: D140's checks, check 3's D85 check against B_team taking
+D144's `baseline=True`). D140's gate (config/stats_dev_gate_d140.yml) was read for shots, as
+were D132's (config/stats_dev_gate.yml); D139's closed unread. Pure
 numpy / polars. Rows: one per match and model (B_clim, B_team, S0, S1, S2) with the scores
 of `model.stat_counts.score`; diagnostics one per refit and variant (`fitted`, `ok`).
 
@@ -13,7 +14,8 @@ Checks, at T-24h on the five bundles' dev seasons, read once:
   2. RPS of the team count and of the match total better than B_clim and B_team, each paired
      95% upper bound below 0;
   3. the main total line and the main team line (both sides pooled): ECE within its noise
-     floor + ECE_MARGIN, and D85's calibration check against B_team;
+     floor + ECE_MARGIN, and D85's calibration check against B_team, a baseline (D144: no
+     comparator branch);
   4. no league credibly worse than SEGMENT_MAX against either baseline on either RPS (D135);
   5. leakage: in LEAK_REFITS sampled refits, every training row final by the as-of and every
      expected-goals value from a P refit before its match.
@@ -83,7 +85,7 @@ def _line_check(rows: pl.DataFrame, comp: pl.DataFrame, p_cols: tuple[str, ...],
     else:
         y = np.concatenate([(j[c].to_numpy() > line).astype(float) for c in y_cols])
     e, null = kb.ece(p, y), kb.ece_null(p)
-    c = cal.calibration_check(p, pc, y)
+    c = cal.calibration_check(p, pc, y, baseline=True)  # D144: B_team is a baseline
     return {"ece": e, "noise_floor": null, "ece_ok": e <= null + ECE_MARGIN,
             "d85": c.as_dict(), "pass": bool(e <= null + ECE_MARGIN and c.passed)}  # fmt: skip
 
@@ -157,9 +159,9 @@ def gate(stat: sc.Stat, pred: pl.DataFrame, diags: list[dict[str, Any]],
                      for v in (*BASELINES, *sc.VARIANTS)}  # fmt: skip
     out["max_tail"] = float(pred.filter(~pl.col("model").is_in(BASELINES))["tail"].max() or 0.0)  # type: ignore[arg-type]
     gs = [g for g in fitted[chosen]]
+    keys = (*sc.TEAM_SCALES[sc.FORM], "sigma_s", "sigma_d", "gamma")
     out["medians"] = {k: float(np.median([g[k] for g in gs if k in g])) if any(k in g for g in gs)
-                      else float("nan")
-                      for k in ("sigma_a", "sigma_b", "sigma_s", "sigma_d", "gamma")}  # fmt: skip
+                      else float("nan") for k in keys}  # fmt: skip
     out["ppc_team_q"] = float(np.median([g["ppc"]["disp_team"]["q"] for g in gs])) if gs else 0.0
     out["ppc_corr"] = (float(np.median([g["ppc"]["corr"]["obs"] - g["ppc"]["corr"]["rep_mean"]
                                         for g in gs])) if gs else 0.0)  # fmt: skip
@@ -199,7 +201,7 @@ def _pct(r: dict[str, float]) -> str:
 def markdown(stat: sc.Stat, v: dict[str, Any], digest: str) -> str:
     """Metrics only."""
     ok = {True: "pass", False: "FAIL"}
-    lines = [f"# D140 {stat.label} on dev (T-24h), stats table {digest}", "",
+    lines = [f"# D145 {stat.label} on dev (T-24h), stats table {digest}", "",
              f"**Dev gate: {'PASS' if v['passed'] else 'FAIL'}; chosen {v['chosen']}** "
              f"({v['n_matches']} matches)", ""]  # fmt: skip
     for s in v["c1"]["steps"]:

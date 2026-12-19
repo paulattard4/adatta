@@ -20,6 +20,11 @@ widened the total and diluted the sides' pull apart. c[l, s] = c_l + delta,
 delta ~ Normal(0, SEASON_SD) fixed (as cards);
 x_ij = log of P's expected goals for the side, centred on the training rows: the share of
 the game the side is expected to have (the plan's "times the match's expected goals").
+D145 ("P3b-10c"): a and b are built from a strength s and an openness o per team, a = o + s,
+b = o - s, each with its own scale (sigma_str, sigma_open ~ HalfNormal(0.3 x scale)), so the
+correlation of a side's shots for and against, (sigma_open^2 - sigma_str^2) / (their sum), is
+learned and openness (what the total leans on) is shrunk on its own scale. D140's independent
+a and b (sigma_a, sigma_b) stay as form "d140" for D145's local check only.
 Variants, nested: S0 (c, h), S1 (+ a, b), S2 (+ gamma x). P's expected goals come from
 P3-e's pmf run (P's weekly refits, no refit here), so S2 trains on rows that have them and
 is fitted only where there are at least S2_MIN_ROWS; elsewhere it falls back to S1. A
@@ -41,6 +46,7 @@ a draw of delta, or S1's rows.
 CLI (CI, model group; one backtest-type run at a time, never on a Monday):
   run      --stat S --bundle B --season Y --upload RUN [--part i/n] [--table D] [--pmf RUN]
   assemble --stat S --fetch RUN [--parts n] [--table D] [--pmf RUN]   the dev gate, once
+  local    --stat S [--table D]   D145's local check on LOCAL_SEASON (no dev row scored)
 The repo is public: logs carry metrics only; per-match rows go to R2 (stats/...).
 """
 
@@ -79,6 +85,13 @@ SENS_SCALES = (0.5, 2.0)
 DEV = (2019, 2020, 2021, 2022, 2023)
 HOLDOUT = (2024, 2025)
 PMF_RUN = "44688838616"  # P3-e's pmf run: P's team goal distributions on dev, no refit
+FORMS = ("d140", "d145")
+FORM = "d145"  # D145: strength and openness; "d140" for the local check's comparison only
+LOCAL_SEASON = 2018  # D145's local check: before the dev seasons, read by no gate
+LOCAL_MONTHS = (10, 12, 2, 4)
+LOCAL_SLOPE_MIN = 0.85
+LOCAL_MEDIAN_Q = (0.1, 0.9)
+TEAM_SCALES = {"d140": ("sigma_a", "sigma_b"), "d145": ("sigma_str", "sigma_open")}
 
 
 @dataclass(frozen=True)
@@ -156,12 +169,15 @@ def design(train: pl.DataFrame, stat: Stat) -> Design:
 # ------------------------------------------------------------------------------- model
 
 
-def build(d: Design, variant: str, c_mean: float, prior_scale: float = 1.0) -> Any:
+def build(d: Design, variant: str, c_mean: float, prior_scale: float = 1.0,
+          form: str = FORM) -> Any:  # fmt: skip
     import pymc as pm
     import pytensor.tensor as pt
 
     if variant not in VARIANTS:
         raise ValueError(f"variant must be one of {VARIANTS}")
+    if form not in FORMS:
+        raise ValueError(f"form must be one of {FORMS}")
     k = prior_scale
     ix = d.index
     with pm.Model() as model:
@@ -170,7 +186,14 @@ def build(d: Design, variant: str, c_mean: float, prior_scale: float = 1.0) -> A
         c_ls = pm.Deterministic("c_ls", c_l[d.ls_league] + delta)
         h = pm.Normal("h", 0.0, H_SD)
         eta = c_ls[d.ls] + h * d.home
-        if variant in ("S1", "S2"):
+        if variant in ("S1", "S2") and form == "d145":
+            s_str = pm.HalfNormal("sigma_str", SIGMA_SD * k)
+            s_open = pm.HalfNormal("sigma_open", SIGMA_SD * k)
+            z_str = pm.Normal("z_str", 0.0, 1.0, shape=len(ix.teams))
+            z_open = pm.Normal("z_open", 0.0, 1.0, shape=len(ix.teams))
+            eta = (eta + s_open * (z_open[d.team] + z_open[d.opp])
+                   + s_str * (z_str[d.team] - z_str[d.opp]))  # fmt: skip
+        elif variant in ("S1", "S2"):
             s_a = pm.HalfNormal("sigma_a", SIGMA_SD * k)
             s_b = pm.HalfNormal("sigma_b", SIGMA_SD * k)
             z_a = pm.Normal("z_a", 0.0, 1.0, shape=len(ix.teams))
@@ -188,9 +211,11 @@ def build(d: Design, variant: str, c_mean: float, prior_scale: float = 1.0) -> A
     return model
 
 
-def post_draws(idata: Any, variant: str, n: int = PRED_DRAWS) -> dict[str, Arr]:
+def post_draws(idata: Any, variant: str, n: int = PRED_DRAWS, form: str = FORM
+               ) -> dict[str, Arr]:  # fmt: skip
     """The thinned posterior: c_league (L, D), c_ls (LS, D), h, sigma_s, sigma_d (D);
-    S1+: a, b (T, D), sigma_a, sigma_b; S2: gamma (D)."""
+    S1+: a, b (T, D) and their scales (d145: sigma_str, sigma_open; d140: sigma_a,
+    sigma_b); S2: gamma (D)."""
     post = idata["posterior"]
     flat = {v: np.asarray(post[v].values).reshape(-1, *post[v].shape[2:])
             for v in post.data_vars}  # fmt: skip
@@ -198,7 +223,12 @@ def post_draws(idata: Any, variant: str, n: int = PRED_DRAWS) -> dict[str, Arr]:
     f = {k: v[take] for k, v in flat.items()}
     out: dict[str, Arr] = {"c_league": f["c_league"].T, "c_ls": f["c_ls"].T, "h": f["h"],
                            "sigma_s": f["sigma_s"], "sigma_d": f["sigma_d"]}  # fmt: skip
-    if variant in ("S1", "S2"):
+    if variant in ("S1", "S2") and form == "d145":
+        o = f["z_open"] * f["sigma_open"][:, None]
+        st = f["z_str"] * f["sigma_str"][:, None]
+        out |= {"a": (o + st).T, "b": (o - st).T,
+                "sigma_str": f["sigma_str"], "sigma_open": f["sigma_open"]}  # fmt: skip
+    elif variant in ("S1", "S2"):
         out |= {"a": (f["z_a"] * f["sigma_a"][:, None]).T,
                 "b": (f["z_b"] * f["sigma_b"][:, None]).T,
                 "sigma_a": f["sigma_a"], "sigma_b": f["sigma_b"]}  # fmt: skip
@@ -209,14 +239,14 @@ def post_draws(idata: Any, variant: str, n: int = PRED_DRAWS) -> dict[str, Arr]:
 
 def fit(d: Design, variant: str, c_mean: float, prior_scale: float = 1.0, seed: int = SEED,
         draws: int = DRAWS, chains: int = CHAINS, target_accept: float = TARGET_ACCEPT,
-        ) -> tuple[dict[str, Arr], dict[str, Any]]:  # fmt: skip
+        form: str = FORM) -> tuple[dict[str, Arr], dict[str, Any]]:  # fmt: skip
     import pymc as pm
 
     from adatta.eval import looks
     from adatta.model import diagnostics as dg
 
     t0 = time.time()
-    with build(d, variant, c_mean, prior_scale):
+    with build(d, variant, c_mean, prior_scale, form):
         idata = pm.sample(draws=draws, tune=draws, chains=chains, nuts_sampler="numpyro",
                           random_seed=seed, target_accept=target_accept,
                           progressbar=False)  # fmt: skip
@@ -229,7 +259,7 @@ def fit(d: Design, variant: str, c_mean: float, prior_scale: float = 1.0, seed: 
     diag["gates_ok"] = bool(diag["rhat"] <= dg.RHAT_MAX and diag["ess_bulk"] >= dg.ESS_MIN
                             and diag["ess_tail"] >= dg.ESS_MIN
                             and looks.divergences_ok(per_chain, draws * chains))  # fmt: skip
-    return post_draws(idata, variant), diag
+    return post_draws(idata, variant, form=form), diag
 
 
 # ---------------------------------------------------------------------- distributions
@@ -633,8 +663,7 @@ def run_part(table: pl.DataFrame, stat: Stat, bundle: str, season: int,
                      "sigma_s_sd": float(post["sigma_s"].std()),
                      "sigma_d_sd": float(post["sigma_d"].std())}  # fmt: skip
             if v != "S0":
-                diag |= {"sigma_a": float(post["sigma_a"].mean()),
-                         "sigma_b": float(post["sigma_b"].mean())}  # fmt: skip
+                diag |= {k: float(post[k].mean()) for k in TEAM_SCALES[FORM]}
             if v == "S2":
                 diag["gamma"] = float(post["gamma"].mean())
             if last and v != "S0":
@@ -656,6 +685,119 @@ def run_part(table: pl.DataFrame, stat: Stat, bundle: str, season: int,
         if on_refit is not None:
             on_refit(pl.DataFrame(rows), diags)
     return pl.DataFrame(rows), diags
+
+
+# ------------------------------------------------------------------- D145's local check
+
+
+def local_plan(table: pl.DataFrame, bundle: str,
+               ) -> list[tuple[datetime, pl.DataFrame, pl.DataFrame]]:  # fmt: skip
+    """D145: the first 28-day as-of of each of LOCAL_MONTHS in LOCAL_SEASON (before the dev
+    seasons, read by no gate), with its next 28 days' matches and its training rows."""
+    if LOCAL_SEASON in DEV or LOCAL_SEASON in HOLDOUT:
+        raise ValueError("the local check's season must lie outside dev and the holdout")
+    out, seen = [], set()
+    for as_of, tgt, train in plan(table, bundle, LOCAL_SEASON):
+        if as_of.month in LOCAL_MONTHS and as_of.month not in seen:
+            seen.add(as_of.month)
+            assert (tgt["season"] == LOCAL_SEASON).all()
+            out.append((as_of, tgt, train))
+    return out
+
+
+def mean_totals(post: dict[str, Arr], ix: Index, tgt: pl.DataFrame, stat: Stat) -> pl.DataFrame:
+    """Per target match: league, observed total and the forecast's mean total (the posterior
+    predictive's, match term integrated)."""
+    t = _pairs(tgt)
+    if t.is_empty():
+        return pl.DataFrame(schema={"league_id": pl.Int64, "obs": pl.Float64,
+                                    "mean": pl.Float64})  # fmt: skip
+    eta = target_eta(post, ix, t)
+    rows = []
+    for i in range(t.height // 2):
+        joint, _, _ = match_pmfs(eta[2 * i], eta[2 * i + 1], post["sigma_s"], post["sigma_d"],
+                                 stat.cap)  # fmt: skip
+        tot = joint_total(joint).mean(axis=0)
+        rows.append({"league_id": int(t["league_id"][2 * i]),
+                     "obs": float(t[stat.column][2 * i] + t[stat.column][2 * i + 1]),
+                     "mean": float(np.dot(np.arange(len(tot)), tot))})  # fmt: skip
+    return pl.DataFrame(rows)
+
+
+def within_slope(df: pl.DataFrame) -> float:
+    """The slope of the observed total on the forecast's mean, both centred on their league
+    (one season): 1 when matches the forecast calls high or low are as high or low."""
+    c = df.with_columns((pl.col(k) - pl.col(k).mean().over("league_id")).alias(k)
+                        for k in ("obs", "mean"))  # fmt: skip
+    m, o = c["mean"].to_numpy(), c["obs"].to_numpy()
+    return float(np.dot(m, o) / np.dot(m, m))
+
+
+def prior_sd(scale: float = 1.0) -> float:
+    """The sd of a HalfNormal(SIGMA_SD x scale) prior."""
+    return float(SIGMA_SD * scale * np.sqrt(1 - 2 / np.pi))
+
+
+def local_verdict(fits: list[dict[str, Any]], means: dict[str, pl.DataFrame]) -> dict[str, Any]:
+    """D145's rule: for d145, gates at every fit, each PPC's median q within LOCAL_MEDIAN_Q,
+    sigma_str and sigma_open identified at every fit, and the within-league slope at least
+    LOCAL_SLOPE_MIN and above d140's."""
+    new = [f for f in fits if f["form"] == "d145"]
+    med = {k: float(np.median([f["ppc"][k]["q"] for f in new])) for k in ("disp_total", "corr")}
+    slopes = {form: within_slope(df) for form, df in means.items()}
+    out = {
+        "fits": len(new),
+        "gates": all(f["gates_ok"] for f in new),
+        "median_q": med,
+        "median_q_ok": all(LOCAL_MEDIAN_Q[0] <= q <= LOCAL_MEDIAN_Q[1] for q in med.values()),
+        "identified": all(f["sd_ratio"][k] < 0.5 for f in new for k in TEAM_SCALES["d145"]),
+        "slopes": slopes,
+        "slope_ok": slopes["d145"] >= LOCAL_SLOPE_MIN and slopes["d145"] > slopes["d140"],
+    }
+    out["pass"] = bool(out["gates"] and out["median_q_ok"] and out["identified"]
+                       and out["slope_ok"])  # fmt: skip
+    return out
+
+
+def local_check(table: pl.DataFrame, stat: Stat, bundles: Sequence[str], store: Any = None,
+                ) -> dict[str, Any]:  # fmt: skip
+    """D145's local check: S1 in each form on the same training rows at local_plan's as-ofs,
+    each forecasting its next 28 days. No dev or holdout row is a target. With a store, each
+    fit's record and mean totals are kept, and a rerun reuses them (resume after a stop)."""
+    from adatta.adapters.storage import try_get
+
+    fits: list[dict[str, Any]] = []
+    parts: dict[str, list[pl.DataFrame]] = {f: [] for f in FORMS}
+    for bundle in bundles:
+        for as_of, tgt, train in local_plan(table, bundle):
+            d = design(train, stat)
+            for form in FORMS:
+                key = f"{PREFIX}/local/d145/{stat.name}/{bundle}_{as_of:%Y%m%d}_{form}"
+                rec = None if store is None else try_get(store, f"{key}.json")
+                if rec is not None:
+                    fits.append(json.loads(rec))
+                    parts[form].append(pl.read_parquet(io.BytesIO(store.get(f"{key}.parquet"))))
+                    print(f"  {bundle} {as_of:%Y-%m-%d} {form}: kept", flush=True)
+                    continue
+                post, diag = fit(d, "S1", c_mean_of(train, stat), form=form)
+                pp = ppc(post, d)
+                ratio = {k: float(post[k].std() / prior_sd()) for k in TEAM_SCALES[form]}
+                parts[form].append(mean_totals(post, d.index, tgt, stat))
+                fits.append({"bundle": bundle, "as_of": as_of.isoformat(), "form": form,
+                             "gates_ok": diag["gates_ok"], "rhat": diag["rhat"],
+                             "ess_bulk": diag["ess_bulk"], "fit_s": diag["fit_s"],
+                             "ppc": {k: {"q": pp[k]["q"]} for k in ("disp_total", "corr")},
+                             "scales": {k: float(post[k].mean()) for k in TEAM_SCALES[form]},
+                             "sd_ratio": ratio, "matches": tgt.height // 2})  # fmt: skip
+                print(f"  {bundle} {as_of:%Y-%m-%d} {form}: rhat {diag['rhat']:.4f}, "
+                      f"q {pp['disp_total']['q']:.3f} / {pp['corr']['q']:.3f}, "
+                      f"{diag['fit_s']} s", flush=True)  # fmt: skip
+                if store is not None:
+                    store.put(f"{key}.parquet", _parquet(parts[form][-1]))
+                    store.put(f"{key}.json", json.dumps(fits[-1], default=str).encode())
+    means = {f: pl.concat(v) for f, v in parts.items()}
+    return {"fits": fits, "verdict": local_verdict(fits, means),
+            "matches": means["d145"].height}  # fmt: skip
 
 
 # --------------------------------------------------------------------------------- CLI
@@ -715,7 +857,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     from adatta.features import stats as fs
 
     p = argparse.ArgumentParser(prog="python -m adatta.model.stat_counts")
-    p.add_argument("cmd", choices=("run", "assemble"))
+    p.add_argument("cmd", choices=("run", "assemble", "local"))
     p.add_argument("--stat", required=True, choices=sorted(STATS))
     p.add_argument("--bundle", default="")
     p.add_argument("--season", type=int, default=0)
@@ -731,6 +873,12 @@ def main(argv: Sequence[str] | None = None) -> None:
     table, _, digest = fs.load_table(store, args.table)
     table = table.filter(~pl.col("season").is_in(list(HOLDOUT)))  # the holdout is never read
     bundles = list(harness.load_config().bundles)
+    if args.cmd == "local":  # D145: before any CI run, on LOCAL_SEASON only
+        out = local_check(table, stat, bundles, store)
+        store.put(f"{PREFIX}/local/d145/{stat.name}.json", json.dumps(out, default=str).encode())
+        print(json.dumps({"stats_table": digest, **out["verdict"], "matches": out["matches"]},
+                         default=str, indent=1))  # fmt: skip
+        return
     if args.cmd == "run":
         i, n = (int(x) for x in args.part.split("/"))
         pmfs = load_pmfs(store, args.pmf, [args.bundle], list(DEV))

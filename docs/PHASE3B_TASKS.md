@@ -2430,3 +2430,112 @@ draws). No money, no API requests. One backtest at a time, never on a Monday.
       - Check 4 passes (worst league +0.04% vs B_team); check 5, leakage 0 of 50.
       - Nothing is served; the holdout stays unopened. Shots on target (O35) is "read once
         on dev after shots"; it has not been dispatched.
+
+### P3b-10c Shots and shots on target: team effects that know for and against move together (D145; drafted 2026-12-18; approved 2026-12-18: "Approve D145", the recommended choice in each)
+
+Owner, 2026-12-18: "Look into it" (shots' over-spread total line, after the D140 dev read),
+then "Draft D145".
+
+**What is known, and what has been seen.** Shots' dev years have been read twice (O34, row 81;
+O36, row 83). The look below used only those already-read forecasts and the training table; it
+re-judges nothing. Shots on target's dev years have not been read (O35). The holdout
+(2024/25-2025/26) is unopened.
+
+- **The predicted spread is right; the predicted means are not.** From each forecast's three
+  total lines (normal approximation), S2's predictive sd is 5.53 shots against a residual sd
+  of 5.58 (variance ratio 1.02). Regressing the observed total on the forecast's mean gives a
+  slope of 0.79 (S1 0.77, S0 0.87, B_team 0.68): matches the model calls high or low are
+  less so.
+- **League levels are right; teams are over-spread.** Split by league-season, the slope is
+  0.94 across league-seasons but 0.62 within one (S1 0.58, B_team 0.53). Worse early in the
+  season (August-October 0.71) than late (March-May 0.81).
+- **Why:** each side has an own rate a (shots taken) and an opponent rate b (shots
+  conceded), with independent priors. On the dev seasons (1,008 team-seasons, centred on
+  the league-season) a team's log shots for and against correlate at −0.62. The match total
+  leans on a team's a + b, its openness; independent priors imply an openness spread of
+  0.196 when the data's is 0.121, so openness is barely shrunk. Openness also repeats less
+  between halves of a season than strength (a − b) does: 0.49 against 0.67.
+- The team line (slope 0.93) leans on strength, which is well estimated: that is why it
+  nearly passed and the total did not.
+
+**Proposed (everything else as D140's):**
+
+1. **Strength and openness.** For each team, a = o + s and b = o − s, with s ~ Normal(0,
+   σ_str) and o ~ Normal(0, σ_open), each σ ~ HalfNormal(0.3 × scale), non-centred. The
+   correlation of a and b, (σ_open² − σ_str²) / (σ_open² + σ_str²), is then learned: on the
+   dev seasons' averages σ_open ≈ 0.06 and σ_str ≈ 0.125 give −0.62. Openness gets its own,
+   smaller scale, so it is shrunk as hard as the data says. S0, S2's γ x, the match term's
+   two parts, the Poisson base, the 730-day window, the baselines and the nesting are
+   unchanged; S1 and S2 replace σ_a, σ_b with σ_str, σ_open.
+2. **Calibration under D144:** check 3's D85 check against B_team takes `baseline=True`
+   (this acceptance is drafted after D144's approval). The ECE bar stays (D144 (3)).
+
+**Acceptance, stated before any score of this form:**
+
+- D140's checks 1-5 and their limits, check 3 as in (2), in a new gate file
+  (`config/stats_dev_gate_d145.yml`). D140's is left as written.
+- Shots under a new register line (O38), read once on dev. Shots on target: O35 amended to
+  this form before any score, with a dated note, read once on dev after shots.
+- **A local check before CI, on a season no gate reads:** 2018/19 is in the table, before the
+  dev seasons (2019/20-2023/24) and outside every window. S1 in D140's form and in this form,
+  fitted on training rows only at four 28-day as-ofs in 2018/19 per bundle (October,
+  December, February, April), each forecasting its next 28 days. The dev run is dispatched
+  only if, for this form:
+  - the inference gates pass at every fit, and the two PPCs' median q lies in [0.1, 0.9];
+  - σ_str and σ_open are identified (posterior sd under half the prior's);
+  - the within-league-season slope of the observed total on the forecast's mean is at
+    least 0.85, and above D140's form's on the same matches.
+  If not, stop: no further form without a new decision. A form with time decay (choice 2
+  (b)) would then be the next candidate.
+
+**Cost:** about two hours to build; the local check two to three hours (40 fits, Docker, no
+CI). Then one CI dev run per stat, about 10 to 12 hours each. No money, no API requests. One
+backtest at a time, never on a Monday; D142's dev run goes first.
+
+**Owner choices (D145):**
+1. **The form:**
+   - (a) strength and openness, as above **(recommended)**: the one change aimed at the
+     measured fault, with two scales that read directly;
+   - (b) a correlated pair (a, b) with an LKJ prior on the correlation: as general, but the
+     scale that matters (openness) is not a parameter of its own;
+   - (c) stop shots and shots on target.
+2. **Time:**
+   - (a) no time decay in this step **(recommended)**: one change at a time, so the local
+     check can tell what helped;
+   - (b) also weight older matches down (half-life 365 days): aimed at the early-season gap,
+     but if the slope moves the two changes can't be told apart.
+3. **The local check's bar:** slope at least 0.85 and above D140's **(recommended)** / only
+   above D140's.
+
+      **D145 built, 2026-12-18:** `adatta/model/stat_counts.py` FORM "d145" (S1 and S2's a and
+      b from z_str, z_open with sigma_str, sigma_open; D140's form kept as "d140" for the
+      local check only); `local_plan`, `mean_totals`, `within_slope`, `local_verdict` and the
+      `local` command (rows of 2018/19 only; a guard refuses a dev or holdout season);
+      `adatta/eval/stat_counts.py` reports D145 and passes D144's `baseline=True` in check 3;
+      gate `config/stats_dev_gate_d145.yml` (D140's left as written); O38 added and O35
+      amended before any score. Tests in `tests/test_stat_counts.py` (a and b from strength
+      and openness and their implied correlation; the local check's season and as-ofs; the
+      slope; the verdict's four conditions; the mean totals; both forms build in the model
+      container).
+      **Local check, first try (2026-12-18):** the run stopped at its 32nd and last fit
+      (Germany, 2019-04-08, d145) before writing its verdict; no cause in its log. Nothing
+      was read from it. The check now keeps each fit's record and mean totals in the store
+      (`stats/local/d145/shots/`) and a rerun reuses them; rerun started the same day.
+      The rerun was killed for memory at fit 29 (exit 137: the container's 4 GB fill over
+      successive fits, likely the first try's cause too) and resumed from the 28 kept fits.
+
+      **Local check read, 2026-12-19: fail; a stop.** S1 on 2018/19's 1,534 matches, five
+      bundles, four as-ofs each (20 fits per form):
+      - **within-league-season slope** of the observed total on the forecast mean: d145 0.748,
+        d140 0.640. Above D140's, but under the 0.85 bar: **fail**;
+      - **gates:** 19 of 20 d145 fits pass; Spain 2019-04-22 R-hat 1.0102 (limit 1.01; ESS 727,
+        reproduced exactly on the rerun's fixed seed): **fail**;
+      - **PPCs:** median q 0.40 (total's dispersion) and 0.43 (correlation), d140 about 0.25:
+        pass;
+      - **identified:** sigma_str's posterior sd 0.07-0.11 of its prior's, sigma_open's
+        0.03-0.05: pass. sigma_open settles at 0.03-0.06 against sigma_str's 0.10-0.17, so
+        openness is shrunk hard, as intended.
+      - **What it says:** separating openness from strength closed about a third of the gap
+        (0.64 to 0.75 of 1). The rest is not the prior's shape; D145's note names time decay
+        (choice 2 (b)) as the next candidate. Per D145: no further form, no dev run, for shots
+        or shots on target, without a new decision. Register O35 and O38 closed.

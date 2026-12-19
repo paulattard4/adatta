@@ -5921,6 +5921,36 @@ fail for lack of matches; stated before the holdout. Expected lucky passes: abou
 The holdout opens only on the owner's word, after the gate is committed. C2-level capture after
 the women's quota week (26 December).
 
+### Wave C: holdout result (2026-12-19, owner: "Open the holdout"): Serie C passes, three tiers rejected
+
+Opened once (run `local-p6c-20261219`, opening "p6c"), on `config/p6c_gate.yml` as committed
+in 52a8945; recorded in `model_run` (`phase1a_p6c_<tier>`). Verdict
+`reports/p6c/holdout/local-p6c-20261219/verdict.json`; match-level predictions stay local.
+
+| Tier | Warm n | 1X2 log loss vs base rates [95%] | RPS [95%] | D85 | OU2.5 / BTTS | Verdict |
+|---|---|---|---|---|---|---|
+| Serie C (138, 942, 943) | 2,052 | −3.6% [−4.6%, −2.7%] | −5.9% [−7.5%, −4.4%] | pass | +0.71% / +0.92%, both served | **champion** |
+| 3. Liga (80) | 695 | −1.6% [−3.2%, +0.03%] | −2.8% [−5.4%, −0.2%] | pass | +0.96% / +0.15% | rejected (log loss interval reaches 0) |
+| National (63) | 523 | −0.6% [−2.1%, +0.9%] | −1.6% [−4.0%, +0.9%] | fails on the draw (slope −0.98) | +1.49% / +1.65% | rejected |
+| Spain (435, 436) | 1,408 | −0.1% [−1.1%, +0.9%] | −0.4% [−2.0%, +1.2%] | pass | +0.61% / −0.22% | rejected |
+
+Pooled over the four (reported, decides nothing): −1.9% [−2.5%, −1.3%].
+
+**Reading:** as the gate stated before the holdout, National, the 3. Liga and Spain had dev
+gains (1.4-1.6%) under their detectable gains (1.8-2.6%); the 3. Liga missed by 0.03% at the
+upper bound. Spain's gain fell to nothing on the holdout: Primera RFEF's two groups are evenly
+matched and the base rates are hard to beat there. The holdout is not re-judged.
+
+**Next:**
+- **Serie C serving (g)-(h):** a `p6c_live` refit on the weekly plan (as `p6b_live`), the
+  serving check (reproduction to 1e-9, a metrics-only shadow, timings), Serie C's three groups
+  added to `exclude_leagues` in `config/edge_live_gate.yml`, and C2-level capture for Serie C,
+  after the women's quota week (26 December).
+- **The three rejected tiers:** D108 choice 2 (a)'s live shadow retest with this gate, from the
+  first Monday refit after the verdict to 2028-07-01, read once; its gate file is written before
+  its first shadow forecast (a new O-row). Their capture stays at calendars until then; the
+  retest needs only results.
+
 ## Youth football (D121; drafted 2026-12-09 before building, approved 2026-12-09)
 
 Owner, 2026-12-09: "and what about youth competitions". Then "Approve both": (1) (a) a shared

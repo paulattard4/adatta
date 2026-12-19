@@ -1,0 +1,80 @@
+# D119 women's club leagues, holdout gate (D119 (f), approved 2026-12-09; docs/BEYOND_LEAGUES_PLAN.md
+# "Women's club leagues"). Written 2026-12-19, after the dev bar and before the holdout is
+# opened, and never edited. Opened once (opening "wclub"): the 2024 and 2025 seasons (2024/25
+# and 2025/26; the calendar-year leagues' 2024 and 2025), the weekly plan, warm matches.
+#
+# The model: Phase 1a (results-only Dixon-Coles, half-life 365 days, team prior sd 0.5,
+# `phase1a_selected`), point fits, 90-minute markets, each country's top flight fitted alone,
+# England's and Germany's jointly with their second tier as history (config/wclub_bundles.yml).
+# Every league keeps its home term (D108 choice 3: at most 3% of matches at a shared ground,
+# Colombia). Matrices to 30 goals a side in every bundle (owner, 2026-12-19: "30 goals for all
+# 24"). Nothing about the model was chosen on these leagues.
+#
+# Targets: the 23 top flights that passed the dev bar (reports/wclub/dev_bar/20261219T070108Z).
+# USA's NWSL (254) failed it and is not judged (D119: it goes no further).
+#
+# Each target is judged alone against its base rates (harness model `base_rate`). It passes,
+# and is served, when both hold:
+#   1. Phase 1a better on 1X2 log loss and on 1X2 RPS, each paired 95% interval below 0;
+#   2. D85: each 1X2 outcome passes adatta.eval.calibration.calibration_check against the
+#      base rates (slope and level; ECE reported only). D119's acceptance was drafted on
+#      2026-12-09, before D144's scope (acceptances drafted from 2026-12-18), so the check is
+#      D85 as registered, with its comparator branches, as wave B's.
+# Goals markets, market by market (D108 choice 1 (a)): a passing league's over/under lines are
+# served only if its OU2.5 log loss is no more than 1.0% worse than the base rates' (point
+# estimate), and both teams to score likewise. A market over the limit is withheld; the league
+# is not rejected for it.
+# The pooled result over the 23 is reported and decides nothing. Expected lucky passes if no
+# league were better than its base rates: about 0.6 of 23.
+#
+# Each target is recorded in model_run as phase1a_wclub_<league>, champion or rejected, with
+# its reasons and served markets. A rejected league is not served, and the holdout is not
+# re-judged. A league that fails the holdout gets a live shadow retest with this same gate
+# (D119 (h), D108 choice 2 (a)): from the first Monday refit after the verdict to 2028-07-01,
+# read once. Its gate file is written before its first shadow forecast.
+#
+# Detectable gain (1X2 log loss against the base rates, 80% power at 95%): from each league's
+# own per-match spread on dev (the dev bar above) and its warm holdout count on 2026-12-19
+# (check (b), counts only; the 2025 seasons still running add matches): 2.8 x sd / sqrt(n),
+# relative to the base rates' mean. Median 9.2%.
+#   league (id)         warm n  detectable   dev gain (reported)
+#   England (44)            264     9.4%       21.6%
+#   Spain (142)             480     5.7%       18.7%
+#   Germany (82)            314     9.0%       26.0%
+#   France (64)             231     9.8%       26.9%
+#   Italy (139)             243     7.9%       23.1%
+#   Netherlands (91)        245     9.2%       23.9%
+#   Australia (190)         248     7.3%        2.5%   <- under its detectable gain
+#   Brazil (74)             204     8.6%       19.3%
+#   Belgium (146)           206    12.4%       21.7%
+#   Denmark (638)           152    10.1%       16.2%
+#   Austria (484)           200    12.1%       34.4%
+#   Sweden (549)            335     7.0%       16.9%
+#   Russia (649)            302     8.3%       19.0%
+#   Iceland (671)           192    11.6%        6.8%   <- under its detectable gain
+#   Colombia (712)          234     8.9%       16.2%
+#   Switzerland (739)       180    11.0%       25.7%
+#   Mexico (673)            612     6.0%        8.1%
+#   Finland (640)           183    10.0%       20.5%
+#   Norway (725)            251     9.0%       18.9%
+#   Japan (854)             264     6.9%       13.8%
+#   Romania (728)           181    12.2%       25.0%
+#   Slovakia (733)          243    12.3%       21.7%
+#   Czech Republic (669)    150    13.6%       32.5%
+# Australia and Iceland, and to a lesser degree Mexico, may fail for lack of matches rather
+# than lack of skill; that is stated now, not read from the holdout.
+wclub_gate:
+  decision: D119
+  opening: wclub
+  model: dixon_coles
+  comparator: base_rate
+  seasons: [2024, 2025]
+  targets: [44, 142, 82, 64, 139, 91, 190, 74, 146, 638, 484, 549, 649, 671, 712, 739, 673, 640,
+            725, 854, 728, 733, 669]
+  not_judged: {254: "failed the dev bar"}
+  paired_interval: 0.95
+  metrics: ["1X2:log_loss", "1X2:rps"]
+  calibration: d85
+  market_metrics: ["OU2.5:log_loss", "BTTS:log_loss"]
+  max_market_rel_worse: 0.010
+  retest_end: "2028-07-01T00:00:00Z"

@@ -5483,8 +5483,47 @@ edited). Reports in `reports/wclub/`.
 - **(d) Second tiers as production sees them: pass.** England's Women's Championship and the
   2. Frauen-Bundesliga become training rows on 1 July after their season (tested,
   `tests/test_wclub.py`).
-- **Next:** a week's quota check (to 2026-12-26), then D108's venue rule for `no_home` and
-  the dev bar (e), a CI run, one backtest at a time, never on a Monday.
+- **Next:** a week's quota check (to 2026-12-26); step 2 (venue rule, dev bar) runs alongside.
+
+### Women's club leagues, step 2: venues and the dev bar (2026-12-19, owner: "Start step 2")
+
+- **D108 choice 3, home advantage** (venues, 2019-2023, before any score;
+  `reports/wclub/grounds_20261219T065339Z.json`): venues on 96-100% of matches; the most
+  shared is Colombia at 3%, then Australia 2%, against the 50% bar. No league loses its home
+  term; `no_home` stays empty.
+- **(e) Dev bar, first run** (local, `python -m adatta.eval.wclub dev-bar`;
+  `reports/wclub/dev_bar/20261219T065358Z/bar.json`), warm matches 2019-2023:
+  - **23 of 24 beat both baselines on 1X2 log loss.** Gains over the base rates mostly 15-33%
+    (Austria 34%, Czech 33%, France 27%); the smallest: Iceland 6.8%, Mexico 8.1%, Australia
+    2.5% (its intervals include 0: [-0.0697, +0.0167] vs base rates, [-0.0792, +0.0076] vs
+    the league Poisson).
+  - **USA's NWSL fails:** Phase 1a 1.0778 against the league Poisson's 1.0734 and the base
+    rates' 1.0820 (n 424; intervals straddle 0). Not a bug as far as the data shows: 9 to 14
+    sides as the league grew, 108-132 matches a season, home wins 37-48%, draws 21-29%, no
+    side missing; the worst season is 2023 (Phase 1a 1.103, base rates 1.075). A league of
+    near-equal sides (salary cap, draft, no relegation) where last season's strength carries
+    little. Per D119 it goes no further; D108's live retest is not for a dev-bar failure.
+  - **The tail fails at 20 goals:** 9 bundles have a matrix with more than 1e-4 beyond 20
+    goals a side, Slovakia the worst (2.1e-2, 7 warm matches over), then Germany (5.9e-3, a
+    cold start), Austria 4.4e-3, Switzerland 3.0e-3, Romania 2.8e-3, Czech 2.7e-3 (9 warm
+    matches over), France 2.0e-3, Brazil 1.8e-3 (cold), Italy 1.6e-4 (cold). Lopsided
+    scores between the strongest and weakest sides are common in these leagues. As
+    Gibraltar's in wave B (owner, 2026-12-13: "30 goals"), this waits on the owner; the fit
+    does not change with the matrix size.
+- **Owner, 2026-12-19: "30 goals for all 24".** `max_goals_by_bundle` 30 for every bundle.
+- **(e) Dev bar, rerun at 30 goals: pass for 23** (`reports/wclub/dev_bar/20261219T070108Z/
+  bar.json`). The 1X2 log losses are unchanged to four places; the largest tail beyond 30
+  goals is 1.1e-5 (limit 1e-4). USA's NWSL still fails and goes no further.
+- **Gate written 2026-12-19** (owner: "Write the gate"): `config/wclub_gate.yml`, never edited
+  after it is committed. The 23 targets each alone against their base rates: 1X2 log loss and
+  RPS, each paired 95% interval below 0, and D85 on each outcome (as registered: D119 was
+  drafted before D144's scope); goals markets market by market (1.0%). Detectable gains from
+  each league's dev spread and warm holdout count: median 9.2%, from 5.7% (Spain) to 13.6%
+  (Czech Republic). Australia (dev 2.5% against 7.3%) and Iceland (6.8% against 11.6%), and
+  less so Mexico, may fail for lack of matches; stated before the opening. Code:
+  `python -m adatta.eval.wclub holdout --run-id <id>` claims opening "wclub" once
+  (`holdout.MARKERS`), then `record` writes `phase1a_wclub_<league>` rows. Register O22
+  amended before any score. The holdout is opened only on the owner's word.
 
 ## More men's leagues: wave C and wave D (D120; drafted 2026-12-09 before building, approved 2026-12-09)
 

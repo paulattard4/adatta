@@ -28,7 +28,7 @@
 #             "R65813" and "R68207" (one match each, finals-series dates, 2022 and 2023)
 # A label not listed fails loading (tests/test_wclub.py).
 #
-# no_home: empty until D108's venue rule is read for these leagues, before any score.
+# no_home: none. D108's venue rule read 2026-12-19 before any score (reports/wclub/grounds_20261219T065339Z.json): venues on 96-100% of matches, at most 3% at a shared ground (Colombia), against the 50% bar.
 second_tier_available: "07-01"
 
 bundles:
@@ -58,6 +58,35 @@ bundles:
   czech_republic: [669]
 
 no_home: []
+
+# max_goals_by_bundle: matrices to 30 goals a side in every bundle (owner, 2026-12-19: "30 goals
+# for all 24"), after the first dev bar found more than 1e-4 beyond 20 goals in 9 bundles
+# (Slovakia 2.1e-2). The fit is unchanged; only the matrix is larger (D53 keeps 20 elsewhere).
+max_goals_by_bundle:
+  england: 30
+  usa: 30
+  spain: 30
+  germany: 30
+  france: 30
+  italy: 30
+  netherlands: 30
+  australia: 30
+  brazil: 30
+  belgium: 30
+  denmark: 30
+  austria: 30
+  sweden: 30
+  russia: 30
+  iceland: 30
+  colombia: 30
+  switzerland: 30
+  mexico: 30
+  finland: 30
+  norway: 30
+  japan: 30
+  romania: 30
+  slovakia: 30
+  czech_republic: 30
 
 rounds:
   44:   # England FA WSL

@@ -75,3 +75,24 @@ def test_an_unclassed_label_fails_and_odd_labels_are_classed() -> None:
 def test_load_matches_refuses_a_men_bundle() -> None:
     with pytest.raises(ValueError):
         wclub.load_matches(None, [39], 3.0)  # type: ignore[arg-type]
+
+
+def test_the_gate_file_matches_d119() -> None:
+    """(f): written after the dev bar and before the opening; targets are the dev bar's
+    passes, the seasons the holdout's, the checks wave B's."""
+    import json
+
+    from adatta.eval import holdout
+
+    gate = wclub.load_gate()
+    bar = json.loads(Path("reports/wclub/dev_bar/20261219T070108Z/bar.json").read_text())
+    assert sorted(gate["targets"]) == sorted(int(x) for x in bar["passed"])
+    assert set(gate["not_judged"]) == {int(x) for x in bar["failed"]} == {254}
+    assert gate["seasons"] == harness.load_config().holdout_seasons == [2024, 2025]
+    assert gate["opening"] == wclub.OPENING and wclub.OPENING in holdout.MARKERS
+    assert gate["metrics"] == ["1X2:log_loss", "1X2:rps"] and gate["calibration"] == "d85"
+    assert gate["market_metrics"] == ["OU2.5:log_loss", "BTTS:log_loss"]
+    assert gate["max_market_rel_worse"] == 0.010 and gate["paired_interval"] == 0.95
+    assert gate["comparator"] == "base_rate" and gate["model"] == "dixon_coles"
+    assert bar["tail_ok"] and all(wclub.load_config().max_goals(b) == 30
+                                  for b in wclub.load_config().bundles)  # fmt: skip

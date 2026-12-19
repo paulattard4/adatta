@@ -6283,6 +6283,77 @@ to `backtest._load`, and a gate test (`tests/test_youth.py`, 8). Run with
 `python -m adatta.eval.youth holdout --run-id <id>`, once, on the owner's word after the gate
 is committed.
 
+### Youth club leagues: holdout result (2026-12-19, owner: "Open the holdout"; register row 91)
+
+Opened once: run `local-youth-20261219`, opening `youth_club`, gate `config/youth_gate.yml`
+(`reports/youth/holdout/local-youth-20261219/verdict.json`; predictions local only). Recorded
+in model_run as `phase1a_youth_<league>`. **8 of 13 pass.**
+
+| League | n | 1X2 log loss [95%] | RPS | D85 | Verdict | Markets withheld |
+|---|---|---|---|---|---|---|
+| 238 Russia youth | 520 | −12.0% [−16.0, −8.1] | −18.8% | passes | **champion** | BTTS (+1.5%) |
+| 518 Belgium reserves | 221 | −8.0% [−12.9, −3.1] | −13.2% | passes | **champion** | |
+| 676 Poland U19 | 452 | −4.5% [−7.9, −1.1] | −8.2% | passes | **champion** | |
+| 702 PL2 | 520 | −3.8% [−6.6, −1.0] | −6.7% | passes | **champion** | BTTS (+1.1%) |
+| 706 Primavera 2 | 892 | −3.7% [−5.7, −1.8] | −6.1% | passes | **champion** | OU (+1.1%) |
+| 705 Primavera 1 | 730 | −3.4% [−5.4, −1.5] | −5.7% | passes | **champion** | |
+| 668 Czech U19 | 460 | −3.4% [−6.6, −0.3] | −5.8% | passes | **champion** | |
+| 701 Portugal U23 | 470 | −2.3% [−4.6, −0.04] | −3.8% | passes | **champion** | |
+| 488 U19 Bundesliga | 1,501 | −8.3% [−10.6, −6.1] | −14.3% | draw and away fail | rejected | |
+| 695 U18 North | 321 | −8.8% [−13.8, −3.8] | −14.6% | draw fails | rejected | |
+| 740 Brazil U20 | 357 | −2.9% [−6.2, +0.4] | −5.2% | passes | rejected | |
+| 696 U18 South | 347 | −1.8% [−6.5, +2.8] | −3.3% | passes | rejected | |
+| 675 Netherlands U21 | 204 | +2.5% [−2.5, +7.6] | +1.3% | draw fails | rejected | |
+
+Pooled over the 13 (reported only): −5.3% [−6.1, −4.4]. Expected lucky passes about 0.3.
+
+**Read against the gate's stated gains:** PL2, Portugal and Poland passed despite dev gains
+under their detectable gains; the Netherlands, the smallest, failed as flagged. Two leagues fail
+only on calibration with large gains: the U19 Bundesliga (draw slope 0.21, away level −2.5
+points) and U18 North (draw slope 0.03, level +4.0 points). Their forecasts are much better than
+base rates but their draw probabilities are not reliable, so D85 holds them back as it was
+written. That is noted for any later youth model, not acted on here: the holdout is not
+re-judged.
+
+**Next, in order:**
+1. **Retest gate** for the five rejected leagues (live shadow, same checks, to 2028-07-01),
+   written before their first shadow forecast (done 2026-12-19, below).
+2. **Serving for the eight** (step 3): every league to `exclude_leagues` before serving (no
+   odds), a serving check, low-confidence marking by default (§10.5), then live capture
+   after Serie C's quota week, one change at a time.
+
+### Youth club leagues: retest gate (2026-12-19, owner: "Write the retest gate"; register O42)
+
+`config/youth_retest_gate.yml`, written after the holdout verdict and before any shadow
+forecast, never edited. The five rejected leagues (U19 Bundesliga, U18 North, U18 South, Brazil
+U20, Netherlands U21) are judged once, after 2028-07-01, under opening `youth_club_retest`, with
+the holdout's checks unchanged: each league alone, 1X2 log loss and RPS intervals below 0, D85
+as registered, goals markets market by market.
+
+**Start fixed at Monday 2027-01-11**, not the next Monday as for the women's leagues: the shadow
+needs the youth capture and refit (step 3), which wait for Serie C's quota week (from 26
+December) and one change at a time. A match counts only after its forecast is stored, so a
+later start needs no amendment; matches only count from the first forecast.
+
+**Detectable gains** (80% power at 95%, the holdout's scaled to the expected n):
+
+| League | Warm a season | Expected n | Detectable |
+|---|---|---|---|
+| 488 U19 Bundesliga | ~750 | ~1,100 | 3.9% |
+| 695 U18 North | ~160 | ~240 | 8.1% |
+| 696 U18 South | ~175 | ~260 | 7.7% |
+| 740 Brazil U20 | ~180 | ~230 | 6.4% |
+| 675 Netherlands U21 | ~100 | ~150 | 11.0% |
+
+The U19 Bundesliga and U18 North have gains well above theirs, so their retest turns on D85's
+draw check. U18 South, Brazil and the Netherlands are unlikely to pass on volume alone; stated
+now.
+
+**Code:** `adatta/eval/youth_retest.py` (the women's reader on the youth files: `status` counts
+at any time, `read` once after the end), `adatta/sim/youth_serve.py` (the gate, shadow keys
+and retested leagues; the shadow writer itself comes with step 3), the opening in
+`adatta/eval/holdout.py`, `tests/test_youth_retest.py` (4).
+
 ## Phase 6 scale-out: scope (D102, approved 2026-12-04)
 
 Owner, 2026-12-04: "Approve all three": (1) (a) all 35 countries, (2) (a) own bundles, (3) (a)

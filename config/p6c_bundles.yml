@@ -1,0 +1,106 @@
+# Phase 6 wave C (D120; docs/BEYOND_LEAGUES_PLAN.md "Wave C: acceptance"): the third tiers,
+# each fitted jointly with the second tier above it on wave B's route (Phase 1a point fits).
+# Kept apart from config/p6a_bundles.yml and config/p6b_bundles.yml, whose digests are part of
+# waves A's and B's live fit keys. England's League One is wave A's (`england_lower`).
+#
+# targets: the third tier; Italy's three groups and Spain's groups are one tier each (judged
+# together). The second tiers are history: captured live as targets of the five bundles, so
+# their rows become training data at kickoff + the result lag (`live_history`, check (d)), not
+# after their season.
+#
+# rounds: every round-label family seen 2016-2026 (the label with a trailing " - <n>"
+# stripped), classed as wave A's:
+#   regular   the regular season: "Regular Season", Italy's "Girone A/B/C" (until 2017 the
+#             provider files all three groups under 138), Spain's "Group 1-5" (Segunda B's
+#             groups in 2019/20 and 2020/21, Primera RFEF's two from 2021/22)
+#   phase     Spain's "Group n - 2nd Phase" (2020/21): counts only between that
+#             league-season's own sides (adatta.eval.c2.scope); the rest fall out as cross-tier
+#   excluded  play-offs, finals, deciders, the Supercoppa Lega, and the second tiers'
+#             relegation rounds against the tier below
+# A label not listed fails loading (tests/test_p6c.py).
+second_tier_available: "07-01"
+live_history: [62, 79, 136, 141]
+
+bundles:
+  france_3: [63, 62]
+  germany_3: [80, 79]
+  italy_3: [138, 942, 943, 136]
+  spain_3: [435, 436, 437, 438, 692, 141]
+
+targets:
+  france_3: [63]
+  germany_3: [80]
+  italy_3: [138, 942, 943]
+  spain_3: [435, 436, 437, 438, 692]
+
+no_home: []
+
+rounds:
+  63:   # National (provider: Ligue 3)
+    Regular Season: regular
+  62:   # Ligue 2
+    Regular Season: regular
+    Relegation Round: excluded
+    Promotion - Playoffs: excluded
+    Promotion Play-offs - 1st Round: excluded
+    Promotion Play-offs - 1st Round Finals: excluded
+    Promotion Play-offs - 2nd Round: excluded
+    Promotion Play-offs - 2nd Round Finals: excluded
+    Promotion Play-offs - Final: excluded
+    Final: excluded
+  80:   # 3. Liga
+    Regular Season: regular
+  79:   # 2. Bundesliga
+    Regular Season: regular
+    Relegation Round: excluded
+    Final: excluded
+  138:  # Serie C - Girone A (all three groups until 2017)
+    Regular Season: regular
+    Girone A: regular
+    Promotion Play-offs - 1st Round: excluded
+    Promotion Play-offs - 2nd Round: excluded
+    Promotion Play-offs - 3rd Round: excluded
+    Promotion Play-offs - 4th Round: excluded
+    Promotion Play-offs - Semi-finals: excluded
+    Promotion Play-offs - Finals: excluded
+    Relegation Play-offs - 1st Round: excluded
+    Relegation Play-offs - Finals: excluded
+    Supercoppa Lega Finals: excluded
+  942:  # Serie C - Girone B
+    Girone B: regular
+  943:  # Serie C - Girone C
+    Girone C: regular
+  136:  # Serie B
+    Regular Season: regular
+    Promotion Play-offs - Qualifying Round: excluded
+    Promotion Play-offs - Quarter-finals: excluded
+    Promotion Play-offs - Semi-finals: excluded
+    Promotion Play-offs - Final: excluded
+    Promotion Play-offs - Finals: excluded
+    Relegation Play-offs - Final: excluded
+    Relegation Play-off Decider: excluded
+    Quarter-finals: excluded
+    Semi-finals: excluded
+    Final: excluded
+  435:  # Primera RFEF / Segunda B - Group 1
+    Group 1: regular
+    Group 1 - 2nd Phase: phase
+  436:  # Group 2
+    Group 2: regular
+    Group 2 - 2nd Phase: phase
+  437:  # Group 3 (2019/20 and 2020/21)
+    Group 3: regular
+    Group 3 - 2nd Phase: phase
+  438:  # Group 4 (2019/20 and 2020/21)
+    Group 4: regular
+    Group 4 - 2nd Phase: phase
+  692:  # Group 5 (2020/21)
+    Group 5: regular
+    Group 5 - 2nd Phase: phase
+  141:  # Segunda Division
+    Regular Season: regular
+    Promotion Play-offs - Semi-finals: excluded
+    Promotion Play-offs - Finals: excluded
+    Promotion Play-offs - final: excluded
+    Semi-finals: excluded
+    Final: excluded

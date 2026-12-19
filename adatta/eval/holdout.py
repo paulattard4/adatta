@@ -38,6 +38,7 @@ MARKERS = {
     "p6a_retest": "backtest/holdout/opened_p6a_retest.json",  # D105, after 2028-07-01
     "p6b": "backtest/holdout/opened_p6b.json",  # Phase 6 wave B step 2 (f), D108
     "p6b_retest": "backtest/holdout/opened_p6b_retest.json",  # D108 (2) (a), after 2028-07-01
+    "p6c": "backtest/holdout/opened_p6c.json",  # Phase 6 wave C (f), D120: the third tiers
     "wclub": "backtest/holdout/opened_wclub.json",  # D119 (f): the women's club leagues, once
     "wclub_nwsl": "backtest/holdout/opened_wclub_nwsl.json",  # D146: USA's NWSL, once
     "wclub_retest": "backtest/holdout/opened_wclub_retest.json",  # D119 (h), after 2028-07-01

@@ -5815,6 +5815,112 @@ capture (odds can't be backfilled); continental club cups (Libertadores, Sudamer
 CAF and CONCACAF Champions Leagues) wait for a test of their own, as the UEFA ones did; youth is
 D121; Crimea's league (2 seasons) is out on history alone.
 
+### Wave C: acceptance (stated 2026-12-19 before building; owner: "Start wave C")
+
+D120's route and D108's checks, made concrete for the third tiers. No wave C score has been read.
+Seen so far: matches and sides per league-season and round labels (counts only).
+
+**One correction to D120's list, raised:** England's League One (41) is not in wave C. It has
+been modelled since wave A (`england_lower`, champion `phase1a_p6a_41`) and is served, so wave C
+is the other four third tiers. Nothing about League One changes.
+
+**Bundles (4)** in `config/p6c_bundles.yml`, each third tier with the second tier above it as
+history (the five bundles' fits, configs and keys don't change):
+
+| Bundle | Targets (the third tier) | History | Seasons stored |
+|---|---|---|---|
+| france_3 | National (63) | Ligue 2 (62) | 2016-2026, 17-18 sides |
+| germany_3 | 3. Liga (80) | 2. Bundesliga (79) | 2016-2026, 20 sides |
+| italy_3 | Serie C, groups A (138), B (942), C (943) | Serie B (136) | 2016-2026; until 2017 the provider files all three groups under 138 |
+| spain_3 | Primera RFEF / Segunda B, groups 1-5 (435, 436, 437, 438, 692) | Segunda (141) | from 2019: four groups in 2019/20, five in 2020/21, two from 2021/22 |
+
+Not loaded: the fourth tiers (promoted sides arrive cold and are scored only once warm), and the
+promotion and relegation play-offs filed as their own leagues (975, 976, 1006), knockouts.
+
+**Defaults stated, not choices:**
+- **A tier is one target.** Italy's three groups are judged together, and Spain's groups too:
+  D120 counts "each third tier" as a league. The dev bar is also reported per group.
+- **History as production sees it (check (d)):** the four second tiers are captured live as
+  targets of the five bundles, so their rows become training data at kickoff + the result lag,
+  as a target's do (not 1 July after the season, as wave B's history-only tiers), with a test.
+- **Windows:** warm-up 2016-2018, dev 2019/20-2023/24, holdout 2024/25-2025/26 under its own key
+  (opening "p6c", added to the holdout markers). Spain's first season is 2019/20, so its dev
+  scores 2020/21-2023/24.
+- **Model:** Phase 1a (`phase1a_selected`: half-life 365 days, team prior sd 0.5), a point fit,
+  matrices to 20 goals, 90-minute markets only; D109's no-home rule read from venues before
+  any score. Nothing is chosen on these leagues.
+
+**Checks (a)-(i) as D108:**
+- **(a) Data scope:** every round-label family 2016-2026 classed (unclassed fails a test).
+  Regular: "Regular Season", Italy's "Girone A/B/C", Spain's "Group 1-5". Phase: Spain's
+  "Group n - 2nd Phase" (between that league-season's own sides; the rest fall out as
+  cross-tier). Excluded: play-offs, finals, deciders, the Supercoppa Lega, the second tiers'
+  relegation rounds against the tier below.
+- **(b) Enough matches** (counts only): one season before the first scored dev season, two
+  scored dev seasons, 150 warm holdout matches per target. Expected: about 550-2,250 holdout
+  matches each.
+- **(c) No side effects:** the five's, C2's, wave A's, wave B's and the women's
+  `load_matches`, configs and fit keys unchanged; `adatta/eval/p6c.py` is a new module.
+- **(d)** as above.
+- **(e) Dev bar:** over dev, warm matches, each target beats its base rates and a league-only
+  Poisson on 1X2 log loss; every matrix's tail at 20 goals under 1e-4. A failure is a
+  probable bug and goes no further.
+- **(f) Holdout, opened once,** after `config/p6c_gate.yml` is committed and on the owner's
+  word, with D108's checks: 1X2 log loss and RPS each paired 95% interval below 0, D85 on each
+  1X2 outcome, goals markets market by market at 1.0% (D108 choice 1 (a)); a tier that fails
+  gets D108's live shadow retest to 1 July 2028. Recorded as `phase1a_p6c_<league>`.
+- **(g) Serving check:** reproduction to 1e-9, a metrics-only shadow, capture tick and
+  fixture-list timings before and after.
+- **(h)** every target joins `exclude_leagues` in `config/edge_live_gate.yml` before serving.
+- **(i)** the usual manifest; metrics only in logs; register row O23 (amended for League One
+  before any score).
+
+**Capture:** these leagues are captured as calendars. C2-level capture (odds, lineups,
+squads, detail; about 65-105 requests a day) starts after the women's quota week is read
+(26 December), one change to the day's requests at a time, and before any wave C league is
+served. Steps (a)-(e) cost 0 requests.
+
+### Wave C: build and dev bar (2026-12-19): (a)-(e) pass; the holdout not opened
+
+**Built:** `config/p6c_bundles.yml`, `adatta/eval/p6c.py` (`report`, `counts`, `grounds`,
+`dev-bar`), `tests/test_p6c.py` (6 tests), the "p6c" holdout key, and the backtest loader's
+route for the four bundles. Waves A's and B's modules and configs are reused, not edited.
+
+- **(a) Scope:** every label classed; 2016-2025 rows kept: France 6,424, Germany 6,853, Italy
+  14,731, Spain 10,813 (352 of them Segunda B's 2020/21 second phase, none cross-tier); 0
+  unscorable.
+- **(b) Counts:** every tier passes. Warm holdout matches: National 523, 3. Liga 711, Serie C
+  2,113, Spain 1,453 (dev 2020/21-2023/24).
+- **D109's rule:** venues on 100% of matches, shared grounds 0-1%: every league keeps its home
+  advantage.
+- **(c), (d):** tests (other waves' files untouched; live second tiers from kickoff + the lag).
+- **(e) Dev bar** (`reports/p6c/dev_bar/20261219T090126Z/bar.json`), warm dev matches, 1X2
+  log loss, Phase 1a minus each baseline [95%]:
+
+| Tier | n | Phase 1a | vs league Poisson | vs base rate | pass |
+|---|---|---|---|---|---|
+| National (63) | 1,306 | 1.0692 | −0.0157 [−0.0278, −0.0036] | −0.0158 [−0.0283, −0.0033] | yes |
+| 3. Liga (80) | 1,731 | 1.0677 | −0.0148 [−0.0260, −0.0037] | −0.0147 [−0.0258, −0.0036] | yes |
+| Serie C (138, 942, 943) | 4,998 | 1.0477 | −0.0404 [−0.0475, −0.0333] | −0.0405 [−0.0477, −0.0332] | yes |
+| Spain (435-438, 692) | 3,997 | 1.0577 | −0.0494 [−0.0833, −0.0154] | −0.0169 [−0.0252, −0.0087] | yes |
+
+  Every group passes on its own too (reported). Tail mass at 20 goals at most 1.0e-9. One note:
+  the league-only Poisson is degenerate on Segunda B's group 5 (692, 2020/21 only, 202 warm
+  matches; log loss 1.749), which widens Spain's Poisson interval. It is a baseline the gate
+  does not use (the holdout judges against base rates), and the holdout's Spanish groups are
+  435 and 436 only.
+
+**Gate written (2026-12-19, owner: "Write the gate"):** `config/p6c_gate.yml`, never edited,
+with `p6c.holdout` and `p6c.record` (tests in `tests/test_p6c.py`). Wave B's checks: each tier
+alone, its groups together; 1X2 log loss and RPS against the base rates, each paired 95%
+interval below 0; D85 as registered (D120 predates D144's scope, as D119); goals markets market
+by market at 1.0%; a failing tier gets the live shadow retest to 2028-07-01. Detectable gain
+from dev's spread and the warm holdout counts: National 2.6%, 3. Liga 2.3%, Serie C 1.5%,
+Spain 1.8%. Dev gains were 1.5%, 1.4%, 3.7% and 1.6%, so National, the 3. Liga and Spain may
+fail for lack of matches; stated before the holdout. Expected lucky passes: about 0.1 of 4.
+The holdout opens only on the owner's word, after the gate is committed. C2-level capture after
+the women's quota week (26 December).
+
 ## Youth football (D121; drafted 2026-12-09 before building, approved 2026-12-09)
 
 Owner, 2026-12-09: "and what about youth competitions". Then "Approve both": (1) (a) a shared

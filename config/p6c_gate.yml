@@ -1,0 +1,56 @@
+# Phase 6 wave C holdout gate (D120, approved 2026-12-09; checks (a)-(i) as D108;
+# docs/BEYOND_LEAGUES_PLAN.md "Wave C: acceptance"). Written 2026-12-19, after the dev bar and
+# before the holdout is opened, and never edited. Opened once (opening "p6c"): the 2024 and 2025
+# seasons (2024/25 and 2025/26), the weekly plan, warm matches.
+#
+# The model: Phase 1a (results-only Dixon-Coles, half-life 365 days, team prior sd 0.5,
+# `phase1a_selected`), point fits, 90-minute markets, matrices to 20 goals, each third tier
+# fitted jointly with the second tier above it, which is training data from kickoff + the
+# result lag (config/p6c_bundles.yml). Every league keeps its home term (D109's rule, from
+# venues: 0-1% shared). Nothing about the model was chosen on these leagues.
+#
+# Each target tier is judged alone against its base rates (harness model `base_rate`); a tier's
+# groups are judged together (Serie C: 138, 942, 943; Spain: 435, 436 in the holdout seasons).
+# England's League One is wave A's and is not here. A tier passes, and is served, when both hold:
+#   1. Phase 1a better on 1X2 log loss and on 1X2 RPS, each paired 95% interval below 0;
+#   2. D85: each 1X2 outcome passes adatta.eval.calibration.calibration_check against the
+#      base rates (slope and level; ECE reported only). D120, whose checks these are, was
+#      approved 2026-12-09, before D144's scope (acceptances drafted from 2026-12-18), so the
+#      check is D85 as registered, with its comparator branches, as waves B's and D119's.
+# Goals markets, market by market (D108 choice 1 (a)): a passing tier's over/under lines are
+# served only if its OU2.5 log loss is no more than 1.0% worse than the base rates' (point
+# estimate), and both teams to score likewise. A market over the limit is withheld; the tier
+# is not rejected for it.
+# The pooled result over the four is reported and decides nothing. Expected lucky passes if no
+# tier were better than its base rates: about 0.1 of 4.
+#
+# Each tier is recorded in model_run as phase1a_p6c_<league> (its first target's id), champion
+# or rejected, with its reasons and served markets; a champion serves every group of its tier.
+# A rejected tier is not served, and the holdout is not re-judged. A tier that fails gets a live
+# shadow retest with this same gate (D108 choice 2 (a)): from the first Monday refit after the
+# verdict to 2028-07-01, read once. Its gate file is written before its first shadow forecast.
+#
+# Detectable gain (1X2 log loss against the base rates, 80% power at 95%): from each tier's own
+# per-match spread on dev (reports/p6c/dev_bar/20261219T090126Z) and its warm holdout count
+# (check (b), counts only): 2.8 x sd / sqrt(n), relative to the base rates' mean.
+#   tier (id)                 warm n  detectable   dev gain (reported)
+#   National (63)                523     2.6%         1.5%   <- under its detectable gain
+#   3. Liga (80)                 711     2.3%         1.4%   <- under its detectable gain
+#   Serie C (138)              2,113     1.5%         3.7%
+#   Spain (435)                1,453     1.8%         1.6%   <- under its detectable gain
+# National, the 3. Liga and Spain may fail for lack of matches rather than lack of skill: third
+# tiers are evenly matched and their gains on dev are small. That is stated now, not read from
+# the holdout.
+p6c_gate:
+  decision: D120
+  opening: p6c
+  model: dixon_coles
+  comparator: base_rate
+  seasons: [2024, 2025]
+  paired_interval: 0.95
+  metrics: ["1X2:log_loss", "1X2:rps"]
+  calibration: d85
+  market_metrics: ["OU2.5:log_loss", "BTTS:log_loss"]
+  max_market_rel_worse: 0.010
+  retest_end: "2028-07-01T00:00:00Z"
+  tiers: {63: [63], 80: [80], 138: [138, 942, 943], 435: [435, 436, 437, 438, 692]}

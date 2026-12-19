@@ -387,13 +387,125 @@ def record(session: Session, res: dict[str, Any], bar: dict[str, Any],
     return out
 
 
+# ------------------------------------------------------------------------ (g) serving check
+
+
+def _matrix_1x2(fit: Any, r: dict[str, Any], goals: int) -> Any:
+    import numpy as np
+
+    m, _ = fit.matrix(r["home"], r["away"], r["league_id"], goals)
+    a, c = np.indices(m.shape)
+    got = np.array((m[a > c].sum(), np.trace(m), m[a < c].sum()))
+    return np.abs(got - (r["p_home"], r["p_draw"], r["p_away"])).max()
+
+
+def reproduce(
+    bundles: tuple[str, ...] = ("england", "usa", "spain", "czech_republic"), weeks: int = 3
+) -> dict[str, Any]:
+    """(g): the live refit (`wclub_live.fit_as_of`) against (1) a cold one-week `walk_forward`
+    refit of `p6b.predictions` on dev weeks (2023: the same model and arithmetic, to 1e-9) and
+    (2) the holdout's scored forecasts on holdout weeks, read from its stored predictions
+    (warm-started weekly, so within the optimiser's tolerance). Metrics only."""
+    import numpy as np
+
+    from adatta.model import backtest as bt
+    from adatta.model import wclub_live
+
+    conf = load_config()
+    scored = pl.concat([pl.read_parquet(f"reports/wclub/holdout/{r}/predictions.parquet")
+                        for r in ("local-wclub-20261219", "local-wclub-nwsl-20261219")],
+                       how="diagonal_relaxed").filter(pl.col("model") == "dixon_coles")  # fmt: skip
+    out: dict[str, Any] = {}
+    for b in bundles:
+        leagues = conf.bundles[b]
+        cfg = wclub_live.scoring_config(b, conf)
+        df = bt._load(leagues)
+        # (1) dev weeks, cold reference
+        plan = harness.refit_plan(df, cfg, [2023], 7)
+        dev = [plan[i][0] for i in np.linspace(0, len(plan) - 1, weeks).astype(int)]
+        cold_max, n_cold = 0.0, 0
+        for week in dev:
+            end = week.timestamp() + 7 * 86400
+            k = pl.col("kickoff").dt.epoch("s")
+            one = df.with_columns(target=pl.col("target") & (k >= week.timestamp()) & (k < end))
+            ref = p6b.predictions(one, leagues, cfg, [2023], conf)
+            ref = ref.filter(pl.col("model") == "dixon_coles")
+            fit = wclub_live.fit_as_of(df, leagues, cfg, week, b, conf)
+            for r in ref.iter_rows(named=True):
+                cold_max = max(cold_max, float(_matrix_1x2(fit, r, cfg.max_goals)))
+                n_cold += 1
+        # (2) holdout weeks, the scored forecasts
+        mine = scored.filter(pl.col("bundle") == b)
+        hw = sorted(mine["as_of"].unique().to_list())
+        hw = [hw[i] for i in np.linspace(0, len(hw) - 1, weeks).astype(int)]
+        scored_max, n_scored = 0.0, 0
+        for week in hw:
+            fit = wclub_live.fit_as_of(df, leagues, cfg, week, b, conf)
+            for r in mine.filter(pl.col("as_of") == week).iter_rows(named=True):
+                scored_max = max(scored_max, float(_matrix_1x2(fit, r, cfg.max_goals)))
+                n_scored += 1
+        out[b] = {"dev_weeks": [w.isoformat() for w in dev], "n_cold": n_cold,
+                  "vs_cold_refit": cold_max, "holdout_weeks": [w.isoformat() for w in hw],
+                  "n_scored": n_scored, "vs_scored": scored_max,
+                  "half_life_days": cfg.phase1a_selected.half_life_days,
+                  "team_prior_sd": cfg.phase1a_selected.team_prior_sd}  # fmt: skip
+        print(b, out[b], flush=True)
+    return out
+
+
+def shadow(now: datetime | None = None) -> tuple[pl.DataFrame, dict[str, Any]]:
+    """(g): the serving code path (`wclub_live`'s fit with each bundle's settings,
+    `sim.wclub_serve.markets`) on the champion leagues' matches since the holdout (the 2026
+    season: 2026/27 to date, or the calendar-year leagues' 2026), as of each Monday (C2's
+    `shadow_bundle` and `shadow_verdict`). Metrics only."""
+    from functools import partial
+
+    from adatta.db.session import get_session
+    from adatta.eval import c2_serve
+    from adatta.model import backtest as bt
+    from adatta.model import wclub_live
+    from adatta.sim import wclub_serve
+
+    now = now or datetime.now(UTC)
+    conf = load_config()
+    with get_session() as s:
+        champs = set(wclub_live.champions(s))
+        s.rollback()
+    frames = []
+    for name, leagues in conf.bundles.items():
+        if leagues[0] not in champs:
+            continue
+        cfg = wclub_live.scoring_config(name, conf)
+        fit = partial(wclub_live.fit_as_of, conf=conf)
+        pred = c2_serve.shadow_bundle(bt._load(leagues), leagues, cfg, name, now,
+                                      markets=wclub_serve.markets, fit_as_of=fit)  # fmt: skip
+        frames.append(pred)
+        print(f"{name}: {pred.height // 2} matches", flush=True)
+    pred = pl.concat([f for f in frames if f.height])
+    return pred, c2_serve.shadow_verdict(pred)
+
+
+def serving_check(out: Path) -> dict[str, Any]:
+    from adatta.eval import c2_serve
+
+    rep = reproduce()
+    pred, verdict = shadow()
+    out.mkdir(parents=True, exist_ok=True)
+    pred.write_parquet(out / "predictions.parquet")  # match level: local only, not in git
+    res = {"reproduce": rep, "shadow": verdict}
+    (out / "serving_check.json").write_text(json.dumps(res, indent=2, default=str))
+    print("\n".join(c2_serve.shadow_lines(verdict)))
+    print(f"written {out}")
+    return res
+
+
 # --------------------------------------------------------------------------------- CLI
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(prog="python -m adatta.eval.wclub")
     ap.add_argument("cmd", choices=("report", "counts", "sides", "grounds", "dev-bar", "holdout",
-                                    "record", "grid"))  # fmt: skip
+                                    "record", "grid", "serving-check"))  # fmt: skip
     ap.add_argument("--bundle", default="usa")
     ap.add_argument("--gate", default=GATE_FILE, help="holdout: the gate file (its opening)")
     ap.add_argument("--out", default="reports/wclub")
@@ -427,6 +539,9 @@ def main() -> None:
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     if args.cmd == "dev-bar":
         dev_bar(out / "dev_bar" / stamp)
+        return
+    if args.cmd == "serving-check":
+        serving_check(out / "serving" / stamp)
         return
     if args.cmd == "grid":
         grid(args.bundle, out / "grid" / f"{args.bundle}_{stamp}")

@@ -5643,6 +5643,64 @@ no verdict sits near that margin.
 **Next:** the serving check (g) for the 20 (the live refit reproduces the scored fits), then
 metrics-only shadow; the retest gate for the four.
 
+### Women's club leagues (g): the serving check (2026-12-19, owner: "Start the serving check"): passes
+
+**Built:**
+- `adatta/model/wclub_live.py`: live Phase 1a refits of the bundles with a champion,
+  `phase1a_wclub` rows (component wclub, window live), each bundle with its own settings
+  (`wclub_live.scoring_config`: NWSL's 180 days and 0.2, D146; the rest `phase1a_selected`) and
+  30-goal matrices. The fit is wave B's `p6b_live.fit_as_of` (so `c2_live.fit_as_of`: no
+  women's league is without a home term); `p6b_live.py`, `c2_live.py` and the men's configs are
+  untouched, so every men's live fit key is the same. NWSL's fit key differs from the others'.
+- `adatta/sim/wclub_serve.py`: the 90-minute markets the holdouts judged, less the goals markets
+  each withheld (read from both verdict files); the baseline label.
+- **Serving family** "wclub" in `adatta/sim/c2_serve.py`, after C2 and waves A and B (all
+  unchanged). **Kept out of the play-off trial** (`playoff_trial.TRIAL_FAMILIES`): O32's
+  registered population (`config/playoffs_live_gate.yml`) is C2 and waves A and B, so women's
+  play-offs get no trial forecast.
+- `backtest._load` loads a women's bundle with `wclub.load_matches`; `serve.yml` has a women's
+  refit step after wave B's (Mondays).
+- **API:** `api.c2` lists the 24 women's top flights as baseline leagues; history says "top
+  flight" (England and Germany: "top flight and second tier"); a champion's stability note cites
+  D119 (NWSL: D146); a women's match view checks coherence at its 30 goals.
+- **Edge test (as D108 (h)):** the 24 women's top flights join `exclude_leagues` in
+  `config/edge_live_gate.yml` before any is served (62 leagues in all).
+- **Tests:** `tests/test_wclub_live.py` (6, 7 cases); wave A's family-order and edge tests
+  updated.
+
+**Checks** (`python -m adatta.eval.wclub serving-check`, `reports/wclub/serving/20261219T074428Z`):
+- **Reproduction:** the live refit equals a cold one-week `walk_forward` refit of
+  `p6b.predictions` to 2.5e-16 on dev weeks of England (two leagues), USA (its own settings),
+  Spain and Czech Republic (72 matches). Against the holdout's scored forecasts (warm-started
+  weekly) on holdout weeks: at most 5.0e-5 on a 1X2 probability (83 matches), the optimiser's
+  tolerance, as C2's and waves A's and B's.
+- **Shadow**, the serving path on the champions' matches since the holdout (2026/27 to date;
+  the calendar-year leagues' 2026), as of each Monday: 1,671 matches, 44 Monday refits. Pooled
+  1X2 log loss against the base rates −0.171 [−0.195, −0.147] (warm −0.171). Every milestone
+  written, markets summing to 1 (1.1e-16), largest tail 3.5e-9. Per league (reported, decides
+  nothing): 18 of 19 point estimates better; Japan +0.024 [−0.107, +0.155] (66 matches);
+  Netherlands, Iceland and Switzerland have intervals crossing 0 on this period alone. NWSL has
+  no 2026 match (below).
+- **Dry run of this Monday (2026-12-14, nothing written):** all 20 bundles refit with passing
+  gates, no pending results, 32 women's fixtures in scope, markets summing to 1.
+- **Label:** the baseline model, a point forecast with no interval (`wclub_serve.LABEL`).
+
+**Budget, before:** the capture tick's last 30 successful runs average 201 s (longest 378 s;
+limit 15 minutes). The fixture list (two weeks, local API) took 4.8-5.1 s without the women;
+restarted on this code, 5.8-8.7 s warm with 33 competitions and 391 fixtures (17.6 s on the
+first, cold request; wave B's was 15.1 s). Below the 14 s fixed on 2026-12-07 warm. Both are
+measured again after the first women's projections.
+
+**Found: NWSL's 2026 season is not loaded.** The backfill's seasons stop at 2025, and by the
+load (2026-12-18) the provider's current NWSL season was already 2027 (240 fixtures from
+2027-02-12), so the capture took 2027 and never 2026. Every other women's league has its
+current season. NWSL's refits until it is loaded train on 2024-2025 only (364 matches as of
+2026-12-14). Its first 2027 fixture is projected from about 2027-01-29, so the 2026 season
+must be loaded before then (one backfill of one league-season, about 190 matches).
+
+**Served from:** the serve run of Monday 2026-12-21 (the first women's refits), then the next
+capture tick's projection, once this code is on main.
+
 ## More men's leagues: wave C and wave D (D120; drafted 2026-12-09 before building, approved 2026-12-09)
 
 Owner, 2026-12-09: "can we draft a plan to add more men leagues too?". Then "Approve both" (D120

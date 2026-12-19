@@ -49,6 +49,12 @@ edge_live_gate:
   # any is served: Ukraine, Poland, Armenia, Bulgaria, Slovakia, Hungary, Finland, Bosnia,
   # Kazakhstan, Ireland, Israel, Latvia, Iceland, Azerbaijan, Gibraltar, Moldova, Northern
   # Ireland, Wales, Kosovo, North Macedonia, Lithuania, Georgia, Albania, Belarus, Andorra
+  # The 24 women's top flights (D119 (g), D146), served or rejected, added 2026-12-19 before
+  # any is served: England, USA, Spain, Germany, France, Italy, Netherlands, Australia, Brazil,
+  # Belgium, Denmark, Austria, Sweden, Russia, Iceland, Colombia, Switzerland, Mexico, Finland,
+  # Norway, Japan, Romania, Slovakia, Czech Republic
   exclude_leagues: [41, 42, 393, 392, 207, 197, 318, 103, 113, 210, 373, 283, 286,
                     333, 106, 342, 172, 332, 271, 244, 315, 389, 357, 383, 365, 164, 419,
-                    758, 394, 408, 110, 664, 371, 362, 327, 310, 116, 312]
+                    758, 394, 408, 110, 664, 371, 362, 327, 310, 116, 312,
+                    44, 254, 142, 82, 64, 139, 91, 190, 74, 146, 638, 484, 549, 649, 671,
+                    712, 739, 673, 640, 725, 854, 728, 733, 669]

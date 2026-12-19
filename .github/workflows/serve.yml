@@ -193,6 +193,14 @@ jobs:
         run: >-
           uv run --frozen --group model python -m adatta.model.p6b_live refit
           ${AS_OF:+--as-of "$AS_OF"}
+      - name: Women's club leagues Phase 1a refits (D119, D146)
+        # the bundles with a champion league, this Monday 00:00 UTC, each with its own Phase 1a
+        # settings (NWSL's, D146) and 30-goal matrices; seconds each
+        env:
+          AS_OF: ${{ inputs.as_of }}
+        run: >-
+          uv run --frozen --group model python -m adatta.model.wclub_live refit
+          ${AS_OF:+--as-of "$AS_OF"}
   alert:
     # P4-a (D86): any failed job above alerts through ALERT_WEBHOOK_URL with the run link
     needs: [refit, lineup_j, warm_twin, cards, share, c2]

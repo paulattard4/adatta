@@ -34,13 +34,14 @@ UNAVAILABLE = [
 
 
 def leagues(conf: c2.C2Config | None = None) -> dict[int, str]:
-    """Baseline league -> its bundle: the C2 top flights and Phase 6 waves A's and B's target
-    leagues (D103, D108; only champions are forecast, the rest say why not)."""
-    from adatta.eval import p6a, p6b
+    """Baseline league -> its bundle: the C2 top flights, Phase 6 waves A's and B's target
+    leagues and the women's top flights (D103, D108, D119; only champions are forecast, the
+    rest say why not)."""
+    from adatta.eval import p6a, p6b, wclub
 
     conf = conf or c2.load_config()
     out = {ls[0]: b for b, ls in conf.bundles.items()}
-    for pc in (p6a.load_config(), p6b.load_config()):
+    for pc in (p6a.load_config(), p6b.load_config(), wclub.load_config()):
         out |= {lg: b for b in pc.bundles for lg in pc.targets_of(b)}
     return out
 
@@ -49,9 +50,9 @@ def _family(session: Session, league: int) -> tuple[cs.Family, str]:
     got = cs.family_of(session, league)
     if got is not None:
         return got
-    from adatta.eval import p6a, p6b
+    from adatta.eval import p6a, p6b, wclub
 
-    for i, pc in ((1, p6a.load_config()), (2, p6b.load_config())):
+    for i, pc in ((1, p6a.load_config()), (2, p6b.load_config()), (3, wclub.load_config())):
         for b in pc.bundles:
             if league in pc.targets_of(b):
                 return cs.families()[i], b
@@ -70,15 +71,19 @@ def _headline(ms: str, rows: list[models.MarketProjection]) -> sc.Headline:
 TIERS_OTHER = {"england_lower": "third and fourth tiers"}
 
 
-def tiers(bundle: str) -> str:
-    """What a baseline bundle's leagues are, in words."""
+def tiers(bundle: str, family: str = "") -> str:
+    """What a baseline bundle's leagues are, in words. The women's bundles are a top flight
+    alone, except England's and Germany's (with their second tier, D119)."""
+    if family == "wclub":
+        return ("top flight and second tier" if bundle in ("england", "germany")
+                else "top flight")  # fmt: skip
     return TIERS_OTHER.get(bundle, "top flight and second tier")
 
 
 def confidence(m: v.MatchRow, run: models.ModelRun | None, fit: c2_live.Fit | None,
                fresh: sc.Freshness, champion: models.ModelRun | None, warmup: int,
                now: datetime, caps: list[models.CompetitionSourceCapability],
-               label: str = cs.LABEL) -> list[sc.Component]:  # fmt: skip
+               label: str = cs.LABEL, family: str = "") -> list[sc.Component]:  # fmt: skip
     out = [sc.Component(key="model", label="Model", status="limited",
                         value="baseline · results only",
                         detail=label.rstrip(".") + ". It uses results alone, not the "
@@ -99,7 +104,7 @@ def confidence(m: v.MatchRow, run: models.ModelRun | None, fit: c2_live.Fit | No
         out.append(sc.Component(
             key="history", label="Historical data strength",
             status="limited" if cold else "ok",
-            value=f"{run.manifest.get('n_train', '?')} matches, {tiers(fresh.bundle)}",
+            value=f"{run.manifest.get('n_train', '?')} matches, {tiers(fresh.bundle, family)}",
             detail=(f"Cold start: {', '.join(cold)} with fewer than {warmup} matches in the "
                     "training window." if cold else
                     "Both sides have a full history in the training window."),
@@ -121,7 +126,11 @@ def confidence(m: v.MatchRow, run: models.ModelRun | None, fit: c2_live.Fit | No
             detail=f"{champion.model_name}: beats league base rates and a league-only Poisson "
                    "on dev" + (" and its own holdout (D103)." if "p6a" in champion.model_name
                                else " and its own holdout (D108)."
-                               if "p6b" in champion.model_name else " (D54)."),
+                               if "p6b" in champion.model_name
+                               else " and its own holdout (D146)."
+                               if champion.model_name == "phase1a_wclub_254"
+                               else " and its own holdout (D119)."
+                               if "wclub" in champion.model_name else " (D54)."),
         ))  # fmt: skip
     if fresh.refit_as_of is None:
         out.append(sc.Component(key="freshness", label="Data freshness", status="missing",
@@ -209,9 +218,9 @@ def _groups(session: Session, ctx: v.Context, now: datetime, start: datetime, en
             no_projection_reason=None if by_ms else why,
             confidence=confidence(r, run, _fit(ctx, run, _FITS), fresh,
                                   champs.get(r.league_id), warmup, now, caps[r.season_id],
-                                  fam.label),
+                                  fam.label, fam.name),
         ))  # fmt: skip
-    trial = [r for r in rows if r.league_id in tops
+    trial = [r for r in rows if r.league_id in tops and fam.name in pt.TRIAL_FAMILIES
              and scoped[r.match_id].reason in pt.PLAYOFF_REASONS]  # fmt: skip
     if trial:  # D129: play-offs between two modelled sides, as trial forecasts
         from adatta.api import playoffs
@@ -251,7 +260,12 @@ def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Heade
     if run is not None and fit is not None:
         last = milestones[-1]
         cfg = c2_live.scoring_config()
-        mat, tail = fit.matrix(m.home_id, m.away_id, m.league_id, cfg.max_goals)
+        goals = (
+            max(cfg.max_goals, conf.max_goals(bundle))
+            if hasattr(conf, "max_goals")
+            else cfg.max_goals
+        )  # the bundle's served matrix size (wave B's and D119's 30 goals)
+        mat, tail = fit.matrix(m.home_id, m.away_id, m.league_id, goals)
         served = {(s.market, s.line, s.selection): s.prob.p for s in last.selections}
         again = {k: float(x[0]) for k, x in serve.market_draws(mat[None]).items()}
         again.update(derived.probs(mat))  # D81's derived markets are served rows too
@@ -262,7 +276,7 @@ def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Heade
         cells = [[sc.Prob(p=float(mat[i, j]), point=True) for j in range(k)] for i in range(k)]
         matrix = sc.ScoreMatrix(max_shown=v.SHOWN_GOALS, cells=cells,
                                 rest=sc.Prob(p=float(1.0 - mat[:k, :k].sum()), point=True),
-                                tail_mass=tail, max_goals=cfg.max_goals)  # fmt: skip
+                                tail_mass=tail, max_goals=goals)  # fmt: skip
     else:
         raw = cs._rows(session, [m.league_id], [models.Match.match_id == m.match_id])
         scoped = cs.scope(session, raw, conf).get(m.match_id)
@@ -275,7 +289,7 @@ def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Heade
         generated_at=now, header=header, freshness=fresh,
         confidence=confidence(m, run or serving, fit, fresh, champ, warmup, now,
                               v._capabilities(session, {m.season_id})[m.season_id],
-                              fam.label),
+                              fam.label, fam.name),
         milestones=milestones, matrix=matrix if coh is None or coh.coherent else None,
         decomposition=[], coherence=coh, no_projection_reason=reason, squad=None,
         unavailable=UNAVAILABLE,

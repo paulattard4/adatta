@@ -35,6 +35,9 @@ from adatta.sim import derived, serve
 Arr = NDArray[np.float64]
 
 FIVE = "bundles"  # the family of the five bundles' full model
+# the baseline families in the trial's registered population (config/playoffs_live_gate.yml:
+# C2 and Phase 6 waves A and B); the women's club leagues (D119), served later, are not in it
+TRIAL_FAMILIES = ("c2", "p6a", "p6b")
 NOTE = ("Trial: play-off forecasts are new and are read once after the 2026/27 play-offs "
         "(D129); until then they are not bet on, scored or compared.")  # fmt: skip
 SHOWN_GOALS = 6
@@ -123,6 +126,8 @@ def _candidates(session: Session, five: dict[str, list[int]], where: list[Any]
     out += [(r, FIVE, of[int(r[1])], five[of[int(r[1])]], _five_regular) for r in rows
             if not _five_regular(0, r[0].round or "")]  # fmt: skip
     for fam in cs.families():
+        if fam.name not in TRIAL_FAMILIES:
+            continue
         conf, bundle_of, _ = fam.served(session)
         served = sorted(set(bundle_of.values()))
         if not served:

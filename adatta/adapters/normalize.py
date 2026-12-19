@@ -260,6 +260,29 @@ def _in_men_clubs(session: Session, team_ids: list[int]) -> set[int]:
     return found
 
 
+def _known_clubs(session: Session, teams: list[models.Team]) -> set[int]:
+    """The teams among `teams` (none national) that a national-team competition must not flag
+    national: those with a match in a club competition, and those the provider was asked about
+    (`adatta teams-level`, a stored /teams payload) that stayed clubs. A club that plays a
+    national side (a friendly) stays a club; before 2026-12-19 such loads re-flagged clubs
+    `teams-level` had cleared."""
+    if not teams:
+        return set()
+    M, S, C, R = models.Match, models.Season, models.Competition, models.RawPayload
+    ids = [t.team_id for t in teams]
+    found: set[int] = set()
+    for part in chunks(ids):
+        for col in (M.home_team_id, M.away_team_id):
+            found |= set(session.scalars(
+                select(col).distinct().join(S, S.season_id == M.season_id)
+                .join(C, C.competition_id == S.competition_id)
+                .where(C.is_national.is_(False), col.in_(part))
+            ))  # fmt: skip
+    params = session.scalars(select(R.params).where(R.endpoint == "/teams"))
+    asked = {str(p.get("id")) for p in params if isinstance(p, dict)}
+    return found | {t.team_id for t in teams if t.source_ref in asked}
+
+
 def teams_by_ref(
     session: Session,
     teams: dict[str, str],
@@ -270,8 +293,9 @@ def teams_by_ref(
     """Bulk get-or-create teams from {source_ref: name}: one SELECT per 500 refs, one flush.
     National sides (teams of a national-team competition) are stored with is_national, their
     own name as country, and a gender and team_level from the name; an existing row is
-    upgraded, never downgraded. Clubs take `gender` from their competition (D119): a club seen
-    in a women's competition is a women's club; a men's competition never changes a club."""
+    upgraded, never downgraded, unless it is a known club (`_known_clubs`). Clubs take
+    `gender` from their competition (D119): a club seen in a women's competition is a women's
+    club; a men's competition never changes a club."""
     T = models.Team
     out: dict[str, models.Team] = {}
     for part in chunks(sorted(teams)):
@@ -282,8 +306,9 @@ def teams_by_ref(
             )
         )
     if national:
+        kept = _known_clubs(session, [t for t in out.values() if not t.is_national])
         for t in out.values():
-            if not t.is_national:
+            if not t.is_national and t.team_id not in kept:
                 t.is_national, t.country = True, t.name
                 t.gender, t.team_level = _profile(t.name)
     elif gender != "men":

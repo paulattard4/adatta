@@ -200,3 +200,39 @@ def test_a_men_club_in_a_womens_fixture_keeps_its_class() -> None:
         normalize.ingest_fixtures(s, season, [fx(league * 100, *teams)], "Italy")
     got = normalize.teams_by_ref(s, {"488": "T488", "2": "T2", "5": "T5"})
     assert [got[k].gender for k in ("488", "2", "5")] == ["men", "men", "women"]
+
+
+def test_a_national_load_never_reflags_a_known_club() -> None:
+    """2026-12-19: a club that plays a national side in a friendly stays a club when that
+    competition loads, if it has a club-competition match or the provider was asked about it
+    (`teams-level`) and it stayed a club. A side seen nowhere else is still upgraded."""
+    from typing import Any
+
+    s = _session()
+
+    def fx(fid: int, home: int, away: int) -> dict[str, Any]:
+        return {"fixture": {"id": fid, "date": "2026-01-30T15:00:00+00:00",
+                            "status": {"short": "NS"}},
+                "league": {"id": 0, "round": "Friendlies 1"},
+                "teams": {"home": {"id": home, "name": f"T{home}"},
+                          "away": {"id": away, "name": f"T{away}"}},
+                "goals": {"home": None, "away": None},
+                "score": {"halftime": {"home": None, "away": None},
+                          "fulltime": {"home": None, "away": None}}}  # fmt: skip
+
+    comp = normalize.ensure_competition(s, league_id=649, name="x", country="Russia",
+                                        level="senior", tier="1", gender="women")  # fmt: skip
+    normalize.ingest_fixtures(s, normalize.ensure_season(s, comp.competition_id, 2025),
+                              [fx(1, 4485, 9)], "Russia")  # fmt: skip
+    for ref, name in (("23", "DC United"), ("24", "Lone FC")):  # seen first in a club friendly
+        s.add(models.Team(source_id=normalize.SOURCE_ID, source_ref=ref, name=name,
+                          country="USA", is_national=False))  # fmt: skip
+    s.add(models.RawPayload(source_id=normalize.SOURCE_ID, endpoint="/teams",
+                            params={"id": 23}, storage_key="k", content_hash="h"))  # fmt: skip
+    s.flush()
+    got = normalize.teams_by_ref(s, {"4485": "T4485", "23": "DC United", "24": "Lone FC",
+                                     "50": "India W"}, national=True)  # fmt: skip
+    assert not got["4485"].is_national  # a women's league club
+    assert not got["23"].is_national and got["23"].country == "USA"  # asked, stayed a club
+    assert got["24"].is_national  # neither: upgraded, as before
+    assert got["50"].is_national and got["50"].gender == "women"  # new national side

@@ -6897,6 +6897,27 @@ Register O14, opened before any score.
   failure still fails the job and alerts.
 - **Checked:** all 68 bundles of C2, waves A and B and the women load with no unclassed label.
 
+### Clubs flagged as national sides again (2026-12-19, owner: "Clear and fix loads")
+
+- **Found** (D119's check (c) flagged six women's clubs): `adatta teams-level` cleared 27 clubs
+  flagged national on 2026-11-16, by the provider's own answer. Since then a national-team
+  load (`normalize.teams_by_ref`, `national=True`) flagged every team in its fixtures, so
+  clubs that played a national side in a friendly were flagged again: 35 on 2026-12-19 (the
+  six women's clubs, Hertha Berlin W, Perth RedStar W, MLS and K League clubs, the Basque and
+  Catalan selections, PSG U17, ...), 17 of them in the senior men's national set.
+- **No model was affected:** none of the 35 is a side of the men's national model (218 sides,
+  confederations from competitive matches) or the women's (211, by country), so their
+  friendlies never entered either; the six women's clubs' league matches are all in the
+  women's club data.
+- **Cleared:** `adatta teams-level --write` (no requests: the provider had answered for all
+  141 candidates); 35 cleared with the provider's country, senior men's national set 237 to
+  220; both national models' sides unchanged (218, 211). The flags before are kept outside the
+  repo, so the change can be undone.
+- **Fixed:** `normalize._known_clubs`: a national-team load never flags an existing team that
+  has a club-competition match or that the provider was asked about (a stored /teams payload)
+  and stayed a club; a side seen nowhere else is still upgraded. All 35 are protected.
+  `tests/test_team_levels.py` adds a test.
+
 ### Leagues that share stadiums: no home advantage, tested on Malta (drafted 2026-12-07 before building; D109, approved 2026-12-07)
 
 Owner, 2026-12-07: "for malta we don't really have home stadiums, there are about 3 or 4

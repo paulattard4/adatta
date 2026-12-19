@@ -73,7 +73,10 @@ def test_womens_club_leagues_are_d119s_and_listed_once() -> None:
         (699, "England", 2020), (1034, "Germany", 2023)}  # fmt: skip
     for c in (*top, *hist):
         assert c.gender == "women" and not c.national and c.level == "senior"
-        assert c.seasons == list(range(c.seasons[0], 2026))  # no holdout gap, none past 2025
+        # no holdout gap, none past 2025; NWSL's 2026 added 2026-12-19 (its calendar-year season
+        # had ended before the load, when the provider's current season was already 2027)
+        last = 2027 if c.league_id == 254 else 2026
+        assert c.seasons == list(range(c.seasons[0], last))
     assert {c.tier for c in top} == {1} and {c.tier for c in hist} == {2}
     # live: the top flights only; the second tiers are history (as wave B's)
     assert "config/wclub_competitions.yml" in CAPTURE_FILES

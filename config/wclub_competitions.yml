@@ -11,7 +11,10 @@
 # (competition.gender, migration 0029); national sides keep their name-based classing.
 competitions:
   - {name: FA WSL, country: England, league_id: 44, level: senior, tier: 1, priority: 9, gender: women, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
-  - {name: NWSL Women, country: USA, league_id: 254, level: senior, tier: 1, priority: 9, gender: women, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  # NWSL: 2026 added 2026-12-19 (owner: "Load it now"). Its calendar-year 2026 season had ended
+  # before the 2026-12-18 load, when the provider's current season was already 2027, so neither
+  # the backfill (to 2025) nor the capture (current season) took it.
+  - {name: NWSL Women, country: USA, league_id: 254, level: senior, tier: 1, priority: 9, gender: women, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
   - {name: Primera División Femenina, country: Spain, league_id: 142, level: senior, tier: 1, priority: 9, gender: women, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
   - {name: Frauen Bundesliga, country: Germany, league_id: 82, level: senior, tier: 1, priority: 9, gender: women, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
   - {name: Feminine Division 1, country: France, league_id: 64, level: senior, tier: 1, priority: 9, gender: women, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}

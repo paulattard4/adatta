@@ -122,6 +122,9 @@ rounds:
     Regular Season: regular
   254:   # USA NWSL
     Regular Season: regular
+    # the provider's label for the regular season from 2026 (240 matches, 16 sides, 30 each),
+    # also 2027's; classed 2026-12-19 when the 2026 season was loaded. No scored match has it.
+    Group Stage: regular
     Play-offs - Semi-finals: excluded
     Play-offs - 1st Round: excluded
     Championship - Final: excluded

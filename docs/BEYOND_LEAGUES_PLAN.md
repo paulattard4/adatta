@@ -5697,6 +5697,17 @@ load (2026-12-18) the provider's current NWSL season was already 2027 (240 fixtu
 current season. NWSL's refits until it is loaded train on 2024-2025 only (364 matches as of
 2026-12-14). Its first 2027 fixture is projected from about 2027-01-29, so the 2026 season
 must be loaded before then (one backfill of one league-season, about 190 matches).
+**Loaded 2026-12-19** (owner: "Load it now"): 2026 added to NWSL's seasons in
+`config/wclub_competitions.yml` with a dated note; `adatta audit --league 254 --season 2026`
+(4 requests), then `adatta backfill-run --limit 1` (one job, 247 matches with detail, 14
+requests). The provider labels NWSL's regular season "Group Stage" from 2026 (240 matches, 16
+sides; 2027's too), which the loader refused as unclassed: classed `regular` in
+`config/wclub_bundles.yml` (no scored match has the label; the holdout was 2024-2025). Left
+unclassed, Monday's NWSL refit would have failed, and its 2027 fixtures could not have been
+scoped. NWSL's refit now trains on 604 matches (16 sides), against 364. No other women's league
+has an unclassed label in its upcoming fixtures. **NWSL's 2026 shadow** (metrics only, the
+serving path as of each Monday): 240 matches, 27 refits, 1X2 log loss against the base rates
+−0.034 [−0.056, −0.012]; every serving check passes.
 
 **Served from:** the serve run of Monday 2026-12-21 (the first women's refits), then the next
 capture tick's projection, once this code is on main.

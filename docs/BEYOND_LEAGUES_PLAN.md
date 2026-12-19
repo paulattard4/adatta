@@ -5998,6 +5998,172 @@ counts at any time (`status`). Built: `p6c_live.refit_bundles` (served plus rete
 - **Capture:** the retest needs results only, which the calendar capture records; these tiers
   stay at calendar capture.
 
+### Wave D, first half (the Americas): acceptance (drafted 2026-12-19, owner: "Draft wave D"; approved 2026-12-19: "Approve (a) and (a)")
+
+D120's route and D108's checks, made concrete for the 19 top flights of the Americas (register
+O24). Seen so far: the provider's league list stored on 2026-12-09 (`data/explore/
+leagues_all.json`: ids, names, seasons, declared lineups and odds). No wave D match is stored
+and no score has been read; the holdout has been locked since 2026-12-09.
+
+**The leagues**, ids from the stored list (never typed from memory), each top flight a bundle
+with its second tier as history where one feeds it:
+
+| Country | Top flight (id) | Seasons | History (id) |
+|---|---|---|---|
+| Argentina | Liga Profesional (128), with Copa de la Liga (1032, 2023-2024), choice 1 | 2016-2026 | Primera Nacional (129) |
+| Bolivia | Primera División (344) | 2018-2026 | Nacional B (710, from 2020) |
+| Brazil | Serie A (71) | 2016-2026 | Serie B (72) |
+| Chile | Primera División (265) | 2018-2026 | Primera B (266) |
+| Colombia | Primera A (239) | 2016-2026 | Primera B (240) |
+| Ecuador | Liga Pro (242) | 2016-2026 | Serie B (243) |
+| Paraguay | División Profesional: Apertura (250) and Clausura (252), one tier | 2016-2026 | Intermedia (251) |
+| Peru | Primera División (281) | 2016-2026 | Segunda (282) |
+| Uruguay | Primera División (268) and its Clausura (270, to 2025), one tier | 2016-2026 | Segunda (269) |
+| Venezuela | Primera División (299) | 2016-2026 | Segunda (300) |
+| USA | MLS (253) | 2016-2026 | none (no promotion: a second tier shares no sides) |
+| Mexico | Liga MX (262) | 2016-2026 | Liga de Expansión (263) |
+| Costa Rica | Primera División (162) | 2016-2026 | Liga de Ascenso (163) |
+| El Salvador | Primera División (370) | 2016-2026 | none listed |
+| Guatemala | Liga Nacional (339) | 2016-2026 | Primera División (338, to 2024) |
+| Honduras | Liga Nacional (234) | 2016-2026 | none listed |
+| Jamaica | Premier League (322) | 2016-2026 | none listed |
+| Nicaragua | Primera División (396) | 2016-2026 | none listed |
+| Panama | Liga Panameña (304) | 2017-2026 | none listed |
+
+All 19 declare lineups from 2018 or earlier and odds now (the list's coverage flags). None is
+stored yet; none is in another wave, the women's or the youth files.
+
+**Raised against D120, not silently changed:**
+- **Two leagues file their tournaments under two ids** (Paraguay's Apertura and Clausura;
+  Uruguay's Clausura until 2025). Each country is one target, its ids judged together, as wave
+  C's groups (`tier_of`).
+- **D120's backfill line (about 8,000 requests for the 44) included match detail.** Phase 1a
+  needs results only, so step 1 loads fixture lists alone (about 360 requests), and the detail
+  backfill comes in step 3 for the leagues that pass, as the youth leagues did. A saving, not a
+  change to the test.
+
+**Steps, each after the last passes:**
+1. **Load** (`config/p6d_competitions.yml` and `config/p6d_history.yml`, fixture lists only,
+   about 360 requests once; no capture): choice 2 says when.
+2. **Dev, gate, holdout** (0 requests): wave B's route; the holdout opens once, on the owner's
+   word, after the gate is committed.
+3. **Live** for passing leagues: C2-level capture (about 270-360 requests a day for the 19),
+   the match-detail backfill (about 1,500-2,000 once), the serving check, then serving. Capture
+   starts only after the youth leagues' quota week, one change to the day's requests at a time.
+
+**Defaults stated, not choices:**
+- **Model:** Phase 1a (`phase1a_selected`: half-life 365 days, team prior sd 0.5), untuned;
+  matrices to 20 goals (to 30 if a league's dev tail at 20 is over 1e-4).
+- **Windows (D120):** warm-up 2016-2018, dev 2019-2023, holdout 2024-2025 by the provider's
+  season year (2024/25 and 2025/26 for Mexico's July-to-May seasons; the 2024 and 2025 seasons
+  for the calendar-year leagues). Bolivia and Chile start in 2018: one warm-up season; check
+  (b) decides whether they have enough.
+- **History:** a second tier's season becomes training rows when it ends (1 July after its start
+  year for Mexico, 1 January after for the calendar-year leagues; check (d)).
+- **Split seasons:** each tournament's league phase counts (Apertura, Clausura, and their
+  equivalents); play-offs, liguillas, finals and deciders are out, as wave B's knockouts. Every
+  round label is classed at load; an unclassed one fails a test.
+- **Home advantage:** D109's rule from venues before any score (altitude is not modelled; that
+  stays in the spec's experiment backlog, §20.2).
+- **Odds:** all 19 have them; each target joins `exclude_leagues` before it is served (the
+  sealed D80 test is not widened), as waves A to C.
+- **Out of scope:** the continental cups (Libertadores, Sudamericana, CONCACAF Champions Cup)
+  wait for a test of their own, as D120 says; domestic cups; youth (D121).
+
+**Checks (a)-(i) as D108, as wave C:**
+- **(a) Scope:** every round label classed; split-season labels classed from their names.
+- **(b) Counts** (no score): one season before the first scored dev season, two scored dev
+  seasons, 150 warm holdout matches per target. A target short of it is left out of the opening.
+- **(c) No side effects:** every other wave's `load_matches`, configs and fit keys unchanged; no
+  wave D side is a side of another wave's league (listed if any).
+- **(d) History loading:** second-tier rows available only after their season (a test).
+- **(e) Dev bar:** each target beats its base rates and a league-only Poisson on 1X2 log loss
+  (warm dev matches); a failure goes no further.
+- **(f) Holdout** (`config/p6d_gate.yml` written after the dev bar, before opening; opening
+  `p6d` added to the markers): each target alone at 95%, 1X2 log loss and RPS intervals below 0,
+  D85 on each outcome as registered (D120 was approved on 2026-12-09, before D144's scope, as for
+  wave C), goals markets market by market at 1.0%; a failing target gets the live retest to
+  2028-07-01. Detectable gains stated in the gate before opening.
+- **(g)-(i)** serving check, edge exclusions, reproducibility, and O24 amended before any score.
+
+**Power** (D120): at 80% power a 1X2 gain of 6.0% is detectable at 200 holdout matches, 4.2% at
+400. Most of these play 240-380 league matches a season; the Central Americans and Jamaica fewer,
+so they need a larger gain. Counted at load.
+
+**Cost.** No money. About 360 requests to load, then 0 until step 3; live about 270-360 a day,
+which with today's use (about 2,600 a day on 2026-12-19) stays under the 70% trigger. Build about
+a day (wave C's code with its tiers). Not on a Monday; one backtest at a time.
+
+**Owner choices:**
+1. **Argentina's Copa de la Liga (1032).** In 2023 and 2024 it was the top flight's other
+   tournament, played between the same 28 clubs, and the provider files it under its own id.
+   - (a) Its group stage counts with Argentina's top flight, one tier with 128; its knockouts
+     are out **(recommended)**: otherwise half of Argentina's 2024 holdout season is missing.
+   - (b) Left out: Argentina judged on 128 alone.
+2. **When to load.**
+   - (a) Fixture lists now (about 360 requests once; no change to the daily capture), dev bar
+     and gate next; live capture only after the youth leagues' quota week **(recommended)**.
+   - (b) Nothing until the youth leagues' quota week has been read.
+
+### Wave D, first half: load, build and dev bar (2026-12-19): (a)-(e) pass; the holdout not opened
+
+**Loaded:** fixture lists only, 360 requests (227 top-flight league-seasons, 133 second-tier),
+96,063 matches; not in the capture tick. Files: `config/p6d_competitions.yml`,
+`config/p6d_history.yml`, `config/p6d_bundles.yml`; module `adatta/eval/p6d.py` (wave C's, with
+history after its season); `tests/test_p6d.py` (7); the `p6d` opening marker; the coverage
+groups.
+
+**Two corrections to the acceptance, stated before any score:**
+- **Seven leagues run July to May, not one:** Mexico, Costa Rica, El Salvador, Guatemala,
+  Honduras, Jamaica and Nicaragua (Panama until 2018). The windows are unchanged (by the
+  provider's season year: their holdout is 2024/25 and 2025/26, both finished).
+- **Second tiers' availability** is per league: the first of the month after the latest match
+  of any of its seasons (later, never earlier): Argentina 1 August (2016/17 ran to July),
+  Guatemala 1 September (2019/20 ran to August 2020), Chile 1 March, Brazil and Uruguay
+  1 February, Mexico and Costa Rica 1 July, the rest 1 January.
+
+**Checks (no score read):**
+- **(a) Scope:** every round label classed (the file lists them); 81,373 rows kept to 2025
+  (regular 79,955, phase 1,421; 4,008 excluded, 130 cross-tier, 4 ties). Peru's second tier has
+  four 2025 matches with no label: they are out. Liguillas are out as the acceptance says,
+  Peru's 2019-2020 round-robin one too.
+- **(b) Counts:** all 19 pass: 350-1,054 warm holdout matches each (Nicaragua fewest, Argentina
+  most); Bolivia and Chile have one warm-up season (2018).
+- **(c) No side effects:** the other waves' modules don't read `p6d`. One side is shared: the
+  provider files Guatemala's second-tier Santa Lucía (44 matches) under Malta's Santa Lucía.
+  Each bundle fits only its own leagues' rows, so neither fit sees the other's matches; recorded,
+  not changed.
+- **(d) History:** second-tier rows train only after their season (a test).
+- **D109's rule:** no league has half its matches at a ground the away side also uses (the
+  highest are Uruguay's second tier 37%, Jamaica 29%); every league keeps its home term.
+
+**(e) Dev bar** (`reports/p6d/dev_bar/20261219T134855Z/bar.json`; predictions local only): all
+19 beat both baselines on 1X2 log loss (warm dev matches, 673-2,048 each); tail max 5.1e-7, so
+20-goal matrices everywhere. 1X2 log loss, Phase 1a minus base rates (nats): Honduras −0.087,
+Jamaica −0.078, Paraguay −0.077, Bolivia −0.069, Nicaragua −0.067, Peru −0.060, Costa Rica
+−0.059, Ecuador −0.056, Mexico −0.042, Brazil −0.041, Guatemala −0.040, Uruguay −0.034, Venezuela
+−0.032, Colombia −0.030, El Salvador −0.029, Panama −0.017, Argentina −0.013, MLS −0.008, Chile
+−0.006 (relative gains in the gate). MLS's and Chile's intervals include
+zero, as do Panama's against base rates; the bar is the point estimate, as wave B's. Argentina's
+league-only Poisson is far worse (1.211) than its base rate: its format changed most years.
+
+### Wave D, first half: the gate (2026-12-19, owner: "Write the gate"; holdout not opened)
+
+`config/p6d_gate.yml`, written after the dev bar and before opening, never edited: wave C's gate
+(D108's checks, D85 as registered, goals markets market by market at 1.0%, a failing tier
+retested live to 2028-07-01, its retest starting at the first Monday refit after its live
+capture starts) for the 19 tiers, a country's ids together. Expected lucky passes if no tier
+were better: about 0.5 of 19. Tested against waves B's and C's gates (`tests/test_p6d.py`).
+
+**Detectable gains, stated before opening** (relative 1X2 log loss vs base rates, 80% power):
+2.1-5.9% by tier. Six tiers' dev gains are under theirs and may fail for lack of matches rather
+than skill: Argentina (1.2% vs 2.1%), MLS (0.7% vs 2.2%), Chile (0.5% vs 2.6%), Venezuela (3.0%
+vs 3.5%), Panama (1.6% vs 3.3%), El Salvador (2.7% vs 3.8%); Guatemala, Uruguay and Nicaragua are
+near theirs. The other ten clear theirs on dev.
+
+**Next:** the holdout, once, on the owner's word (`python -m adatta.eval.p6d holdout --run-id
+<id>`, a few minutes; not on a Monday, nothing else running).
+
 ## Youth football (D121; drafted 2026-12-09 before building, approved 2026-12-09)
 
 Owner, 2026-12-09: "and what about youth competitions". Then "Approve both": (1) (a) a shared
@@ -6392,10 +6558,11 @@ label, so Germany's 2025/26 rows gain one match. Germany's holdout verdict stand
   cold dev refit to 3.3e-16, and against the holdout's scored forecasts to 7.3e-5 (the
   holdout's weekly warm starts).
 - **Shadow**, the eight champions' 2026/27 to date (Brazil is under retest), 1,169 matches, 37
-  Monday refits: pooled 1X2 log loss −4.7% [−6.7%, −2.6%] against base rates (warm −5.9%);
+  Monday refits: pooled 1X2 log loss against base rates −0.047 [−0.067, −0.026] (warm −0.059;
+  absolute, in nats: corrected 2026-12-19 from a "%" label written in error);
   max tail 3.4e-8; sums to 1; milestones, truncation and base-rate checks pass. Per league
-  (reported, decides nothing): Russia −8.9%, PL2 −8.0%, Czech −7.0%, Primavera 1 −4.2%,
-  Poland −2.3%, Primavera 2 −1.8%, Portugal −1.3%, Belgium +0.8% (52 matches).
+  (reported, decides nothing): Russia −0.089, PL2 −0.080, Czech −0.070, Primavera 1 −0.042,
+  Poland −0.023, Primavera 2 −0.018, Portugal −0.013, Belgium +0.008 (52 matches).
 
 **Switching on (after Serie C's quota week, one change at a time):** add
 `config/youth_competitions.yml` to the capture tick (about 100-170 requests a day with the

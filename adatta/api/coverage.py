@@ -78,6 +78,12 @@ GROUPS: tuple[tuple[str, str, str], ...] = (
         "Youth club leagues",
         "13 youth and reserve leagues (D121)",
     ),
+    (
+        "config/p6d_competitions.yml",
+        "Phase 6 wave D",
+        "19 top flights of the Americas (D120)",
+    ),
+    ("config/p6d_history.yml", "Phase 6 wave D second tiers", "history for wave D's bundles"),
     ("config/regional_cups.yml", "Regional cups", "senior men's regional cups (D116)"),
     ("config/calendar_competitions.yml", "Calendar only", "fixture calendars for congestion"),
     ("config/baseline_cups.yml", "Baseline countries' cups", "the data check of D130 Part B"),
@@ -92,6 +98,8 @@ NOT_SERVED = {
     "Women's club second tiers": "Not forecast: history for its league (D119).",
     "Youth club leagues": "Not forecast yet: the eight holdout champions wait for their live "
                           "capture (D121); the other five are retested live from 2027-01-11.",
+    "Phase 6 wave D": "Not forecast yet: each league waits for its own checks (D120).",
+    "Phase 6 wave D second tiers": "Not forecast: history for its league (D120).",
     "Third tiers": "Not modelled: stored as history for cup ties (Stage A).",
     "Calendar only": "Never modelled: loaded for the fixture calendar only (congestion, §6.2).",
     "Baseline countries' cups": "Not modelled yet: fixtures for D130's data check; each "

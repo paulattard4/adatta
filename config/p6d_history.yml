@@ -1,0 +1,20 @@
+# Phase 6 wave D, first half: second tiers as history only (D120), fixture lists only, never
+# captured live or forecast. No second tier for MLS (no promotion) or for El Salvador, Honduras,
+# Jamaica, Nicaragua and Panama (none on the provider). Bolivia's Nacional B starts in 2020;
+# Guatemala's Primera División ends in 2024.
+#   uv run adatta backfill-run --config config/p6d_history.yml
+# league_id values and seasons from the provider's league list stored on 2026-12-09.
+competitions:
+  - {name: "Primera Nacional", country: Argentina, league_id: 129, level: senior, tier: 2, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Nacional B", country: Bolivia, league_id: 710, level: senior, tier: 2, priority: 9, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Serie B", country: Brazil, league_id: 72, level: senior, tier: 2, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Primera B", country: Chile, league_id: 266, level: senior, tier: 2, priority: 9, detail: false, seasons: [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Primera B", country: Colombia, league_id: 240, level: senior, tier: 2, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Liga Pro Serie B", country: Ecuador, league_id: 243, level: senior, tier: 2, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Division Intermedia", country: Paraguay, league_id: 251, level: senior, tier: 2, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Segunda División", country: Peru, league_id: 282, level: senior, tier: 2, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Segunda División", country: Uruguay, league_id: 269, level: senior, tier: 2, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Segunda División", country: Venezuela, league_id: 300, level: senior, tier: 2, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Liga de Expansión MX", country: Mexico, league_id: 263, level: senior, tier: 2, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Liga de Ascenso", country: Costa-Rica, league_id: 163, level: senior, tier: 2, priority: 9, detail: false, seasons: [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Primera Division", country: Guatemala, league_id: 338, level: senior, tier: 2, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024]}

@@ -1,0 +1,268 @@
+{
+ "128": {
+  "bundle": "argentina",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 1054,
+  "holdout_warm": 1054,
+  "pass": true
+ },
+ "344": {
+  "bundle": "bolivia",
+  "first_season": 2018,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 544,
+  "holdout_warm": 538,
+  "pass": true
+ },
+ "71": {
+  "bundle": "brazil",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 760,
+  "holdout_warm": 760,
+  "pass": true
+ },
+ "265": {
+  "bundle": "chile",
+  "first_season": 2018,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 480,
+  "holdout_warm": 480,
+  "pass": true
+ },
+ "239": {
+  "bundle": "colombia",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 874,
+  "holdout_warm": 874,
+  "pass": true
+ },
+ "242": {
+  "bundle": "ecuador",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 551,
+  "holdout_warm": 551,
+  "pass": true
+ },
+ "250": {
+  "bundle": "paraguay",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 528,
+  "holdout_warm": 528,
+  "pass": true
+ },
+ "281": {
+  "bundle": "peru",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 634,
+  "holdout_warm": 634,
+  "pass": true
+ },
+ "268": {
+  "bundle": "uruguay",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 592,
+  "holdout_warm": 592,
+  "pass": true
+ },
+ "299": {
+  "bundle": "venezuela",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 459,
+  "holdout_warm": 459,
+  "pass": true
+ },
+ "253": {
+  "bundle": "usa",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 1003,
+  "holdout_warm": 993,
+  "pass": true
+ },
+ "262": {
+  "bundle": "mexico",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 612,
+  "holdout_warm": 612,
+  "pass": true
+ },
+ "162": {
+  "bundle": "costa_rica",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 444,
+  "holdout_warm": 444,
+  "pass": true
+ },
+ "370": {
+  "bundle": "el_salvador",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 484,
+  "holdout_warm": 446,
+  "pass": true
+ },
+ "339": {
+  "bundle": "guatemala",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 469,
+  "holdout_warm": 469,
+  "pass": true
+ },
+ "234": {
+  "bundle": "honduras",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 423,
+  "holdout_warm": 413,
+  "pass": true
+ },
+ "322": {
+  "bundle": "jamaica",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 546,
+  "holdout_warm": 526,
+  "pass": true
+ },
+ "396": {
+  "bundle": "nicaragua",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 360,
+  "holdout_warm": 350,
+  "pass": true
+ },
+ "304": {
+  "bundle": "panama",
+  "first_season": 2017,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 383,
+  "holdout_warm": 373,
+  "pass": true
+ }
+}

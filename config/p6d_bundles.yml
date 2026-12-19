@@ -1,0 +1,581 @@
+# Phase 6 wave D, first half (D120; docs/BEYOND_LEAGUES_PLAN.md "Wave D, first half (the
+# Americas): acceptance", approved 2026-12-19): the 19 top flights of the Americas, each fitted
+# jointly with its second tier as history on wave B's route (Phase 1a point fits). Kept apart
+# from the earlier waves' bundle files, whose digests are part of their live fit keys.
+#
+# targets: each bundle's top flight. Two ids are one tier where the provider files a country's
+# tournaments apart (Paraguay 250 and 252, Uruguay 268 and 270) and for Argentina's Copa de la
+# Liga (1032, 2023-2024; choice 1 (a)). MLS, El Salvador, Honduras, Jamaica, Nicaragua and Panama
+# have no second tier.
+#
+# second_tier_by_league: when a second tier's season becomes training rows, month-day of the
+# year after its start year: the first of the month after the latest match of any of its
+# seasons 2016-2026 (computed from the stored fixture lists, scheduled matches included; later,
+# never earlier). Check (d).
+#
+# rounds: every round-label family seen 2016-2026 (the label with a trailing " - <n>"
+# stripped), classed as wave B's (acceptance "Split seasons"):
+#   regular   each tournament's league phase: "Regular Season", "Apertura", "Clausura" and
+#             their equivalents (Argentina's zones "1st/2nd Phase" and interzonal "Round",
+#             Ecuador's stages, Peru's and Costa Rica's "Torneo de Verano/Invierno", Uruguay's
+#             "Intermediate Round", Venezuela's 2021 groups, El Salvador's "1st Phase", the
+#             second tiers' regional groups)
+#   phase     a round robin after a split between the same league's sides (championship,
+#             placement and relegation groups, quadrangulars, triangulares, the pentagonal):
+#             counts only between that league-season's own sides (adatta.eval.c2.scope)
+#   excluded  knockouts, finals, deciders, play-offs, play-ins, reclasificación, liguillas,
+#             continental-qualifying play-offs and MLS's 2020 tournament ("Group Stage", neutral)
+# A label not listed fails loading (tests/test_p6d.py).
+second_tier_available: "07-01"
+second_tier_by_league:
+  129: "08-01"   # Argentina Primera Nacional
+  710: "01-01"   # Bolivia Nacional B
+  72: "02-01"   # Brazil Serie B
+  266: "03-01"   # Chile Primera B
+  240: "01-01"   # Colombia Primera B
+  243: "01-01"   # Ecuador Serie B
+  251: "01-01"   # Paraguay Intermedia
+  282: "01-01"   # Peru Segunda
+  269: "02-01"   # Uruguay Segunda
+  300: "01-01"   # Venezuela Segunda
+  263: "07-01"   # Mexico Liga de Expansión
+  163: "07-01"   # Costa Rica Liga de Ascenso
+  338: "09-01"   # Guatemala Primera División
+
+bundles:
+  argentina: [128, 1032, 129]
+  bolivia: [344, 710]
+  brazil: [71, 72]
+  chile: [265, 266]
+  colombia: [239, 240]
+  ecuador: [242, 243]
+  paraguay: [250, 252, 251]
+  peru: [281, 282]
+  uruguay: [268, 270, 269]
+  venezuela: [299, 300]
+  usa: [253]
+  mexico: [262, 263]
+  costa_rica: [162, 163]
+  el_salvador: [370]
+  guatemala: [339, 338]
+  honduras: [234]
+  jamaica: [322]
+  nicaragua: [396]
+  panama: [304]
+
+targets:
+  argentina: [128, 1032]
+  paraguay: [250, 252]
+  uruguay: [268, 270]
+
+no_home: []
+
+rounds:
+  128:   # Argentina Liga Profesional
+    "Regular Season": regular
+    "2nd Phase": regular
+    "1st Phase": regular
+    "Round": regular
+    "Apertura": regular
+    "Clausura": regular
+    "Lower Table Round": phase
+    "Championship Round": phase
+    "1st Phase - Quarter-finals": excluded
+    "Apertura - Round of 16": excluded
+    "Clausura - Round of 16": excluded
+    "1st Phase - 8th Finals": excluded
+    "Round of 16": excluded
+    "1st Phase - Semi-finals": excluded
+    "Apertura - Quarter-finals": excluded
+    "Clausura - Quarter-finals": excluded
+    "Quarter-finals": excluded
+    "1st Phase - Final": excluded
+    "Apertura - Semi-finals": excluded
+    "Clausura - Semi-finals": excluded
+    "Semi-finals": excluded
+    "Apertura - Final": excluded
+    "Clausura - Final": excluded
+    "Final": excluded
+    "Plate Final": excluded
+    "Championship - Final": excluded
+  1032:   # Argentina Copa de la Liga
+    "1st Phase": regular
+    "2nd Phase": regular
+    "Round": regular
+    "1st Phase - Quarter-finals": excluded
+    "2nd Phase - Quarter-finals": excluded
+    "1st Phase - Semi-finals": excluded
+    "2nd Phase - Semi-finals": excluded
+    "1st Phase - Final": excluded
+    "Relegation Decider": excluded
+    "2nd Phase - Final": excluded
+  344:   # Bolivia Primera División
+    "Apertura": regular
+    "Clausura": regular
+    "Regular Season": regular
+    "Apertura - Quarter-finals": excluded
+    "Apertura - Semi-finals": excluded
+    "Relegation Round": phase
+    "Apertura - Finals": excluded
+    "Final": excluded
+    "Copa Sudamericana Play-offs - 1st Phase Finals": excluded
+    "Copa Sudamericana Play-offs - 2nd Phase Finals": excluded
+    "Copa Sudamericana Play-offs - Final": excluded
+    "Apertura - 3rd Place Finals": excluded
+    "Championship - Final": excluded
+  71:   # Brazil Serie A
+    "Regular Season": regular
+  265:   # Chile Primera División
+    "Regular Season": regular
+    "Final": excluded
+    "Relegation Play-offs": excluded
+  239:   # Colombia Primera A
+    "Clausura": regular
+    "Apertura": regular
+    "Regular Season": regular
+    "Clausura - Quadrangular": phase
+    "Apertura - Quadrangular": phase
+    "Apertura - Quarter-finals": excluded
+    "Clausura - Quarter-finals": excluded
+    "Apertura - Semi-finals": excluded
+    "Liguilla": excluded
+    "Clausura - Semi-finals": excluded
+    "Apertura - Final": excluded
+    "Clausura - Final": excluded
+    "Championship - Quarter-finals": excluded
+    "Clausura - Finals": excluded
+    "Apertura - Finals": excluded
+    "Championship - Semi-finals": excluded
+    "Apertura - Play Offs": excluded
+    "Copa Sudamericana Liguilla - Semi-finals": excluded
+    "Championship - Final": excluded
+    "Apertura -  Finals": excluded
+    "Clausura - Play Offs": excluded
+    "Final": excluded
+    "Copa Sudamericana Liguilla - Final": excluded
+    "Copa Sudamericana Play-offs - Final": excluded
+  242:   # Ecuador Liga Pro
+    "Regular Season": regular
+    "1st Round": regular
+    "2nd Round": regular
+    "1° Turno": regular
+    "2° Girone": regular
+    "Championship Group": phase
+    "Placement Group": phase
+    "Relegation Group": phase
+    "Championship - Finals": excluded
+    "Quarter-finals": excluded
+    "Semi-finals": excluded
+    "Championship - Final": excluded
+  250:   # Paraguay Apertura
+    "Apertura": regular
+    "Regular Season": regular
+  252:   # Paraguay Clausura
+    "Clausura": regular
+    "Regular Season": regular
+    "Clausura - Quarter-finals": excluded
+    "Clausura - Semi-finals": excluded
+    "Clausura - Final": excluded
+  281:   # Peru Primera División
+    "Clausura": regular
+    "Apertura": regular
+    "Torneo de Verano": regular
+    "Liguilla": excluded
+    "Championship - Final": excluded
+    "Championship - Semi-finals": excluded
+    "Semi-finals": excluded
+    "Final": excluded
+    "Torneo de Verano - Finals": excluded
+    "Championship - Finals": excluded
+    "Apertura - Final": excluded
+    "Clausura - Final": excluded
+    "3rd Place Final": excluded
+  268:   # Uruguay Primera División
+    "Apertura": regular
+    "Regular Season": regular
+    "Intermediate Round": regular
+    "Clausura": regular
+    "Torneo Intermedio": regular
+    "Intermediate Round - Final": excluded
+    "Final": excluded
+    "Torneo Intermedio - Final": excluded
+    "Semi-finals": excluded
+    "Apertura - Championship Decider": excluded
+  270:   # Uruguay Clausura
+    "Clausura": regular
+    "Regular Season": regular
+    "Intermediate Round": regular
+    "Final": excluded
+    "Championship - Semi-finals": excluded
+    "Championship - Finals": excluded
+    "Semi-finals": excluded
+    "Intermediate Round - Final": excluded
+    "Clausura - Championship Decider": excluded
+  299:   # Venezuela Primera División
+    "Regular Season": regular
+    "Apertura": regular
+    "Clausura": regular
+    "Apertura - Quadrangular": phase
+    "Clausura - Quadrangular": phase
+    "Group A": regular
+    "Group B": regular
+    "Apertura - Quarter-finals": excluded
+    "Clausura - Quarter-finals": excluded
+    "Play-offs": excluded
+    "Championship Round": phase
+    "Copa Libertadores Play-off": excluded
+    "Copa Sudamericana Play-off": excluded
+    "Apertura - Semi-finals": excluded
+    "Clausura - Semi-finals": excluded
+    "Clausura - Finals": excluded
+    "Championship - Finals": excluded
+    "Final": excluded
+    "Championship - Final": excluded
+    "Apertura - Finals": excluded
+    "Apertura - Final": excluded
+    "Clausura - Final": excluded
+    "Apertura -  Finals": excluded
+    "3rd Place Final": excluded
+  253:   # USA MLS
+    "Regular Season": regular
+    "MLS Cup - Round 1": excluded
+    "MLS Cup - Conference Semi-finals": excluded
+    "Round of 16": excluded
+    "Group Stage": excluded
+    "MLS Cup - Conference Finals": excluded
+    "Quarter-finals": excluded
+    "Play-In Round": excluded
+    "MLS Cup - Final": excluded
+    "8th Finals": excluded
+    "MLS Cup - Conference Quarter-finals": excluded
+    "Play-In Round - Finals": excluded
+    "Semi-finals": excluded
+    "Round of 32": excluded
+    "MLS Cup - Play-In Round": excluded
+    "Final": excluded
+  262:   # Mexico Liga MX
+    "Apertura": regular
+    "Clausura": regular
+    "Apertura - Quarter-finals": excluded
+    "Clausura - Quarter-finals": excluded
+    "Apertura - Semi-finals": excluded
+    "Clausura - Semi-finals": excluded
+    "Apertura - Reclasificación": excluded
+    "Clausura - Reclasificacion": excluded
+    "Apertura - Finals": excluded
+    "Apertura - Final": excluded
+    "Clausura - Finals": excluded
+    "Clausura - Final": excluded
+    "Apertura - Play-In Semi-finals": excluded
+    "Apertura - Play-offs": excluded
+    "Clausura - Play-offs": excluded
+    "Apertura - Play-In Final": excluded
+  162:   # Costa Rica Primera División
+    "Clausura": regular
+    "Apertura": regular
+    "Torneo de Invierno": regular
+    "Torneo de Verano": regular
+    "Apertura - Semi-finals": excluded
+    "Clausura - Semi-finals": excluded
+    "Apertura - Finals": excluded
+    "Clausura - Finals": excluded
+    "Apertura - Quadrangular": phase
+    "Clausura - Quadrangular": phase
+    "Torneo de Invierno - Quadrangular": phase
+    "Torneo de Verano - Quadrangular": phase
+    "Apertura - Gran Final": excluded
+    "Clausura - Gran Final": excluded
+    "Apertura - Final": excluded
+    "Apertura - Grand Final": excluded
+    "Relegation Play-offs - Preliminary Final": excluded
+    "Relegation Play-offs - Final": excluded
+    "Torneo de Verano - Finals": excluded
+    "Clausura - Play Offs": excluded
+    "Clausura - Final": excluded
+  370:   # El Salvador Primera División
+    "Apertura": regular
+    "Clausura": regular
+    "Apertura - 1st Phase": regular
+    "Clausura - 1st Phase": regular
+    "Apertura - Quarter-finals": excluded
+    "Clausura - Quarter-finals": excluded
+    "Apertura - 2nd Phase": phase
+    "Clausura - 2nd Phase": phase
+    "Apertura - Semi-finals": excluded
+    "Clausura - Semi-finals": excluded
+    "Apertura - Final": excluded
+    "Clausura - Final": excluded
+    "Quarter-finals": excluded
+    "Semi-finals": excluded
+    "Apertura - Play Offs": excluded
+    "Relegation Decider": excluded
+  339:   # Guatemala Liga Nacional
+    "Apertura": regular
+    "Clausura": regular
+    "Apertura - Quarter-finals": excluded
+    "Clausura - Quarter-finals": excluded
+    "Apertura - Semi-finals": excluded
+    "Clausura - Semi-finals": excluded
+    "Apertura - Finals": excluded
+    "Clausura - Finals": excluded
+    "Apertura - Final": excluded
+    "Regular Season": regular
+    "Clausura - Play Offs": excluded
+    "Clausura - Final": excluded
+  234:   # Honduras Liga Nacional
+    "Apertura": regular
+    "Clausura": regular
+    "Apertura - Semi-finals": excluded
+    "Clausura - Semi-finals": excluded
+    "Apertura - Preliminary Play-offs": excluded
+    "Clausura - Preliminary Play-offs": excluded
+    "Apertura - Final": excluded
+    "Triangulares": phase
+    "Clausura - Triangulares": phase
+    "Clausura - Final": excluded
+    "Apertura - Preliminary Semi-finals": excluded
+    "Clausura - Preliminary Semi-finals": excluded
+    "Apertura - Pentagonal": phase
+    "Clausura - Finals": excluded
+    "Apertura - Quarter-finals": excluded
+    "Relegation Play-offs - Final": excluded
+    "Apertura - Finals": excluded
+    "Relegation Round": phase
+    "Apertura - Final de Grupos": excluded
+    "Apertura - Gran Final": excluded
+    "Clausura - Final de Grupos": excluded
+    "Apertura -  Finals": excluded
+    "Play Offs": excluded
+    "Final": excluded
+  322:   # Jamaica Premier League
+    "Regular Season": regular
+    "Championship - Quarter-finals": excluded
+    "Championship - Semi-finals": excluded
+    "Semi-finals": excluded
+    "Play-offs": excluded
+    "Championship - Final": excluded
+    "Quarter-finals": excluded
+    "Final": excluded
+    "3rd Place Final": excluded
+    "Championship - 3rd Place Final": excluded
+    "3rd place": excluded
+  396:   # Nicaragua Primera División
+    "Apertura": regular
+    "Clausura": regular
+    "Apertura - Semi-finals": excluded
+    "Clausura - Semi-finals": excluded
+    "Apertura - Final": excluded
+    "Apertura - Preliminary Play-offs": excluded
+    "Clausura - Preliminary Play-offs": excluded
+    "Clausura - Final": excluded
+    "Clausura - Finals": excluded
+    "Relegation Round": phase
+    "Apertura - Quarter-finals": excluded
+    "Clausura - Quarter-finals": excluded
+  304:   # Panama Liga Panameña
+    "Apertura": regular
+    "Clausura": regular
+    "Apertura - Semi-finals": excluded
+    "Clausura - Semi-finals": excluded
+    "Semi-finals": excluded
+    "Apertura - Play-offs": excluded
+    "Clausura - Play-offs": excluded
+    "Apertura - Final": excluded
+    "Clausura - Final": excluded
+    "Quarter-finals": excluded
+    "Apertura - Quarter-finals": excluded
+    "Clausura - Quarter-finals\t": excluded
+    "Final": excluded
+    "Apertura - Play Offs": excluded
+  129:   # Argentina Primera Nacional
+    "Regular Season": regular
+    "Group A": regular
+    "Group B": regular
+    "Lower Table Round": phase
+    "Upper Table Round": phase
+    "Promotion Play-offs - 1st Round": excluded
+    "Promotion Play-offs - Semi-finals": excluded
+    "Promotion Play-offs - 2nd Round": excluded
+    "Quarter-finals": excluded
+    "Round of 16": excluded
+    "Promotion Play-offs - Quarter-finals": excluded
+    "Promotion Play-offs - Final": excluded
+    "Semi-finals": excluded
+    "Final": excluded
+    "Championship - Final": excluded
+    "Promotion Play-offs - 3rd Round": excluded
+    "Relegation Play-off Decider": excluded
+    "Championship Decider": excluded
+    "Super Final": excluded
+    "Relegation Play-offs - Final": excluded
+  710:   # Bolivia Nacional B
+    "Regular Season": regular
+    "Round of 16": excluded
+    "Quarter-finals": excluded
+    "2nd Round": excluded
+    "Semi-finals": excluded
+    "3rd Round": excluded
+    "Final": excluded
+    "Round of 32": excluded
+  72:   # Brazil Serie B
+    "Regular Season": regular
+    "Final": excluded
+  266:   # Chile Primera B
+    "Regular Season": regular
+    "Promotion Play-offs - 1st Round": excluded
+    "Promotion Play-offs - 2nd Round": excluded
+    "Promotion Play-offs - Final": excluded
+    "Promotion Play-offs - Quarter-finals": excluded
+    "Quarter-finals": excluded
+    "Promotion Play-offs - Semi-finals": excluded
+    "Semi-finals": excluded
+    "Promotion Play-offs - Finals": excluded
+    "Promotion Play-offs - 8th Finals": excluded
+    "Final": excluded
+  240:   # Colombia Primera B
+    "Clausura": regular
+    "Apertura": regular
+    "Regular Season": regular
+    "Clausura - Quadrangular": phase
+    "Apertura - Quadrangular": phase
+    "Apertura Quadrangular": phase
+    "Quadrangular Semi-finals": excluded
+    "Quadrangular Final": excluded
+    "Promotion Round": phase
+    "Apertura - Final": excluded
+    "Clausura - Final": excluded
+    "Championship - Final": excluded
+    "Apertura - Quarter-finals": excluded
+    "Clausura - Quarter-finals": excluded
+    "Final": excluded
+    "Grand Final": excluded
+    "Clausura - Quadrangular 6": phase
+    "Promotion Play-offs - Final": excluded
+    "Apertura - Semi-finals": excluded
+    "Clausura - Semi-finals": excluded
+    "Apertura - Finals": excluded
+    "Clausura - Finals": excluded
+    "Promotion Play-offs - Finals": excluded
+  243:   # Ecuador Serie B
+    "Regular Season": regular
+    "Relegation Group": phase
+    "Promotion Group": phase
+    "Championship Round": phase
+    "Relegation Round": phase
+    "Semi-finals": excluded
+    "Final": excluded
+  251:   # Paraguay Intermedia
+    "Regular Season": regular
+    "Promotion Decider": excluded
+    "Relegation Play-offs - Final": excluded
+  282:   # Peru Segunda
+    "Regular Season": regular
+    "Apertura": regular
+    "Clausura": regular
+    "Promotion Round": phase
+    "Promotion Group": phase
+    "Relegation Round": phase
+    "Semi-finals": excluded
+    "Quarter-finals": excluded
+    "Relegation Group": phase
+    "Final": excluded
+    "Promotion Play-offs - 1st Round": excluded
+    "": excluded
+    "Promotion Play-offs - Finals": excluded
+    "Promotion Play-offs - 2nd Round": excluded
+    "Play-offs - 1st Round": excluded
+    "Play-offs - 2nd Round": excluded
+    "Promotion Play-offs - Final": excluded
+    "Playoff round": excluded
+    "Championship - Final": excluded
+    "3rd Place Final": excluded
+    "Championship Decider": excluded
+    "Promotion Play-offs - Semi-finals": excluded
+  269:   # Uruguay Segunda
+    "Regular Season": regular
+    "2nd Phase": regular
+    "1st Phase": regular
+    "Promotion Play-offs - Semi-finals": excluded
+    "Promotion Play-offs - Final": excluded
+    "Semi-finals": excluded
+    "Play-offs - Quarter-finals": excluded
+    "Final": excluded
+    "1st Phase - Final": excluded
+    "Relegation Round": phase
+    "Play-offs - Semi-finals": excluded
+    "Promotion Play-off Decider": excluded
+    "Play-offs - Finals": excluded
+    "Play Offs": excluded
+  300:   # Venezuela Segunda
+    "Apertura": regular
+    "Regular Season": regular
+    "Clausura": regular
+    "1st Phase": regular
+    "Central": regular
+    "Oriental": regular
+    "Occidental": regular
+    "Championship Round": phase
+    "Hexagonal Final": phase
+    "Relegation Round": phase
+    "Clausura - Quarter-finals": excluded
+    "Promotion Round": phase
+    "Quarter-finals": excluded
+    "Clausura - Semi-finals": excluded
+    "Apertura - Quarter-finals": excluded
+    "Championship - Final": excluded
+    "Apertura - Semi-finals": excluded
+    "Championship - Semi-finals": excluded
+    "Semi-finals": excluded
+    "Championship - Quarter-finals": excluded
+    "Final": excluded
+    "Clausura - Final": excluded
+    "Apertura - Finals": excluded
+    "Clausura - Finals": excluded
+    "Play-off": excluded
+    "Apertura - Final": excluded
+  263:   # Mexico Liga de Expansión
+    "Apertura": regular
+    "Clausura": regular
+    "Apertura - Quarter-finals": excluded
+    "Clausura - Quarter-finals": excluded
+    "Apertura - Semi-finals": excluded
+    "Clausura - Semi-finals": excluded
+    "Apertura - Reclasificación": excluded
+    "Clausura - Reclasificacion": excluded
+    "Apertura - Final": excluded
+    "Championship - Final": excluded
+    "Apertura - Finals": excluded
+    "Clausura - Finals": excluded
+    "Clausura - Final": excluded
+    "Championship - Finals": excluded
+    "Apertura -  Finals": excluded
+    "Clausura - Play Offs": excluded
+    "Apertura - Play-offs": excluded
+    "Clausura - Play-offs": excluded
+  163:   # Costa Rica Liga de Ascenso
+    "Apertura": regular
+    "Clausura": regular
+    "Apertura - Quarter-finals": excluded
+    "Clausura - Quarter-finals": excluded
+    "Apertura - Semi-finals": excluded
+    "Clausura - Semi-finals": excluded
+    "Apertura - Finals": excluded
+    "Clausura - Finals": excluded
+    "Championship - Finals": excluded
+    "Apertura - Final": excluded
+    "Clausura - Final": excluded
+    "Relegation Play-offs - Final": excluded
+  338:   # Guatemala Primera División
+    "Apertura": regular
+    "Clausura": regular
+    "Apertura - Quarter-finals": excluded
+    "Clausura - Quarter-finals": excluded
+    "Apertura - Play-offs": excluded
+    "Apertura - Semi-finals": excluded
+    "Clausura - Play-offs": excluded
+    "Clausura - Semi-finals": excluded
+    "Apertura - Finals": excluded
+    "Clausura - Finals": excluded
+    "Relegation Play-offs": excluded
+    "Promotion Play-offs": excluded
+    "Promotion Play-offs - Final": excluded

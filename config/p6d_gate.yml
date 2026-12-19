@@ -1,0 +1,77 @@
+# Phase 6 wave D, first half: holdout gate (D120, approved 2026-12-09; acceptance approved
+# 2026-12-19; checks (a)-(i) as D108; docs/BEYOND_LEAGUES_PLAN.md "Wave D, first half (the
+# Americas): acceptance"). Written 2026-12-19, after the dev bar and before the holdout is
+# opened, and never edited. Opened once (opening "p6d"): the provider's 2024 and 2025 seasons
+# (2024 and 2025 for the calendar-year leagues; 2024/25 and 2025/26 for the seven July-to-May
+# leagues), the weekly plan, warm matches.
+#
+# The model: Phase 1a (results-only Dixon-Coles, half-life 365 days, team prior sd 0.5,
+# `phase1a_selected`), point fits, 90-minute markets, matrices to 20 goals (dev tail max 5.1e-7),
+# each top flight fitted jointly with its second tier where one feeds it, which is training data
+# only after its season (config/p6d_bundles.yml `second_tier_by_league`). Every league keeps its
+# home term (D109's rule, from venues: no league reaches half its matches at a shared ground).
+# Nothing about the model was chosen on these leagues.
+#
+# Each target tier is judged alone against its base rates (harness model `base_rate`); a tier's
+# ids are judged together (Argentina: 128 with its 2023-2024 Copa de la Liga 1032; Paraguay: 250
+# and 252; Uruguay: 268 and 270). A tier passes, and is served, when both hold:
+#   1. Phase 1a better on 1X2 log loss and on 1X2 RPS, each paired 95% interval below 0;
+#   2. D85: each 1X2 outcome passes adatta.eval.calibration.calibration_check against the
+#      base rates (slope and level; ECE reported only). D120, whose checks these are, was
+#      approved 2026-12-09, before D144's scope (acceptances drafted from 2026-12-18), so the
+#      check is D85 as registered, with its comparator branches, as waves B's and C's.
+# Goals markets, market by market (D108 choice 1 (a)): a passing tier's over/under lines are
+# served only if its OU2.5 log loss is no more than 1.0% worse than the base rates' (point
+# estimate), and both teams to score likewise. A market over the limit is withheld; the tier
+# is not rejected for it.
+# The pooled result over the 19 is reported and decides nothing. Expected lucky passes if no
+# tier were better than its base rates: about 0.5 of 19.
+#
+# Each tier is recorded in model_run as phase1a_p6d_<league> (its first target's id), champion
+# or rejected, with its reasons and served markets; a champion serves every id of its tier.
+# A rejected tier is not served, and the holdout is not re-judged. A tier that fails gets a live
+# shadow retest with this same gate (D108 choice 2 (a)): from the first Monday refit after its
+# live capture starts to 2028-07-01, read once. Its gate file is written before its first
+# shadow forecast.
+#
+# Detectable gain (1X2 log loss against the base rates, relative, 80% power at 95%): from each
+# tier's own per-match spread on dev (reports/p6d/dev_bar/20261219T134855Z) and its warm holdout
+# count (check (b), counts only): 2.8 x sd / sqrt(n), relative to the base rates' mean.
+#   tier (id)                 warm n  detectable   dev gain (reported)
+#   Brazil (71)                  760     2.5%         3.8%
+#   Argentina (128)            1,054     2.1%         1.2%   <- under its detectable gain
+#   Costa Rica (162)             444     4.0%         5.6%
+#   Honduras (234)               413     5.2%         8.1%
+#   Colombia (239)               874     2.2%         2.8%
+#   Ecuador (242)                551     3.2%         5.3%
+#   Paraguay (250)               528     3.7%         7.0%
+#   MLS (253)                    993     2.2%         0.7%   <- under its detectable gain
+#   Mexico (262)                 612     2.8%         3.9%
+#   Chile (265)                  480     2.6%         0.5%   <- under its detectable gain
+#   Uruguay (268)                592     2.8%         3.1%
+#   Peru (281)                   634     2.9%         5.5%
+#   Venezuela (299)              459     3.5%         3.0%   <- under its detectable gain
+#   Panama (304)                 373     3.3%         1.6%   <- under its detectable gain
+#   Jamaica (322)                526     4.1%         7.1%
+#   Guatemala (339)              469     3.7%         3.9%
+#   Bolivia (344)                538     4.6%         6.9%
+#   El Salvador (370)            446     3.8%         2.7%   <- under its detectable gain
+#   Nicaragua (396)              350     5.9%         6.4%
+# Argentina, MLS, Chile, Venezuela, Panama and El Salvador may fail for lack of matches rather
+# than lack of skill: their gains on dev are under what their holdouts can detect. Guatemala,
+# Uruguay and Nicaragua are near theirs. That is stated now, not read from the holdout.
+p6d_gate:
+  decision: D120
+  opening: p6d
+  model: dixon_coles
+  comparator: base_rate
+  seasons: [2024, 2025]
+  paired_interval: 0.95
+  metrics: ["1X2:log_loss", "1X2:rps"]
+  calibration: d85
+  market_metrics: ["OU2.5:log_loss", "BTTS:log_loss"]
+  max_market_rel_worse: 0.010
+  retest_end: "2028-07-01T00:00:00Z"
+  tiers: {71: [71], 128: [128, 1032], 162: [162], 234: [234], 239: [239], 242: [242],
+          250: [250, 252], 253: [253], 262: [262], 265: [265], 268: [268, 270], 281: [281],
+          299: [299], 304: [304], 322: [322], 339: [339], 344: [344], 370: [370], 396: [396]}

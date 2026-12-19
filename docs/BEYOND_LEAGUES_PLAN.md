@@ -6164,6 +6164,70 @@ near theirs. The other ten clear theirs on dev.
 **Next:** the holdout, once, on the owner's word (`python -m adatta.eval.p6d holdout --run-id
 <id>`, a few minutes; not on a Monday, nothing else running).
 
+### Wave D, first half: holdout result (2026-12-19, owner: "Open the holdout"): 16 tiers pass, three rejected
+
+Opened once (run `local-p6d-20261219`, opening `p6d`, from commit 7b1c4f4 with the gate
+committed), judged by `config/p6d_gate.yml` unchanged. Verdict:
+`reports/p6d/holdout/local-p6d-20261219/verdict.json` (predictions local only); recorded in
+`model_run` as `phase1a_p6d_<tier>` (component p6d), 16 champions and 3 rejected.
+
+| Tier (id) | warm n | 1X2 log loss vs base rates [95%] | RPS [95%] | verdict | markets withheld |
+|---|---|---|---|---|---|
+| Nicaragua (396) | 339 | −11.1% [−15.8, −6.4] | −18.2% [−25.1, −11.2] | pass | |
+| Peru (281) | 634 | −8.8% [−11.3, −6.2] | −13.6% [−17.6, −9.7] | pass | |
+| El Salvador (370) | 445 | −8.0% [−10.9, −5.1] | −12.7% [−17.2, −8.2] | pass | OU, BTTS |
+| Mexico (262) | 612 | −6.9% [−9.4, −4.4] | −10.9% [−14.9, −7.0] | pass | BTTS |
+| Bolivia (344) | 538 | −6.6% [−9.2, −3.9] | −9.4% [−13.5, −5.3] | pass | BTTS |
+| Jamaica (322) | 526 | −6.4% [−10.3, −2.4] | −10.7% [−16.4, −5.0] | pass | BTTS |
+| Uruguay (268, 270) | 592 | −5.8% [−8.0, −3.6] | −9.5% [−13.0, −6.1] | pass | |
+| Costa Rica (162) | 444 | −5.5% [−8.3, −2.8] | −9.3% [−13.8, −4.8] | pass | |
+| Ecuador (242) | 551 | −4.3% [−6.5, −2.0] | −7.0% [−10.5, −3.5] | pass | |
+| Venezuela (299) | 459 | −4.1% [−6.1, −2.0] | −6.0% [−9.1, −2.8] | pass | |
+| Colombia (239) | 874 | −3.9% [−5.4, −2.3] | −6.3% [−8.6, −3.9] | pass | OU |
+| Chile (265) | 477 | −3.1% [−5.1, −1.1] | −5.0% [−8.2, −1.8] | pass | |
+| Paraguay (250, 252) | 528 | −2.4% [−4.5, −0.3] | −4.0% [−7.4, −0.7] | pass | OU |
+| Guatemala (339) | 469 | −2.4% [−4.3, −0.5] | −3.5% [−6.4, −0.6] | pass | OU, BTTS |
+| MLS (253) | 993 | −2.3% [−3.6, −0.9] | −3.9% [−6.0, −1.8] | pass | |
+| Argentina (128, 1032) | 1,054 | −1.4% [−2.7, −0.1] | −2.1% [−4.1, −0.1] | pass | |
+| Brazil (71) | 760 | −3.4% [−5.0, −1.9] | −5.4% [−8.0, −2.8] | rejected: D85 away | |
+| Honduras (234) | 393 | −6.1% [−9.8, −2.3] | −10.1% [−16.1, −4.2] | rejected: D85 draw | |
+| Panama (304) | 373 | −1.1% [−3.4, +1.1] | −1.9% [−5.4, +1.7] | rejected: intervals | |
+
+- **Pooled** over the 19 (reported, decides nothing): 1X2 log loss −4.6%, RPS −7.3% (11,061
+  matches). Expected lucky passes if none were better: about 0.5.
+- **The rejections.** Brazil and Honduras beat their base rates clearly but fail D85 on one
+  outcome each: Brazil's away probabilities are off in level (0.031), Honduras's draw
+  probabilities too flat (slope 0.48) and off in level (−0.062). Panama's intervals cross zero,
+  as its detectable gain warned (3.3% against 1.6% on dev).
+- **Against the stated detectable gains:** five of the six flagged tiers passed anyway (Chile,
+  MLS, Argentina, Venezuela and El Salvador gained more on the holdout than on dev); Panama
+  failed. Nothing is re-judged.
+- **Markets withheld** (over 1.0% worse than base rates): over/under for Colombia, Paraguay,
+  Guatemala and El Salvador; both teams to score for Mexico, Jamaica, Guatemala, Bolivia and El
+  Salvador. The tier is served without them.
+
+**Next:** the live retest gate for Brazil, Honduras and Panama (as waves C's and the youth
+leagues', written before any shadow forecast; it starts with their live capture), and serving for
+the 16, built and checked but switched on only after the youth leagues' quota week.
+
+### Wave D, first half: the three tiers' live retest (2026-12-19, owner: "Write the retest gate")
+
+`config/p6d_retest_gate.yml` (register O43), written after the verdict and before any shadow
+forecast, never edited: the holdout's gate unchanged on Brazil, Honduras and Panama, each alone.
+- **Window:** kickoffs from 2027-01-25 (the first Monday refit expected for wave D: its capture
+  starts after the youth leagues' quota week, theirs after Serie C's) to before 2028-07-01,
+  read once after (`python -m adatta.eval.p6d_retest read`, opening `p6d_retest`). A Monday
+  without a stored shadow file adds no matches; the start does not move.
+- **Shadow:** each Monday refit stores, once, the forecasts of the tier's fixtures of the next
+  seven days under `serving/p6d_shadow/`, never shown or served. The writer comes with wave D's
+  serving step; `adatta/sim/p6d_serve.py` holds the gate, keys and leagues for now.
+- **Volume and power, stated now:** roughly 510 warm matches for Brazil, 290 for Honduras and 280
+  for Panama by the end; detectable gains about 3.1%, 6.2% and 3.8%. Brazil and Honduras failed
+  on calibration, not on 1X2; Panama's holdout gain (1.1%) is far under its detectable gain and
+  would likely fail again.
+- **Code:** `adatta/eval/p6d_retest.py` (`status`, counts only; `read`, once), wave C's with
+  the tiers alone; the `p6d_retest` marker; `tests/test_p6d_retest.py` (5).
+
 ## Youth football (D121; drafted 2026-12-09 before building, approved 2026-12-09)
 
 Owner, 2026-12-09: "and what about youth competitions". Then "Approve both": (1) (a) a shared

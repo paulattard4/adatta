@@ -1,0 +1,60 @@
+# Phase 6 wave D, first half: the live retest of the three tiers the holdout rejected (D120,
+# whose checks are D108's, choice 2 (a); docs/BEYOND_LEAGUES_PLAN.md "Wave D, first half:
+# holdout result"). Written 2026-12-19, after the holdout verdict (read 2026-12-19) and before
+# the first shadow forecast, and never edited. Register O43.
+#
+# The tiers and why they were rejected (reports/p6d/holdout/local-p6d-20261219):
+#   Brazil (71): 1X2 log loss -3.4% [-5.0%, -1.9%], but D85 failed on the away outcome (level
+#     0.031);
+#   Honduras (234): -6.1% [-9.8%, -2.3%], but D85 failed on the draw (slope 0.48, level -0.062);
+#   Panama (304): -1.1% [-3.4%, +1.1%] (check 1).
+#
+# The same model (Phase 1a, wave D's Monday refits with `phase1a_selected` and 20-goal
+# matrices, the second tier as history after its season where the bundle has one: Brazil's
+# Serie B; none for Honduras or Panama) and the same gate as the holdout (config/p6d_gate.yml),
+# on live forecasts:
+#   - each Monday refit of a bundle with a retested tier stores, once, the forecasts of that
+#     tier's in-scope fixtures of the next 7 days that have not kicked off (`shadow`, under
+#     serving/p6d_shadow/), with the tier's base rates from the same training rows. Never shown
+#     or served;
+#   - a match counts when it kicks off from `start` to before `end`, after its forecast was
+#     stored; the latest stored forecast before kickoff is used; warm matches only, as the
+#     holdout;
+#   - read once, after `end`, opening `opening`. Each tier is judged alone (`tiers`). It passes
+#     when both hold against its base rates:
+#       1. 1X2 log loss and 1X2 RPS better, each paired 95% interval below 0;
+#       2. D85 calibration of each 1X2 outcome (slope and level), as registered for the holdout
+#          (its comparator branches kept: D120 predates D144's scope).
+#     Goals markets market by market: a passing tier's over/under lines are served only if
+#     OU2.5 log loss is no more than 1.0% worse than the base rates', and both teams to score
+#     likewise. On a pass the tier is served as the 16 holdout champions are; on a fail it stays
+#     unserved. Counts may be read at any time; scores only at the reading.
+#
+# Start: wave D's live capture and Monday refits begin only after the youth leagues' quota week
+# (their capture starts after Serie C's quota week; their retest from 2027-01-11), so the first
+# Monday refit of wave D is expected on 2027-01-25 at the earliest. The start is fixed there: a
+# Monday without a stored shadow file adds no matches, and the start does not move if capture
+# begins later.
+#
+# Volume, stated now (counts only, from the 2024-2025 holdout): about 380 warm matches a season
+# for Brazil (calendar year), 200 for Honduras (July to May) and 190 for Panama (calendar year).
+# From 2027-01-25 to 2028-07-01 that is roughly 510 for Brazil (2027 and the first part of
+# 2028), 290 for Honduras (the rest of 2026/27 and 2027/28) and 280 for Panama (2027 and the
+# first half of 2028). Detectable gains (1X2 log loss, relative, 80% power), scaled from the
+# holdout's by the square root of the counts: Brazil about 3.1%, Honduras 6.2%, Panama 3.8%.
+# Brazil's and Honduras's holdout gains (3.4%, 6.1%) are near those, and both failed on
+# calibration, not on 1X2; Panama's (1.1%) is far under its own and would likely fail again.
+p6d_retest:
+  decision: D120
+  opening: p6d_retest
+  leagues: [71, 234, 304]   # Brazil, Honduras, Panama
+  tiers: {71: [71], 234: [234], 304: [304]}
+  start: "2027-01-25T00:00:00Z"   # the first Monday refit of wave D expected after its capture
+  end: "2028-07-01T00:00:00Z"
+  model: dixon_coles
+  comparator: base_rate
+  paired_interval: 0.95
+  metrics: ["1X2:log_loss", "1X2:rps"]
+  calibration: d85
+  market_metrics: ["OU2.5:log_loss", "BTTS:log_loss"]
+  max_market_rel_worse: 0.010

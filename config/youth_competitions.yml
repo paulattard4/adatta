@@ -1,0 +1,25 @@
+# Youth club leagues (D121, the club part; docs/BEYOND_LEAGUES_PLAN.md "Youth club leagues:
+# acceptance", approved 2026-12-19). Step 1: fixture lists only (`detail: false`), history to
+# 2025, about 90 requests once. Not in the capture tick yet (adatta/cli.py CAPTURE_FILES): live
+# capture, the match-detail backfill and forecasts come in step 3, for the leagues that pass,
+# after Serie C's quota week.
+#   uv run adatta backfill-run --config config/youth_competitions.yml
+# league_id values and seasons from the provider's fixture lists stored on 2026-12-09.
+# `level` is the competition's age level (the provider's naming; ages shifted over the years):
+# a club side first seen here is stored at that level unless its name carries its own
+# ("Arsenal U21"), and never if it already plays a senior club competition
+# (`normalize.teams_by_ref`).
+competitions:
+  - {name: Premier League 2 Division One,   country: England,        league_id: 702, level: u21, tier: youth, priority: 10, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: U18 Premier League - North,      country: England,        league_id: 695, level: u18, tier: youth, priority: 10, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: U18 Premier League - South,      country: England,        league_id: 696, level: u18, tier: youth, priority: 10, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: U19 Bundesliga,                  country: Germany,        league_id: 488, level: u19, tier: youth, priority: 10, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Campionato Primavera - 1,        country: Italy,          league_id: 705, level: u19, tier: youth, priority: 10, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Campionato Primavera - 2,        country: Italy,          league_id: 706, level: u19, tier: youth, priority: 10, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Liga Revelação U23,              country: Portugal,       league_id: 701, level: u23, tier: youth, priority: 10, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Reserve Pro League,              country: Belgium,        league_id: 518, level: u23, tier: youth, priority: 10, detail: false, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: U21 Divisie 1,                   country: Netherlands,    league_id: 675, level: u21, tier: youth, priority: 10, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: 1. Liga U19,                     country: Czech-Republic, league_id: 668, level: u19, tier: youth, priority: 10, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Central Youth League,            country: Poland,         league_id: 676, level: u19, tier: youth, priority: 10, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Youth Championship,              country: Russia,         league_id: 238, level: u21, tier: youth, priority: 10, detail: false, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025]}
+  - {name: Brasileiro U20 A,                country: Brazil,         league_id: 740, level: u20, tier: youth, priority: 10, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025]}

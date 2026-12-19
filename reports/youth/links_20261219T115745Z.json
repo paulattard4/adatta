@@ -1,0 +1,359 @@
+[
+ {
+  "league_id": 702,
+  "side": "Arsenal U21",
+  "id": 12068,
+  "is": "Arsenal U23",
+  "earlier_id": 12358
+ },
+ {
+  "league_id": 702,
+  "side": "Aston Villa U21",
+  "id": 12070,
+  "is": "Aston Villa U23",
+  "earlier_id": 12339
+ },
+ {
+  "league_id": 702,
+  "side": "Birmingham City U21",
+  "id": 12074,
+  "is": "Birmingham City U23",
+  "earlier_id": 12352
+ },
+ {
+  "league_id": 702,
+  "side": "Blackburn Rovers U21",
+  "id": 12084,
+  "is": "Blackburn Rovers U23",
+  "earlier_id": 12347
+ },
+ {
+  "league_id": 702,
+  "side": "Brighton U21",
+  "id": 12079,
+  "is": "Brighton U23",
+  "earlier_id": 12350
+ },
+ {
+  "league_id": 702,
+  "side": "Burnley U21",
+  "id": 12093,
+  "is": "Burnley U23",
+  "earlier_id": 12356
+ },
+ {
+  "league_id": 702,
+  "side": "Chelsea U21",
+  "id": 12081,
+  "is": "Chelsea U23",
+  "earlier_id": 12366
+ },
+ {
+  "league_id": 702,
+  "side": "Crystal Palace U21",
+  "id": 12095,
+  "is": "Crystal Palace U23",
+  "earlier_id": 12361
+ },
+ {
+  "league_id": 702,
+  "side": "Derby County U21",
+  "id": 12077,
+  "is": "Derby County U23",
+  "earlier_id": 12349
+ },
+ {
+  "league_id": 702,
+  "side": "Everton U21",
+  "id": 12083,
+  "is": "Everton U23",
+  "earlier_id": 12348
+ },
+ {
+  "league_id": 702,
+  "side": "Fulham U21",
+  "id": 12069,
+  "is": "Fulham U23",
+  "earlier_id": 12354
+ },
+ {
+  "league_id": 702,
+  "side": "Leeds United U21",
+  "id": 12071,
+  "is": "Leeds United U23",
+  "earlier_id": 12362
+ },
+ {
+  "league_id": 702,
+  "side": "Leicester City U21",
+  "id": 12085,
+  "is": "Leicester City U23",
+  "earlier_id": 12344
+ },
+ {
+  "league_id": 702,
+  "side": "Liverpool U21",
+  "id": 12086,
+  "is": "Liverpool U23",
+  "earlier_id": 12345
+ },
+ {
+  "league_id": 702,
+  "side": "Manchester City U21",
+  "id": 12082,
+  "is": "Manchester City U23",
+  "earlier_id": 12346
+ },
+ {
+  "league_id": 702,
+  "side": "Middlesbrough U21",
+  "id": 12089,
+  "is": "Middlesbrough U23",
+  "earlier_id": 12360
+ },
+ {
+  "league_id": 702,
+  "side": "Newcastle United U21",
+  "id": 9749,
+  "is": "Newcastle United U23",
+  "earlier_id": 12363
+ },
+ {
+  "league_id": 702,
+  "side": "Norwich City U21",
+  "id": 12072,
+  "is": "Norwich City U23",
+  "earlier_id": 12342
+ },
+ {
+  "league_id": 702,
+  "side": "Nottingham Forest U21",
+  "id": 12088,
+  "is": "Nottingham Forest U23",
+  "earlier_id": 12340
+ },
+ {
+  "league_id": 702,
+  "side": "Reading U21",
+  "id": 12073,
+  "is": "Reading U23",
+  "earlier_id": 12364
+ },
+ {
+  "league_id": 702,
+  "side": "Southampton U21",
+  "id": 12078,
+  "is": "Southampton U23",
+  "earlier_id": 12341
+ },
+ {
+  "league_id": 702,
+  "side": "Stoke City U21",
+  "id": 12075,
+  "is": "Stoke City U23",
+  "earlier_id": 12351
+ },
+ {
+  "league_id": 702,
+  "side": "Sunderland U21",
+  "id": 12091,
+  "is": "Sunderland U23",
+  "earlier_id": 12353
+ },
+ {
+  "league_id": 702,
+  "side": "Tottenham Hotspur U21",
+  "id": 12092,
+  "is": "Tottenham Hotspur U23",
+  "earlier_id": 12365
+ },
+ {
+  "league_id": 702,
+  "side": "West Bromwich Albion U21",
+  "id": 12080,
+  "is": "West Bromwich Albion U23",
+  "earlier_id": 12355
+ },
+ {
+  "league_id": 702,
+  "side": "West Ham United U21",
+  "id": 12087,
+  "is": "West Ham United U23",
+  "earlier_id": 12357
+ },
+ {
+  "league_id": 702,
+  "side": "Wolves U21",
+  "id": 12094,
+  "is": "Wolves U23",
+  "earlier_id": 12359
+ },
+ {
+  "league_id": 705,
+  "side": "Atalanta U20",
+  "id": 12211,
+  "is": "Atalanta U19",
+  "earlier_id": 12281
+ },
+ {
+  "league_id": 705,
+  "side": "Bologna U20",
+  "id": 12198,
+  "is": "Bologna U19",
+  "earlier_id": 12289
+ },
+ {
+  "league_id": 705,
+  "side": "Cagliari U20",
+  "id": 12196,
+  "is": "Cagliari U19",
+  "earlier_id": 12288
+ },
+ {
+  "league_id": 705,
+  "side": "Cesena U20",
+  "id": 12197,
+  "is": "Cesena U19",
+  "earlier_id": 12267
+ },
+ {
+  "league_id": 705,
+  "side": "Empoli U20",
+  "id": 12244,
+  "is": "Empoli U19",
+  "earlier_id": 12147
+ },
+ {
+  "league_id": 705,
+  "side": "Fiorentina U20",
+  "id": 12207,
+  "is": "Fiorentina U19",
+  "earlier_id": 12291
+ },
+ {
+  "league_id": 705,
+  "side": "Frosinone U20",
+  "id": 12205,
+  "is": "Frosinone U19",
+  "earlier_id": 12238
+ },
+ {
+  "league_id": 705,
+  "side": "Genoa U20",
+  "id": 12194,
+  "is": "Genoa U19",
+  "earlier_id": 12292
+ },
+ {
+  "league_id": 705,
+  "side": "Internazionale U20",
+  "id": 12200,
+  "is": "Internazionale U19",
+  "earlier_id": 12279
+ },
+ {
+  "league_id": 705,
+  "side": "Juventus U20",
+  "id": 12201,
+  "is": "Juventus U19",
+  "earlier_id": 12287
+ },
+ {
+  "league_id": 705,
+  "side": "Lazio U20",
+  "id": 12193,
+  "is": "Lazio U19",
+  "earlier_id": 12282
+ },
+ {
+  "league_id": 705,
+  "side": "Lecce U20",
+  "id": 12203,
+  "is": "Lecce U19",
+  "earlier_id": 12286
+ },
+ {
+  "league_id": 705,
+  "side": "Milan U20",
+  "id": 12204,
+  "is": "Milan U19",
+  "earlier_id": 12284
+ },
+ {
+  "league_id": 705,
+  "side": "Monza U20",
+  "id": 12199,
+  "is": "Monza U19",
+  "earlier_id": 12283
+ },
+ {
+  "league_id": 705,
+  "side": "Napoli U20",
+  "id": 12195,
+  "is": "Napoli U19",
+  "earlier_id": 12237
+ },
+ {
+  "league_id": 705,
+  "side": "Roma U20",
+  "id": 12210,
+  "is": "Roma U19",
+  "earlier_id": 12290
+ },
+ {
+  "league_id": 705,
+  "side": "Sampdoria U20",
+  "id": 12243,
+  "is": "Sampdoria U19",
+  "earlier_id": 12135
+ },
+ {
+  "league_id": 705,
+  "side": "Sassuolo U20",
+  "id": 12202,
+  "is": "Sassuolo U19",
+  "earlier_id": 12280
+ },
+ {
+  "league_id": 705,
+  "side": "Torino U20",
+  "id": 12208,
+  "is": "Torino U19",
+  "earlier_id": 12293
+ },
+ {
+  "league_id": 705,
+  "side": "Udinese U20",
+  "id": 12242,
+  "is": "Udinese U19",
+  "earlier_id": 12144
+ },
+ {
+  "league_id": 676,
+  "side": "Stal Rzesz\u00f3w U19",
+  "id": 12220,
+  "is": "Stal Rzesz\u00f3w U18",
+  "earlier_id": 12331
+ },
+ {
+  "league_id": 676,
+  "side": "Warta Pozna\u0144 U19",
+  "id": 12236,
+  "is": "Warta Pozna\u0144 U18",
+  "earlier_id": 12329
+ },
+ {
+  "league_id": 238,
+  "side": "Krylya Sovetov U19",
+  "id": 11941,
+  "is": "Krylya Sovetov U20",
+  "earlier_id": 12398
+ },
+ {
+  "league_id": 238,
+  "side": "Orenburg U19",
+  "id": 12232,
+  "is": "Orenburg U20",
+  "earlier_id": 12397
+ }
+]

@@ -283,19 +283,29 @@ def _known_clubs(session: Session, teams: list[models.Team]) -> set[int]:
     return found | {t.team_id for t in teams if t.source_ref in asked}
 
 
+def _club_level(name: str, level: str) -> str:
+    """A youth club side's level: from its name if it carries one, else its competition's."""
+    own = team_level_of(name)
+    return own if own != "senior" else level
+
+
 def teams_by_ref(
     session: Session,
     teams: dict[str, str],
     country: str = "",
     national: bool = False,
     gender: str = "men",
+    level: str = "senior",
 ) -> dict[str, models.Team]:
     """Bulk get-or-create teams from {source_ref: name}: one SELECT per 500 refs, one flush.
     National sides (teams of a national-team competition) are stored with is_national, their
     own name as country, and a gender and team_level from the name; an existing row is
     upgraded, never downgraded, unless it is a known club (`_known_clubs`). Clubs take
     `gender` from their competition (D119): a club seen in a women's competition is a women's
-    club; a men's competition never changes a club."""
+    club; a men's competition never changes a club. Likewise a club first seen in a youth
+    competition (`level` in YOUTH_LEVELS) takes its level from its name ("Arsenal U21") or else
+    the competition's; a club with no age in its name already in a senior club competition keeps
+    "senior" (a provider slip), and a senior competition never changes a club's level."""
     T = models.Team
     out: dict[str, models.Team] = {}
     for part in chunks(sorted(teams)):
@@ -318,10 +328,23 @@ def teams_by_ref(
         for t in out.values():
             if not t.is_national and t.gender != gender and t.team_id not in men:
                 t.gender = gender
+    youth = level in YOUTH_LEVELS and not national
+    if youth:
+        senior = _in_senior_clubs(
+            session,
+            [t.team_id for t in out.values() if not t.is_national and t.team_level == "senior"],
+        )
+        for t in out.values():
+            if t.is_national or t.team_level != "senior":
+                continue
+            own = team_level_of(t.name)  # an age in the name always wins ("Newcastle U21")
+            if own != "senior" or t.team_id not in senior:
+                t.team_level = own if own != "senior" else level
     new = [
         T(source_id=SOURCE_ID, source_ref=ref, name=name,
           country=name if national else country, is_national=national,
-          team_level=team_level_of(name) if national else "senior",
+          team_level=(team_level_of(name) if national
+                      else _club_level(name, level) if youth else "senior"),
           gender=gender_of(name) if national else gender)
         for ref, name in teams.items()
         if ref not in out
@@ -420,6 +443,23 @@ def matches_by_ref(session: Session, refs: Iterable[str]) -> dict[str, models.Ma
     return out
 
 
+YOUTH_LEVELS = frozenset(f"u{n}" for n in range(15, 24))  # a competition's `level` for youth
+
+
+def _in_senior_clubs(session: Session, team_ids: list[int]) -> set[int]:
+    """The teams among `team_ids` with a match in a senior club competition."""
+    M, S, C = models.Match, models.Season, models.Competition
+    found: set[int] = set()
+    for part in chunks(team_ids):
+        for col in (M.home_team_id, M.away_team_id):
+            found |= set(session.scalars(
+                select(col).distinct().join(S, S.season_id == M.season_id)
+                .join(C, C.competition_id == S.competition_id)
+                .where(C.is_national.is_(False), C.level.not_in(YOUTH_LEVELS), col.in_(part))
+            ))  # fmt: skip
+    return found
+
+
 def ingest_fixtures(
     session: Session, season: models.Season, fixtures: list[dict[str, Any]], country: str
 ) -> int:
@@ -429,15 +469,16 @@ def ingest_fixtures(
     database, per-row round trips made a 380-fixture season take minutes.
     """
     now = datetime.now(UTC)
+    C = models.Competition
     found = session.execute(
-        select(models.Competition.is_national, models.Competition.gender).where(
-            models.Competition.competition_id == season.competition_id)).first()  # fmt: skip
-    national, gender = found if found is not None else (False, "men")
+        select(C.is_national, C.gender, C.level).where(
+            C.competition_id == season.competition_id)).first()  # fmt: skip
+    national, gender, level = found if found is not None else (False, "men", "senior")
     teams = teams_by_ref(
         session,
         {str(fx["teams"][side]["id"]): fx["teams"][side]["name"] for fx in fixtures
          for side in ("home", "away")},
-        country, bool(national), gender or "men",
+        country, bool(national), gender or "men", level or "senior",
     )  # fmt: skip
     matches = matches_by_ref(session, (str(fx["fixture"]["id"]) for fx in fixtures))
     keys = {str(fx["fixture"]["id"]): venue_key(fx) for fx in fixtures}

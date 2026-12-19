@@ -1,0 +1,158 @@
+{
+ "702": {
+  "bundle": "england_pl2",
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 550,
+  "holdout_warm": 540,
+  "pass": true
+ },
+ "695": {
+  "bundle": "england_u18_north",
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 332,
+  "holdout_warm": 332,
+  "pass": true
+ },
+ "696": {
+  "bundle": "england_u18_south",
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 367,
+  "holdout_warm": 356,
+  "pass": true
+ },
+ "488": {
+  "bundle": "germany_u19",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 1623,
+  "holdout_warm": 1457,
+  "pass": true
+ },
+ "705": {
+  "bundle": "italy_primavera_1",
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 760,
+  "holdout_warm": 730,
+  "pass": true
+ },
+ "706": {
+  "bundle": "italy_primavera_2",
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 960,
+  "holdout_warm": 892,
+  "pass": true
+ },
+ "701": {
+  "bundle": "portugal_u23",
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 480,
+  "holdout_warm": 470,
+  "pass": true
+ },
+ "518": {
+  "bundle": "belgium_reserves",
+  "first_season": 2019,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 275,
+  "holdout_warm": 221,
+  "pass": true
+ },
+ "675": {
+  "bundle": "netherlands_u21",
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 224,
+  "holdout_warm": 204,
+  "pass": true
+ },
+ "668": {
+  "bundle": "czech_u19",
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 480,
+  "holdout_warm": 460,
+  "pass": true
+ },
+ "676": {
+  "bundle": "poland_u19",
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 480,
+  "holdout_warm": 452,
+  "pass": true
+ },
+ "238": {
+  "bundle": "russia_youth",
+  "first_season": 2019,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 520,
+  "holdout_warm": 520,
+  "pass": true
+ },
+ "740": {
+  "bundle": "brazil_u20",
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 380,
+  "holdout_warm": 359,
+  "pass": true
+ }
+}

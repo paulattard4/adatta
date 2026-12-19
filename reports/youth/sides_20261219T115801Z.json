@@ -1,0 +1,31 @@
+{
+ "youth_sides": 471,
+ "elsewhere": [
+  [
+   "Jind\u0159ich\u016fv Hradec",
+   "Czech-Republic Cup",
+   2019
+  ],
+  [
+   "Newcastle United U21",
+   "Belgium Cup",
+   2022
+  ]
+ ],
+ "in_a_senior_league": 0,
+ "not_at_a_youth_level": [
+  [
+   "Jind\u0159ich\u016fv Hradec",
+   "senior"
+  ]
+ ],
+ "levels": {
+  "senior": 1,
+  "u18": 50,
+  "u19": 219,
+  "u20": 71,
+  "u21": 78,
+  "u23": 52
+ },
+ "untouched": []
+}

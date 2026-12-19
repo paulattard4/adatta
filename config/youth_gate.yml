@@ -1,0 +1,73 @@
+# D121 youth club leagues, holdout gate (D121 (f), approved 2026-12-09; the acceptance approved
+# 2026-12-19: docs/BEYOND_LEAGUES_PLAN.md "Youth club leagues: acceptance"). Written 2026-12-19,
+# after the dev bar and before the holdout is opened, and never edited. Opened once (opening
+# "youth_club"): the 2024 and 2025 seasons (2024/25 and 2025/26; Brazil's 2024 and 2025), the
+# weekly plan, warm matches.
+#
+# The model: Phase 1a (results-only Dixon-Coles, half-life 365 days, team prior sd 0.5,
+# `phase1a_selected`), point fits, 90-minute markets, each league fitted alone
+# (config/youth_bundles.yml), renamed sides linked within their league (`youth.links`). Every
+# league keeps its home term (D109's rule: shared grounds 0-2%; Belgium and Poland list no
+# venues). Matrices to 20 goals a side (the dev tail at most 4.9e-6). Nothing about the model
+# was chosen on these leagues; dev was 2021-2023.
+#
+# Targets: the 13 leagues, all of which passed the dev bar (reports/youth/dev_bar/
+# 20261219T115955Z, register row 90).
+#
+# Each target is judged alone against its base rates (harness model `base_rate`). It passes,
+# and is served, when both hold:
+#   1. Phase 1a better on 1X2 log loss and on 1X2 RPS, each paired 95% interval below 0;
+#   2. D85: each 1X2 outcome passes adatta.eval.calibration.calibration_check against the
+#      base rates (slope and level; ECE reported only). D121 was approved on 2026-12-09, before
+#      D144's scope (acceptances drafted from 2026-12-18), so the check is D85 as registered,
+#      with its comparator branches, as waves B and C and the women's club leagues.
+# Goals markets, market by market (D108 choice 1 (a)): a passing league's over/under lines are
+# served only if its OU2.5 log loss is no more than 1.0% worse than the base rates' (point
+# estimate), and both teams to score likewise. A market over the limit is withheld; the league
+# is not rejected for it.
+# The pooled result over the 13 is reported and decides nothing. Expected lucky passes if no
+# league were better than its base rates: about 0.3 of 13.
+# Youth results stay out of every headline metric (spec §10.5): these verdicts are per league,
+# and no youth league enters a senior pooled figure.
+#
+# Each target is recorded in model_run as phase1a_youth_<league>, champion or rejected, with
+# its reasons and served markets. A rejected league is not served, and the holdout is not
+# re-judged. A league that fails the holdout gets a live shadow retest with this same gate
+# (as D108 choice 2 (a)): from the first Monday refit after the verdict to 2028-07-01, read
+# once. Its gate file is written before its first shadow forecast.
+#
+# Detectable gain (1X2 log loss against the base rates, 80% power at 95%): from each league's
+# own per-match spread on dev (the dev bar above) and its warm holdout count on 2026-12-19
+# (check (b), counts only; the 2025 seasons still running add matches): 2.8 x sd / sqrt(n),
+# relative to the base rates' mean. Median 5.1%.
+#   league (id)                 warm n  detectable   dev gain (reported)
+#   Premier League 2 (702)         540     3.7%        0.9%   <- under its detectable gain
+#   U18 PL North (695)             332     6.9%        3.9%   <- under
+#   U18 PL South (696)             356     6.6%        6.7%
+#   U19 Bundesliga (488)         1,537     3.3%        7.9%
+#   Primavera 1 (705)              730     2.8%        3.1%
+#   Primavera 2 (706)              892     3.7%        7.2%
+#   Portugal U23 (701)             470     3.2%        2.0%   <- under
+#   Belgium reserves (518)         221     8.8%        9.4%
+#   Netherlands U21 (675)          204     9.4%        2.6%   <- under
+#   Czech U19 (668)                460     5.9%        6.1%
+#   Poland U19 (676)               452     4.4%        3.0%   <- under
+#   Russia youth (238)             520     5.3%        8.2%
+#   Brazil U20 (740)               359     5.1%        6.5%
+# Premier League 2, U18 North, Portugal, the Netherlands and Poland may fail for lack of
+# matches rather than lack of skill, and Primavera 1, Czech U19 and U18 South sit about at
+# theirs; that is stated now, not read from the holdout.
+youth_gate:
+  decision: D121
+  opening: youth_club
+  model: dixon_coles
+  comparator: base_rate
+  seasons: [2024, 2025]
+  targets: [702, 695, 696, 488, 705, 706, 701, 518, 675, 668, 676, 238, 740]
+  not_judged: {}
+  paired_interval: 0.95
+  metrics: ["1X2:log_loss", "1X2:rps"]
+  calibration: d85
+  market_metrics: ["OU2.5:log_loss", "BTTS:log_loss"]
+  max_market_rel_worse: 0.010
+  retest_end: "2028-07-01T00:00:00Z"

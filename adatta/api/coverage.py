@@ -73,6 +73,11 @@ GROUPS: tuple[tuple[str, str, str], ...] = (
         "Women's club second tiers",
         "history for two women's leagues (D119)",
     ),
+    (
+        "config/youth_competitions.yml",
+        "Youth club leagues",
+        "13 youth and reserve leagues (D121)",
+    ),
     ("config/regional_cups.yml", "Regional cups", "senior men's regional cups (D116)"),
     ("config/calendar_competitions.yml", "Calendar only", "fixture calendars for congestion"),
     ("config/baseline_cups.yml", "Baseline countries' cups", "the data check of D130 Part B"),
@@ -85,6 +90,8 @@ NOT_SERVED = {
                               "(D117, D138).",
     "Women's club leagues": "Not forecast yet: each league waits for its own checks (D119).",
     "Women's club second tiers": "Not forecast: history for its league (D119).",
+    "Youth club leagues": "Not forecast yet: each league waits for its holdout and then its "
+                          "live capture (D121).",
     "Third tiers": "Not modelled: stored as history for cup ties (Stage A).",
     "Calendar only": "Never modelled: loaded for the fixture calendar only (congestion, §6.2).",
     "Baseline countries' cups": "Not modelled yet: fixtures for D130's data check; each "

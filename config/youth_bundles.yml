@@ -1,0 +1,143 @@
+# Youth club leagues (D121's club part; docs/BEYOND_LEAGUES_PLAN.md "Youth club leagues:
+# acceptance", approved 2026-12-19), step 2's data scope on wave B's route: adatta/eval/p6a.py's
+# loader and C2's `scope`, reused, not edited. A new file: the senior and women's bundle files
+# are parts of live fit keys and stay untouched. Written 2026-12-19, after the load and before
+# any score.
+#
+# bundles: one per league, each its own target (no history tier).
+# second_tier_available: required by the shared config, unused (no history tier).
+#
+# rounds: every round-label family loaded 2016-2025 (the label with a trailing " - <n>"
+# stripped), classed as waves A to C:
+#   regular   the regular season, or tables that replace it: Germany's regional groups
+#             ("Nord / Nordost", "West" and its 2019 "Ovest", "Süd / Südwest"), its 2024/25
+#             "1st Group Stage" and "2nd Phase Group A/B" (its main round, every side a U19
+#             Bundesliga side; some lack first-stage matches in the provider's data) and its
+#             2025/26 single table; England's U18 "North" and "South";
+#             Premier League 2's "Group 1" and 2022/23's "Group 2" (its two divisions that
+#             season); Primavera 2's "Group A" and "Group B"; the Netherlands' "Fall Season" and
+#             "Spring Season"; Brazil's "1st Phase"
+#   phase     a post-split phase between the same league's sides: counts only if both sides
+#             played that league-season's regular season (adatta.eval.c2.scope): Germany's
+#             2022/23 "Special Stage" leagues; Portugal's and
+#             Russia's championship, lower-table and relegation rounds
+#   excluded  knockouts, finals, play-offs and play-outs; Portugal's 2022/23 "Abertura" (a cup
+#             played alongside the league)
+# A label not listed fails loading (tests/test_youth.py).
+second_tier_available: "07-01"
+
+bundles:
+  england_pl2: [702]
+  england_u18_north: [695]
+  england_u18_south: [696]
+  germany_u19: [488]
+  italy_primavera_1: [705]
+  italy_primavera_2: [706]
+  portugal_u23: [701]
+  belgium_reserves: [518]
+  netherlands_u21: [675]
+  czech_u19: [668]
+  poland_u19: [676]
+  russia_youth: [238]
+  brazil_u20: [740]
+
+# D109's rule from venues, measured by `python -m adatta.eval.youth grounds` before any score.
+no_home: []
+
+rounds:
+  702:   # Premier League 2 Division One
+    Regular Season: regular
+    Group 1: regular
+    Group 2: regular
+    Round of 16: excluded
+    Quarter-finals: excluded
+    Semi-finals: excluded
+    Final: excluded
+    Promotion Play-offs - Semi-finals: excluded
+    Promotion Play-offs - Final: excluded
+  695:   # U18 Premier League - North
+    North: regular
+  696:   # U18 Premier League - South
+    South: regular
+  488:   # U19 Bundesliga
+    Nord / Nordost: regular
+    West: regular
+    Ovest: regular
+    Süd / Südwest: regular
+    Regular Season: regular
+    1st Group Stage: regular
+    2nd Phase Group A: regular
+    2nd Phase Group B: regular
+    Special Stage - Preliminary Round: phase
+    Special Stage - League A: phase
+    Special Stage - League B: phase
+    Preliminary: excluded
+    Round of 16: excluded
+    Quarter-finals: excluded
+    Semi-finals: excluded
+    Final: excluded
+    Championship - 8th Finals: excluded
+    Championship - Quarter-finals: excluded
+    Championship - Semi-finals: excluded
+    Championship - Final: excluded
+  705:   # Campionato Primavera - 1
+    Regular Season: regular
+    Play-offs: excluded
+    Quarter-finals: excluded
+    Semi-finals: excluded
+    Final: excluded
+    Championship - Semi-finals: excluded
+    Championship - Final: excluded
+    Relegation Play-out: excluded
+    Relegation Play-offs: excluded
+    Play Out: excluded
+  706:   # Campionato Primavera - 2
+    Group A: regular
+    Group B: regular
+    Quarter-finals: excluded
+    Semi-finals: excluded
+    Final: excluded
+    Championship - Final: excluded
+    Promotion - Final: excluded
+    Promotion Play-offs - Quarter-finals: excluded
+    Promotion Play-offs - Semi-finals: excluded
+    Promotion Play-offs - Final: excluded
+    Promotion Play-offs - Finals: excluded
+    Relegation Play-offs - Finals: excluded
+  701:   # Liga Revelação U23
+    Regular Season: regular
+    Championship Round: phase
+    Championship Group: phase
+    Lower Table Round: phase
+    Relegation Round: phase
+    Losers Stage: phase
+    Abertura - Group stage: excluded
+    Abertura - Classification: excluded
+    Abertura - Semi-finals: excluded
+    Abertura - 3rd Place Final: excluded
+    Abertura - Final: excluded
+  518:   # Reserve Pro League
+    Regular Season: regular
+  675:   # U21 Divisie 1
+    Regular Season: regular
+    Fall Season: regular
+    Spring Season: regular
+    Final: excluded
+    Championship - Final: excluded
+    Promotion Play-offs - Final: excluded
+  668:   # 1. Liga U19
+    Regular Season: regular
+  676:   # Central Youth League
+    Regular Season: regular
+  238:   # Youth Championship
+    Regular Season: regular
+    Championship Round: phase
+    Lower Table Round: phase
+    Relegation Round: phase
+    Final: excluded
+  740:   # Brasileiro U20 A
+    1st Phase: regular
+    Quarter-finals: excluded
+    Semi-finals: excluded
+    Final: excluded
+    Finals: excluded

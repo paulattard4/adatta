@@ -1099,7 +1099,7 @@ def _load(leagues: list[int], xg: bool = False, manager: bool = False) -> pl.Dat
 
     with get_session() as s:
         lag = harness.load_config().result_available_after_hours
-        from adatta.eval import p6a, p6b, p6c, wclub
+        from adatta.eval import p6a, p6b, p6c, wclub, youth
 
         if c2.bundle_for(leagues) is not None:  # C2 scope: rounds, targets, availability
             df, _ = c2.load_matches(s, leagues, lag)
@@ -1111,6 +1111,8 @@ def _load(leagues: list[int], xg: bool = False, manager: bool = False) -> pl.Dat
             df, _ = wclub.load_matches(s, leagues, lag)
         elif p6c.bundle_for(leagues) is not None:  # Phase 6 wave C (D120), as wave B
             df, _ = p6c.load_matches(s, leagues, lag)
+        elif youth.bundle_for(leagues) is not None:  # youth club leagues (D121), as wave B
+            df, _ = youth.load_matches(s, leagues, lag)
         else:
             df, _ = harness.load_matches(s, leagues)
         if xg:

@@ -236,3 +236,48 @@ def test_a_national_load_never_reflags_a_known_club() -> None:
     assert not got["23"].is_national and got["23"].country == "USA"  # asked, stayed a club
     assert got["24"].is_national  # neither: upgraded, as before
     assert got["50"].is_national and got["50"].gender == "women"  # new national side
+
+
+def test_youth_club_sides_take_their_competitions_level() -> None:
+    """Youth club leagues (D121, 2026-12-19): a club side first seen in a youth competition is
+    stored at a youth level, from its name ("Arsenal U21") or else the competition's; a side
+    with no age in its name already in a senior club competition keeps "senior" (a provider
+    slip); a senior competition never changes a club's level."""
+    from typing import Any
+
+    s = _session()
+
+    def fx(fid: int, home: int, away: int, names: dict[int, str]) -> dict[str, Any]:
+        return {"fixture": {"id": fid, "date": "2024-09-01T15:00:00+00:00",
+                            "status": {"short": "NS"}},
+                "league": {"id": 0, "round": "Regular Season - 1"},
+                "teams": {"home": {"id": home, "name": names[home]},
+                          "away": {"id": away, "name": names[away]}},
+                "goals": {"home": None, "away": None},
+                "score": {"halftime": {"home": None, "away": None},
+                          "fulltime": {"home": None, "away": None}}}  # fmt: skip
+
+    names = {1: "Arsenal", 2: "Chelsea", 3: "Arsenal U21", 4: "Bayern II", 5: "Everton U21"}
+    for league, level, teams in ((39, "senior", (1, 2)), (46, "senior", (5, 2)),
+                                 (702, "u21", (3, 4)), (488, "u19", (4, 1)),
+                                 (702, "u21", (5, 3))):  # fmt: skip
+        comp = normalize.ensure_competition(s, league_id=league, name="x", country="England",
+                                            level=level, tier="1")  # fmt: skip
+        season = normalize.ensure_season(s, comp.competition_id, 2024)
+        normalize.ingest_fixtures(s, season, [fx(league * 100 + teams[0], *teams, names)],
+                                  "England")  # fmt: skip
+    got = normalize.teams_by_ref(s, {str(i): n for i, n in names.items()})
+    # Everton U21 played a senior cup first: an age in its name still wins
+    assert [got[str(i)].team_level for i in (1, 2, 3, 4, 5)] == [
+        "senior",
+        "senior",
+        "u21",
+        "u21",
+        "u21",
+    ]
+    # a senior competition never changes a club's level
+    comp = normalize.ensure_competition(s, league_id=40, name="x", country="England",
+                                        level="senior", tier="2")  # fmt: skip
+    normalize.ingest_fixtures(s, normalize.ensure_season(s, comp.competition_id, 2024),
+                              [fx(4000, 3, 2, names)], "England")  # fmt: skip
+    assert got["3"].team_level == "u21"

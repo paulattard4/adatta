@@ -6083,6 +6083,206 @@ data loads with them, and their dev run waits as above.
 **Defaults stated, not choices:** youth: no restriction (D60), these are youth sides by design;
 youth sides never enter a senior model's training; ids from the provider's list.
 
+### Youth club leagues: acceptance (drafted 2026-12-19, owner: "draft the youth club leagues' acceptance now"; approved 2026-12-19: "Approve and build")
+
+D121's club part (approved 2026-12-09, register O27), made concrete. Seen so far: the provider's
+league ids and seasons in the fixture lists stored on 2026-12-09. No youth match is loaded and no
+score has been read; the holdout (2024 and 2025 seasons) has been locked since 2026-12-09.
+
+**The 13 leagues**, each its own bundle (no history tier), from the stored lists:
+
+| League | Id | Seasons stored | Holdout 2024-2025 (D121's count) |
+|---|---|---|---|
+| England Premier League 2 Division One | 702 | 2020-2026 | 580 |
+| England U18 Premier League North | 695 | 2020-2026 | 332 |
+| England U18 Premier League South | 696 | 2020-2026 | 367 |
+| Germany U19 Bundesliga | 488 | 2016-2026 (a new format from 2024/25) | 1,782 |
+| Italy Campionato Primavera 1 | 705 | 2020-2026 | 772 |
+| Italy Campionato Primavera 2 | 706 | 2020-2026 | 982 |
+| Portugal Liga Revelação U23 | 701 | 2020-2026 | 480 |
+| Belgium Reserve Pro League | 518 | 2019-2026 | 275 |
+| Netherlands U21 Divisie 1 | 675 | 2020-2026 | 225 |
+| Czech Republic 1. Liga U19 | 668 | 2020-2026 | 480 |
+| Poland Central Youth League | 676 | 2020-2026 | 480 |
+| Russia Youth Championship | 238 | 2019-2026 | 524 |
+| Brazil Brasileiro U20 A (calendar year) | 740 | 2020-2026 | 395 |
+
+**Against the spec (§10.5), raised, not silently diverged:** the spec's end state for youth is a
+separate strength process per level with a prior from the parent club (`parent_team_id`), a
+player-first strength (the lineup offset doing most of the work), age drift with a larger
+variance reset at each season, and player registrations bridging levels onto the global scale.
+It also says most youth competitions will sit on the results-only capability tier, which the
+degradation rules accept (principle 8). This acceptance is that tier, as D121 approved: Phase
+1a per league, no parent prior, no player terms. What it keeps from §10.5: youth projections
+are marked low-confidence by default in the confidence profile; `team_level` is a segment;
+youth results stay out of every headline metric (each league has its own gate); heavy tails are
+checked (the tail bar, 30 goals if needed). The parent link, player bridging and season resets
+are later work, each with its own acceptance.
+
+**Steps, each after the last passes:**
+1. **Load** (`config/youth_competitions.yml`, fixture lists only, about 90 requests once; no
+   match detail, no live capture yet): the results the model needs.
+2. **Dev, gate, holdout** (0 requests): wave B's route; the holdout opens once, on the owner's
+   word, after the gate is committed.
+3. **Live** for passing leagues: capture (about 100-170 requests a day with D121's
+   internationals, which load now but wait for their own dev run), the match-detail backfill
+   (about 2,500 once), the serving check, then serving. Capture starts only after the previous
+   change's quota week (Serie C's, from 26 December), one change to the day's requests at a time.
+
+**Youth sides are labelled youth (a fix before loading).** A club side is stored today with
+`team_level` "senior" whatever its competition. Youth competitions get their level in the config
+(`u18`, `u19`, `u20`, `u21`, `u23`, or `youth` where ages mix), and a club side first seen in one
+takes that level (as D119 made a club's gender follow its competition); a side already seen in a
+senior club competition keeps "senior" (a provider slip, as D119 (c)). With a test.
+
+**Defaults stated, not choices:**
+- **Model:** Phase 1a (`phase1a_selected`: half-life 365 days, team prior sd 0.5) not tuned; the
+  dev bar shows whether it copes with sides that change more each year. Matrices to 20 goals
+  (to 30 if a league's dev tail at 20 is over 1e-4).
+- **Windows (D121):** warm-up 2020, dev 2021-2023, holdout 2024-2025 (2024/25-2025/26 where
+  split; Brazil's 2024 and 2025). Germany's and Belgium's and Russia's earlier seasons add warm-up.
+- **Home advantage:** D109's rule from venues before any score (youth sides often share a
+  training ground, so it may bite here).
+- **Out of scope:** play-offs and knockouts (Germany's finals from 2024/25, Primavera 1's
+  play-offs), as the senior waves; MLS Next Pro and Ukraine's U19 (too few seasons); the UEFA
+  Youth League and youth cups.
+- **No odds** for most: forecasts shown with no edge; every target joins `exclude_leagues` before
+  it is served.
+
+**Checks (a)-(i) as D108, plus two:**
+- **(a) Scope:** every round label classed (unclassed fails a test); Germany's 2024/25 preliminary
+  and main rounds classed from their labels at load.
+- **(b) Counts** (no score): one season before the first scored dev season, two scored dev
+  seasons, 150 warm holdout matches. A league short of it is left out of the opening.
+- **(c) No side effects:** every senior model's `load_matches`, configs and fit keys unchanged;
+  no youth league's side id is a side of a senior league (listed if any, and kept out).
+- **(d) Youth labels:** every side of the 13 is stored at a youth level after the load.
+- **(e) Dev bar:** each league beats its base rates and a league-only Poisson on 1X2 log loss
+  (warm dev matches); a failure goes no further.
+- **(f) Holdout** (`config/youth_gate.yml` written after the dev bar, before opening; opening
+  "youth_club" added to the markers): each league alone at 95%, 1X2 log loss and RPS intervals
+  below 0, D85 on each outcome as registered (D121, whose checks these are, was approved
+  2026-12-09, before D144's scope, as for D119 and D120), goals markets market by market at 1.0%, a failing
+  league gets the live retest to 2028-07-01. Detectable gains stated in the gate before opening.
+- **(g)-(i)** serving check, edge exclusions, reproducibility and one register row (O27,
+  amended before any score).
+
+**Cost:** no money. About 90 requests to load, then 0 until step 3. Build about a day (wave C's
+code), the dev bar minutes locally. Not on a Monday; one backtest at a time.
+
+### Youth club leagues: load, build and checks (a)-(d) (2026-12-19, owner: "Approve and build")
+
+**Loaded:** `config/youth_competitions.yml`, fixture lists only: 84 requests, the 13 leagues'
+seasons 2016-2025 (Germany) or 2019/2020-2025. No match detail, no capture.
+
+**Built:** `config/youth_bundles.yml` (13 bundles, every round family classed),
+`adatta/eval/youth.py` (wave B's loader and bar, reused; `report`, `links`, `counts`, `sides`,
+`grounds`, `dev-bar`), `tests/test_youth.py` (7), and the youth labels in
+`adatta/adapters/normalize.py` (`YOUTH_LEVELS`, `_in_senior_clubs`, `_club_level`;
+`tests/test_team_levels.py`). Reports in `reports/youth/`.
+
+**Three amendments, 2026-12-19, after the load and before any score (dev bar included):**
+1. **Labels: an age in the name always wins.** "Newcastle United U21" also had one 2022 match
+   filed under a "Belgium Cup", so the approved rule (a side already in a senior club
+   competition keeps "senior") left it senior. Only a side with no age in its name now keeps
+   "senior" that way; its stored level was corrected.
+2. **Renamed sides are one side.** The provider gives a club's side a new id when the
+   league's age band is renamed: Premier League 2's U23 to U21 in 2022 (0 of 25 ids carried
+   over), Primavera 1's U19 to U20 in 2024 (0 of 20: its whole holdout would start cold),
+   two Polish and two Russian sides. Inside one league, a side whose name equals an earlier
+   side's with the age stripped, and which never played in the same season as it, is that
+   side (`youth.links`, applied in the loader): 44 links, all listed by `links`. Sides that
+   played side by side (a club's U18 and U19 in Poland's 2022/23) stay apart. Spec §4.6's
+   entity resolution, done in the youth loader only; no stored row changes.
+3. **Germany's 2024/25 main round is regular, not phase.** As phase, 128 of its 441 matches
+   fell out as cross-tier: some of its sides have no first-stage matches in the provider's
+   data, yet every side is a U19 Bundesliga side. The phase rule is for rounds that take in
+   another tier's sides, which this is not.
+
+**Checks:**
+- **(a) Scope:** every family classed (a test); 21,536 rows kept to 2025 (20,433 regular, 1,106
+  phase), 320 excluded (knockouts, play-offs, Portugal's 2022/23 Abertura cup), 52 cross-tier
+  (Russia 2020/21, a U19 and U20 mix), 2 unscorable (Czech 2020/21, a season cut short).
+- **(b) Counts:** all 13 pass: three scored dev seasons each, warm holdout matches from 204
+  (Netherlands) to 1,537 (Germany).
+- **(c) No side effects:** no youth side plays a senior league. Two play one senior cup tie
+  each, listed: Newcastle United U21 (a 2022 "Belgium Cup" match, a provider slip) and
+  Jindřichův Hradec (a 2019 Czech Cup tie). Senior and women's configs and code unchanged
+  since the build began (`untouched` empty).
+- **(d) Labels:** 470 of 471 sides at a youth level (u18 50, u19 219, u20 71, u21 78, u23 52).
+  The exception is Jindřichův Hradec, which has no age in its name and has that senior cup
+  tie, so it keeps "senior" under the rule.
+- **D109's rule:** no league qualifies (shared grounds 0-2%; Belgium and Poland list no venues),
+  so every league keeps its home term.
+
+### Youth club leagues: dev bar (2026-12-19; register row 90)
+
+`python -m adatta.eval.youth dev-bar` (`reports/youth/dev_bar/20261219T115955Z/bar.json`;
+predictions local only): Phase 1a untuned, dev 2021-2023, warm matches, each league alone,
+1X2 log loss.
+
+| League | n | Phase 1a | Poisson | Base rate | 1a − Poisson [95%] | 1a − base [95%] |
+|---|---|---|---|---|---|---|
+| 702 PL2 | 885 | 1.0441 | 1.0519 | 1.0537 | −0.0078 [−0.0289, +0.0133] | −0.0096 [−0.0308, +0.0117] |
+| 695 U18 North | 484 | 1.0132 | 1.0499 | 1.0547 | −0.0367 [−0.0798, +0.0064] | −0.0415 [−0.0838, +0.0008] |
+| 696 U18 South | 460 | 0.9474 | 1.0221 | 1.0149 | −0.0748 [−0.1165, −0.0330] | −0.0676 [−0.1091, −0.0261] |
+| 488 U19 Bundesliga | 1,431 | 0.9562 | 1.0439 | 1.0385 | −0.0877 [−0.1126, −0.0628] | −0.0823 [−0.1070, −0.0576] |
+| 705 Primavera 1 | 844 | 1.0329 | 1.0643 | 1.0662 | −0.0314 [−0.0509, −0.0119] | −0.0334 [−0.0528, −0.0139] |
+| 706 Primavera 2 | 1,104 | 0.9871 | 1.0625 | 1.0635 | −0.0754 [−0.1002, −0.0505] | −0.0764 [−0.1008, −0.0519] |
+| 701 Portugal U23 | 486 | 1.0425 | 1.0604 | 1.0640 | −0.0179 [−0.0417, +0.0059] | −0.0214 [−0.0452, +0.0024] |
+| 518 Belgium reserves | 324 | 0.9690 | 1.0660 | 1.0690 | −0.0970 [−0.1531, −0.0408] | −0.0999 [−0.1541, −0.0458] |
+| 675 Netherlands U21 | 225 | 0.9970 | 1.0351 | 1.0235 | −0.0381 [−0.0988, +0.0226] | −0.0265 [−0.0903, +0.0373] |
+| 668 Czech U19 | 651 | 0.9516 | 1.0219 | 1.0136 | −0.0703 [−0.1054, −0.0352] | −0.0620 [−0.0970, −0.0269] |
+| 676 Poland U19 | 565 | 1.0066 | 1.0386 | 1.0379 | −0.0320 [−0.0607, −0.0034] | −0.0313 [−0.0600, −0.0027] |
+| 238 Russia youth | 634 | 0.9610 | 1.0512 | 1.0463 | −0.0902 [−0.1260, −0.0544] | −0.0853 [−0.1204, −0.0502] |
+| 740 Brazil U20 | 332 | 0.9910 | 1.0586 | 1.0602 | −0.0676 [−0.1080, −0.0273] | −0.0692 [−0.1083, −0.0300] |
+
+**All 13 go** (the bar is the point estimate, as waves A-C). The tail at 20 goals is at most
+4.9e-6, so no league needs 30. Read for the gate, not a prediction: PL2, U18 North, Portugal and
+the Netherlands have intervals across 0 on dev; the holdout asks for intervals below 0. Youth
+sides gain more than senior ones over base rates (spreads in strength are wider). Next: the gate
+`config/youth_gate.yml` with each league's detectable gain, written before the holdout opens.
+
+### Youth club leagues: the gate (2026-12-19, owner: "Write the gate")
+
+`config/youth_gate.yml`, written after the dev bar and before the opening, never edited. Opening
+`youth_club` (added to `adatta/eval/holdout.py`'s markers). All 13 leagues are judged, each
+alone against its base rates, warm matches of 2024 and 2025 on the weekly plan:
+1. 1X2 log loss and RPS each better, paired 95% interval below 0;
+2. D85 on each 1X2 outcome as registered;
+3. goals markets market by market (OU2.5 and BTTS no more than 1.0% worse, point estimate);
+   a market over is withheld, the league not rejected.
+
+The pooled figure is reported only. Expected lucky passes if no league were better: about 0.3
+of 13. A failing league gets a live retest under the same gate to 2028-07-01. Recorded as
+`phase1a_youth_<league>`.
+
+**Detectable gains** (80% power at 95%, from dev spreads and warm holdout counts; median 5.1%):
+
+| League | Warm n | Detectable | Dev gain |
+|---|---|---|---|
+| 702 PL2 | 540 | 3.7% | 0.9% (under) |
+| 695 U18 North | 332 | 6.9% | 3.9% (under) |
+| 696 U18 South | 356 | 6.6% | 6.7% |
+| 488 U19 Bundesliga | 1,537 | 3.3% | 7.9% |
+| 705 Primavera 1 | 730 | 2.8% | 3.1% |
+| 706 Primavera 2 | 892 | 3.7% | 7.2% |
+| 701 Portugal U23 | 470 | 3.2% | 2.0% (under) |
+| 518 Belgium reserves | 221 | 8.8% | 9.4% |
+| 675 Netherlands U21 | 204 | 9.4% | 2.6% (under) |
+| 668 Czech U19 | 460 | 5.9% | 6.1% |
+| 676 Poland U19 | 452 | 4.4% | 3.0% (under) |
+| 238 Russia youth | 520 | 5.3% | 8.2% |
+| 740 Brazil U20 | 359 | 5.1% | 6.5% |
+
+The five marked "under" may fail for lack of matches rather than lack of skill; Primavera 1,
+Czech U19 and U18 South sit about at theirs. Stated now, not read from the holdout.
+
+**Code:** `youth.holdout` and `youth.record` (the women's club leagues' form), the loader added
+to `backtest._load`, and a gate test (`tests/test_youth.py`, 8). Run with
+`python -m adatta.eval.youth holdout --run-id <id>`, once, on the owner's word after the gate
+is committed.
+
 ## Phase 6 scale-out: scope (D102, approved 2026-12-04)
 
 Owner, 2026-12-04: "Approve all three": (1) (a) all 35 countries, (2) (a) own bundles, (3) (a)

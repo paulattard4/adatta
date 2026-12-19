@@ -1,0 +1,93 @@
+{
+ "702": {
+  "matches": 1228,
+  "with_venue": 1227,
+  "coverage": 0.999185667752443,
+  "shared": 0.0008149959250203749,
+  "no_home": false
+ },
+ "695": {
+  "matches": 650,
+  "with_venue": 650,
+  "coverage": 1.0,
+  "shared": 0.0,
+  "no_home": false
+ },
+ "696": {
+  "matches": 626,
+  "with_venue": 626,
+  "coverage": 1.0,
+  "shared": 0.0,
+  "no_home": false
+ },
+ "488": {
+  "matches": 2112,
+  "with_venue": 2112,
+  "coverage": 1.0,
+  "shared": 0.0004734848484848485,
+  "no_home": false
+ },
+ "705": {
+  "matches": 1158,
+  "with_venue": 1158,
+  "coverage": 1.0,
+  "shared": 0.0,
+  "no_home": false
+ },
+ "706": {
+  "matches": 1536,
+  "with_venue": 1536,
+  "coverage": 1.0,
+  "shared": 0.0006510416666666666,
+  "no_home": false
+ },
+ "701": {
+  "matches": 734,
+  "with_venue": 734,
+  "coverage": 1.0,
+  "shared": 0.004087193460490463,
+  "no_home": false
+ },
+ "518": {
+  "matches": 534,
+  "with_venue": 0,
+  "coverage": 0.0,
+  "shared": 0.0,
+  "no_home": false
+ },
+ "675": {
+  "matches": 327,
+  "with_venue": 327,
+  "coverage": 1.0,
+  "shared": 0.0,
+  "no_home": false
+ },
+ "668": {
+  "matches": 776,
+  "with_venue": 776,
+  "coverage": 1.0,
+  "shared": 0.0,
+  "no_home": false
+ },
+ "676": {
+  "matches": 959,
+  "with_venue": 0,
+  "coverage": 0.0,
+  "shared": 0.0,
+  "no_home": false
+ },
+ "238": {
+  "matches": 1154,
+  "with_venue": 1153,
+  "coverage": 0.9991334488734835,
+  "shared": 0.003469210754553339,
+  "no_home": false
+ },
+ "740": {
+  "matches": 560,
+  "with_venue": 560,
+  "coverage": 1.0,
+  "shared": 0.017857142857142856,
+  "no_home": false
+ }
+}

@@ -11,7 +11,7 @@
 # rounds: every round-label family seen 2016-2025 (the label with a trailing " - <n>" stripped),
 # classed as
 #   regular   the regular season, or a table that replaces it (Greece's Super League 2 groups,
-#             Cyprus 2019, Malta's Opening / Closing and Second Stage - Main)
+#             Cyprus 2019, Malta's Opening / Closing, First Stage - Main and Second Stage - Main)
 #   phase     a post-split phase between the same league's sides (D103 choice 1 (a)): counts
 #             only if both sides played that league-season's regular season, and a group of
 #             fewer than three sides is a tie, not a phase (adatta.eval.c2.scope)
@@ -58,6 +58,10 @@ rounds:
     Opening: regular
     Closing: regular
     Second Stage - Main: regular
+    # the provider's label for the first-stage round robin from 2026/27 (12 sides, rounds 1-11,
+    # 2025/26's "Opening"); classed 2026-12-19 (owner: "Do both"), after the Monday refit
+    # failed on it as unclassed (serve run 50378535084)
+    First Stage - Main: regular
     Opening - 2nd Phase: phase
     Closing - 2nd Phase: phase
     First Stage - Top 6: phase

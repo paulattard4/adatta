@@ -178,6 +178,9 @@ jobs:
         # config/c2_laplace_gate.yml: from the week before its window opens; seconds each
         run: uv run --frozen --group model python -m adatta.model.c2_laplace_live draws
       - name: Phase 6 wave A Phase 1a refits (D103)
+        # each wave's step runs even if an earlier one failed, so one league's data can't block
+        # the other waves (owner, 2026-12-19); a failure still fails the job and alerts
+        if: ${{ success() || failure() }}
         # the bundles with a champion league or a D105 retested one (whose shadow forecasts
         # are stored once, never served), this Monday 00:00 UTC; seconds each
         env:
@@ -186,6 +189,7 @@ jobs:
           uv run --frozen --group model python -m adatta.model.p6a_live refit
           ${AS_OF:+--as-of "$AS_OF"}
       - name: Phase 6 wave B Phase 1a refits (D108)
+        if: ${{ success() || failure() }}
         # the bundles with a champion league or a retested one (D108 choice 2 (a): shadow
         # forecasts stored once, never served), this Monday 00:00 UTC; seconds each
         env:
@@ -194,6 +198,7 @@ jobs:
           uv run --frozen --group model python -m adatta.model.p6b_live refit
           ${AS_OF:+--as-of "$AS_OF"}
       - name: Women's club leagues Phase 1a refits (D119, D146)
+        if: ${{ success() || failure() }}
         # the bundles with a champion league or a retested one (D119 (h): shadow forecasts stored
         # once, never served), this Monday 00:00 UTC, each with its own Phase 1a settings
         # (NWSL's, D146) and 30-goal matrices; seconds each

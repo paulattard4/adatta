@@ -6879,6 +6879,24 @@ Register O14, opened before any score.
 - **0 API requests.** The first shadow forecasts come from the first Monday refit after this
   is deployed.
 
+### Phase 6 wave A: Malta's relabelled first stage (2026-12-19, owner: "Do both")
+
+- **Found:** the provider now labels Malta Premier League's 2026/27 first-stage round robin
+  (12 sides, rounds 1-11, 66 played) "First Stage - Main"; 2025/26's was "Opening", classed
+  regular. The 2026-12-14 refit (model_run 231) trained on 1,146 matches, so the relabel came
+  after it. The loader refuses an unclassed label, so the serve run of 2026-12-18 (50378535084)
+  failed in wave A's step at Malta, its second bundle, and wave B's step was skipped. Monday
+  2026-12-21's would also have skipped wave A's later bundles, wave B and the women's refits.
+- **Fixed:** "First Stage - Main" classed `regular` in `config/p6a_bundles.yml`, as "Opening".
+  The file is in wave A's live fit key, so every wave A bundle refits under a new key on
+  2026-12-21; no other bundle's training rows change. Malta's refit as of 2026-12-14 now trains
+  on 1,146 matches, as model_run 231 did, so its retest shadow (D105) continues on the same
+  rows. No served forecast and no verdict changes (Malta is not served).
+- **`serve.yml`:** the wave A, wave B and women's refit steps run even if an earlier step
+  failed (`if: success() || failure()`), so one league's data can't block the other waves; a
+  failure still fails the job and alerts.
+- **Checked:** all 68 bundles of C2, waves A and B and the women load with no unclassed label.
+
 ### Leagues that share stadiums: no home advantage, tested on Malta (drafted 2026-12-07 before building; D109, approved 2026-12-07)
 
 Owner, 2026-12-07: "for malta we don't really have home stadiums, there are about 3 or 4

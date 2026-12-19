@@ -24,6 +24,14 @@
 #   excluded  knockouts, finals, play-offs and play-outs; Portugal's 2022/23 "Abertura" (a cup
 #             played alongside the league)
 # A label not listed fails loading (tests/test_youth.py).
+#
+# Added 2026-12-19 after the holdout was read, when the 2026 season was loaded for serving
+# (docs/BEYOND_LEAGUES_PLAN.md "Youth club leagues: serving built"): Primavera 2's and Brazil's
+# 2026 "Regular Season" (regular), Russia's 2026 "Final - Relegation" (excluded), and Germany's
+# "Preliminary" moved from excluded to regular: its 2026/27 first stage (406 league matches)
+# carries that label, and its one earlier match (2025/26, Stuttgart v Jahn Regensburg, a
+# September league match) was a regular match under an odd label. That adds one match to
+# Germany's 2025/26 rows; Germany's holdout verdict (rejected) stands as read.
 second_tier_available: "07-01"
 
 bundles:
@@ -71,7 +79,7 @@ rounds:
     Special Stage - Preliminary Round: phase
     Special Stage - League A: phase
     Special Stage - League B: phase
-    Preliminary: excluded
+    Preliminary: regular
     Round of 16: excluded
     Quarter-finals: excluded
     Semi-finals: excluded
@@ -92,6 +100,7 @@ rounds:
     Relegation Play-offs: excluded
     Play Out: excluded
   706:   # Campionato Primavera - 2
+    Regular Season: regular
     Group A: regular
     Group B: regular
     Quarter-finals: excluded
@@ -135,8 +144,10 @@ rounds:
     Lower Table Round: phase
     Relegation Round: phase
     Final: excluded
+    Final - Relegation: excluded
   740:   # Brasileiro U20 A
     1st Phase: regular
+    Regular Season: regular
     Quarter-finals: excluded
     Semi-finals: excluded
     Final: excluded

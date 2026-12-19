@@ -90,8 +90,8 @@ NOT_SERVED = {
                               "(D117, D138).",
     "Women's club leagues": "Not forecast yet: each league waits for its own checks (D119).",
     "Women's club second tiers": "Not forecast: history for its league (D119).",
-    "Youth club leagues": "Not forecast yet: each league waits for its holdout and then its "
-                          "live capture (D121).",
+    "Youth club leagues": "Not forecast yet: the eight holdout champions wait for their live "
+                          "capture (D121); the other five are retested live from 2027-01-11.",
     "Third tiers": "Not modelled: stored as history for cup ties (Stage A).",
     "Calendar only": "Never modelled: loaded for the fixture calendar only (congestion, §6.2).",
     "Baseline countries' cups": "Not modelled yet: fixtures for D130's data check; each "

@@ -35,13 +35,14 @@ UNAVAILABLE = [
 
 def leagues(conf: c2.C2Config | None = None) -> dict[int, str]:
     """Baseline league -> its bundle: the C2 top flights, Phase 6 waves A's and B's target
-    leagues, the women's top flights and wave C's third tiers (D103, D108, D119, D120; only
-    champions are forecast, the rest say why not)."""
-    from adatta.eval import p6a, p6b, p6c, wclub
+    leagues, the women's top flights, wave C's third tiers and the youth club leagues (D103,
+    D108, D119, D120, D121; only champions are forecast, the rest say why not)."""
+    from adatta.eval import p6a, p6b, p6c, wclub, youth
 
     conf = conf or c2.load_config()
     out = {ls[0]: b for b, ls in conf.bundles.items()}
-    for pc in (p6a.load_config(), p6b.load_config(), wclub.load_config(), p6c.load_config()):
+    for pc in (p6a.load_config(), p6b.load_config(), wclub.load_config(), p6c.load_config(),
+               youth.load_config()):  # fmt: skip
         out |= {lg: b for b in pc.bundles for lg in pc.targets_of(b)}
     return out
 
@@ -50,10 +51,10 @@ def _family(session: Session, league: int) -> tuple[cs.Family, str]:
     got = cs.family_of(session, league)
     if got is not None:
         return got
-    from adatta.eval import p6a, p6b, p6c, wclub
+    from adatta.eval import p6a, p6b, p6c, wclub, youth
 
     for i, pc in ((1, p6a.load_config()), (2, p6b.load_config()), (3, wclub.load_config()),
-                  (4, p6c.load_config())):  # fmt: skip
+                  (4, p6c.load_config()), (5, youth.load_config())):  # fmt: skip
         for b in pc.bundles:
             if league in pc.targets_of(b):
                 return cs.families()[i], b
@@ -75,12 +76,14 @@ TIERS_OTHER = {"england_lower": "third and fourth tiers"}
 def tiers(bundle: str, family: str = "") -> str:
     """What a baseline bundle's leagues are, in words. The women's bundles are a top flight
     alone, except England's and Germany's (with their second tier, D119); wave C's are a third
-    tier with the second tier above it (D120)."""
+    tier with the second tier above it (D120); the youth bundles a youth league alone (D121)."""
     if family == "wclub":
         return ("top flight and second tier" if bundle in ("england", "germany")
                 else "top flight")  # fmt: skip
     if family == "p6c":
         return "third tier and second tier"
+    if family == "youth":
+        return "youth league"
     return TIERS_OTHER.get(bundle, "top flight and second tier")
 
 
@@ -133,6 +136,9 @@ def confidence(m: v.MatchRow, run: models.ModelRun | None, fit: c2_live.Fit | No
                                if "p6b" in champion.model_name
                                else " and its own tier's holdout (D120)."
                                if "p6c" in champion.model_name
+                               else " and its own holdout (D121; youth: low confidence by "
+                                    "default)."
+                               if "youth" in champion.model_name
                                else " and its own holdout (D146)."
                                if champion.model_name == "phase1a_wclub_254"
                                else " and its own holdout (D119)."

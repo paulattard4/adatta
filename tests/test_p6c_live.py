@@ -51,7 +51,7 @@ def test_wave_c_is_a_family_outside_the_playoff_trial() -> None:
     from adatta.sim import playoff_trial as pt
 
     fams = cs.families()
-    fam = fams[-1]
+    fam = fams[4]
     assert fam.name == "p6c" and fam.label == p6c_serve.LABEL and "p6c" not in pt.TRIAL_FAMILIES
     fake = cs.Family(**{**fam.__dict__, "champions": lambda s: {138: 1, 942: 1, 943: 1}})
     _, bundle_of, _ = fake.served(None)  # type: ignore[arg-type]

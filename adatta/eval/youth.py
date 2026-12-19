@@ -11,6 +11,7 @@ of live fit keys, so they are reused, never edited.
     python -m adatta.eval.youth dev-bar    # (e): Phase 1a vs the baselines on dev
     python -m adatta.eval.youth holdout --run-id <id>   # (f): once, after the gate is committed
     python -m adatta.eval.youth record --verdict <json> --bar <json>
+    python -m adatta.eval.youth serving-check   # (g): the live path reproduces; shadow since
 
 Windows (D121): warm-up to 2020, dev 2021-2023 (`eval_config`), holdout 2024-2025 (the
 harness's). Renamed sides (amended 2026-12-19, before any score): the provider gives a club's
@@ -121,6 +122,30 @@ def relink(session: Session, rows: pl.DataFrame) -> pl.DataFrame:
     if not found:
         return rows
     return rows.with_columns(home=pl.col("home").replace(found), away=pl.col("away").replace(found))
+
+
+def all_sides(session: Session, leagues: list[int]) -> pl.DataFrame:
+    """Every match of `leagues` in any status (league_id, season, home, away): sides only."""
+    M, S, C = models.Match, models.Season, models.Competition
+    rows = session.execute(
+        select(C.source_ref, S.year, M.home_team_id, M.away_team_id)
+        .join(S, S.season_id == M.season_id).join(C, C.competition_id == S.competition_id)
+        .where(C.source_ref.in_([str(lg) for lg in leagues]))
+    ).all()  # fmt: skip
+    return pl.DataFrame([(int(r[0]), int(r[1]), int(r[2]), int(r[3])) for r in rows],
+                        schema=["league_id", "season", "home", "away"], orient="row")  # fmt: skip
+
+
+def aliases(session: Session, leagues: list[int]) -> dict[int, int]:
+    """Serving's {renamed side id: the id the fit knows}: `links` over every match of the
+    leagues, scheduled ones included, so a side renamed at a season's start is known before
+    its first result. Its chains' first ids are those `relink` uses for training (a side
+    first seen in a scheduled match is always later than every side with a result)."""
+    rows = all_sides(session, leagues)
+    if not rows.height:
+        return {}
+    ids = sorted(set(rows["home"].to_list()) | set(rows["away"].to_list()))
+    return links(rows, side_names(session, ids))
 
 
 def load_matches(session: Session, leagues: list[int], lag_hours: float,
@@ -355,10 +380,131 @@ def record(session: Session, res: dict[str, Any], bar: dict[str, Any],
     return out
 
 
+# ------------------------------------------------------------------------ (g) serving check
+
+
+def _matrix_1x2(fit: Any, r: dict[str, Any], goals: int) -> Any:
+    import numpy as np
+
+    m, _ = fit.matrix(r["home"], r["away"], r["league_id"], goals)
+    a, c = np.indices(m.shape)
+    got = np.array((m[a > c].sum(), np.trace(m), m[a < c].sum()))
+    return np.abs(got - (r["p_home"], r["p_draw"], r["p_away"])).max()
+
+
+REPRODUCED = ("russia_youth", "italy_primavera_1", "england_pl2", "belgium_reserves")
+
+
+def reproduce(bundles: tuple[str, ...] = REPRODUCED, weeks: int = 3) -> dict[str, Any]:
+    """(g): the live refit (`youth_live.fit_as_of`, with `with_aliases`) against (1) a cold
+    one-week `walk_forward` refit of `p6b.predictions` on dev weeks (2023: the same model and
+    arithmetic, to 1e-9) and (2) the holdout's scored forecasts on holdout weeks, read from its
+    stored predictions (warm-started weekly, so within the optimiser's tolerance). Primavera 1
+    and PL2 carry renamed sides. Metrics only."""
+    import numpy as np
+
+    from adatta.db.session import get_session
+    from adatta.model import backtest as bt
+    from adatta.model import youth_live
+
+    conf = load_config()
+    scored = pl.read_parquet("reports/youth/holdout/local-youth-20261219/predictions.parquet")
+    scored = scored.filter(pl.col("model") == "dixon_coles")
+    out: dict[str, Any] = {}
+    for b in bundles:
+        leagues = conf.bundles[b]
+        cfg = youth_live.scoring_config(b, conf)
+        df = bt._load(leagues)
+        with get_session() as s:
+            alias = aliases(s, leagues)
+            s.rollback()
+
+        def live(week: datetime, b: str = b, leagues: list[int] = leagues,
+                 cfg: harness.EvalConfig = cfg, df: pl.DataFrame = df,
+                 alias: dict[int, int] = alias) -> Any:  # fmt: skip
+            return youth_live.with_aliases(
+                youth_live.fit_as_of(df, leagues, cfg, week, b, conf), alias
+            )
+
+        plan = harness.refit_plan(df, cfg, [2023], 7)
+        dev = [plan[i][0] for i in np.linspace(0, len(plan) - 1, weeks).astype(int)]
+        cold_max, n_cold = 0.0, 0
+        for week in dev:
+            end = week.timestamp() + 7 * 86400
+            k = pl.col("kickoff").dt.epoch("s")
+            one = df.with_columns(target=pl.col("target") & (k >= week.timestamp()) & (k < end))
+            ref = p6b.predictions(one, leagues, cfg, [2023], conf)
+            ref = ref.filter(pl.col("model") == "dixon_coles")
+            fit = live(week)
+            for r in ref.iter_rows(named=True):
+                cold_max = max(cold_max, float(_matrix_1x2(fit, r, cfg.max_goals)))
+                n_cold += 1
+        mine = scored.filter(pl.col("bundle") == b)
+        hw = sorted(mine["as_of"].unique().to_list())
+        hw = [hw[i] for i in np.linspace(0, len(hw) - 1, weeks).astype(int)]
+        scored_max, n_scored = 0.0, 0
+        for week in hw:
+            fit = live(week)
+            for r in mine.filter(pl.col("as_of") == week).iter_rows(named=True):
+                scored_max = max(scored_max, float(_matrix_1x2(fit, r, cfg.max_goals)))
+                n_scored += 1
+        out[b] = {"dev_weeks": [w.isoformat() for w in dev], "n_cold": n_cold,
+                  "vs_cold_refit": cold_max, "holdout_weeks": [w.isoformat() for w in hw],
+                  "n_scored": n_scored, "vs_scored": scored_max, "aliases": len(alias)}  # fmt: skip
+        print(b, out[b], flush=True)
+    return out
+
+
+def shadow(now: datetime | None = None) -> tuple[pl.DataFrame, dict[str, Any]]:
+    """(g): the serving code path (`youth_live`'s fit, `sim.youth_serve.markets`) on the
+    champion leagues' matches since the holdout (the 2026 season: 2026/27 to date, Brazil's
+    2026), as of each Monday (C2's `shadow_bundle` and `shadow_verdict`). The retested leagues
+    are not scored here (O42 reads them once). Metrics only."""
+    from functools import partial
+
+    from adatta.db.session import get_session
+    from adatta.eval import c2_serve
+    from adatta.model import backtest as bt
+    from adatta.model import youth_live
+    from adatta.sim import youth_serve
+
+    now = now or datetime.now(UTC)
+    conf = load_config()
+    with get_session() as s:
+        champs = set(youth_live.champions(s))
+        s.rollback()
+    frames = []
+    for name, leagues in conf.bundles.items():
+        if leagues[0] not in champs:
+            continue
+        cfg = youth_live.scoring_config(name, conf)
+        fit = partial(youth_live.fit_as_of, conf=conf)
+        pred = c2_serve.shadow_bundle(bt._load(leagues), leagues, cfg, name, now,
+                                      markets=youth_serve.markets, fit_as_of=fit)  # fmt: skip
+        frames.append(pred)
+        print(f"{name}: {pred.height // 2} matches", flush=True)
+    pred = pl.concat([f for f in frames if f.height])
+    return pred, c2_serve.shadow_verdict(pred)
+
+
+def serving_check(out: Path) -> dict[str, Any]:
+    from adatta.eval import c2_serve
+
+    rep = reproduce()
+    pred, verdict = shadow()
+    out.mkdir(parents=True, exist_ok=True)
+    pred.write_parquet(out / "predictions.parquet")  # match level: local only, not in git
+    res = {"reproduce": rep, "shadow": verdict}
+    (out / "serving_check.json").write_text(json.dumps(res, indent=2, default=str))
+    print("\n".join(c2_serve.shadow_lines(verdict)))
+    print(f"written {out}")
+    return res
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="python -m adatta.eval.youth")
     ap.add_argument("cmd", choices=("report", "links", "counts", "sides", "grounds", "dev-bar",
-                                    "holdout", "record"))  # fmt: skip
+                                    "holdout", "record", "serving-check"))  # fmt: skip
     ap.add_argument("--out", default="reports/youth")
     ap.add_argument("--run-id", default="")
     ap.add_argument("--verdict", default="")
@@ -390,6 +536,9 @@ def main() -> None:
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     if args.cmd == "dev-bar":
         dev_bar(out / "dev_bar" / stamp)
+        return
+    if args.cmd == "serving-check":
+        serving_check(out / "serving" / stamp)
         return
     with get_session() as s:
         res: Any

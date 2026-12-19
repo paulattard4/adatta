@@ -55,9 +55,13 @@ edge_live_gate:
   # Norway, Japan, Romania, Slovakia, Czech Republic
   # Phase 6 wave C's target leagues (D120 (h)), served or rejected, added 2026-12-19 before any
   # is served: National, 3. Liga, Serie C's three groups, Spain's five third-tier groups
+  # The 13 youth club leagues (D121 (h)), served or rejected, added 2026-12-19 before any is
+  # served: Premier League 2, U18 North and South, U19 Bundesliga, Primavera 1 and 2,
+  # Portugal U23, Belgium's reserves, Netherlands U21, Czech U19, Poland U19, Russia, Brazil U20
   exclude_leagues: [41, 42, 393, 392, 207, 197, 318, 103, 113, 210, 373, 283, 286,
                     333, 106, 342, 172, 332, 271, 244, 315, 389, 357, 383, 365, 164, 419,
                     758, 394, 408, 110, 664, 371, 362, 327, 310, 116, 312,
                     44, 254, 142, 82, 64, 139, 91, 190, 74, 146, 638, 484, 549, 649, 671,
                     712, 739, 673, 640, 725, 854, 728, 733, 669,
-                    63, 80, 138, 942, 943, 435, 436, 437, 438, 692]
+                    63, 80, 138, 942, 943, 435, 436, 437, 438, 692,
+                    702, 695, 696, 488, 705, 706, 701, 518, 675, 668, 676, 238, 740]

@@ -6354,6 +6354,55 @@ at any time, `read` once after the end), `adatta/sim/youth_serve.py` (the gate, 
 and retested leagues; the shadow writer itself comes with step 3), the opening in
 `adatta/eval/holdout.py`, `tests/test_youth_retest.py` (4).
 
+### Youth club leagues: serving built (2026-12-19, owner: "Build youth serving"; not switched on)
+
+Step 3's code for the eight champions and the five retested leagues, built and checked. Nothing
+is captured, refitted or served yet: switching on waits for Serie C's quota week.
+
+**Built:**
+- `adatta/model/youth_live.py`: Monday Phase 1a refits (`phase1a_youth`, component youth),
+  wave B's fit on the relinked rows; served bundles plus the retested ones (all 13).
+- **Renamed sides at serving** (`youth_live.with_aliases`, `youth.aliases`): a fit knows a
+  renamed side under its chain's first id; a fixture carries its current id, and an id the fit
+  doesn't know would silently get the league's average side. Before a refit is stored, each
+  later id of a chain gets the same strength and history count as the first, so markets, the
+  confidence profile and the match view find it. The alias map reads every match of the league,
+  scheduled ones included, so a side renamed at a season's start is covered before its first
+  result; it equals the training links on every league (PL2 27, Primavera 1 20, Poland 2,
+  Russia 2).
+- `adatta/sim/youth_serve.py`: the served markets (90-minute; BTTS withheld for PL2 and Russia,
+  OU for Primavera 2, as the holdout read), a label marking youth forecasts low confidence by
+  default (spec §10.5), and the retest shadow (O42).
+- The `youth` family, last in `c2_serve.families()`, outside the play-off trial; the API's
+  bundles, tier words ("youth league") and confidence note (D121).
+- **Edge exclusions:** the 13 added to `config/edge_live_gate.yml`'s `exclude_leagues`
+  (85 in all), served or rejected, before any is served, as wave C's.
+- `tests/test_youth_live.py` (6).
+
+**The 2026 season loaded** for serving: 13 more fixture-list requests (97 in all). Its labels
+were classed after the holdout was read (`config/youth_bundles.yml` notes it): Primavera 2's and
+Brazil's "Regular Season" regular, Russia's "Final - Relegation" excluded, and Germany's
+"Preliminary" moved from excluded to regular. Its 2026/27 first stage (406 league matches) uses
+that label; its one earlier match (2025/26, a September league match) was regular under an odd
+label, so Germany's 2025/26 rows gain one match. Germany's holdout verdict stands as read.
+
+**Serving check (g)** (`python -m adatta.eval.youth serving-check`,
+`reports/youth/serving/20261219T125735Z/serving_check.json`; predictions local only):
+- **Reproduction**, four bundles (two with renamed sides): the live fit (with aliases) against a
+  cold dev refit to 3.3e-16, and against the holdout's scored forecasts to 7.3e-5 (the
+  holdout's weekly warm starts).
+- **Shadow**, the eight champions' 2026/27 to date (Brazil is under retest), 1,169 matches, 37
+  Monday refits: pooled 1X2 log loss −4.7% [−6.7%, −2.6%] against base rates (warm −5.9%);
+  max tail 3.4e-8; sums to 1; milestones, truncation and base-rate checks pass. Per league
+  (reported, decides nothing): Russia −8.9%, PL2 −8.0%, Czech −7.0%, Primavera 1 −4.2%,
+  Poland −2.3%, Primavera 2 −1.8%, Portugal −1.3%, Belgium +0.8% (52 matches).
+
+**Switching on (after Serie C's quota week, one change at a time):** add
+`config/youth_competitions.yml` to the capture tick (about 100-170 requests a day with the
+youth internationals), the match-detail backfill (about 2,500 once), and a `youth_live refit`
+step in `serve.yml`. The first served forecasts follow the first Monday refit, and the retest's
+shadow counts from 2027-01-11.
+
 ## Phase 6 scale-out: scope (D102, approved 2026-12-04)
 
 Owner, 2026-12-04: "Approve all three": (1) (a) all 35 countries, (2) (a) own bundles, (3) (a)

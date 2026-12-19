@@ -96,3 +96,35 @@ def test_the_gate_file_matches_d119() -> None:
     assert gate["comparator"] == "base_rate" and gate["model"] == "dixon_coles"
     assert bar["tail_ok"] and all(wclub.load_config().max_goals(b) == 30
                                   for b in wclub.load_config().bundles)  # fmt: skip
+
+
+def test_d146_nwsl_has_its_own_settings_and_the_rest_keep_phase1a() -> None:
+    import json
+
+    conf, cfg = wclub.load_config(), harness.load_config()
+    grid = json.loads(Path("reports/wclub/grid/usa_20261219T071640Z/grid.json").read_text())
+    assert len(grid["grid"]) == len(cfg.half_life_grid_days) * len(cfg.team_prior_sd_grid) == 25
+    best = min(grid["grid"], key=lambda r: r["log_loss"])
+    own = wclub.settings_for(cfg, conf, "usa").phase1a_selected
+    chosen = (best["half_life_days"], best["team_prior_sd"])
+    assert (own.half_life_days, own.team_prior_sd) == chosen == (180, 0.2)
+    assert set(conf.phase1a_by_bundle) == {"usa"}
+    for b in conf.bundles:
+        if b != "usa":
+            assert wclub.settings_for(cfg, conf, b) is cfg
+
+
+def test_d146_nwsl_gate_is_the_23s_checks_under_its_own_opening() -> None:
+    import json
+
+    from adatta.eval import holdout
+
+    g23, gn = wclub.load_gate(), wclub.load_gate("config/wclub_nwsl_gate.yml")
+    assert gn["targets"] == [254] and 254 not in g23["targets"]
+    assert gn["opening"] == "wclub_nwsl" != g23["opening"] and gn["opening"] in holdout.MARKERS
+    assert gn["decision"] == "D146"
+    same = ("model", "comparator", "seasons", "paired_interval", "metrics", "calibration",
+            "market_metrics", "max_market_rel_worse", "retest_end")  # fmt: skip
+    assert all(gn[k] == g23[k] for k in same)
+    bar = json.loads(Path("reports/wclub/dev_bar/20261219T071725Z/bar.json").read_text())
+    assert 254 in [int(x) for x in bar["passed"]] and not bar["failed"] and bar["tail_ok"]

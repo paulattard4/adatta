@@ -5525,6 +5525,85 @@ edited). Reports in `reports/wclub/`.
   (`holdout.MARKERS`), then `record` writes `phase1a_wclub_<league>` rows. Register O22
   amended before any score. The holdout is opened only on the owner's word.
 
+### Women's club leagues: USA's NWSL re-tuned (D146; drafted 2026-12-19, owner: "Draft it with option 1")
+
+**Why.** NWSL is the one league of 24 to fail D119's dev bar: Phase 1a 1.0778 on 1X2 log
+loss against the league Poisson's 1.0734 and the base rates' 1.0820 (424 warm matches,
+2019-2023). The data is sound; the model is over-confident about favourites. Where it makes
+the favourite over 55% (mean 63%, 118 matches) they win 49%; at 45-55% (mean 50%) they win
+44%; under 45% it is right (41% and 41%); draws are about right (24% forecast, 25% seen). By
+season it beats the base rates in 2019 and 2022 and loses in 2020, 2021 and 2023. NWSL is
+built for parity (salary cap, college draft, no relegation, 9 to 14 sides by expansion, heavy
+turnover each winter) and its seasons are short (22-26 matches), so a 365-day half-life
+learns mostly from last season, whose strengths carry little. Phase 1a's two settings, the
+half-life (365 days) and the team prior sd (0.5), were chosen on the men's five bundles.
+
+**Proposal.** Choose NWSL's own two settings on its dev window, from Phase 1a's original grid
+(`config/evaluation.yml`: half-life 90, 180, 365, 730, 1460 days; team prior sd 0.2, 0.35,
+0.5, 1.0, none; 25 pairs, the grid fixed before NWSL was scored, not chosen for it). Nothing
+else changes: results-only Dixon-Coles, point fits, the weekly plan, 30-goal matrices, the
+home term (NWSL shares no grounds). The pair is a per-bundle override in
+`config/wclub_bundles.yml`, read alike by the dev bar, the holdout and serving. The other 23
+keep Phase 1a's settings.
+
+**Acceptance (stated before any NWSL score under the grid):**
+1. **Selection on dev:** each pair scored on NWSL's warm dev matches (2019-2023, weekly); the
+   pair with the lowest 1X2 log loss is chosen. The whole grid is reported.
+2. **Dev bar, a go/stop only** (the pair is chosen on these matches, so a pass proves
+   little): the chosen pair beats the base rates and the league Poisson on 1X2 log loss
+   (point estimates, as D119's bar), and no matrix has more than 1e-4 beyond 30 goals. If
+   not, stop: NWSL is not forecast, and nothing further without a new decision.
+3. **Holdout, once**, under its own opening ("wclub_nwsl"; the 2024 and 2025 seasons, about
+   354 warm matches, never scored by any model): the 23's checks unchanged (1X2 log loss and
+   RPS each with its paired 95% interval below 0 against the base rates; D85 on each outcome as
+   registered for D119; goals markets market by market at 1.0%), in a gate file
+   (`config/wclub_nwsl_gate.yml`) written and committed before the opening, with the chosen
+   pair and its detectable gain. At the current spread about 4.8% is detectable; a well-shrunk
+   model in so even a league may gain less, so a fail may be for lack of matches, as stated
+   for Australia and Iceland.
+4. **On a holdout fail:** D108 (2) (a)'s live shadow retest with the same gate to 2028-07-01,
+   as the 23. On a pass: the serving check (g), then served as the 23.
+5. Recorded in `model_run` as `phase1a_wclub_254`, champion or rejected; register O39 opened
+   on approval.
+
+**Cost:** 25 walk-forwards over one league's dev window, local, a few minutes; the holdout a
+minute. No requests, no money. Not a backtest-type CI run.
+
+**Owner choices (D146):**
+1. **The grid:**
+   - (a) Phase 1a's original grid, both settings, 25 pairs **(recommended)**: fixed before
+     NWSL was scored, and it covers both ways to trust last season less;
+   - (b) the team prior sd only (5 values), half-life kept at 365: fewer looks at the same
+     424 matches, but it can't shorten the memory;
+   - (c) the half-life only (5 values), prior sd kept at 0.5.
+2. **The holdout:**
+   - (a) its own opening, once, with the 23's checks **(recommended)**: the same bar as every
+     other league;
+   - (b) no holdout: straight to the live shadow retest to 2028-07-01, judged once then.
+3. **If the chosen pair still fails the dev bar:**
+   - (a) stop: NWSL is captured and shown, not forecast **(recommended)**;
+   - (b) try option 2 (a season-start pull toward average) under a new decision.
+
+**Approved 2026-12-19** ("Approve D146"): (1) (a) both settings, 25 pairs; (2) (a) its own
+opening, once; (3) (a) stop on a dev fail. Register O39.
+
+**Grid and dev bar read 2026-12-19.** The 25 pairs on NWSL's 424 warm dev matches
+(reports/wclub/grid/usa_20261219T071640Z): a small prior sd wins at every half-life (0.2 best
+in each row: 1.0644, 1.0601, 1.0610, 1.0632, 1.0649 at 90 to 1460 days); Phase 1a's own pair
+was 1.0778. Chosen: half-life 180 days, team prior sd 0.2 (1.0601), the grid's smallest sd, so
+the best may lie below it; D146 fixed the grid and it is not widened. Written to
+`config/wclub_bundles.yml` (`phase1a_by_bundle`), read by the dev bar, the holdout and serving;
+the other 23 bundles' dev bars are unchanged to the byte. **Dev bar (go/stop): pass**
+(reports/wclub/dev_bar/20261219T071725Z): 1.0601 against the base rates' 1.0820 (-2.0%,
+interval [-0.0411, -0.0027]) and the league Poisson's 1.0741 (interval [-0.0319, +0.0037]);
+tail 1.1e-5. A pass on the matches the pair was chosen on proves little.
+**Holdout gate written** (`config/wclub_nwsl_gate.yml`, never edited after it is committed):
+the 23's checks under opening `wclub_nwsl`. Detectable gain at the chosen model's spread and
+354 warm matches: 2.8%, above the dev gain of 2.0% (itself flattered by selection), so NWSL
+may well fail for lack of matches; stated before the opening. Command:
+`python -m adatta.eval.wclub holdout --run-id <id> --gate config/wclub_nwsl_gate.yml`, then
+`record`. Opened only on the owner's word.
+
 ## More men's leagues: wave C and wave D (D120; drafted 2026-12-09 before building, approved 2026-12-09)
 
 Owner, 2026-12-09: "can we draft a plan to add more men leagues too?". Then "Approve both" (D120

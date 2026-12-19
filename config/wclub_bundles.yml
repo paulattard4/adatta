@@ -62,6 +62,14 @@ no_home: []
 # max_goals_by_bundle: matrices to 30 goals a side in every bundle (owner, 2026-12-19: "30 goals
 # for all 24"), after the first dev bar found more than 1e-4 beyond 20 goals in 9 bundles
 # (Slovakia 2.1e-2). The fit is unchanged; only the matrix is larger (D53 keeps 20 elsewhere).
+# phase1a_by_bundle: a bundle's own Phase 1a settings (D146, approved 2026-12-19). USA's NWSL
+# failed the dev bar under Phase 1a's (365 days, 0.5); its pair is chosen on its warm dev
+# matches from Phase 1a's original grid (config/evaluation.yml, 25 pairs), lowest 1X2 log loss:
+# half-life 180 days, team prior sd 0.2, 1.0601 against 1.0778
+# (reports/wclub/grid/usa_20261219T071640Z/grid.json). 0.2 is the grid's smallest prior sd.
+phase1a_by_bundle:
+  usa: {half_life_days: 180, team_prior_sd: 0.2}
+
 max_goals_by_bundle:
   england: 30
   usa: 30

@@ -1,0 +1,49 @@
+# D146 USA's NWSL re-tuned, holdout gate (D146 (2) (a), approved 2026-12-19;
+# docs/BEYOND_LEAGUES_PLAN.md "USA's NWSL re-tuned"; register O39). Written 2026-12-19, after
+# the grid and the dev bar and before the holdout is opened, and never edited. Opened once
+# (opening "wclub_nwsl"): NWSL's 2024 and 2025 seasons, the weekly plan, warm matches. No model
+# has scored them: the 23's opening ("wclub", config/wclub_gate.yml) leaves NWSL out.
+#
+# The model: Phase 1a (results-only Dixon-Coles, point fits, 90-minute markets, 30-goal
+# matrices, the home term) with NWSL's own settings, chosen on its dev window from Phase 1a's
+# original grid (25 pairs, lowest 1X2 log loss; reports/wclub/grid/usa_20261219T071640Z):
+# half-life 180 days, team prior sd 0.2 (config/wclub_bundles.yml `phase1a_by_bundle`).
+# 0.2 is the grid's smallest prior sd. The settings were chosen on dev; nothing is chosen on
+# the holdout.
+#
+# Dev bar (a go/stop only, the pair chosen on these matches;
+# reports/wclub/dev_bar/20261219T071725Z): 1.0601 against the base rates' 1.0820 (-2.0%,
+# interval below 0) and the league Poisson's 1.0741 (-1.3%, interval [-0.0319, +0.0037]).
+#
+# The checks are the 23's (config/wclub_gate.yml), unchanged. NWSL passes, and is served, when
+# both hold:
+#   1. Phase 1a better on 1X2 log loss and on 1X2 RPS, each paired 95% interval below 0
+#      against the base rates (harness model `base_rate`);
+#   2. D85: each 1X2 outcome passes adatta.eval.calibration.calibration_check against the
+#      base rates (as registered for D119, with its comparator branches).
+# Goals markets, market by market (D108 choice 1 (a)): over/under served only if OU2.5 log
+# loss is no more than 1.0% worse than the base rates' (point estimate), both teams to score
+# likewise.
+#
+# Recorded in model_run as phase1a_wclub_254, champion or rejected. On a fail: D108 (2) (a)'s
+# live shadow retest with this same gate to 2028-07-01, read once.
+#
+# Detectable gain (1X2 log loss against the base rates, 80% power at 95%): 2.8 x sd / sqrt(n)
+# from the chosen model's per-match spread on dev and NWSL's 354 warm holdout matches on
+# 2026-12-19 (the 2025 season is complete): 2.8%. The dev gain is 2.0%, under it, and was
+# chosen on those matches (so it is likely an overstatement). NWSL may well fail for lack of
+# matches rather than lack of skill; that is stated now, not read from the holdout.
+wclub_gate:
+  decision: D146
+  opening: wclub_nwsl
+  model: dixon_coles
+  comparator: base_rate
+  seasons: [2024, 2025]
+  targets: [254]
+  not_judged: {}
+  paired_interval: 0.95
+  metrics: ["1X2:log_loss", "1X2:rps"]
+  calibration: d85
+  market_metrics: ["OU2.5:log_loss", "BTTS:log_loss"]
+  max_market_rel_worse: 0.010
+  retest_end: "2028-07-01T00:00:00Z"

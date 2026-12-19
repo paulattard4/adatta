@@ -8,7 +8,9 @@ their configs are parts of live fit keys, so they are reused, never edited.
     python -m adatta.eval.wclub sides      # (c): no side effects on the men's or national data
     python -m adatta.eval.wclub grounds    # D108 choice 3: shared grounds, 2019-2023 (no score)
     python -m adatta.eval.wclub dev-bar    # (e): Phase 1a vs the baselines on dev
+    python -m adatta.eval.wclub grid --bundle usa   # D146: the bundle's own Phase 1a settings
     python -m adatta.eval.wclub holdout --run-id <id>   # (f): once, after the gate is committed
+    python -m adatta.eval.wclub holdout --run-id <id> --gate config/wclub_nwsl_gate.yml  # D146
     python -m adatta.eval.wclub record --verdict <json> --bar <json>
 
 (d) is the loader's rule (a second tier's season becomes training rows on 1 July after its
@@ -44,17 +46,29 @@ MEN_FILES = ("config/evaluation.yml", "config/c2_bundles.yml", "config/p6a_bundl
              "adatta/eval/p6b.py", "adatta/eval/harness.py")  # fmt: skip
 
 
-def load_config(path: Path | str = FILE) -> p6b.P6bConfig:
-    return p6b.P6bConfig(**yaml.safe_load(Path(path).read_text()))
+class WclubConfig(p6b.P6bConfig):
+    # D146: a bundle's own Phase 1a settings ({half_life_days, team_prior_sd}), chosen on its
+    # dev window from Phase 1a's original grid; every other bundle keeps `phase1a_selected`.
+    phase1a_by_bundle: dict[str, harness.Phase1aSelected] = {}
 
 
-def bundle_for(leagues: list[int], conf: p6b.P6bConfig | None = None) -> str | None:
+def load_config(path: Path | str = FILE) -> WclubConfig:
+    return WclubConfig(**yaml.safe_load(Path(path).read_text()))
+
+
+def settings_for(cfg: harness.EvalConfig, conf: WclubConfig, bundle: str) -> harness.EvalConfig:
+    """`cfg` with the bundle's own Phase 1a settings (D146), if it has them."""
+    own = conf.phase1a_by_bundle.get(bundle)
+    return cfg if own is None else cfg.model_copy(update={"phase1a_selected": own})
+
+
+def bundle_for(leagues: list[int], conf: WclubConfig | None = None) -> str | None:
     conf = conf or load_config()
     return next((b for b, ls in conf.bundles.items() if ls == list(leagues)), None)
 
 
 def load_matches(
-    session: Session, leagues: list[int], lag_hours: float, conf: p6b.P6bConfig | None = None
+    session: Session, leagues: list[int], lag_hours: float, conf: WclubConfig | None = None
 ) -> tuple[pl.DataFrame, pl.DataFrame]:
     """Wave A's loader on this file: rows in scope with a known 90' score (plus `target`,
     `available_at`, `phase`), and the unscorable ones."""
@@ -64,7 +78,7 @@ def load_matches(
     return p6a.load_matches(session, leagues, lag_hours, conf)
 
 
-def report(session: Session, conf: p6b.P6bConfig, lag_hours: float) -> pl.DataFrame:
+def report(session: Session, conf: WclubConfig, lag_hours: float) -> pl.DataFrame:
     """(a) Rows per league-season by fate, plus kept and unscorable (counts only)."""
     return p6a.report(session, conf, lag_hours)
 
@@ -195,7 +209,7 @@ def untouched(since: str = "908e316^") -> list[str]:
 # ------------------------------------------------------------------- choice 3 and (e)
 
 
-def grounds(session: Session, conf: p6b.P6bConfig, lag_hours: float) -> dict[int, dict[str, Any]]:
+def grounds(session: Session, conf: WclubConfig, lag_hours: float) -> dict[int, dict[str, Any]]:
     """D108 choice 3 (the D109 rule) per league from venues over wave B's GROUND_SEASONS:
     no home term if a venue is listed on at least 80% of matches and at least half were at a
     ground the away side also used as home. Reads venues only, no score."""
@@ -224,7 +238,7 @@ def dev_bar(out: Path) -> dict[str, Any]:
         with get_session() as s:
             df, _ = load_matches(s, leagues, cfg.result_available_after_hours, conf)
             s.rollback()
-        pred = p6b.predictions(df, leagues, cfg, cfg.dev_seasons, conf)
+        pred = p6b.predictions(df, leagues, settings_for(cfg, conf, name), cfg.dev_seasons, conf)
         frames.append(pred.with_columns(bundle=pl.lit(name)))
         targets += conf.targets_of(name)
         print(f"{name}: {pred.filter(pl.col('model') == 'dixon_coles').height} predictions",
@@ -244,6 +258,41 @@ def dev_bar(out: Path) -> dict[str, Any]:
     return bar
 
 
+def grid(bundle: str, out: Path) -> dict[str, Any]:
+    """D146: Phase 1a on the bundle's warm dev matches (top flight, weekly plan, its matrix
+    size) for every pair of Phase 1a's original grid (`half_life_grid_days` x
+    `team_prior_sd_grid`); the pair with the lowest 1X2 log loss is chosen. Dev only."""
+    from adatta.db.session import get_session
+    from adatta.eval import c2_serve
+
+    conf, cfg = load_config(), harness.load_config()
+    leagues = conf.bundles[bundle]
+    target = conf.targets_of(bundle)[0]
+    with get_session() as s:
+        df, _ = load_matches(s, leagues, cfg.result_available_after_hours, conf)
+        s.rollback()
+    c = cfg.model_copy(update={"max_goals": conf.max_goals(bundle),
+                               "refit_every_days": c2_serve.EVERY_DAYS})  # fmt: skip
+    rows: list[dict[str, Any]] = []
+    for hl in cfg.half_life_grid_days:
+        for sd in cfg.team_prior_sd_grid:
+            pred = harness.walk_forward(df, leagues, c, hl, cfg.dev_seasons, ("dixon_coles",),
+                                        sd, fit=p6b.fitter(leagues, conf))  # fmt: skip
+            w = pred.filter(~pl.col("cold_start") & (pl.col("league_id") == target))
+            ll = float(w["1X2:log_loss"].mean())  # type: ignore[arg-type]
+            rows.append({"half_life_days": hl, "team_prior_sd": sd, "n": w.height,
+                         "log_loss": ll})  # fmt: skip
+            print(f"half-life {hl:g} prior sd {sd}: {ll:.4f} (n {w.height})", flush=True)
+    best = min(rows, key=lambda r: r["log_loss"])
+    res = {"bundle": bundle, "league": target, "grid": rows, "chosen": best,
+           "current": cfg.phase1a_selected.model_dump()}  # fmt: skip
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "grid.json").write_text(json.dumps(res, indent=1))
+    print(f"chosen: half-life {best['half_life_days']:g}, prior sd {best['team_prior_sd']}, "
+          f"{best['log_loss']:.4f}; written {out}")  # fmt: skip
+    return res
+
+
 # ---------------------------------------------------------------------------- (f) holdout
 
 GATE_FILE = "config/wclub_gate.yml"
@@ -261,7 +310,7 @@ def digest() -> str:
     return p6a.digest((FILE, CODE, GATE_FILE))
 
 
-def holdout(run_id: str, out: Path) -> dict[str, Any]:
+def holdout(run_id: str, out: Path, gate_file: str = GATE_FILE) -> dict[str, Any]:
     """(f): claims the wclub opening once (refused if another run made it), scores each
     judged bundle's holdout seasons on the weekly plan under its key, and judges each target
     alone with wave B's `league_verdict` (config/wclub_gate.yml)."""
@@ -271,14 +320,15 @@ def holdout(run_id: str, out: Path) -> dict[str, Any]:
     from adatta.eval import holdout as ho
     from adatta.eval.baseline import _git_sha
 
-    gate = load_gate()
+    gate = load_gate(gate_file)
+    opening = gate["opening"]
     targets = {int(t) for t in gate["targets"]}
     conf, cfg = load_config(), harness.load_config()
     if list(gate["seasons"]) != list(cfg.holdout_seasons):
         raise SystemExit(f"gate seasons {gate['seasons']} != {cfg.holdout_seasons}")
     store = make_store(get_settings())
-    ho.claim(store, run_id, MODEL_NAME, _git_sha(), opening=OPENING)
-    key = ho.unlock(store, run_id, MODEL_NAME, OPENING)
+    ho.claim(store, run_id, MODEL_NAME, _git_sha(), opening=opening)
+    key = ho.unlock(store, run_id, MODEL_NAME, opening)
     frames, verdicts = [], {}
     for name, leagues in conf.bundles.items():
         if not targets & set(conf.targets_of(name)):
@@ -286,7 +336,8 @@ def holdout(run_id: str, out: Path) -> dict[str, Any]:
         with get_session() as s:
             df, _ = load_matches(s, leagues, cfg.result_available_after_hours, conf)
             s.rollback()
-        pred = p6b.predictions(df, leagues, cfg, cfg.holdout_seasons, conf, key)
+        pred = p6b.predictions(df, leagues, settings_for(cfg, conf, name), cfg.holdout_seasons,
+                               conf, key)  # fmt: skip
         frames.append(pred.with_columns(bundle=pl.lit(name)))
         warm = pred.filter(~pl.col("cold_start"))
         for lg in conf.targets_of(name):
@@ -297,7 +348,8 @@ def holdout(run_id: str, out: Path) -> dict[str, Any]:
     pooled = p6b.league_verdict(pred.filter(~pl.col("cold_start")), gate)  # reported only
     out.mkdir(parents=True, exist_ok=True)
     pred.write_parquet(out / "predictions.parquet")  # match level: local only, not in git
-    res = {"run_id": run_id, "verdicts": verdicts, "pooled (reported)": pooled,
+    res = {"run_id": run_id, "opening": opening, "gate": gate_file, "decision": gate["decision"],
+           "verdicts": verdicts, "pooled (reported)": pooled,
            "passed": sorted(k for k, v in verdicts.items() if v["pass"]),
            "rejected": sorted(k for k, v in verdicts.items() if not v["pass"])}  # fmt: skip
     (out / "verdict.json").write_text(json.dumps(res, indent=2, default=str))
@@ -324,8 +376,9 @@ def record(session: Session, res: dict[str, Any], bar: dict[str, Any],
             created_at=datetime.now(UTC), as_of=None, window="holdout", git_commit=git_commit,
             config_hash=digest(), lockfile_hash=_file_hash("uv.lock"), data_snapshot_hash="",
             seed=0, backtest_scores={"holdout": v, "dev_bar": bar["leagues"].get(str(int(lg)))},
-            manifest={"run": res["run_id"], "opening": OPENING, "league_id": str(int(lg)),
-                      "decision": "D119", "verdict": status, "markets_served": served,
+            manifest={"run": res["run_id"], "opening": res.get("opening", OPENING),
+                      "league_id": str(int(lg)), "decision": res.get("decision", "D119"),
+                      "verdict": status, "markets_served": served,
                       "reasons": [c["check"] for c in v["checks"] if not c["pass"]]},
         )  # fmt: skip
         session.add(row)
@@ -340,7 +393,9 @@ def record(session: Session, res: dict[str, Any], bar: dict[str, Any],
 def main() -> None:
     ap = argparse.ArgumentParser(prog="python -m adatta.eval.wclub")
     ap.add_argument("cmd", choices=("report", "counts", "sides", "grounds", "dev-bar", "holdout",
-                                    "record"))  # fmt: skip
+                                    "record", "grid"))  # fmt: skip
+    ap.add_argument("--bundle", default="usa")
+    ap.add_argument("--gate", default=GATE_FILE, help="holdout: the gate file (its opening)")
     ap.add_argument("--out", default="reports/wclub")
     ap.add_argument("--run-id", default="")
     ap.add_argument("--verdict", default="")
@@ -349,7 +404,7 @@ def main() -> None:
     if args.cmd == "holdout":
         if not args.run_id:
             raise SystemExit("holdout needs --run-id")
-        verdict = holdout(args.run_id, Path(args.out) / "holdout" / args.run_id)
+        verdict = holdout(args.run_id, Path(args.out) / "holdout" / args.run_id, args.gate)
         print(f"passed {verdict['passed']}; rejected {verdict['rejected']}")
         return
     if args.cmd == "record":
@@ -372,6 +427,9 @@ def main() -> None:
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     if args.cmd == "dev-bar":
         dev_bar(out / "dev_bar" / stamp)
+        return
+    if args.cmd == "grid":
+        grid(args.bundle, out / "grid" / f"{args.bundle}_{stamp}")
         return
     with get_session() as s:
         res: Any

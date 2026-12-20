@@ -15,7 +15,8 @@ export const tierLabel = (tier: string | null | undefined) =>
   !tier ? "" : /^\d+$/.test(tier) ? `tier ${tier}` : tier === "national" ? "national teams" : tier;
 
 /** FIFA-style codes for the competitions' countries, so two leagues of one name (Premier
- * League, tier 1) are told apart. A country not listed shows its first three letters. */
+ * League, tier 1) are told apart. A country not listed shows its first three letters, so every
+ * configured country is listed (tests/test_web_country_codes.py). */
 const COUNTRY_CODE: Record<string, string> = {
   Albania: "ALB", Andorra: "AND", Armenia: "ARM", Austria: "AUT", Azerbaijan: "AZE",
   Belarus: "BLR", Belgium: "BEL", Bosnia: "BIH", Bulgaria: "BUL", Croatia: "CRO", Cyprus: "CYP",
@@ -28,6 +29,15 @@ const COUNTRY_CODE: Record<string, string> = {
   Serbia: "SRB", Slovakia: "SVK", Slovenia: "SVN", Spain: "ESP", Sweden: "SWE",
   Switzerland: "SUI", Turkey: "TUR", Ukraine: "UKR", Wales: "WAL", "Faroe-Islands": "FRO",
   Luxembourg: "LUX", Estonia: "EST", Liechtenstein: "LIE", World: "INT",
+  // outside Europe (added 2026-12-20): FIFA codes, so no two countries share one
+  Algeria: "ALG", Argentina: "ARG", Australia: "AUS", Bangladesh: "BAN", Bolivia: "BOL",
+  Brazil: "BRA", Chile: "CHI", Colombia: "COL", "Costa-Rica": "CRC", Ecuador: "ECU", Egypt: "EGY",
+  "El-Salvador": "SLV", Ghana: "GHA", Guatemala: "GUA", Honduras: "HON", India: "IND",
+  Indonesia: "IDN", Iran: "IRN", Jamaica: "JAM", Japan: "JPN", Lebanon: "LBN", Malaysia: "MAS",
+  Mexico: "MEX", Morocco: "MAR", Nicaragua: "NCA", Panama: "PAN", Paraguay: "PAR", Peru: "PER",
+  Qatar: "QAT", "Saudi-Arabia": "KSA", "South-Africa": "RSA", "South-Korea": "KOR",
+  Thailand: "THA", Tunisia: "TUN", USA: "USA", "United-Arab-Emirates": "UAE", Uruguay: "URU",
+  Uzbekistan: "UZB", Venezuela: "VEN", Vietnam: "VIE",
 };
 export const countryCode = (country: string | null | undefined) =>
   !country ? "" : COUNTRY_CODE[country] ?? country.replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase();

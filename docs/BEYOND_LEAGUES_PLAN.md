@@ -6264,6 +6264,145 @@ step in `serve.yml`. A new season's round labels (2027 for the calendar-year lea
 classed before the first refit that reads them; an unclassed label stops that refit, as
 elsewhere. The retest's shadow counts from 2027-01-25.
 
+### Wave D, second half (Asia, Africa and Europe's four): acceptance (drafted 2026-12-20, owner: "Draft second half"; approved 2026-12-20: "Approve (a)")
+
+D120's route and D108's checks for the other 25 top flights (register O25), as the first half's
+acceptance (above) unless stated. Seen so far: the provider's league list stored on 2026-12-09
+(ids, names, seasons with their dates, declared lineups and odds). No second-half match is
+stored and no score has been read; the holdout has been locked since 2026-12-09. None of these
+ids is in another wave's config or in the database.
+
+**The leagues**, ids from the stored list, each top flight a bundle with every second tier the
+list gives as history:
+
+| Country | Top flight (id) | Seasons | Calendar | History (id) |
+|---|---|---|---|---|
+| Japan | J1 League (98) | 2016-2026 | Feb-Dec (2026: Feb-Jun) | J2 (99) |
+| South Korea | K League 1 (292) | 2016-2026 | Feb-Dec | K League 2 (293) |
+| Saudi Arabia | Pro League (307) | 2016-2026 | Aug-May | Division 1 (308) |
+| Qatar | Stars League (305) | 2016-2026 | Aug-May | Second Division (306) |
+| UAE | Pro League (301) | 2016-2026 | Aug-May | Division 1 (303) |
+| Iran | Persian Gulf Pro League (290) | 2016-2026 | Aug-May | Azadegan (291) |
+| Uzbekistan | Super League (369) | 2016-2026 | Mar-Dec | Pro League A (1075, from 2024) |
+| Australia | A-League (188) | 2016-2026 | Oct-May | none (no promotion) |
+| Thailand | Thai League 1 (296) | 2016-2026 | Aug-May | Thai League 2 (297) |
+| Vietnam | V.League 1 (340) | 2016-2026 | Feb-Nov to 2023, then Sep-Jun | V.League 2 (637, from 2020) |
+| Malaysia | Super League (278) | 2016-2026 | Mar-Dec to 2023, then Aug-May | Premier League (279, to 2022) |
+| Indonesia | Liga 1 (274) | 2017-2026 | Aug-May | Liga 2 (275, from 2019) |
+| India | Indian Super League (323) | 2018-2026 | Sep-Apr | I-League (324) |
+| Lebanon | Premier League (390) | 2016-2026 | Sep-May | none listed |
+| Bangladesh | Premier League (398) | 2016-2026 | Dec-Jul (season year = end year) | none listed |
+| Egypt | Premier League (233) | 2016-2026 | Aug-Jun | Second League (887, 888, 889; from 2021) |
+| Morocco | Botola Pro (200) | 2016-2026 | Aug-Jun | Botola 2 (201, from 2018) |
+| Algeria | Ligue 1 (186) | 2016-2026 | Aug-Jun | Ligue 2 (187) |
+| Tunisia | Ligue 1 (202) | 2016-2026 | Aug-Jun | Ligue 2 (828, from 2020) |
+| South Africa | Premier Soccer League (288) | 2016-2026 | Aug-Jun | 1st Division (289) |
+| Ghana | Premier League (570) | 2016-2026 | Sep-Jun | Division One (1196, from 2025) |
+| Russia | Premier League (235) | 2016-2026 | Jul-May | First League (236) |
+| Luxembourg | National Division (261) | 2016-2026 | Aug-May | none listed |
+| Montenegro | First League (355) | 2018-2026 | Aug-Jun | Second League (356) |
+| San Marino | Campionato (404) | 2016-2026 | Sep-May | none (one league) |
+
+All 25 declare lineups from 2019 or earlier and odds now.
+
+**Raised against D120, not silently changed:**
+- **Seasons that changed shape.** Vietnam (a short 2023, then September to June), Malaysia (a
+  2024/25 bridge season) and Japan (a February-to-June 2026 season before J1 moves to August-May
+  in 2026/27) changed calendars; Bangladesh's season year is its end year. The windows stay by
+  the provider's season year (holdout 2024 and 2025, both finished for every league); a short or
+  bridge season is a season like any other. Japan's change falls in the live period only.
+- **Second tiers with short histories** (Uzbekistan from 2024, Ghana from 2025, Egypt from 2021,
+  Vietnam and Tunisia from 2020) are loaded anyway: history only, a few requests each, and they
+  give promoted clubs a record from now on. India's I-League has fed the ISL only since 2023/24;
+  it is loaded on the same rule.
+- **Egypt's 2021-2022 second tier is filed as three group ids** (887, 888, 889); all three load,
+  its play-off id (1014) does not.
+- **Fixture lists only first,** as the first half (D120's backfill figure included match detail).
+
+**Steps, each after the last passes:** as the first half's.
+1. **Load** (`config/p6e_competitions.yml`, `config/p6e_history.yml`; 269 top-flight and 181
+   history season lists, 450 requests once; no capture). Choice 1 says when.
+2. **Dev, gate, holdout** (0 requests): its own module and opening (`p6e`, `config/p6e_gate.yml`),
+   wave D's code; nothing of the first half's changes.
+3. **Live** for passing leagues: C2-level capture (about 350-475 requests a day for the 25), the
+   match-detail backfill, the serving check, then serving. Capture starts only after the first
+   half's quota week.
+
+**Defaults stated, not choices:** as the first half: Phase 1a untuned; 20-goal matrices (30 if a
+dev tail exceeds 1e-4); windows by provider season year (warm-up to 2018, dev 2019-2023, holdout
+2024-2025; India, Indonesia and Montenegro start later, check (b) decides); second-tier
+availability per league from its latest match; each tournament's league phase counts,
+play-offs and finals are out; D109's rule from venues; checks (a)-(i) as D108 with D85 as
+registered (D120 predates D144's scope); every target in `exclude_leagues` before it is served;
+the AFC and CAF Champions Leagues wait for a test of their own. Expected lucky passes if no tier
+were better: about 0.6 of 25.
+
+**Power** (D120): 4.2% detectable at 400 holdout matches, 6.0% at 200. Most of these play
+180-306 league matches a season. Lebanon, Bangladesh, San Marino and Montenegro are smallest
+(about 110-200 a season) and need large gains; counted at load (check (b)'s 150 warm matches).
+
+**Cost.** No money. 450 requests to load, then 0 until step 3; live about 350-475 a day. With
+today's use (about 2,600 a day) plus Serie C, youth and the first half (about 600-900), the total
+would be about 3,550-3,975, 47-53% of the plan, under the 70% trigger. Build about a day.
+
+**Owner choice:**
+1. **When to load.**
+   - (a) Fixture lists now (450 requests once; the daily capture doesn't change), checks, dev
+     bar and gate next; live capture only after the first half's quota week **(recommended)**.
+   - (b) Nothing until the first half's quota week has been read (D120's order read strictly).
+
+### Wave D, second half: load, build and dev bar (2026-12-20): (a)-(e) pass; the holdout not opened
+
+**Loaded:** fixture lists only, 450 requests (269 top-flight league-seasons, 181 second-tier),
+100,785 matches; not in the capture tick. Files: `config/p6e_competitions.yml`,
+`config/p6e_history.yml`, `config/p6e_bundles.yml`; module `adatta/eval/p6e.py` (the first
+half's); `tests/test_p6e.py` (6); the `p6e` opening marker; the coverage groups.
+
+**Checks (no score read):**
+- **(a) Scope:** every round label classed (the file lists them; three leagues number their
+  rounds without the " - ", so those labels are classed by name); 89,380 rows kept to 2025
+  (regular 87,554, phase 1,828; 463 excluded, 64 cross-tier).
+- **(b) Counts:** all 25 pass: 161-760 warm holdout matches each (Bangladesh fewest, Japan
+  most). Lebanon has four scored dev seasons: its 2019/20 season has no matches in the provider's
+  data. India, Indonesia and Montenegro start later and still have one warm-up season or more.
+- **(c) No side effects:** the other waves' modules don't read `p6e`. Two provider id
+  collisions, as wave D's Santa Lucía: Uzbekistan's Turan shares an id with an Azerbaijani side,
+  and Uzbekistan's Lokomotiv with one in Armenia's second tier. Each bundle fits only its own
+  leagues' rows; recorded, not changed.
+- **(d) History:** second-tier rows train only after their season (a test). Availability ranges
+  from 1 January (Korea, Uzbekistan, Vietnam, Malaysia) to 1 November (Morocco's and Tunisia's
+  second tiers, whose 2019/20 and 2020/21 seasons ran late).
+- **D109's rule:** San Marino has 78% of its 2019-2023 matches at a ground the away side also
+  uses, so it is fitted with no home term (`no_home: [404]`, set before any score). The next
+  highest are Lebanon 42% and Bangladesh 34%, under the rule's half.
+
+**(e) Dev bar** (`reports/p6e/dev_bar/20261220T100829Z/bar.json`; predictions local only): all
+25 beat both baselines on 1X2 log loss (warm dev matches, 446-1,604 each); tail max 7.5e-8,
+so 20-goal matrices everywhere. 1X2 log loss, Phase 1a minus base rates (nats): Bangladesh
+−0.168, Lebanon −0.148, Malaysia −0.142, San Marino −0.131, UAE −0.106, Luxembourg −0.106, Qatar
+−0.102, Egypt −0.092, Uzbekistan −0.086, Iran −0.084, Saudi Arabia −0.073, Tunisia −0.071,
+Thailand −0.068, Russia −0.056, Morocco −0.056, Algeria −0.050, South Africa −0.048, Montenegro
+−0.042, Japan −0.040, Korea −0.039, Indonesia −0.034, India −0.029, Vietnam −0.017, A-League
+−0.007, Ghana −0.001. The A-League's, Vietnam's and Ghana's intervals include zero; the bar is the
+point estimate. Ghana's base rate is already close to the model (0.982 vs 0.981).
+
+### Wave D, second half: the gate (2026-12-20, owner: "Write the gate"; holdout not opened)
+
+`config/p6e_gate.yml`, written after the dev bar and before opening, never edited: the first
+half's gate (D108's checks, D85 as registered, goals markets market by market at 1.0%, a failing
+tier retested live to 2028-07-01 from the first Monday refit after its capture starts) for the
+25 tiers, San Marino with no home term. Expected lucky passes if no tier were better: about 0.6
+of 25. Tested against waves B's, C's and D's first-half gates (`tests/test_p6e.py`).
+
+**Detectable gains, stated before opening** (relative 1X2 log loss vs base rates, 80% power):
+2.7-8.3% by tier. Five tiers' dev gains are under theirs and may fail for lack of matches rather
+than skill: the A-League (0.6% vs 4.0%), India (2.7% vs 5.7%), Vietnam (1.6% vs 3.5%), Montenegro
+(3.9% vs 4.3%) and Ghana (0.1% vs 2.8%); Indonesia and South Korea are near theirs. The other 18
+clear theirs on dev.
+
+**Next:** the holdout, once, on the owner's word (`python -m adatta.eval.p6e holdout --run-id
+<id>`, a few minutes; not on a Monday, nothing else running).
+
 ## Youth football (D121; drafted 2026-12-09 before building, approved 2026-12-09)
 
 Owner, 2026-12-09: "and what about youth competitions". Then "Approve both": (1) (a) a shared

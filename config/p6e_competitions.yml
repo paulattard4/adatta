@@ -1,0 +1,34 @@
+# Phase 6 wave D, second half (D120; docs/BEYOND_LEAGUES_PLAN.md "Wave D, second half (Asia,
+# Africa and Europe's four): acceptance", approved 2026-12-20): 25 top flights. Step 1: fixture
+# lists only (`detail: false`), 2016-2026. Not in the capture tick (adatta/cli.py
+# CAPTURE_FILES): live capture, the match-detail backfill and forecasts come in step 3, for the
+# leagues that pass, after the first half's quota week.
+#   uv run adatta backfill-run --config config/p6e_competitions.yml
+# league_id values and seasons from the provider's league list stored on 2026-12-09
+# (data/explore/leagues_all.json), never typed from memory.
+competitions:
+  - {name: "J1 League", country: Japan, league_id: 98, level: senior, tier: 1, priority: 8, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "K League 1", country: South-Korea, league_id: 292, level: senior, tier: 1, priority: 8, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Pro League", country: Saudi-Arabia, league_id: 307, level: senior, tier: 1, priority: 8, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Stars League", country: Qatar, league_id: 305, level: senior, tier: 1, priority: 8, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Pro League", country: United-Arab-Emirates, league_id: 301, level: senior, tier: 1, priority: 8, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Persian Gulf Pro League", country: Iran, league_id: 290, level: senior, tier: 1, priority: 8, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Super League", country: Uzbekistan, league_id: 369, level: senior, tier: 1, priority: 8, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "A-League", country: Australia, league_id: 188, level: senior, tier: 1, priority: 8, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Thai League 1", country: Thailand, league_id: 296, level: senior, tier: 1, priority: 8, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "V.League 1", country: Vietnam, league_id: 340, level: senior, tier: 1, priority: 8, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Super League", country: Malaysia, league_id: 278, level: senior, tier: 1, priority: 8, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Liga 1", country: Indonesia, league_id: 274, level: senior, tier: 1, priority: 8, detail: false, seasons: [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Indian Super League", country: India, league_id: 323, level: senior, tier: 1, priority: 8, detail: false, seasons: [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Premier League", country: Lebanon, league_id: 390, level: senior, tier: 1, priority: 8, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Premier League", country: Bangladesh, league_id: 398, level: senior, tier: 1, priority: 8, detail: false, seasons: [2016, 2017, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Premier League", country: Egypt, league_id: 233, level: senior, tier: 1, priority: 8, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Botola Pro", country: Morocco, league_id: 200, level: senior, tier: 1, priority: 8, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Ligue 1", country: Algeria, league_id: 186, level: senior, tier: 1, priority: 8, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Ligue 1", country: Tunisia, league_id: 202, level: senior, tier: 1, priority: 8, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Premier Soccer League", country: South-Africa, league_id: 288, level: senior, tier: 1, priority: 8, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Premier League", country: Ghana, league_id: 570, level: senior, tier: 1, priority: 8, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Premier League", country: Russia, league_id: 235, level: senior, tier: 1, priority: 8, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "National Division", country: Luxembourg, league_id: 261, level: senior, tier: 1, priority: 8, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "First League", country: Montenegro, league_id: 355, level: senior, tier: 1, priority: 8, detail: false, seasons: [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Campionato", country: San-Marino, league_id: 404, level: senior, tier: 1, priority: 8, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}

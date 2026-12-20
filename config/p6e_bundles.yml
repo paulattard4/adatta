@@ -1,0 +1,443 @@
+# Phase 6 wave D, second half (D120; docs/BEYOND_LEAGUES_PLAN.md "Wave D, second half (Asia,
+# Africa and Europe's four): acceptance", approved 2026-12-20): 25 top flights, each fitted
+# jointly with every second tier the provider lists as history, on wave B's route (Phase 1a
+# point fits). Kept apart from the earlier waves' bundle files, whose digests are part of their
+# live fit keys.
+#
+# targets: each bundle's top flight (its first league). The A-League, Lebanon, Bangladesh,
+# Luxembourg and San Marino have no second tier.
+#
+# second_tier_by_league: when a second tier's season becomes training rows, month-day of the
+# year after its start year: the first of the month after the latest match of any of its
+# seasons 2016-2026 (computed from the stored fixture lists, scheduled matches included; later,
+# never earlier). Check (d). Vietnam's V.League 2 files its seasons by their end year from 2024.
+#
+# rounds: every round-label family seen 2016-2026 (the label with a trailing " - <n>"
+# stripped), classed as wave B's:
+#   regular   each league phase: "Regular Season", Japan's 2016 "1st/2nd Stage", Ghana's
+#             "2020", the second tiers' regional groups (East, West, Center; Group A-C), and
+#             the numbered rounds the provider files without the " - " ("Liga 1 - Round 12",
+#             "K-League Challenge - Round 3", "National First Division - Round 7")
+#   phase     a round robin after a split between the same league's sides (championship,
+#             relegation, promotion and placement rounds and groups, San Marino's "2nd Stage"):
+#             counts only between that league-season's own sides (adatta.eval.c2.scope);
+#             relegation ties with the tier below fall out there
+#   excluded  knockouts, finals, deciders, play-offs (South Africa's "Playoffs" included),
+#             placement matches and continental-qualifying play-offs
+# A label not listed fails loading (tests/test_p6e.py).
+second_tier_available: "07-01"
+second_tier_by_league:
+  99: "06-01"   # Japan J2
+  293: "01-01"   # South Korea K League 2
+  308: "10-01"   # Saudi Division 1
+  306: "09-01"   # Qatar Second Division
+  303: "06-01"   # UAE Division 1
+  291: "09-01"   # Iran Azadegan
+  1075: "01-01"   # Uzbekistan Pro League A
+  297: "06-01"   # Thai League 2
+  637: "01-01"   # Vietnam V.League 2
+  279: "01-01"   # Malaysia Premier League
+  275: "06-01"   # Indonesia Liga 2
+  324: "06-01"   # India I-League
+  887: "07-01"   # Egypt Second League
+  888: "07-01"   # Egypt Second League Group B
+  889: "07-01"   # Egypt Second League Group C
+  201: "11-01"   # Morocco Botola 2
+  187: "08-01"   # Algeria Ligue 2
+  828: "11-01"   # Tunisia Ligue 2
+  289: "09-01"   # South Africa 1st Division
+  1196: "06-01"   # Ghana Division One
+  236: "07-01"   # Russia First League
+  356: "08-01"   # Montenegro Second League
+
+bundles:
+  japan: [98, 99]
+  south_korea: [292, 293]
+  saudi_arabia: [307, 308]
+  qatar: [305, 306]
+  uae: [301, 303]
+  iran: [290, 291]
+  uzbekistan: [369, 1075]
+  australia: [188]
+  thailand: [296, 297]
+  vietnam: [340, 637]
+  malaysia: [278, 279]
+  indonesia: [274, 275]
+  india: [323, 324]
+  lebanon: [390]
+  bangladesh: [398]
+  egypt: [233, 887, 888, 889]
+  morocco: [200, 201]
+  algeria: [186, 187]
+  tunisia: [202, 828]
+  south_africa: [288, 289]
+  ghana: [570, 1196]
+  russia: [235, 236]
+  luxembourg: [261]
+  montenegro: [355, 356]
+  san_marino: [404]
+
+no_home: [404]   # San Marino: 78% of 2019-2023 matches at a ground the away side also uses (D109's rule, set 2026-12-20 before any score)
+
+rounds:
+  98:   # Japan J1
+    "Regular Season": regular
+    "1st Stage": regular
+    "2nd Stage": regular
+    "Final": excluded
+    "7th place": excluded
+    "5th place": excluded
+    "3rd place": excluded
+    "9th place": excluded
+    "19th place": excluded
+    "17th place": excluded
+    "15th place": excluded
+    "13th place": excluded
+    "11th place": excluded
+    "Championship - Final": excluded
+    "Championship Round Play-offs - Semi-finals": excluded
+  292:   # South Korea K League 1
+    "Regular Season": regular
+    "Relegation Round": phase
+    "Championship Round": phase
+    "Championship Group": phase
+    "Relegation Group": phase
+    "Final": excluded
+  307:   # Saudi Pro League
+    "Regular Season": regular
+  305:   # Qatar Stars League
+    "Regular Season": regular
+    "Final": excluded
+  301:   # UAE Pro League
+    "Regular Season": regular
+  290:   # Iran Persian Gulf Pro League
+    "Regular Season": regular
+    "Semi-finals": excluded
+    "Final": excluded
+    "Relegation - Final": excluded
+  369:   # Uzbekistan Super League
+    "Regular Season": regular
+    "Relegation Round": phase
+    "Championship Round": phase
+    "Final": excluded
+    "Finals": excluded
+    "Relegation Play-off Stage 1": excluded
+    "Semi-finals": excluded
+    "1st Round": excluded
+    "Relegation Play-off Stage 2": excluded
+    "Relegation Final": excluded
+    "2nd Round": excluded
+  188:   # Australia A-League
+    "Regular Season": regular
+    "Semi-finals": excluded
+    "Elimination Finals": excluded
+    "Grand Final": excluded
+    "Quarter-finals": excluded
+    "Final": excluded
+  296:   # Thai League 1
+    "Regular Season": regular
+  340:   # Vietnam V.League 1
+    "Regular Season": regular
+    "Championship Round": phase
+    "Relegation Round": phase
+    "Final": excluded
+    "1/2 Final": excluded
+  278:   # Malaysia Super League
+    "Regular Season": regular
+  274:   # Indonesia Liga 1
+    "Regular Season": regular
+    "Liga 1 - Round 1": regular
+    "Liga 1 - Round 2": regular
+    "Liga 1 - Round 3": regular
+    "Liga 1 - Round 4": regular
+    "Liga 1 - Round 5": regular
+    "Liga 1 - Round 6": regular
+    "Liga 1 - Round 7": regular
+    "Liga 1 - Round 8": regular
+    "Liga 1 - Round 9": regular
+    "Liga 1 - Round 10": regular
+    "Liga 1 - Round 11": regular
+    "Liga 1 - Round 12": regular
+    "Liga 1 - Round 13": regular
+    "Liga 1 - Round 14": regular
+    "Liga 1 - Round 15": regular
+    "Liga 1 - Round 16": regular
+    "Liga 1 - Round 17": regular
+    "Liga 1 - Round 18": regular
+    "Liga 1 - Round 19": regular
+    "Liga 1 - Round 20": regular
+    "Liga 1 - Round 21": regular
+    "Liga 1 - Round 22": regular
+    "Liga 1 - Round 23": regular
+    "Liga 1 - Round 24": regular
+    "Liga 1 - Round 25": regular
+    "Liga 1 - Round 26": regular
+    "Liga 1 - Round 27": regular
+    "Liga 1 - Round 28": regular
+    "Liga 1 - Round 29": regular
+    "Liga 1 - Round 30": regular
+    "Liga 1 - Round 31": regular
+    "Liga 1 - Round 32": regular
+    "Liga 1 - Round 33": regular
+    "Liga 1 - Round 34": regular
+    "Championship - Semi-finals": excluded
+    "Championship - 3rd Place Final": excluded
+    "Championship - Finals": excluded
+  323:   # India ISL
+    "Regular Season": regular
+    "Championship - Semi-finals": excluded
+    "Championship - Final": excluded
+    "Qualifying Finals": excluded
+  390:   # Lebanon Premier League
+    "Regular Season": regular
+    "Championship Round": phase
+    "Relegation Round": phase
+    "Championship Group": phase
+    "Relegation Quarterfinals": excluded
+    "Final": excluded
+  398:   # Bangladesh Premier League
+    "Regular Season": regular
+  233:   # Egypt Premier League
+    "Regular Season": regular
+    "Relegation Group": phase
+    "Championship Round": phase
+    "Relegation Round": phase
+    "Championship Group": phase
+  200:   # Morocco Botola Pro
+    "Regular Season": regular
+    "Final": excluded
+    "Relegation Round": phase
+  186:   # Algeria Ligue 1
+    "Regular Season": regular
+  202:   # Tunisia Ligue 1
+    "Regular Season": regular
+    "Relegation Round": phase
+    "Championship Round": phase
+    "Middle Play-offs - Final": excluded
+    "Relegation Decider": excluded
+  288:   # South Africa PSL
+    "Regular Season": regular
+    "Playoffs": excluded
+    "Relegation Round": phase
+    "Finals": excluded
+  570:   # Ghana Premier League
+    "Regular Season": regular
+    "2020": regular
+  235:   # Russia Premier League
+    "Regular Season": regular
+    "Relegation Round": phase
+    "Final": excluded
+  261:   # Luxembourg National Division
+    "Regular Season": regular
+    "Finals": excluded
+    "Relegation - Final": excluded
+  355:   # Montenegro First League
+    "Regular Season": regular
+    "Relegation Round": phase
+    "Final - Relegation": excluded
+  404:   # San Marino Campionato
+    "Regular Season": regular
+    "2nd Stage": phase
+    "Conference League Play-offs - 2nd Round": excluded
+    "Quarter-finals": excluded
+    "Play-offs": excluded
+    "Conference League Play-offs - Semi-finals": excluded
+    "Semi-finals": excluded
+    "Championship - Quarter-finals": excluded
+    "Conference League Play-offs - 1st Round": excluded
+    "Championship - Semi-finals": excluded
+    "Play-offs 1st Round - Finals": excluded
+    "Final": excluded
+    "4th Place Final": excluded
+    "Conference League Play-offs - Final": excluded
+    "3rd Place Final": excluded
+    "Play-offs 2nd Round - Finals": excluded
+    "Play-offs 3rd Round - Finals": excluded
+    "Play-offs 4th Round - Finals": excluded
+    "Round of 16": excluded
+    "5th-8th Place Play-offs": excluded
+    "Championship - Final": excluded
+    "3rd place": excluded
+    "5th Place Final": excluded
+    "7th Place Final": excluded
+    "Play-offs - Quarter-finals": excluded
+    "Play-offs - Semi-final": excluded
+    "Play-offs 5th Round - Finals": excluded
+    "Play-offs 6th Round - Finals": excluded
+  99:   # Japan J2
+    "Regular Season": regular
+    "Play-offs - 1st Round": excluded
+    "Play-offs - 2nd Round": excluded
+    "Promotion Play-offs - Semi-finals": excluded
+    "Semi-finals": excluded
+    "Promotion Play-offs - Final": excluded
+    "Final": excluded
+  293:   # South Korea K League 2
+    "Regular Season": regular
+    "Promotion Play-offs - Semi-finals": excluded
+    "Promotion Play-offs - Final": excluded
+    "K-League Challenge - Round 1": regular
+    "K-League Challenge - Round 2": regular
+    "K-League Challenge - Round 3": regular
+    "K-League Challenge - Round 4": regular
+    "K-League Challenge - Round 5": regular
+    "K-League Challenge - Round 6": regular
+    "K-League Challenge - Round 7": regular
+    "K-League Challenge - Round 8": regular
+    "K-League Challenge - Round 9": regular
+    "K-League Challenge - Round 10": regular
+    "K-League Challenge - Round 11": regular
+    "K-League Challenge - Round 12": regular
+    "K-League Challenge - Round 13": regular
+    "K-League Challenge - Round 14": regular
+    "K-League Challenge - Round 15": regular
+    "K-League Challenge - Round 16": regular
+    "K-League Challenge - Round 17": regular
+    "K-League Challenge - Round 18": regular
+    "K-League Challenge - Round 19": regular
+    "K-League Challenge - Round 20": regular
+    "K-League Challenge - Round 21": regular
+    "K-League Challenge - Round 22": regular
+    "K-League Challenge - Round 23": regular
+    "K-League Challenge - Round 24": regular
+    "K-League Challenge - Round 25": regular
+    "K-League Challenge - Round 26": regular
+    "K-League Challenge - Round 27": regular
+    "K-League Challenge - Round 28": regular
+    "K-League Challenge - Round 29": regular
+    "K-League Challenge - Round 30": regular
+    "K-League Challenge - Round 31": regular
+    "K-League Challenge - Round 32": regular
+    "K-League Challenge - Round 33": regular
+    "K-League Challenge - Round 34": regular
+    "K-League Challenge - Round 35": regular
+    "K-League Challenge - Round 36": regular
+    "Semi-finals": excluded
+    "Final": excluded
+    "Klc Promotion P.Off Sf - Semi Finals": excluded
+    "Promotion Semi-finals": excluded
+    "Promotion Final": excluded
+  308:   # Saudi Division 1
+    "Regular Season": regular
+    "Semi-finals": excluded
+    "Promotion Play-offs - Semi-finals": excluded
+    "Final": excluded
+    "Promotion Play-offs - Final": excluded
+  306:   # Qatar Second Division
+    "Regular Season": regular
+  303:   # UAE Division 1
+    "Regular Season": regular
+  291:   # Iran Azadegan
+    "Regular Season": regular
+  1075:   # Uzbekistan Pro League A
+    "Regular Season": regular
+    "Semi-finals": excluded
+    "Final": excluded
+  297:   # Thai League 2
+    "Regular Season": regular
+    "Promotion Play-offs - Semi-finals": excluded
+    "Promotion Play-offs - Final": excluded
+    "Semi-finals": excluded
+    "Final": excluded
+  637:   # Vietnam V.League 2
+    "Regular Season": regular
+    "Promotion Group": phase
+    "Relegation Round": phase
+  279:   # Malaysia Premier League
+    "Regular Season": regular
+  275:   # Indonesia Liga 2
+    "1st Round": regular
+    "Regular Season": regular
+    "West": regular
+    "East": regular
+    "Group A": regular
+    "Relegation Round": phase
+    "Championship Round": phase
+    "2nd Round": phase
+    "Semi-finals": excluded
+    "Finals": excluded
+    "3rd Place Final": excluded
+    "Final": excluded
+    "Promotion Play-offs - Final": excluded
+    "Promotion Play-offs - Semi-finals": excluded
+    "Promotion Round - Final": excluded
+    "Relegation Round - Final": excluded
+    "Relegation Play-offs": excluded
+    "Promotion Play-offs - 3rd Place Final": excluded
+  324:   # India I-League
+    "Regular Season": regular
+    "Championship Round": phase
+    "Relegation Round": phase
+    "Promotion Group": phase
+    "Relegation Group": phase
+  887:   # Egypt Second League
+    "Regular Season": regular
+    "Group A": regular
+    "Promotion Round": phase
+    "Relegation Round": phase
+  888:   # Egypt Second League Group B
+    "Group B": regular
+  889:   # Egypt Second League Group C
+    "Group C": regular
+  201:   # Morocco Botola 2
+    "Regular Season": regular
+    "Final": excluded
+  187:   # Algeria Ligue 2
+    "Regular Season": regular
+    "East": regular
+    "West": regular
+    "Center": regular
+    "Promotion Round": phase
+    "Semi-finals": excluded
+    "Final": excluded
+  828:   # Tunisia Ligue 2
+    "Regular Season": regular
+    "Promotion Round": phase
+    "Group A": regular
+    "Championship - Final": excluded
+    "Relegation Round": phase
+    "Group Stage": phase
+    "Semi-finals": excluded
+    "Final - Promotion": excluded
+    "Promotion Decider": excluded
+    "Preliminary Round": excluded
+  289:   # South Africa 1st Division
+    "Regular Season": regular
+    "National First Division - Round 1": regular
+    "National First Division - Round 2": regular
+    "National First Division - Round 3": regular
+    "National First Division - Round 4": regular
+    "National First Division - Round 5": regular
+    "National First Division - Round 6": regular
+    "National First Division - Round 7": regular
+    "National First Division - Round 8": regular
+    "National First Division - Round 9": regular
+    "National First Division - Round 10": regular
+    "National First Division - Round 11": regular
+    "National First Division - Round 12": regular
+    "National First Division - Round 13": regular
+    "National First Division - Round 14": regular
+    "National First Division - Round 15": regular
+    "National First Division - Round 16": regular
+    "National First Division - Round 17": regular
+    "National First Division - Round 18": regular
+    "National First Division - Round 19": regular
+    "National First Division - Round 20": regular
+    "National First Division - Round 21": regular
+    "National First Division - Round 22": regular
+    "National First Division - Round 23": regular
+    "National First Division - Round 24": regular
+    "National First Division - Round 25": regular
+    "National First Division - Round 26": regular
+    "National First Division - Round 27": regular
+    "National First Division - Round 28": regular
+    "National First Division - Round 29": regular
+    "National First Division - Round 30": regular
+  1196:   # Ghana Division One
+    "Regular Season": regular
+    "Final": excluded
+  236:   # Russia First League
+    "Regular Season": regular
+  356:   # Montenegro Second League
+    "Regular Season": regular
+    "Final - Relegation": excluded

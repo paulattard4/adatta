@@ -1,0 +1,351 @@
+{
+ "98": {
+  "bundle": "japan",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 760,
+  "holdout_warm": 760,
+  "pass": true
+ },
+ "292": {
+  "bundle": "south_korea",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 456,
+  "holdout_warm": 456,
+  "pass": true
+ },
+ "307": {
+  "bundle": "saudi_arabia",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 612,
+  "holdout_warm": 612,
+  "pass": true
+ },
+ "305": {
+  "bundle": "qatar",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 264,
+  "holdout_warm": 264,
+  "pass": true
+ },
+ "301": {
+  "bundle": "uae",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 364,
+  "holdout_warm": 364,
+  "pass": true
+ },
+ "290": {
+  "bundle": "iran",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 416,
+  "holdout_warm": 416,
+  "pass": true
+ },
+ "369": {
+  "bundle": "uzbekistan",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 422,
+  "holdout_warm": 422,
+  "pass": true
+ },
+ "188": {
+  "bundle": "australia",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 325,
+  "holdout_warm": 315,
+  "pass": true
+ },
+ "296": {
+  "bundle": "thailand",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 480,
+  "holdout_warm": 480,
+  "pass": true
+ },
+ "340": {
+  "bundle": "vietnam",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 364,
+  "holdout_warm": 364,
+  "pass": true
+ },
+ "278": {
+  "bundle": "malaysia",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 312,
+  "holdout_warm": 284,
+  "pass": true
+ },
+ "274": {
+  "bundle": "indonesia",
+  "first_season": 2017,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 612,
+  "holdout_warm": 602,
+  "pass": true
+ },
+ "323": {
+  "bundle": "india",
+  "first_season": 2018,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 247,
+  "holdout_warm": 228,
+  "pass": true
+ },
+ "390": {
+  "bundle": "lebanon",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 295,
+  "holdout_warm": 266,
+  "pass": true
+ },
+ "398": {
+  "bundle": "bangladesh",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 180,
+  "holdout_warm": 161,
+  "pass": true
+ },
+ "233": {
+  "bundle": "egypt",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 547,
+  "holdout_warm": 547,
+  "pass": true
+ },
+ "200": {
+  "bundle": "morocco",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 480,
+  "holdout_warm": 480,
+  "pass": true
+ },
+ "186": {
+  "bundle": "algeria",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 480,
+  "holdout_warm": 480,
+  "pass": true
+ },
+ "202": {
+  "bundle": "tunisia",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 477,
+  "holdout_warm": 477,
+  "pass": true
+ },
+ "288": {
+  "bundle": "south_africa",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 461,
+  "holdout_warm": 451,
+  "pass": true
+ },
+ "570": {
+  "bundle": "ghana",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 593,
+  "holdout_warm": 545,
+  "pass": true
+ },
+ "235": {
+  "bundle": "russia",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 480,
+  "holdout_warm": 480,
+  "pass": true
+ },
+ "261": {
+  "bundle": "luxembourg",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 480,
+  "holdout_warm": 450,
+  "pass": true
+ },
+ "355": {
+  "bundle": "montenegro",
+  "first_season": 2018,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 360,
+  "holdout_warm": 360,
+  "pass": true
+ },
+ "404": {
+  "bundle": "san_marino",
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 480,
+  "holdout_warm": 480,
+  "pass": true
+ }
+}

@@ -1,0 +1,30 @@
+# Phase 6 wave D, second half: second tiers as history only (D120), fixture lists only, never
+# captured live or forecast. Every second tier the provider lists, however short (Uzbekistan's
+# from 2024, Ghana's from 2025, Egypt's from 2021 as three group ids in 2021-2022, Vietnam's and
+# Tunisia's from 2020); Malaysia's ends in 2022. None for the A-League (no promotion), San
+# Marino (one league), Lebanon, Bangladesh or Luxembourg (none listed).
+#   uv run adatta backfill-run --config config/p6e_history.yml
+# league_id values and seasons from the provider's league list stored on 2026-12-09.
+competitions:
+  - {name: "J2 League", country: Japan, league_id: 99, level: senior, tier: 2, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "K League 2", country: South-Korea, league_id: 293, level: senior, tier: 2, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Division 1", country: Saudi-Arabia, league_id: 308, level: senior, tier: 2, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Second Division", country: Qatar, league_id: 306, level: senior, tier: 2, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Division 1", country: United-Arab-Emirates, league_id: 303, level: senior, tier: 2, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Azadegan League", country: Iran, league_id: 291, level: senior, tier: 2, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Pro League A", country: Uzbekistan, league_id: 1075, level: senior, tier: 2, priority: 9, detail: false, seasons: [2024, 2025, 2026]}
+  - {name: "Thai League 2", country: Thailand, league_id: 297, level: senior, tier: 2, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "V.League 2", country: Vietnam, league_id: 637, level: senior, tier: 2, priority: 9, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Premier League", country: Malaysia, league_id: 279, level: senior, tier: 2, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022]}
+  - {name: "Liga 2", country: Indonesia, league_id: 275, level: senior, tier: 2, priority: 9, detail: false, seasons: [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "I-League", country: India, league_id: 324, level: senior, tier: 2, priority: 9, detail: false, seasons: [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Second League", country: Egypt, league_id: 887, level: senior, tier: 2, priority: 9, detail: false, seasons: [2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Second League - Group B", country: Egypt, league_id: 888, level: senior, tier: 2, priority: 9, detail: false, seasons: [2021, 2022]}
+  - {name: "Second League - Group C", country: Egypt, league_id: 889, level: senior, tier: 2, priority: 9, detail: false, seasons: [2021, 2022]}
+  - {name: "Botola 2", country: Morocco, league_id: 201, level: senior, tier: 2, priority: 9, detail: false, seasons: [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Ligue 2", country: Algeria, league_id: 187, level: senior, tier: 2, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Ligue 2", country: Tunisia, league_id: 828, level: senior, tier: 2, priority: 9, detail: false, seasons: [2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "1st Division", country: South-Africa, league_id: 289, level: senior, tier: 2, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Division One League", country: Ghana, league_id: 1196, level: senior, tier: 2, priority: 9, detail: false, seasons: [2025, 2026]}
+  - {name: "First League", country: Russia, league_id: 236, level: senior, tier: 2, priority: 9, detail: false, seasons: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
+  - {name: "Second League", country: Montenegro, league_id: 356, level: senior, tier: 2, priority: 9, detail: false, seasons: [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}

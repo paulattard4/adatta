@@ -1,0 +1,83 @@
+# Phase 6 wave D, second half: holdout gate (D120, approved 2026-12-09; acceptance approved
+# 2026-12-20; checks (a)-(i) as D108; docs/BEYOND_LEAGUES_PLAN.md "Wave D, second half (Asia,
+# Africa and Europe's four): acceptance"). Written 2026-12-20, after the dev bar and before the
+# holdout is opened, and never edited. Opened once (opening "p6e"): the provider's 2024 and 2025
+# seasons (2024 and 2025 for the calendar-year leagues; 2024/25 and 2025/26 for the rest, by the
+# provider's season year), the weekly plan, warm matches.
+#
+# The model: Phase 1a (results-only Dixon-Coles, half-life 365 days, team prior sd 0.5,
+# `phase1a_selected`), point fits, 90-minute markets, matrices to 20 goals (dev tail max 7.5e-8),
+# each top flight fitted jointly with every second tier the provider lists, which is training
+# data only after its season (config/p6e_bundles.yml `second_tier_by_league`). San Marino is
+# fitted with no home term (D109's rule: 78% of its matches at a ground the away side also uses,
+# set before any score); every other league keeps its home term. Nothing about the model was
+# chosen on these leagues.
+#
+# Each target is judged alone against its base rates (harness model `base_rate`). A tier passes,
+# and is served, when both hold:
+#   1. Phase 1a better on 1X2 log loss and on 1X2 RPS, each paired 95% interval below 0;
+#   2. D85: each 1X2 outcome passes adatta.eval.calibration.calibration_check against the
+#      base rates (slope and level; ECE reported only). D120, whose checks these are, was
+#      approved 2026-12-09, before D144's scope (acceptances drafted from 2026-12-18), so the
+#      check is D85 as registered, with its comparator branches, as waves B's to D's first half.
+# Goals markets, market by market (D108 choice 1 (a)): a passing tier's over/under lines are
+# served only if its OU2.5 log loss is no more than 1.0% worse than the base rates' (point
+# estimate), and both teams to score likewise. A market over the limit is withheld; the tier
+# is not rejected for it.
+# The pooled result over the 25 is reported and decides nothing. Expected lucky passes if no
+# tier were better than its base rates: about 0.6 of 25.
+#
+# Each tier is recorded in model_run as phase1a_p6e_<league>, champion or rejected, with its
+# reasons and served markets. A rejected tier is not served, and the holdout is not re-judged.
+# A tier that fails gets a live shadow retest with this same gate (D108 choice 2 (a)): from the
+# first Monday refit after its live capture starts to 2028-07-01, read once. Its gate file is
+# written before its first shadow forecast.
+#
+# Detectable gain (1X2 log loss against the base rates, relative, 80% power at 95%): from each
+# tier's own per-match spread on dev (reports/p6e/dev_bar/20261220T100829Z) and its warm holdout
+# count (check (b), counts only): 2.8 x sd / sqrt(n), relative to the base rates' mean.
+#   tier (id)                 warm n  detectable   dev gain (reported)
+#   Japan (98)                   760     2.7%         3.7%
+#   Algeria (186)                480     3.7%         4.9%
+#   A-League (188)               315     4.0%         0.6%   <- under its detectable gain
+#   Morocco (200)                480     3.2%         5.1%
+#   Tunisia (202)                477     3.7%         6.6%
+#   Egypt (233)                  547     3.7%         8.3%
+#   Russia (235)                 480     3.7%         5.2%
+#   Luxembourg (261)             450     5.2%        10.0%
+#   Indonesia (274)              602     2.8%         3.1%   (near)
+#   Malaysia (278)               284     5.8%        13.4%
+#   South Africa (288)           451     3.3%         4.4%
+#   Iran (290)                   416     4.0%         7.7%
+#   South Korea (292)            456     3.2%         3.6%   (near)
+#   Thailand (296)               480     3.8%         6.4%
+#   UAE (301)                    364     4.9%         9.9%
+#   Qatar (305)                  264     7.0%         9.5%
+#   Saudi Arabia (307)           612     3.6%         6.8%
+#   India (323)                  228     5.7%         2.7%   <- under its detectable gain
+#   Vietnam (340)                364     3.5%         1.6%   <- under its detectable gain
+#   Montenegro (355)             360     4.3%         3.9%   <- under its detectable gain
+#   Uzbekistan (369)             422     5.1%         7.9%
+#   Lebanon (390)                266     6.2%        13.6%
+#   Bangladesh (398)             161     8.3%        15.6%
+#   San Marino (404)             480     5.6%        12.3%
+#   Ghana (570)                  545     2.8%         0.1%   <- under its detectable gain
+# The A-League, India, Vietnam, Montenegro and Ghana may fail for lack of matches rather than
+# lack of skill: their gains on dev are under what their holdouts can detect. Indonesia and
+# South Korea are near theirs. That is stated now, not read from the holdout.
+p6e_gate:
+  decision: D120
+  opening: p6e
+  model: dixon_coles
+  comparator: base_rate
+  seasons: [2024, 2025]
+  paired_interval: 0.95
+  metrics: ["1X2:log_loss", "1X2:rps"]
+  calibration: d85
+  market_metrics: ["OU2.5:log_loss", "BTTS:log_loss"]
+  max_market_rel_worse: 0.010
+  retest_end: "2028-07-01T00:00:00Z"
+  tiers: {98: [98], 186: [186], 188: [188], 200: [200], 202: [202], 233: [233], 235: [235],
+          261: [261], 274: [274], 278: [278], 288: [288], 290: [290], 292: [292], 296: [296],
+          301: [301], 305: [305], 307: [307], 323: [323], 340: [340], 355: [355], 369: [369],
+          390: [390], 398: [398], 404: [404], 570: [570]}

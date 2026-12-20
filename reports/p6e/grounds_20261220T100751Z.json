@@ -1,0 +1,331 @@
+{
+ "98": {
+  "matches": 1604,
+  "with_venue": 1604,
+  "coverage": 1.0,
+  "shared": 0.0018703241895261845,
+  "no_home": false
+ },
+ "99": {
+  "matches": 2310,
+  "with_venue": 2310,
+  "coverage": 1.0,
+  "shared": 0.0,
+  "no_home": false
+ },
+ "292": {
+  "matches": 1074,
+  "with_venue": 1074,
+  "coverage": 1.0,
+  "shared": 0.002793296089385475,
+  "no_home": false
+ },
+ "293": {
+  "matches": 949,
+  "with_venue": 949,
+  "coverage": 1.0,
+  "shared": 0.0,
+  "no_home": false
+ },
+ "307": {
+  "matches": 1266,
+  "with_venue": 1266,
+  "coverage": 1.0,
+  "shared": 0.04976303317535545,
+  "no_home": false
+ },
+ "308": {
+  "matches": 1751,
+  "with_venue": 1751,
+  "coverage": 1.0,
+  "shared": 0.034266133637921185,
+  "no_home": false
+ },
+ "305": {
+  "matches": 660,
+  "with_venue": 660,
+  "coverage": 1.0,
+  "shared": 0.30606060606060603,
+  "no_home": false
+ },
+ "306": {
+  "matches": 326,
+  "with_venue": 2,
+  "coverage": 0.006134969325153374,
+  "shared": 0.0,
+  "no_home": false
+ },
+ "301": {
+  "matches": 861,
+  "with_venue": 861,
+  "coverage": 1.0,
+  "shared": 0.005807200929152149,
+  "no_home": false
+ },
+ "303": {
+  "matches": 942,
+  "with_venue": 942,
+  "coverage": 1.0,
+  "shared": 0.11146496815286625,
+  "no_home": false
+ },
+ "290": {
+  "matches": 1194,
+  "with_venue": 1194,
+  "coverage": 1.0,
+  "shared": 0.025963149078726967,
+  "no_home": false
+ },
+ "291": {
+  "matches": 1500,
+  "with_venue": 1500,
+  "coverage": 1.0,
+  "shared": 0.036,
+  "no_home": false
+ },
+ "369": {
+  "matches": 910,
+  "with_venue": 910,
+  "coverage": 1.0,
+  "shared": 0.07582417582417582,
+  "no_home": false
+ },
+ "1075": {
+  "matches": 0,
+  "with_venue": 0,
+  "coverage": 0.0,
+  "shared": 0.0,
+  "no_home": false
+ },
+ "188": {
+  "matches": 773,
+  "with_venue": 773,
+  "coverage": 1.0,
+  "shared": 0.054333764553686936,
+  "no_home": false
+ },
+ "296": {
+  "matches": 1200,
+  "with_venue": 1200,
+  "coverage": 1.0,
+  "shared": 0.0016666666666666668,
+  "no_home": false
+ },
+ "297": {
+  "matches": 1530,
+  "with_venue": 1530,
+  "coverage": 1.0,
+  "shared": 0.004575163398692811,
+  "no_home": false
+ },
+ "340": {
+  "matches": 690,
+  "with_venue": 690,
+  "coverage": 1.0,
+  "shared": 0.030434782608695653,
+  "no_home": false
+ },
+ "637": {
+  "matches": 359,
+  "with_venue": 359,
+  "coverage": 1.0,
+  "shared": 0.0,
+  "no_home": false
+ },
+ "278": {
+  "matches": 644,
+  "with_venue": 644,
+  "coverage": 1.0,
+  "shared": 0.015527950310559006,
+  "no_home": false
+ },
+ "279": {
+  "matches": 379,
+  "with_venue": 379,
+  "coverage": 1.0,
+  "shared": 0.047493403693931395,
+  "no_home": false
+ },
+ "274": {
+  "matches": 1250,
+  "with_venue": 1250,
+  "coverage": 1.0,
+  "shared": 0.1768,
+  "no_home": false
+ },
+ "275": {
+  "matches": 736,
+  "with_venue": 1,
+  "coverage": 0.001358695652173913,
+  "shared": 0.0,
+  "no_home": false
+ },
+ "323": {
+  "matches": 552,
+  "with_venue": 552,
+  "coverage": 1.0,
+  "shared": 0.1322463768115942,
+  "no_home": false
+ },
+ "324": {
+  "matches": 567,
+  "with_venue": 567,
+  "coverage": 1.0,
+  "shared": 0.31216931216931215,
+  "no_home": false
+ },
+ "390": {
+  "matches": 503,
+  "with_venue": 503,
+  "coverage": 1.0,
+  "shared": 0.415506958250497,
+  "no_home": false
+ },
+ "398": {
+  "matches": 590,
+  "with_venue": 590,
+  "coverage": 1.0,
+  "shared": 0.33728813559322035,
+  "no_home": false
+ },
+ "233": {
+  "matches": 1529,
+  "with_venue": 1529,
+  "coverage": 1.0,
+  "shared": 0.1497710922171354,
+  "no_home": false
+ },
+ "887": {
+  "matches": 760,
+  "with_venue": 760,
+  "coverage": 1.0,
+  "shared": 0.03684210526315789,
+  "no_home": false
+ },
+ "888": {
+  "matches": 479,
+  "with_venue": 479,
+  "coverage": 1.0,
+  "shared": 0.020876826722338204,
+  "no_home": false
+ },
+ "889": {
+  "matches": 480,
+  "with_venue": 480,
+  "coverage": 1.0,
+  "shared": 0.020833333333333332,
+  "no_home": false
+ },
+ "200": {
+  "matches": 1200,
+  "with_venue": 1200,
+  "coverage": 1.0,
+  "shared": 0.0375,
+  "no_home": false
+ },
+ "201": {
+  "matches": 1200,
+  "with_venue": 1200,
+  "coverage": 1.0,
+  "shared": 0.019166666666666665,
+  "no_home": false
+ },
+ "186": {
+  "matches": 1339,
+  "with_venue": 1339,
+  "coverage": 1.0,
+  "shared": 0.04854368932038835,
+  "no_home": false
+ },
+ "187": {
+  "matches": 2019,
+  "with_venue": 2019,
+  "coverage": 1.0,
+  "shared": 0.01337295690936107,
+  "no_home": false
+ },
+ "202": {
+  "matches": 886,
+  "with_venue": 886,
+  "coverage": 1.0,
+  "shared": 0.033860045146726865,
+  "no_home": false
+ },
+ "828": {
+  "matches": 842,
+  "with_venue": 842,
+  "coverage": 1.0,
+  "shared": 0.0023752969121140144,
+  "no_home": false
+ },
+ "288": {
+  "matches": 1200,
+  "with_venue": 1200,
+  "coverage": 1.0,
+  "shared": 0.03833333333333333,
+  "no_home": false
+ },
+ "289": {
+  "matches": 1200,
+  "with_venue": 1200,
+  "coverage": 1.0,
+  "shared": 0.043333333333333335,
+  "no_home": false
+ },
+ "570": {
+  "matches": 1357,
+  "with_venue": 1357,
+  "coverage": 1.0,
+  "shared": 0.061164333087693444,
+  "no_home": false
+ },
+ "1196": {
+  "matches": 0,
+  "with_venue": 0,
+  "coverage": 0.0,
+  "shared": 0.0,
+  "no_home": false
+ },
+ "235": {
+  "matches": 1196,
+  "with_venue": 1196,
+  "coverage": 1.0,
+  "shared": 0.0016722408026755853,
+  "no_home": false
+ },
+ "236": {
+  "matches": 1724,
+  "with_venue": 1720,
+  "coverage": 0.9976798143851509,
+  "shared": 0.004069767441860465,
+  "no_home": false
+ },
+ "261": {
+  "matches": 1079,
+  "with_venue": 1079,
+  "coverage": 1.0,
+  "shared": 0.004633920296570899,
+  "no_home": false
+ },
+ "355": {
+  "matches": 875,
+  "with_venue": 875,
+  "coverage": 1.0,
+  "shared": 0.013714285714285714,
+  "no_home": false
+ },
+ "356": {
+  "matches": 854,
+  "with_venue": 849,
+  "coverage": 0.9941451990632318,
+  "shared": 0.03180212014134275,
+  "no_home": false
+ },
+ "404": {
+  "matches": 870,
+  "with_venue": 870,
+  "coverage": 1.0,
+  "shared": 0.7827586206896552,
+  "no_home": true
+ }
+}

@@ -5271,6 +5271,137 @@ without a forecast until there is more data or a new idea; no dev test is drafte
 holdout (2025 to 7 December 2026) stays unopened. Student-t strengths stay the women's form
 for any later attempt (choice 2).
 
+## Internationals: weak sides start weaker (D147; drafted 2026-12-20; approved 2026-12-20: "Approve D147")
+
+Owner, 2026-12-20: "Draft the third internationals form". D138 was the third women's form and
+stopped on 2026-12-17 ("Stop here": shown without a forecast "until there is more data or a new
+idea"). This draft is a fourth form: a new idea, the same data. It serves both parked lines: women's
+internationals (D117, D118, D138) and men's youth internationals (D121, register O26), whose dev run
+waits for a form that passes the four-goal check.
+
+Seen so far: everything in D117, D118 and D138, and the descriptive look below (counts and means of
+results, no model fitted, no forecast scored). The rows to 2024-08-05 include dev results, already
+looked at under D138, so a dev test of any form taken forward is on years already seen, as D138
+said. The women's holdout (2025 to 7 December 2026) stays locked until a dev pass.
+
+**The idea.** Every form so far starts a side with little history at its confederation's average
+(u near 0) and lets its results pull it away. But sides with little history are not average: they
+are mostly the least active federations, and they are much weaker than the rest of their
+confederation. The model shrinks them towards a level they are not at, so it under-states the gap
+in their matches; the negative binomial then widens every score to cover the blowouts. That fits
+both of D117's symptoms at once: too few wins by 4 or more, and totals more spread than observed
+(2.41 against 1.98).
+
+D138 tried activity in two other places: on the goal level of both sides (more goals for active
+sides; check worse) and on the gap's scale (b_gap came out negative, the opposite of the idea).
+Neither puts it on the strength itself.
+
+**What the data says** (women's training rows, each side's matches counted from 2015 in our data;
+against sides of the same confederation with 20 or more earlier matches):
+
+| A side's earlier matches | To 2023-01-01: appearances, mean goal difference, lost by 4+ | To 2024-08-05: the same |
+|---|---|---|
+| 3-9 | 27, −4.15, 52% | 48, −4.27, 50% |
+| 10-19 | 66, −1.77, 23% | 218, −1.61, 22% |
+| 20 or more | 84, 0.00, 6% | 712, 0.00, 8% |
+
+Within each confederation, sides with 2 or fewer earlier matches have a goal difference against
+all opponents 0.4 to 2.2 goals below the rest of their confederation (to 2024-08-05: CONCACAF
+−1.75 vs +0.49, CONMEBOL −1.20 vs 0.00, CAF −0.93 vs −0.19, UEFA −0.49 vs +0.21, OFC −2.00 vs
+−1.30, AFC −0.50 vs −0.05). The count measures activity in our data
+(friendlies start in 2020), not a side's age; that is what the term uses.
+
+**The form.** D118's v2 with Student-t strengths (D138 choice 2, kept as the women's form), plus a
+strength term:
+
+    s_i = conf[c_i] + b_s * x_i + u_i + w_i(t),   x_i = log(1 + n_i), centred within c_i
+
+- n_i: the side's training matches at the refit; a side first seen after the refit has n = 0.
+  Observable at the refit, so no leakage; the leakage check (D117 check 5) covers it.
+- Centred within the confederation, so conf keeps its meaning; u still sums to 0 within each.
+- b_s ~ Normal(0, 0.5 x prior scale). The idea predicts b_s > 0 (more active, stronger).
+- Nothing else changes: the gap still goes through D118's levelling and asymmetry; the goal
+  level, home terms, dispersion and walk are as v2.
+
+**Step 1: exploration** (as D138's, the same two dates and 1,000 draws, training rows only):
+2023-01-09 (1,085 matches, no dev match) and 2024-08-05 (2,078, dev rows as training only).
+It goes ahead to a dev test only if **all** of these hold at both dates:
+1. the 4+ margin check inside 0.05 to 0.95;
+2. D117's inference gates (R-hat, ESS, divergences) pass;
+3. b_s > 0 with its 90% interval above 0 (the mechanism the draft describes; D138's gap term
+   passed the margin check for the wrong reason and was not taken forward).
+
+If any fails, it stops, recorded as D138's was. No CI run, no request, no money; about 2 hours of
+local fits, one at a time with other runs and not on a Monday.
+
+**Step 2, only on step 1 passing:** a dev-test draft for approval, D117's five checks on dev
+2023-2024 against B_elo, a new register row before any dev score. Then, on its own approval, the
+same form's four-goal check on youth training rows (O26: bands sharing a country strength, the
+term on the country strength), before O26's dev run.
+
+**Owner choices (D147):**
+1. **Next step:**
+   - (a) Step 1, then a dev-test draft only if all three hold at both dates; otherwise stop
+     **(recommended)**;
+   - (b) stop: both lines stay shown without a forecast.
+2. **If it passes, scope:**
+   - (a) women's first, then the same form to youth internationals' four-goal check
+     **(recommended)**: one idea, both parked lines;
+   - (b) women's only; youth internationals wait for their own form.
+
+**Step 1, run 2026-12-20** (local, in the model container; 1,000 draws as D138, refitted once at
+2,000 on a sampler fail; training rows only, no forecast scored):
+
+| Date | 4+ check | b_s (mean, 90%) | Sampling | |
+|---|---|---|---|---|
+| 2023-01-09 (1,085 matches, 163 sides) | 0.855 | 2.09 [1.78, 2.42] | R-hat 1.0102, then 1.0126 at the rerun (σ_w; 1 of 1,618 parameters over 1.01); ESS and divergences pass | fails condition 2 |
+| 2024-08-05 | running | | | |
+
+- b_s is large and positive: the mechanism the draft describes, unlike D138's gap term.
+- The other PPCs (total mean, home and away means, draw rate, total dispersion) all pass.
+- By the rule approved, a failed condition at either date stops D147, whatever the second date
+  shows.
+
+## Internationals: the walk's sampling (D148; drafted 2026-12-20; approved 2026-12-20: "Approve D148")
+
+Owner, 2026-12-20: "Draft the walk re-parameterisation", after D147's first date failed on one
+R-hat (σ_w, the scale of the monthly form walk). Seen so far: D147's first date (above), and the
+sampler diagnostics stored with D118's 55 dev refits (R-hat, ESS, σ_w's posterior; no score was
+re-read).
+
+**What the stored refits show.** D118's dev run sampled v2 at the dev test's own settings (1,000
+warm-up, 3,000 draws, 4 chains, target_accept 0.98, a failing refit refitted once at 6,000): **all
+55 refits passed R-hat, ESS and divergences** (2 after the rerun). σ_w sits well away from 0
+(posterior mean 0.050 to 0.072, 5% quantile 0.029 to 0.049), so there is no funnel to
+re-parameterise. D138's and D147's explorations used 1,000 draws to save time; at that length v2
+itself "fails R-hat at both dates" (D138's table), though it passed every dev refit at 3,000. So
+the sampling fails in D138 and D147 look like a short-chain effect, not a fault in the walk.
+
+That makes a re-parameterisation the wrong first step: the walk is already in the form chosen
+after the men's trials (non-centred, collapsed onto played months; the centred walk did not mix,
+"D v1" sampler trials, 2026-11-22). Changing it now would change a model that samples cleanly at
+the dev test's settings.
+
+**The proposal.** Re-run D147's step 1 unchanged in form, at the two dates, at the dev test's own
+sampler settings (3,000 draws, refitted once at 6,000 on a sampler fail), with D147's three
+conditions at both dates. On a pass, D147's step 2 follows (a dev-test draft for approval, then
+the youth form, as D147 choice 2 (a)). On a fail, it stops, and the walk itself is looked at only
+under a new decision.
+
+- The margin check and b_s are read again at the longer runs; more draws should move them little
+  (D147's first date: 0.855, b_s 2.09). The draft fixes the conditions before the run, as D147's.
+- Cost: no money, no requests; about 3 to 5 hours of local fits in the model container (the first
+  date took 22 minutes at 2,000 draws), one run at a time, not on a Monday: from Tuesday
+  2026-12-22, or chained after another run.
+
+**Owner choices (D148):**
+1. **Next step:**
+   - (a) D147's step 1 again at the dev test's sampler settings, the same three conditions at
+     both dates; then D147's step 2 on a pass, stop on a fail **(recommended)**;
+   - (b) re-parameterise the walk instead (σ_w fixed at each date's v2 dev-refit mean, removing
+     the parameter that failed): a model change, and not supported by the stored refits;
+   - (c) stop: both lines stay shown without a forecast.
+
 ## Women's club leagues (D119; drafted 2026-12-09 before building, approved 2026-12-09)
 
 Owner, 2026-12-09: "Yes, draft it" (women's club football, after learning D117 covers national

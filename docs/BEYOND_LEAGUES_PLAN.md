@@ -6403,6 +6403,78 @@ clear theirs on dev.
 **Next:** the holdout, once, on the owner's word (`python -m adatta.eval.p6e holdout --run-id
 <id>`, a few minutes; not on a Monday, nothing else running).
 
+### Wave D, second half: holdout result (2026-12-20, owner: "Open the holdout"): 15 tiers pass, ten rejected
+
+Opened once (run `local-p6e-20261220`, opening `p6e`, from commit 6bdb042 with the gate
+committed), judged by `config/p6e_gate.yml` unchanged. Verdict:
+`reports/p6e/holdout/local-p6e-20261220/verdict.json` (predictions local only); recorded in
+`model_run` as `phase1a_p6e_<league>` (component p6e), 15 champions and 10 rejected.
+
+| Tier (id) | warm n | 1X2 log loss vs base rates [95%] | RPS [95%] | verdict | markets withheld |
+|---|---|---|---|---|---|
+| Malaysia (278) | 284 | −20.8% [−25.9, −15.7] | −30.5% [−38.1, −22.9] | pass | |
+| San Marino (404) | 480 | −18.2% [−22.3, −14.1] | −28.3% [−34.4, −22.2] | pass | |
+| Saudi Arabia (307) | 608 | −12.5% [−15.2, −9.7] | −19.4% [−23.7, −15.1] | pass | |
+| Bangladesh (398) | 161 | −11.6% [−18.9, −4.3] | −18.3% [−29.1, −7.4] | pass | BTTS |
+| Russia (235) | 480 | −11.2% [−14.1, −8.3] | −17.5% [−22.1, −12.9] | pass | |
+| Luxembourg (261) | 441 | −10.6% [−14.5, −6.8] | −17.2% [−22.9, −11.4] | pass | |
+| UAE (301) | 364 | −10.0% [−13.4, −6.5] | −16.7% [−22.2, −11.3] | pass | |
+| Tunisia (202) | 477 | −9.9% [−13.0, −6.9] | −15.3% [−20.1, −10.6] | pass | BTTS |
+| South Africa (288) | 446 | −7.6% [−10.5, −4.7] | −11.2% [−15.7, −6.8] | pass | BTTS |
+| Egypt (233) | 547 | −7.2% [−9.4, −4.9] | −11.4% [−15.0, −7.9] | pass | |
+| Morocco (200) | 464 | −7.1% [−9.9, −4.4] | −11.2% [−15.5, −6.8] | pass | |
+| Uzbekistan (369) | 422 | −5.2% [−8.0, −2.4] | −8.2% [−12.7, −3.7] | pass | OU, BTTS |
+| Indonesia (274) | 602 | −4.4% [−6.4, −2.5] | −7.1% [−10.2, −4.0] | pass | OU |
+| Iran (290) | 416 | −4.1% [−6.8, −1.3] | −6.8% [−11.0, −2.5] | pass | OU, BTTS |
+| Algeria (186) | 480 | −2.9% [−4.8, −0.9] | −4.3% [−7.5, −1.0] | pass | |
+| Lebanon (390) | 257 | −15.4% [−20.9, −10.0] | −24.4% [−31.9, −17.0] | rejected: D85 draw | |
+| Thailand (296) | 480 | −9.1% [−12.3, −6.0] | −14.8% [−19.8, −9.9] | rejected: D85 draw | |
+| India (323) | 228 | −5.8% [−9.0, −2.6] | −9.6% [−14.9, −4.3] | rejected: D85 draw | |
+| Qatar (305) | 264 | −2.9% [−7.7, +2.0] | −6.7% [−13.7, +0.4] | rejected: intervals | |
+| Vietnam (340) | 364 | −2.3% [−4.5, +0.0] | −3.4% [−7.0, +0.2] | rejected: intervals | |
+| Ghana (570) | 535 | −1.9% [−3.9, +0.2] | −2.8% [−5.9, +0.3] | rejected: intervals, D85 home | |
+| Montenegro (355) | 360 | −1.4% [−4.1, +1.4] | −2.2% [−6.5, +2.1] | rejected: intervals | |
+| A-League (188) | 315 | −1.3% [−4.3, +1.6] | −2.6% [−7.4, +2.2] | rejected: intervals, D85 home | |
+| Japan (98) | 760 | −1.2% [−2.8, +0.3] | −2.2% [−4.6, +0.3] | rejected: intervals | |
+| South Korea (292) | 456 | −0.3% [−1.9, +1.4] | −0.3% [−2.9, +2.3] | rejected: intervals | |
+
+- **Pooled** over the 25 (reported, decides nothing): 1X2 log loss −7.1%, RPS −11.3% (10,691
+  matches). Expected lucky passes if none were better: about 0.6.
+- **The rejections.** Three tiers beat their base rates clearly but fail D85 on the draw:
+  Lebanon (slope 1.42, level 0.07), Thailand (level −0.04) and India (a negative slope: the
+  model's draw probabilities don't sort the draws). Seven fail on their intervals: Japan, South
+  Korea, Qatar, Vietnam, Montenegro, Ghana and the A-League (the last two also fail D85 on the
+  home outcome).
+- **Against the stated detectable gains:** all five flagged tiers (the A-League, India, Vietnam,
+  Montenegro, Ghana) were rejected, India on calibration; of the two near theirs, Indonesia
+  passed and South Korea failed. Japan and Qatar, which cleared theirs on dev, failed on their
+  intervals. Nothing is re-judged.
+- **Markets withheld** (over 1.0% worse than base rates), for passing tiers: over/under for
+  Uzbekistan, Indonesia and Iran; both teams to score for Bangladesh, Tunisia, South Africa,
+  Uzbekistan and Iran. The tier is served without them.
+
+**Next:** the live retest gate for the ten (written before any shadow forecast; it starts with
+their live capture), then serving for the 15, built and checked but switched on only after the
+first half's quota week.
+
+### Wave D, second half: the ten tiers' live retest (2026-12-20, owner: "Write the retest gate")
+
+`config/p6e_retest_gate.yml` (register O44), written after the verdict and before any shadow
+forecast, never edited: the holdout's gate unchanged on the ten, each alone.
+- **Window:** kickoffs from 2027-02-08 (the second half's first Monday refit expected: its
+  capture starts after the first half's quota week, whose retest starts 2027-01-25) to before
+  2028-07-01, read once after (`python -m adatta.eval.p6e_retest read`, opening `p6e_retest`).
+  A Monday without a stored shadow file adds no matches; the start does not move.
+- **Shadow:** each Monday refit stores, once, the forecasts of the tier's fixtures of the next
+  seven days under `serving/p6e_shadow/`, never shown or served. The writer comes with the
+  second half's serving step; `adatta/sim/p6e_serve.py` holds the gate, keys and leagues for now.
+- **Volume and power, stated now:** about 1.4 seasons per tier, roughly 0.7 of each holdout
+  count (160-530 warm matches); detectable gains 3.2-8.5%. The seven rejected on their intervals
+  have holdout gains well under theirs (0.3-2.9%) and would likely fail again; Thailand, Lebanon
+  and India pass check 1 comfortably and turn on calibration.
+- **Code:** `adatta/eval/p6e_retest.py` (`status`, counts only; `read`, once), the first half's;
+  the `p6e_retest` marker; `tests/test_p6e_retest.py` (5).
+
 ## Youth football (D121; drafted 2026-12-09 before building, approved 2026-12-09)
 
 Owner, 2026-12-09: "and what about youth competitions". Then "Approve both": (1) (a) a shared

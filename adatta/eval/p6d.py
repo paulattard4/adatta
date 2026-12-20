@@ -14,6 +14,7 @@ together are one tier); second tiers are history, training rows after their seas
     python -m adatta.eval.p6d dev-bar    # (e): Phase 1a vs the baselines on dev
     python -m adatta.eval.p6d holdout --run-id <id>   # (f): once, after the gate is committed
     python -m adatta.eval.p6d record --verdict <json> --bar <json>
+    python -m adatta.eval.p6d serving-check   # (g): reproduction and a metrics-only shadow
 """
 
 from __future__ import annotations
@@ -200,6 +201,121 @@ def record(session: Session, res: dict[str, Any], bar: dict[str, Any],
     return out
 
 
+# ---------------------------------------------------------------------- (g) serving check
+
+
+def _matrix_1x2(fit: Any, r: dict[str, Any], goals: int) -> float:
+    """Largest |difference| between the fit's 1X2 for one scored row and the row's."""
+    import numpy as np
+
+    m, _ = fit.matrix(r["home"], r["away"], r["league_id"], goals)
+    a, c = np.indices(m.shape)
+    got = np.array((m[a > c].sum(), np.trace(m), m[a < c].sum()))
+    return float(np.abs(got - (r["p_home"], r["p_draw"], r["p_away"])).max())
+
+
+REPRODUCED = ("argentina", "mexico", "usa", "uruguay")
+
+
+def reproduce_all(bundles: tuple[str, ...] = REPRODUCED) -> dict[str, Any]:
+    """(g) on four bundles: two tiers of two ids (Argentina, with history; Uruguay), a
+    July-to-May league with history (Mexico) and a league alone (MLS)."""
+    out = {}
+    for b in bundles:
+        out[b] = reproduce(b)
+        print(json.dumps(out[b], default=str), flush=True)
+    return out
+
+
+def reproduce(bundle: str = "mexico", weeks: int = 3) -> dict[str, Any]:
+    """(g): the live refit (`p6d_live.fit_as_of`) against (1) a cold one-week `walk_forward`
+    refit of `p6b.predictions` on dev weeks (2023: the same model and arithmetic, to 1e-9) and
+    (2) the holdout's scored forecasts on holdout weeks, read from its stored predictions
+    (warm-started weekly, so within the optimiser's tolerance). Metrics only."""
+    import numpy as np
+
+    from adatta.model import backtest as bt
+    from adatta.model import p6d_live
+
+    conf = load_config()
+    leagues = conf.bundles[bundle]
+    cfg = p6d_live.scoring_config(bundle, conf)
+    df = bt._load(leagues)
+    plan = harness.refit_plan(df, cfg, [2023], 7)
+    cold_max, n_cold = 0.0, 0
+    for week in [plan[i][0] for i in np.linspace(0, len(plan) - 1, weeks).astype(int)]:
+        end = week.timestamp() + 7 * 86400
+        k = pl.col("kickoff").dt.epoch("s")
+        one = df.with_columns(target=pl.col("target") & (k >= week.timestamp()) & (k < end))
+        ref = p6b.predictions(one, leagues, cfg, [2023], conf)
+        fit = p6d_live.fit_as_of(df, leagues, cfg, week, bundle, conf)
+        for r in ref.filter(pl.col("model") == "dixon_coles").iter_rows(named=True):
+            cold_max = max(cold_max, _matrix_1x2(fit, r, cfg.max_goals))
+            n_cold += 1
+    scored = pl.read_parquet("reports/p6d/holdout/local-p6d-20261219/predictions.parquet")
+    mine = scored.filter((pl.col("model") == "dixon_coles") & (pl.col("bundle") == bundle))
+    hw = sorted(mine["as_of"].unique().to_list())
+    scored_max, n_scored = 0.0, 0
+    for week in [hw[i] for i in np.linspace(0, len(hw) - 1, weeks).astype(int)]:
+        fit = p6d_live.fit_as_of(df, leagues, cfg, week, bundle, conf)
+        for r in mine.filter(pl.col("as_of") == week).iter_rows(named=True):
+            scored_max = max(scored_max, _matrix_1x2(fit, r, cfg.max_goals))
+            n_scored += 1
+    return {"bundle": bundle, "cold_max": cold_max, "n_cold": n_cold, "cold_ok": cold_max < 1e-9,
+            "scored_max": scored_max, "n_scored": n_scored}  # fmt: skip
+
+
+def shadow(now: datetime | None = None) -> tuple[pl.DataFrame, dict[str, Any]]:
+    """(g): the serving code path (`p6d_live`'s fit, `sim.p6d_serve.markets`) on the champion
+    tiers' matches since the holdout (the 2026 season: 2026 for the calendar-year leagues,
+    2026/27 to date for the July-to-May ones), as of each Monday (C2's `shadow_bundle` and
+    `shadow_verdict`), id by id with the fit on the whole bundle. The retested tiers are not
+    scored here (O43 reads them once). Metrics only."""
+    from adatta.db.session import get_session
+    from adatta.eval import c2_serve
+    from adatta.model import backtest as bt
+    from adatta.model import p6d_live
+    from adatta.sim import p6d_serve
+
+    now = now or datetime.now(UTC)
+    conf = load_config()
+    with get_session() as s:
+        served = p6d_live.served_bundles(s, conf)
+        s.rollback()
+
+    def fit(df: pl.DataFrame, _leagues: list[int], cfg: harness.EvalConfig, as_of: datetime,
+            bundle: str) -> Any:  # fmt: skip
+        return p6d_live.fit_as_of(df, conf.bundles[bundle], cfg, as_of, bundle, conf)
+
+    frames = []
+    for name in served:
+        leagues = conf.bundles[name]
+        cfg = p6d_live.scoring_config(name, conf)
+        df = bt._load(leagues)
+        for g in conf.targets_of(name):  # `shadow_bundle` scores its first league: each id
+            order = [g, *(lg for lg in leagues if lg != g)]
+            pred = c2_serve.shadow_bundle(df, order, cfg, name, now,
+                                          markets=p6d_serve.markets, fit_as_of=fit)  # fmt: skip
+            frames.append(pred)
+            print(f"{name} {g}: {pred.height // 2} matches", flush=True)
+    pred = pl.concat([f for f in frames if f.height])
+    return pred, c2_serve.shadow_verdict(pred)
+
+
+def serving_check(out: Path) -> dict[str, Any]:
+    from adatta.eval import c2_serve
+
+    rep = reproduce_all()
+    pred, verdict = shadow()
+    out.mkdir(parents=True, exist_ok=True)
+    pred.write_parquet(out / "predictions.parquet")  # match level: local only, not in git
+    res = {"reproduce": rep, "shadow": verdict}
+    (out / "serving_check.json").write_text(json.dumps(res, indent=2, default=str))
+    print("\n".join(c2_serve.shadow_lines(verdict)))
+    print(f"written {out}")
+    return res
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="python -m adatta.eval.p6d")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -211,11 +327,16 @@ def main() -> None:
     h = sub.add_parser("holdout", help="(f): open the p6d holdout once and judge each tier")
     h.add_argument("--run-id", required=True)
     h.add_argument("--out", default="reports/p6d/holdout")
+    sc = sub.add_parser("serving-check", help="(g): reproduction and a metrics-only shadow")
+    sc.add_argument("--out", default="reports/p6d/serving")
     rc = sub.add_parser("record", help="(f): champion or rejected rows from a holdout verdict")
     rc.add_argument("--verdict", required=True)
     rc.add_argument("--bar", required=True)
     args = ap.parse_args()
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    if args.cmd == "serving-check":
+        serving_check(Path(args.out) / stamp)
+        return
     if args.cmd == "holdout":
         got = holdout(args.run_id, Path(args.out) / args.run_id)
         print(f"passed {got['passed']}; rejected {got['rejected']}")

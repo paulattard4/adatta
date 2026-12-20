@@ -6228,6 +6228,42 @@ forecast, never edited: the holdout's gate unchanged on Brazil, Honduras and Pan
 - **Code:** `adatta/eval/p6d_retest.py` (`status`, counts only; `read`, once), wave C's with
   the tiers alone; the `p6d_retest` marker; `tests/test_p6d_retest.py` (5).
 
+### Wave D, first half: serving built (2026-12-19, owner: "Build wave D serving"; not switched on)
+
+Step 3's code for the 16 champions and the three retested tiers, built and checked. Nothing is
+captured, refitted or served yet: switching on waits for the youth leagues' quota week.
+
+**Built:**
+- `adatta/model/p6d_live.py`: Monday Phase 1a refits (`phase1a_p6d`, component p6d), wave B's
+  fit on wave D's config; served bundles plus the retested ones (Brazil, Honduras, Panama).
+- `adatta/sim/p6d_serve.py`: the served markets (90-minute; each tier's withheld goals markets
+  left out for every id of the tier), the label, and the retest shadow (O43).
+- The `p6d` family, last in `c2_serve.families()`, outside the play-off trial; the API's
+  bundles, tier words ("top flight", or "top flight and second tier" where one feeds it) and
+  confidence note (D120); the coverage page's text.
+- **Edge exclusions:** wave D's 22 target ids (19 tiers) added to `config/edge_live_gate.yml`'s
+  `exclude_leagues` (107 in all), served or rejected, before any is served.
+- `tests/test_p6d_live.py` (6).
+
+**Serving check (g)** (`python -m adatta.eval.p6d serving-check`,
+`reports/p6d/serving/20261219T224103Z/serving_check.json`; predictions local only):
+- **Reproduction**, four bundles (Argentina with two ids and history, Mexico July to May with
+  history, MLS alone, Uruguay with two ids): the live fit against a cold dev refit to 3.1e-16,
+  and against the holdout's scored forecasts to 1.2e-4 (the holdout's weekly warm starts).
+- **Shadow**, the 16 champions' 2026 season (calendar-year leagues' whole 2026; the July-to-May
+  leagues' 2026/27 to date), 3,954 matches, 48 Monday refits: pooled 1X2 log loss against base
+  rates −0.041 [−0.051, −0.032] (warm −0.042); max tail 2.5e-9; sums to 1; milestones,
+  truncation and base-rate checks pass. Per league (reported, decides nothing), from Jamaica
+  −0.196 (82 matches) to Mexico +0.009 (153); Argentina's 1032 and Uruguay's 270 have no 2026
+  matches (the Copa de la Liga ended in 2024; Uruguay's 2026 Clausura is filed under 268).
+
+**Switching on (after the youth leagues' quota week, one change at a time):** add
+`config/p6d_competitions.yml` to the capture tick at C2 level (about 270-360 requests a day),
+the match-detail backfill for the 16 champions (about 1,500-2,000 once), and a `p6d_live refit`
+step in `serve.yml`. A new season's round labels (2027 for the calendar-year leagues) are
+classed before the first refit that reads them; an unclassed label stops that refit, as
+elsewhere. The retest's shadow counts from 2027-01-25.
+
 ## Youth football (D121; drafted 2026-12-09 before building, approved 2026-12-09)
 
 Owner, 2026-12-09: "and what about youth competitions". Then "Approve both": (1) (a) a shared

@@ -98,7 +98,8 @@ NOT_SERVED = {
     "Women's club second tiers": "Not forecast: history for its league (D119).",
     "Youth club leagues": "Not forecast yet: the eight holdout champions wait for their live "
                           "capture (D121); the other five are retested live from 2027-01-11.",
-    "Phase 6 wave D": "Not forecast yet: each league waits for its own checks (D120).",
+    "Phase 6 wave D": "Not forecast yet: the 16 holdout champions wait for their live capture "
+                      "(D120); Brazil, Honduras and Panama are retested live from 2027-01-25.",
     "Phase 6 wave D second tiers": "Not forecast: history for its league (D120).",
     "Third tiers": "Not modelled: stored as history for cup ties (Stage A).",
     "Calendar only": "Never modelled: loaded for the fixture calendar only (congestion, §6.2).",

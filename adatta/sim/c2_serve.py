@@ -336,6 +336,17 @@ def _youth_family() -> Family:
                   targets=lambda conf, b: conf.targets_of(b))  # fmt: skip
 
 
+def _p6d_family() -> Family:
+    from adatta.eval import p6d
+    from adatta.model import p6d_live
+    from adatta.sim import p6d_serve
+
+    return Family(name="p6d", component=p6d_live.COMPONENT, model=p6d_live.MODEL,
+                  config=p6d.load_config, champions=p6d_live.champions,
+                  markets=p6d_serve.markets, label=p6d_serve.LABEL,
+                  targets=lambda conf, b: conf.targets_of(b))  # fmt: skip
+
+
 C2 = Family(name="c2", component=c2_live.COMPONENT, model=c2_live.MODEL, config=c2.load_config,
             champions=c2_live.champions, markets=markets, label=LABEL, targets=_top)  # fmt: skip
 
@@ -343,8 +354,9 @@ C2 = Family(name="c2", component=c2_live.COMPONENT, model=c2_live.MODEL, config=
 def families() -> list[Family]:
     """Every baseline family, C2 first (its behaviour unchanged), then waves A and B, then the
     women's club leagues (D119), then wave C's third tiers (D120), then the youth club leagues
-    (D121)."""
-    return [C2, _p6a_family(), _p6b_family(), _wclub_family(), _p6c_family(), _youth_family()]
+    (D121), then wave D's top flights of the Americas (D120)."""
+    return [C2, _p6a_family(), _p6b_family(), _wclub_family(), _p6c_family(), _youth_family(),
+            _p6d_family()]  # fmt: skip
 
 
 def family_of(session: Session, league: int) -> tuple[Family, str] | None:

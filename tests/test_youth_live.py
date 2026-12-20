@@ -64,7 +64,7 @@ def test_the_youth_family_is_last_and_outside_the_playoff_trial() -> None:
     from adatta.sim import playoff_trial as pt
 
     fams = cs.families()
-    fam = fams[-1]
+    fam = fams[5]
     assert fam.name == "youth" and fam.label == youth_serve.LABEL and fam is not fams[4]
     assert "youth" not in pt.TRIAL_FAMILIES and "Low confidence" in fam.label
     fake = cs.Family(**{**fam.__dict__, "champions": lambda s: {705: 1, 238: 1}})

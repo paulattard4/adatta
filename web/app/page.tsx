@@ -3,21 +3,26 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { CapabilityBadge, FreshnessBadge, TrialBadge } from "@/components/Badges";
 import { ConfidenceBadge } from "@/components/Confidence";
-import { InPlay, LIVE_REFRESH_MS } from "@/components/Live";
+import { InPlay, LIVE_REFRESH_MS, type LiveOrder } from "@/components/Live";
 import { GROUP_KEYS, GROUPS, GroupCells, MarketSwitch } from "@/components/MarketGroup";
 import { ProbCell, TwoWayCell } from "@/components/Prob";
 import { useJson } from "@/lib/fetch";
-import { kickoffLocal, mktOf, pct, positiveGaps, tierLabel } from "@/lib/format";
-import type { FixtureList, LiveList, TournamentList } from "@/lib/types";
+import { kickoffLocal, localDay, mktOf, pct, positiveGaps, tierLabel } from "@/lib/format";
+import { CompLabel } from "@/components/CompLabel";
+import type { CompetitionGroup, FixtureList, FixtureRow as Fixture, LiveList, TournamentList } from "@/lib/types";
 
-const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+type Order = "competition" | "kickoff";
 
 /** Fixture and competition browser (§16.2): grouped by competition, not a flat calendar. */
 export default function Browser() {
   const today = useMemo(() => new Date(), []);
-  const [from, setFrom] = useState(isoDay(today));
-  // default: the next 3 days (owner, 2026-11-27); the date pickers widen it
-  const [to, setTo] = useState(isoDay(new Date(today.getTime() + 3 * 86400e3)));
+  // default: today (owner, 2026-12-20); the date pickers widen it
+  const [from, setFrom] = useState(localDay(today));
+  const [to, setTo] = useState(localDay(today));
+  // grouped by competition, or one list by kickoff (owner, 2026-12-20); in play by kickoff or
+  // by time played; both kept in the page address
+  const [order, setOrder] = useState<Order>("competition");
+  const [liveOrder, setLiveOrder] = useState<LiveOrder>("kickoff");
   const [comp, setComp] = useState("");
   const [level, setLevel] = useState("");
   // D81 Part 2: the market switcher, kept in the page address
@@ -32,7 +37,17 @@ export default function Browser() {
     if (f && day.test(f)) setFrom(f);
     if (t && day.test(t)) setTo(t);
     if (c && /^\d+$/.test(c)) setComp(c);
+    if (sp.get("order") === "kickoff") setOrder("kickoff");
+    if (sp.get("live_order") === "played") setLiveOrder("played");
   }, []);
+  const keep = (k: string, v: string | null) => {
+    const q = new URLSearchParams(window.location.search);
+    if (v) q.set(k, v); else q.delete(k);
+    const qs = q.toString();
+    window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
+  };
+  const pickOrder = (o: Order) => { setOrder(o); keep("order", o === "kickoff" ? o : null); };
+  const pickLiveOrder = (o: LiveOrder) => { setLiveOrder(o); keep("live_order", o === "played" ? o : null); };
   const pickGroup = (g: string) => {
     setGroup(g);
     const q = new URLSearchParams(window.location.search);
@@ -72,8 +87,14 @@ export default function Browser() {
           </select>
         </label>
         <label>Markets <MarketSwitch value={group} onChange={pickGroup} /></label>
+        <label>Order
+          <span className="seg seg-inline" role="group" aria-label="Order of the fixtures">
+            <button type="button" aria-pressed={order === "competition"} onClick={() => pickOrder("competition")}>By competition</button>
+            <button type="button" aria-pressed={order === "kickoff"} onClick={() => pickOrder("kickoff")}>By start time</button>
+          </span>
+        </label>
       </div>
-      {live.data && <InPlay live={live.data} group={group} />}
+      {live.data && <InPlay live={live.data} group={group} order={liveOrder} onOrder={pickLiveOrder} />}
       {tours.data && tours.data.tournaments.length > 0 && (
         <div className="panel">
           Tournaments: {tours.data.tournaments.map((x, i) => (
@@ -84,7 +105,17 @@ export default function Browser() {
       {error && <div className="panel error">Could not load fixtures: {error}. Is the API running on 127.0.0.1:8000?</div>}
       {loading && !data && <div className="panel dim">Loading fixtures…</div>}
       {data && data.competitions.length === 0 && <div className="panel dim">No projected-bundle fixtures in this range.</div>}
-      {data?.competitions.map((g) => (
+      {order === "kickoff" && data && data.competitions.length > 0 && (
+        <section className="panel comp">
+          <div className="comp-head"><h2>All competitions <span className="dim">by start time</span></h2></div>
+          <FixtureHead group={group} />
+          {data.competitions
+            .flatMap((g) => g.fixtures.map((f) => ({ f, g })))
+            .sort((a, b) => a.f.kickoff.localeCompare(b.f.kickoff) || a.f.match_id - b.f.match_id)
+            .map(({ f, g }) => <FixtureRow key={f.match_id} f={f} group={group} comp={g} />)}
+        </section>
+      )}
+      {order === "competition" && data?.competitions.map((g) => (
         <section key={g.competition_id} className="panel comp" data-competition={g.competition_id}>
           <div className="comp-head">
             <h2>{g.name} <span className="dim">{g.country}</span> <span className="tier">{tierLabel(g.tier)}</span></h2>
@@ -95,45 +126,8 @@ export default function Browser() {
             <FreshnessBadge f={g.freshness} />
             <CapabilityBadge caps={g.capabilities} />
           </div>
-          <div className="fx-head fx-wide">
-            <span>Kickoff</span><span>Match</span>
-            {group === "main" ? <><span className="c">Home</span><span className="c">Draw</span>
-              <span className="c">Away</span><span className="c">Goals 2.5</span><span className="c">BTTS</span></>
-              : <span className="group-head">{GROUPS.find(([k]) => k === group)?.[1]}</span>}
-            <span>Confidence</span>
-          </div>
-          {g.fixtures.map((f) => (
-            <Link key={f.match_id} href={`/match/${f.match_id}`} className="fx-row fx-wide">
-              <span className="num kickoff">{kickoffLocal(f.kickoff)}</span>
-              <span className="teams">{f.home} <span className="dim">v</span> {f.away}
-                {f.overridden && <span className="tag fx-override" style={{ ["--c" as string]: "var(--limited)" }}
-                  title="An override is in force: the forecast shown is still the model's; the match page shows both (D95)">overridden</span>}
-                {f.market && <span className="dim market-line" title={`Bookmakers' latest prices, margin removed, averaged over ${f.market.bookmakers}: not a model input`}>
-                  <span className="nw">Market <span className="num">{pct(f.market.home)}% · {pct(f.market.draw)}% · {pct(f.market.away)}%</span></span>
-                  {f.market.over25 !== null && <> · <span className="nw">over 2.5 <span className="num">{pct(f.market.over25)}%</span></span></>}
-                  {f.market.btts !== null && <> · <span className="nw">BTTS <span className="num">{pct(f.market.btts)}%</span></span></>}</span>}
-              </span>
-              {f.headline && group !== "main" ? (
-                <GroupCells group={group} sels={f.headline.extra ?? []} pick={f.headline.pick} noGap={!!f.trial} />
-              ) : f.headline ? (() => {
-                const h = f.headline;
-                // D111: no gap is marked on a trial forecast
-                const g = f.trial ? {} : positiveGaps({ home: h.home.p, draw: h.draw.p, away: h.away.p }, f.market);
-                return (
-                  <>
-                    <ProbCell prob={h.home} label="Home" compact odds gap={g.home} mkt={mktOf(f.market, "home")} />
-                    <ProbCell prob={h.draw} label="Draw" compact odds gap={g.draw} mkt={mktOf(f.market, "draw")} />
-                    <ProbCell prob={h.away} label="Away" compact odds gap={g.away} mkt={mktOf(f.market, "away")} />
-                    <TwoWayCell prob={h.over25} market={f.market} kind="ou" noGap={!!f.trial} />
-                    <TwoWayCell prob={h.btts} market={f.market} kind="btts" noGap={!!f.trial} />
-                  </>
-                );
-              })() : (
-                <span className="no-proj dim">{f.no_projection_reason}</span>
-              )}
-              <ConfidenceBadge components={f.confidence} />
-            </Link>
-          ))}
+          <FixtureHead group={group} />
+          {g.fixtures.map((f) => <FixtureRow key={f.match_id} f={f} group={group} />)}
         </section>
       ))}
       <p className="note">
@@ -150,6 +144,56 @@ export default function Browser() {
         mkt @ is the bookmakers&apos; average decimal odds for that selection, margin included; hover for the best price.
         It is a comparison, not a betting signal: our probabilities have not yet been checked for calibration against the market.
       </p>
+    </div>
+  );
+}
+
+/** One fixture row; `comp` names its competition when the list is not grouped by one. */
+function FixtureRow({ f, group, comp }: { f: Fixture; group: string; comp?: CompetitionGroup }) {
+  return (
+    <Link href={`/match/${f.match_id}`} className="fx-row fx-wide">
+      <span className="num kickoff">{kickoffLocal(f.kickoff)}</span>
+      <span className="teams">{f.home} <span className="dim">v</span> {f.away}
+        {comp && <span className="dim played-comp"><CompLabel country={comp.country} name={comp.name} tier={comp.tier} /></span>}
+        {f.overridden && <span className="tag fx-override" style={{ ["--c" as string]: "var(--limited)" }}
+          title="An override is in force: the forecast shown is still the model's; the match page shows both (D95)">overridden</span>}
+        {f.market && <span className="dim market-line" title={`Bookmakers' latest prices, margin removed, averaged over ${f.market.bookmakers}: not a model input`}>
+          <span className="nw">Market <span className="num">{pct(f.market.home)}% · {pct(f.market.draw)}% · {pct(f.market.away)}%</span></span>
+          {f.market.over25 !== null && <> · <span className="nw">over 2.5 <span className="num">{pct(f.market.over25)}%</span></span></>}
+          {f.market.btts !== null && <> · <span className="nw">BTTS <span className="num">{pct(f.market.btts)}%</span></span></>}</span>}
+      </span>
+      {f.headline && group !== "main" ? (
+        <GroupCells group={group} sels={f.headline.extra ?? []} pick={f.headline.pick} noGap={!!f.trial} />
+      ) : f.headline ? (() => {
+        const h = f.headline;
+        // D111: no gap is marked on a trial forecast
+        const g = f.trial ? {} : positiveGaps({ home: h.home.p, draw: h.draw.p, away: h.away.p }, f.market);
+        return (
+          <>
+            <ProbCell prob={h.home} label="Home" compact odds gap={g.home} mkt={mktOf(f.market, "home")} />
+            <ProbCell prob={h.draw} label="Draw" compact odds gap={g.draw} mkt={mktOf(f.market, "draw")} />
+            <ProbCell prob={h.away} label="Away" compact odds gap={g.away} mkt={mktOf(f.market, "away")} />
+            <TwoWayCell prob={h.over25} market={f.market} kind="ou" noGap={!!f.trial} />
+            <TwoWayCell prob={h.btts} market={f.market} kind="btts" noGap={!!f.trial} />
+          </>
+        );
+      })() : (
+        <span className="no-proj dim">{f.no_projection_reason}</span>
+      )}
+      <ConfidenceBadge components={f.confidence} />
+    </Link>
+  );
+}
+
+/** The column heads above fixture rows. */
+function FixtureHead({ group }: { group: string }) {
+  return (
+    <div className="fx-head fx-wide">
+      <span>Kickoff</span><span>Match</span>
+      {group === "main" ? <><span className="c">Home</span><span className="c">Draw</span>
+        <span className="c">Away</span><span className="c">Goals 2.5</span><span className="c">BTTS</span></>
+        : <span className="group-head">{GROUPS.find(([k]) => k === group)?.[1]}</span>}
+      <span>Confidence</span>
     </div>
   );
 }

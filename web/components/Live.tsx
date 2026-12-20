@@ -7,13 +7,26 @@ import { CompLabel } from "@/components/CompLabel";
 
 export const LIVE_REFRESH_MS = 60_000; // the API asks the provider at most once a minute anyway
 
+export type LiveOrder = "kickoff" | "played";
+
+/** Minutes played so far, for ordering: the clock plus stoppage; a break counts as its minute. */
+export const minutesPlayed = (m: LiveMatch) => {
+  const at: Record<string, number> = { HT: 45, BT: 90, P: 120 };
+  return (m.elapsed ?? at[m.status] ?? 0) + (m.extra ?? 0);
+};
+
 export const score = (m: LiveMatch) =>
   m.home_goals == null || m.away_goals == null ? "–" : `${m.home_goals}–${m.away_goals}`;
 
 /** "In play" at the top of the fixture browser: live score beside the pre-match projection
  * and its fair odds, both labelled pre-match: neither is updated in play. */
-export function InPlay({ live, group = "main" }: { live: LiveList; group?: string }) {
+export function InPlay({ live, group = "main", order = "kickoff", onOrder }: {
+  live: LiveList; group?: string; order?: LiveOrder; onOrder?: (o: LiveOrder) => void;
+}) {
   if (live.matches.length === 0 && !live.note) return null;
+  const byKickoff = (a: LiveMatch, b: LiveMatch) => a.kickoff.localeCompare(b.kickoff) || a.match_id - b.match_id;
+  const matches = [...live.matches].sort(order === "played"
+    ? (a, b) => minutesPlayed(b) - minutesPlayed(a) || byKickoff(a, b) : byKickoff);
   return (
     <section className="panel comp in-play">
       <div className="comp-head">
@@ -23,6 +36,13 @@ export function InPlay({ live, group = "main" }: { live: LiveList; group?: strin
           {live.fetched_at && <> Scores as of <span className="num">{timeLocal(live.fetched_at)}</span>.</>}
         </span>
         {live.note && <span className="live-note">{live.note}</span>}
+        {onOrder && live.matches.length > 1 && (
+          <span className="seg seg-inline" role="group" aria-label="Order of the matches in play">
+            <button type="button" aria-pressed={order === "kickoff"} onClick={() => onOrder("kickoff")}>By start time</button>
+            <button type="button" aria-pressed={order === "played"} onClick={() => onOrder("played")}
+                    title="Most of the match played first">By time played</button>
+          </span>
+        )}
       </div>
       {live.matches.length > 0 && (
         <div className="fx-head fx-wide">
@@ -33,7 +53,7 @@ export function InPlay({ live, group = "main" }: { live: LiveList; group?: strin
           <span>Projection</span>
         </div>
       )}
-      {live.matches.map((m) => (
+      {matches.map((m) => (
         <Link key={m.match_id} href={`/match/${m.match_id}`} className="fx-row fx-wide">
           <span className="num live-clock">{liveClock(m.status, m.elapsed, m.extra)}</span>
           <span className="teams">

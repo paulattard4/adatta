@@ -5,7 +5,7 @@ import { GROUP_KEYS, GROUPS, GroupCells, MarketSwitch } from "@/components/Marke
 import { MultiSelect } from "@/components/MultiSelect";
 import { ProbCell } from "@/components/Prob";
 import { useJson } from "@/lib/fetch";
-import { BET_MARKETS, BET_SELECTIONS, cameIn, DECISION_HELP, DECISIONS, dateLocal, decisionText, lineLabel, MARKET_LABEL, fairOdds, kickoffLocal, mktOf, pct, positiveGaps, tierLabel, countryCode, twoWaySide, type TwoWayKind } from "@/lib/format";
+import { localDay, BET_MARKETS, BET_SELECTIONS, cameIn, DECISION_HELP, DECISIONS, dateLocal, decisionText, lineLabel, MARKET_LABEL, fairOdds, kickoffLocal, mktOf, pct, positiveGaps, tierLabel, countryCode, twoWaySide, type TwoWayKind } from "@/lib/format";
 import { GapTrend, Reliability } from "@/components/Charts";
 import type { ClvSummary, MeanScore, PlayedList, PlayedMatch, ScoreSummary } from "@/lib/types";
 import { CompLabel } from "@/components/CompLabel";
@@ -15,7 +15,6 @@ const METRIC_LABEL: Record<string, string> = {
   log_loss_ou25: "Over/under 2.5 log loss", log_loss_btts: "Both teams score log loss",
 };
 const FEW = 200; // below this, a mean score says little
-const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
 const score = (s: MeanScore | undefined) =>
   s ? <><span className="num">{s.mean.toFixed(3)}</span>{s.lo !== null && s.hi !== null && <> <span className="num dim">[{s.lo.toFixed(3)}, {s.hi.toFixed(3)}]</span></>}</> : <span className="dim">—</span>;
@@ -275,10 +274,10 @@ type Settle = "mean" | "best";
 
 /** Finished matches against the forecast published before kickoff (no reconstructions). */
 export default function Played() {
-  // default: the last day (owner, 2026-11-27); clear the dates for every played match
+  // default: today (owner, 2026-12-20); clear the dates for every played match
   const today = useMemo(() => new Date(), []);
-  const [from, setFrom] = useState(isoDay(new Date(today.getTime() - 86400e3)));
-  const [to, setTo] = useState(isoDay(today));
+  const [from, setFrom] = useState(localDay(today));
+  const [to, setTo] = useState(localDay(today));
   // the bets page's filters (owner, 2026-11-30): match filters, and selection filters that keep
   // the matches with a selection above the market meeting them
   const [markets, setMarkets] = useState<string[]>([]);
@@ -364,7 +363,7 @@ export default function Played() {
   const oddsRange = [oddsMin, oddsMax].some((v) => v.trim() !== "");
   const bySelection = markets.length > 0 || selections.length > 0 || [gapMin, gapMax, oddsMin, oddsMax].some((v) => v.trim() !== "");
   const reset = () => {
-    setFrom(isoDay(new Date(today.getTime() - 86400e3))); setTo(isoDay(today));
+    setFrom(localDay(today)); setTo(localDay(today));
     setMarkets([]); setSelections([]); setCountries([]); setLeagues([]); setLevel(""); setModel("");
     setGapMin(""); setGapMax(""); setOddsMin(""); setOddsMax(""); setSettle("mean"); setDecision(""); setMgroup("main");
   };

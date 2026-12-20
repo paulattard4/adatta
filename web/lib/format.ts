@@ -2,6 +2,10 @@ import type { MarketPrice, Prob } from "@/lib/types";
 
 export const pct = (p: number, digits = 1) => (100 * p).toFixed(digits);
 
+/** A date as YYYY-MM-DD in the viewer's own time zone (the date pickers' format). */
+export const localDay = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
 /** A 90% interval as "lo–hi" in %; empty for a point forecast (the C2 baseline, D54). */
 export const interval = (lo: number | null, hi: number | null, digits = 1) =>
   lo == null || hi == null ? "" : `${pct(lo, digits)}–${pct(hi, digits)}`;

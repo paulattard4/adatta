@@ -5,7 +5,7 @@ import { ProfitLine, type PLPoint } from "@/components/Charts";
 import { GROUP_KEYS, GROUPS, MarketSwitch } from "@/components/MarketGroup";
 import { MultiSelect } from "@/components/MultiSelect";
 import { useJson } from "@/lib/fetch";
-import { BET_MARKETS, BET_SELECTIONS, DECISION_HELP, DECISIONS, dateLocal, decisionText, kickoffLocal, pct, tierLabel } from "@/lib/format";
+import { BET_MARKETS, BET_SELECTIONS, DECISION_HELP, DECISIONS, dateLocal, decisionText, kickoffLocal, pct, tierLabel, localDay } from "@/lib/format";
 import type { Bet, BetList } from "@/lib/types";
 import { CompLabel } from "@/components/CompLabel";
 
@@ -145,8 +145,9 @@ export default function BetsPage() {
   if (mgroup !== "main") apiQ.set("markets", mgroup);
   const { data, error, loading, reload, updated } = useJson<BetList>(
     ready ? `/api/bets${apiQ.size ? `?${apiQ}` : ""}` : null);
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  // default: today (owner, 2026-12-20); clear the dates for every bet
+  const [from, setFrom] = useState(() => localDay(new Date()));
+  const [to, setTo] = useState(() => localDay(new Date()));
   const [markets, setMarkets] = useState<string[]>([]);
   const [selections, setSelections] = useState<string[]>([]);
   const [countries_, setCountries] = useState<string[]>([]);
@@ -166,7 +167,8 @@ export default function BetsPage() {
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     const list = (k: string) => (q.get(k) ?? "").split(",").filter(Boolean);
-    setFrom(q.get("from") ?? ""); setTo(q.get("to") ?? "");
+    if (q.has("from")) setFrom(q.get("from") ?? "");
+    if (q.has("to")) setTo(q.get("to") ?? "");
     setMarkets(list("market")); setSelections(list("selection"));
     setCountries(list("country")); setLeagues(list("competition"));
     setLevel(q.get("level") ?? ""); setModel(q.get("model") ?? "");
@@ -186,7 +188,8 @@ export default function BetsPage() {
       const s = Array.isArray(v) ? v.join(",") : v;
       if (s) q.set(k, s);
     };
-    put("decision", decision); put("from", from); put("to", to); put("market", markets); put("selection", selections);
+    q.set("from", from); q.set("to", to); // kept even when cleared, so a cleared date stays cleared
+    put("decision", decision); put("market", markets); put("selection", selections);
     put("country", countries_); put("competition", leaguesSel); put("level", level); put("model", model);
     put("gap_min", gapMin); put("gap_max", gapMax); put("odds_min", oddsMin); put("odds_max", oddsMax);
     if (odds === "best") q.set("settle", "best");
@@ -225,7 +228,7 @@ export default function BetsPage() {
   const bets = useMemo(() => {
     const gl = num(gapMin), gh = num(gapMax), ol = num(oddsMin), oh = num(oddsMax);
     const left = all.filter((b) => {
-      const day = b.kickoff.slice(0, 10);
+      const day = localDay(new Date(b.kickoff));
       const o = price(b, odds);
       return (!from || day >= from) && (!to || day <= to)
         && (!markets.length || markets.includes(b.market))
@@ -253,7 +256,7 @@ export default function BetsPage() {
   }, [bets, odds]);
   const latest = useMemo(() => bets.slice().reverse(), [bets]);
   const reset = () => {
-    setFrom(""); setTo(""); setMarkets([]); setSelections([]); setCountries([]); setLeagues([]); setLevel(""); setModel("");
+    setFrom(localDay(new Date())); setTo(localDay(new Date())); setMarkets([]); setSelections([]); setCountries([]); setLeagues([]); setLevel(""); setModel("");
     setGapMin(""); setGapMax(""); setOddsMin(""); setOddsMax(""); setShown(PAGE); setDecision(""); setMgroup("main");
     setOneEach(false);
   };

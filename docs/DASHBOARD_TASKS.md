@@ -3136,3 +3136,19 @@ messages by country, league name and tier number … include the country flag").
   our fair price, the best price starred when above fair.
 - Messages keep to Discord's limits: 25 matches an embed (a longer league continues in
   another), 10 embeds and 6,000 characters a message.
+
+## Today by default, and ordering fixtures and in-play matches (requested 2026-12-20)
+
+Owner: "for fixtures, played and bets page, make the default dates from today to today. For
+fixtures I want an option where I can sort matches by start time, similarly for in-play an
+option where I can sort them by time played in the match". This replaces the 2026-11-27 default
+windows.
+- **Dates:** fixtures, played and bets each open on today to today, in the viewer's own time
+  zone (`localDay` in `web/lib/format.ts`; the bets page now reads a bet's day in that zone
+  too). Reset returns to today. The bets page used to open with no dates: it now keeps cleared
+  dates in its address as the played page does, so clearing them still shows every bet.
+- **Fixtures order:** "By competition" (as before) or "By start time": one list across
+  competitions by kickoff, each row naming its competition. Kept in the address (`order=kickoff`).
+- **In play order:** "By start time" or "By time played" (most played first: the clock plus
+  stoppage, half-time counted as 45 minutes). Shown when two or more matches are in play; kept in
+  the address (`live_order=played`).

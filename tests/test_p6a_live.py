@@ -73,7 +73,7 @@ def test_baseline_families_keep_c2_first_and_serve_wave_a_champions_only() -> No
     from adatta.sim import c2_serve as cs
 
     fams = cs.families()
-    assert [f.name for f in fams] == ["c2", "p6a", "p6b", "wclub", "p6c", "youth", "p6d"]
+    assert [f.name for f in fams] == ["c2", "p6a", "p6b", "wclub", "p6c", "youth", "p6d", "p6e"]
     assert fams[0] is cs.C2
     assert cs.C2.model == c2_live.MODEL and fams[1].model == p6a_live.MODEL
     conf = p6a.load_config()
@@ -88,7 +88,7 @@ def test_the_edge_test_leaves_wave_a_out() -> None:
     from datetime import timedelta as td
 
     from adatta.edge import clv, gate
-    from adatta.eval import p6b, p6c, p6d, wclub, youth
+    from adatta.eval import p6b, p6c, p6d, p6e, wclub, youth
 
     g = gate.load()
     wave_a = {lg for ls in p6a.load_config().bundles.values() for lg in ls
@@ -99,8 +99,10 @@ def test_the_edge_test_leaves_wave_a_out() -> None:
     young = {ls[0] for ls in youth.load_config().bundles.values()}  # D121 (h), 2026-12-19
     d = p6d.load_config()
     wave_d = {lg for b in d.bundles for lg in d.targets_of(b)}  # D120 (h), 2026-12-19
-    assert set(g.exclude_leagues) == wave_a | wave_b | women | wave_c | young | wave_d
-    assert len(g.exclude_leagues) == 107
+    e = p6e.load_config()
+    wave_e = {lg for b in e.bundles for lg in e.targets_of(b)}  # D120 (h), 2026-12-20
+    assert set(g.exclude_leagues) == wave_a | wave_b | women | wave_c | young | wave_d | wave_e
+    assert len(g.exclude_leagues) == 132
     k = g.window_from + td(days=1)
     sels = [clv.Selection(match_id=m, kickoff=k, milestone=g.milestone, generated_at=k,
                           source=g.close, market="1X2", selection="home", ours=0.5,

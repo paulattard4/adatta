@@ -6475,6 +6475,28 @@ forecast, never edited: the holdout's gate unchanged on the ten, each alone.
 - **Code:** `adatta/eval/p6e_retest.py` (`status`, counts only; `read`, once), the first half's;
   the `p6e_retest` marker; `tests/test_p6e_retest.py` (5).
 
+### Wave D, second half: serving built and checked, not switched on (2026-12-20, owner: "Build serving")
+
+As the first half's: built now, switched on only with the second half's live capture (after the
+first half's quota week; the retest from 2027-02-08).
+- **Refits:** `adatta/model/p6e_live.py`, Monday Phase 1a refits (`phase1a_p6e`, component
+  p6e) of the 15 champion bundles and the ten retested ones (shadow only); wave B's fit, so San
+  Marino keeps no home term.
+- **Serving:** `adatta/sim/p6e_serve.py`, the 90-minute markets, each tier's withheld goals
+  markets kept out (over/under for Indonesia, Iran, Uzbekistan; both teams to score for Tunisia,
+  South Africa, Iran, Uzbekistan, Bangladesh), the label, and the O44 shadow writer.
+- **Wiring:** the `p6e` family last in `c2_serve.families()` and outside the play-off trial; the
+  API lists the 25 top flights (Australia, Lebanon, Bangladesh, Luxembourg and San Marino
+  described as "top flight"); the coverage text; the 25 ids added to the edge test's exclusions
+  (132) before any is served. Tests: `tests/test_p6e_live.py` (6).
+- **Serving check** (`reports/p6e/serving/20261220T104522Z/serving_check.json`, predictions
+  local only): the live fit reproduces the backtest's to 3.3e-16 on cold dev weeks and the
+  holdout's scored forecasts to 1.3e-4 (Egypt, Russia, Uzbekistan, San Marino; warm-started, so
+  within the optimiser's tolerance). Shadow on the 15 champions' 2026/27 matches to date: 1,695
+  matches, 44 Monday refits, 1X2 log loss −0.115 nats vs base rates [−0.132, −0.098]; every
+  league below zero on the point estimate (Morocco, Russia and Indonesia with intervals across
+  zero); tail max 1.3e-6; milestones, sums and truncation pass.
+
 ## Youth football (D121; drafted 2026-12-09 before building, approved 2026-12-09)
 
 Owner, 2026-12-09: "and what about youth competitions". Then "Approve both": (1) (a) a shared

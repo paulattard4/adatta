@@ -111,8 +111,8 @@ NOT_SERVED = {
     "Phase 6 wave D": "Not forecast yet: the 16 holdout champions wait for their live capture "
                       "(D120); Brazil, Honduras and Panama are retested live from 2027-01-25.",
     "Phase 6 wave D second tiers": "Not forecast: history for its league (D120).",
-    "Phase 6 wave D, second half": "Not forecast yet: each league waits for its own checks "
-                                   "(D120).",
+    "Phase 6 wave D, second half": "Not forecast yet: the 15 holdout champions wait for their "
+                                   "live capture (D120); ten are retested live from 2027-02-08.",
     "Phase 6 wave D, second half second tiers": "Not forecast: history for its league (D120).",
     "Third tiers": "Not modelled: stored as history for cup ties (Stage A).",
     "Calendar only": "Never modelled: loaded for the fixture calendar only (congestion, §6.2).",

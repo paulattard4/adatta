@@ -59,12 +59,12 @@ def test_withheld_markets_follow_the_holdout() -> None:
     assert w[239] == frozenset({"OU"}) and w[128] == w[1032] == w[253] == frozenset()
 
 
-def test_wave_d_is_the_last_family_outside_the_playoff_trial() -> None:
+def test_wave_d_is_the_seventh_family_outside_the_playoff_trial() -> None:
     from adatta.sim import c2_serve as cs
     from adatta.sim import playoff_trial as pt
 
     fams = cs.families()
-    fam = fams[-1]
+    fam = fams[6]
     assert fam.name == "p6d" and fam.label == p6d_serve.LABEL and "p6d" not in pt.TRIAL_FAMILIES
     fake = cs.Family(**{**fam.__dict__, "champions": lambda s: {128: 1, 1032: 1}})
     _, bundle_of, _ = fake.served(None)  # type: ignore[arg-type]

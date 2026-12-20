@@ -738,3 +738,17 @@ def test_a_failed_post_is_retried_briefly_and_messages_keep_to_discords_limits(
     england = "\U0001f3f4" + "".join(chr(0xE0000 + ord(c)) for c in "gbeng") + "\U000e007f"
     assert odds_alert.flag("England") == england and odds_alert.flag("Atlantis") == "🏳️"
     assert odds_alert.flag("Macedonia") == "🇲🇰" and odds_alert.flag("Andorra") == "🇦🇩"  # wave B
+    assert odds_alert.flag("El-Salvador") == "🇸🇻" and odds_alert.flag("Honduras") == "🇭🇳"
+
+
+def test_every_configured_country_has_a_flag() -> None:
+    """A league in any config file posts with its country's flag, never the white flag."""
+    from pathlib import Path
+
+    from adatta.capture import odds_alert
+    from adatta.config import load_competitions
+
+    files = sorted(Path("config").glob("*competitions.yml")) + sorted(
+        Path("config").glob("*history.yml"))  # fmt: skip
+    countries = {c.country for f in files for c in load_competitions(str(f))}
+    assert {c for c in countries if odds_alert.flag(c) == "🏳️"} == set()

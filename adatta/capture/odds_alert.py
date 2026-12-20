@@ -75,6 +75,10 @@ ISO2 = {
     "Spain": "ES", "Sweden": "SE", "Switzerland": "CH", "Tunisia": "TN", "Turkey": "TR",
     "Ukraine": "UA", "United-Arab-Emirates": "AE", "Uruguay": "UY", "USA": "US",
     "Venezuela": "VE",
+    # wave D (D120), added 2026-12-20: Central America, the Caribbean and Asia
+    "El-Salvador": "SV", "Guatemala": "GT", "Honduras": "HN", "Jamaica": "JM", "Nicaragua": "NI",
+    "Panama": "PA", "Bangladesh": "BD", "Lebanon": "LB", "Malaysia": "MY", "Thailand": "TH",
+    "Uzbekistan": "UZ", "Vietnam": "VN",
 }  # fmt: skip
 # Embed colour by tier: gold, silver, bronze, grey; cups blue; internationals green
 COLOURS = {"1": 0xD4AF37, "2": 0xA8A9AD, "3": 0xCD7F32, "4": 0x7F8C8D, "cup": 0x3498DB,

@@ -49,7 +49,7 @@ export default function CoveragePage() {
       </div>
       <p className="note">
         Capabilities are the provider&apos;s, from the audit of the latest audited season (hover for the coverage ratio and date). The provider offers {data.never.join(", ")} nowhere.
-        Bridges: matches the league&apos;s clubs played against clubs of other leagues in UEFA competitions over the last three seasons; Q_league (strength across leagues) is not in the production model (C1 failed, D45), and the count is the data it would learn from.
+        Bridges: matches the league&apos;s clubs played against clubs of other leagues in UEFA competitions over the last three seasons; Q_league (strength across leagues) is not in the production model: C1 has not passed its holdout, so its European forecasts are trials. The count is the data it learns from.
       </p>
       {groups.map(([g, rows]) => (
         <section key={g} className="panel" style={{ overflowX: "auto" }}>

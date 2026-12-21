@@ -31,7 +31,7 @@ export default function CoverageOne() {
           <table className="scores"><tbody>
             {d.checklist.map((s) => (
               <tr key={s.step}>
-                <td><span className={`cdot cdot-${s.done ? "ok" : "not-modelled"}`} aria-label={s.done ? "done" : "not done"} /> {s.step}</td>
+                <td>{s.done || s.needed ? <span className={`cdot cdot-${s.done ? "ok" : "not-modelled"}`} aria-label={s.done ? "done" : "not done"} /> : <span className="dim" aria-label="not needed">–</span>} {s.step}</td>
                 <td className="small">{s.state}<div className="dim"><code>{s.how}</code></div></td>
               </tr>
             ))}

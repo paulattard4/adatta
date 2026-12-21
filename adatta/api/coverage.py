@@ -35,8 +35,9 @@ NEVER = ("has_attendance_data", "has_event_coordinates", "has_physical_load_data
 UEFA_REFS = ("2", "3", "848")  # Champions League, Europa League, Conference League
 BRIDGE_SEASONS = 3
 BRIDGED_MIN = 30  # matches against other leagues' clubs over BRIDGE_SEASONS: "bridged"
-Q_LEAGUE = ("Not in the production model: C1 (strength across leagues) failed its dev gate "
-            "(D45). The bridge count is the data such a term would learn from.")  # fmt: skip
+Q_LEAGUE = ("Not in the production model: C1 (strength across leagues) has not passed its "
+            "holdout; its European forecasts are shown as trials (D111). The bridge count is the "
+            "data such a term learns from.")  # fmt: skip
 # the config files that load competitions, with the group each one is (in display order)
 GROUPS: tuple[tuple[str, str, str], ...] = (
     ("config/competitions.yml", "Five bundles", "the five leagues' top two divisions"),
@@ -101,25 +102,34 @@ GROUPS: tuple[tuple[str, str, str], ...] = (
 NOT_SERVED = {
     "C2 second tiers": "Not forecast: history in its C2 bundle, so a promoted club arrives "
                        "with its record (D49).",
-    "UEFA": "Not modelled: UEFA competitions wait for Stage C (docs/BEYOND_LEAGUES_PLAN.md).",
+    "UEFA": "Trial forecasts only, between clubs of the 13 leagues (C1 v3, D111): not proven, "
+            "and judged live by O4.",
     "Women's national teams": "Not forecast: no women's model has passed its checks yet "
                               "(D117, D118, D138, D147).",
-    "Women's club leagues": "Not forecast yet: each league waits for its own checks (D119).",
+    "Women's club leagues": "Not forecast: did not pass its holdout; retested live (O40).",
     "Women's club second tiers": "Not forecast: history for its league (D119).",
-    "Youth club leagues": "Not forecast yet: the eight holdout champions wait for their live "
-                          "capture (D121); the other five are retested live from 2027-01-11.",
-    "Phase 6 wave D": "Not forecast yet: the 16 holdout champions wait for their live capture "
-                      "(D120); Brazil, Honduras and Panama are retested live from 2027-01-25.",
+    "Youth club leagues": "Not forecast: did not pass its holdout; retested live from "
+                          "2027-01-11 (O42).",
+    "Phase 6 wave D": "Not forecast: did not pass its holdout; retested live from 2027-01-25 "
+                      "(O43).",
     "Phase 6 wave D second tiers": "Not forecast: history for its league (D120).",
-    "Phase 6 wave D, second half": "Not forecast yet: the 15 holdout champions wait for their "
-                                   "live capture (D120); ten are retested live from 2027-02-08.",
+    "Phase 6 wave D, second half": "Not forecast: did not pass its holdout; retested live from "
+                                   "2027-02-08 (O44).",
     "Phase 6 wave D, second half second tiers": "Not forecast: history for its league (D120).",
-    "Third tiers": "Not modelled: stored as history for cup ties (Stage A).",
+    "Third tiers": "Not forecast: did not pass its holdout; retested live (O41).",
     "Calendar only": "Never modelled: loaded for the fixture calendar only (congestion, §6.2).",
     "Baseline countries' cups": "Not modelled yet: fixtures for D130's data check; each "
                                 "country's model check follows it.",
     "Not in a config": "Not modelled, and no config file loads it now.",
 }  # fmt: skip
+WAITING = ("{model} passed its holdout against base rates. Forecasts start when its live capture "
+           "is switched on (docs/BEYOND_LEAGUES_PLAN.md).")  # fmt: skip
+PLAY_OFFS = "Not forecast: play-offs, stored apart from the league the model covers."
+HISTORY = "Not forecast: history for the leagues it feeds."
+# stored as history or for the calendar only: no model of its own, so no prior or refit
+NO_MODEL = ("C2 second tiers", "Phase 6 wave A second tiers", "Phase 6 wave B second tiers",
+            "Women's club second tiers", "Phase 6 wave D second tiers",
+            "Phase 6 wave D, second half second tiers", "Calendar only")  # fmt: skip
 
 
 def group_of(c: Competition, file: str) -> str:
@@ -263,10 +273,20 @@ def _gather(session: Session, cov: Coverage, now: datetime) -> dict[str, Any]:
     champs = {(r.area, r.bundle): r for r in ops.champions(session, cov.ctx, now)}
     from adatta.sim import c2_serve
 
-    waves: dict[int, str] = {}  # Phase 6 target league -> its served champion's model
+    # every Phase 1a family after C2: league -> (bundle, champion row), and every league of
+    # its bundles, history included, -> bundle
+    waves: dict[int, tuple[str, sc.OpsChampion]] = {}
+    members: dict[int, str] = {}
     for fam in c2_serve.families()[1:]:
-        for lg, run in fam.champions(session).items():
-            waves[int(lg)] = run.model_name
+        conf, bundle_of, champions = fam.served(session)
+        live = ops._latest_live(session, fam.component, fam.model)
+        for b, ids in conf.bundles.items():
+            for lg in ids:
+                members.setdefault(int(lg), b)
+        for lg, b in bundle_of.items():
+            run = champions[lg]
+            row = ops._row(fam.name, b, run.model_name, run.created_at, live.get(b), now)
+            waves[int(lg)] = (b, row)
     try:
         appearances = set(pp.groups(cov.ctx.store))
     except Exception:  # a store without a listing: say unknown rather than fail the page
@@ -279,6 +299,7 @@ def _gather(session: Session, cov: Coverage, now: datetime) -> dict[str, Any]:
         "configs": configs(cov.root),
         "champs": champs,
         "waves": waves,
+        "members": members,
         "c2": c2.load_config().bundles,
         "appearances": appearances,
         "bridges": br,
@@ -289,6 +310,8 @@ def _gather(session: Session, cov: Coverage, now: datetime) -> dict[str, Any]:
 def _serving(c: Comp, group: str, d: dict[str, Any], bundles: dict[str, list[int]],
              ) -> tuple[str | None, sc.OpsChampion | None, str]:  # fmt: skip
     """(bundle, the champion row, what serves it)."""
+    from adatta.model import national
+
     ref = int(c.source_ref) if c.source_ref.isdigit() else -1
     for b, ids in bundles.items():
         if ref in ids:
@@ -302,13 +325,17 @@ def _serving(c: Comp, group: str, d: dict[str, Any], bundles: dict[str, list[int
             return b, ch, (f"Phase 1a point fits ({ch.model}): the full model was not proven "
                            "better here (D54)." if ch and ch.model != "not served"
                            else "Not served yet.")  # fmt: skip
-    if group in ("Phase 6 wave A", "Phase 6 wave B") and ref in d.get("waves", {}):
-        return None, None, (f"Phase 1a point fits ({d['waves'][ref]}): passed its holdout "
-                            "against base rates (D103, D108).")  # fmt: skip
+    if ref in d.get("waves", {}):
+        b, ch = d["waves"][ref]
+        if ch.refit_as_of is None:
+            return b, ch, WAITING.format(model=ch.model)
+        return b, ch, (f"Phase 1a point fits ({ch.model}): passed its holdout against base "
+                       "rates.")  # fmt: skip
+    member = d.get("members", {}).get(ref)
     if group in ("Phase 6 wave A", "Phase 6 wave B"):
-        return None, None, ("Not served: did not pass its holdout against base rates; "
-                            "retested live (O14, O30).")  # fmt: skip
-    if group == "National teams":
+        return member, None, ("Not served: did not pass its holdout against base rates; "
+                              "retested live (O14, O30).")  # fmt: skip
+    if group == "National teams" or (group == "Regional cups" and national.regional_served()):
         ch = d["champs"].get(("national", "national"))
         return "national", ch, f"The national model ({ch.model if ch else 'none'})."
     if group == "Domestic cups":
@@ -324,7 +351,10 @@ def _serving(c: Comp, group: str, d: dict[str, Any], bundles: dict[str, list[int
             ch = d["champs"].get(("five", cup))
             return cup, ch, (f"The {cup} champion, for ties between two of the bundle's teams; "
                            "other ties are not forecast.")  # fmt: skip
-    return None, None, NOT_SERVED.get(group, "Not modelled.")
+    if group == "Third tiers" and member is None:
+        return None, None, PLAY_OFFS
+    fallback = HISTORY if group in NO_MODEL else "Not modelled."
+    return member, None, NOT_SERVED.get(group, fallback)
 
 
 def _utc(t: datetime) -> datetime:
@@ -413,7 +443,10 @@ def _checklist(r: sc.CoverageRow) -> list[sc.CoverageStep]:
     cfg = r.config or "no config file"
     audit = (f"{len(r.audited_seasons)} of {len(r.seasons)} stored seasons audited, last on "
              f"{r.last_audited:%Y-%m-%d}" if r.last_audited else "Never audited")  # fmt: skip
-    served = r.champion is not None and r.champion.model != "not served"
+    ch = r.champion if r.champion is not None and r.champion.model != "not served" else None
+    refit = ch is not None and ch.refit_as_of is not None
+    needed = r.group not in NO_MODEL
+    none = "not needed: no model of its own" if not needed else "none: no model has passed"
     return [
         sc.CoverageStep(step="Adapter configuration", done=r.config is not None,
                         state=f"{cfg}, provider league {r.league_id}",
@@ -424,13 +457,14 @@ def _checklist(r: sc.CoverageRow) -> list[sc.CoverageStep]:
         sc.CoverageStep(step="Capability flags", done=bool(r.audited_seasons),
                         state="as detected by the audit (above); declared flags only seed it",
                         how="a different status comes from a new audit, never an edit"),
-        sc.CoverageStep(step="Initial prior", done=served,
-                        state=f"the serving model's ({r.champion.model})" if served and
-                        r.champion else "none: not modelled",
+        sc.CoverageStep(step="Initial prior", done=ch is not None, needed=needed,
+                        state=f"the serving model's ({ch.model})" if ch else none,
                         how="set in the model's spec"),
-        sc.CoverageStep(step="Refit tier", done=served,
-                        state="weekly (D11)" if served
-                        else "none", how="config/evaluation.yml and the serve workflows"),
+        sc.CoverageStep(step="Refit tier", done=refit, needed=needed,
+                        state="weekly (D11)" if refit
+                        else "waiting for its live capture" if ch else none,
+                        how="config/evaluation.yml and the serve workflows"),
         sc.CoverageStep(step="Bundle", done=r.bundle is not None, state=r.bundle or "none",
-                        how="config/evaluation.yml (five), config/c2_bundles.yml (C2)"),
+                        needed=r.group != "Calendar only",
+                        how="config/evaluation.yml (five), config/*_bundles.yml (the rest)"),
     ]  # fmt: skip

@@ -4858,6 +4858,128 @@ Elo's scale. That is a new decision, drafted separately with its acceptance test
 settle: how a UEFA side's offset meets an opponent without one; its overlap with missing regulars
 (O18); and its place in the live queue behind O18 and O29. Nothing served changes.
 
+## National squad offset: the dev build (D150; drafted 2026-12-21 before building, approved 2026-12-21)
+
+Owner, 2026-12-21: "Draft the squad offset dev build", then "approve d150": the recommended choice in
+each, (1) (a) league levels plus Elo, (2) (a) the last 5 competitive XIs, (3) (a) now. D149 showed the data exist for UEFA sides.
+This tests whether they improve a forecast. Seen so far: lineups, the served model's stored dev
+forecasts and club results. No international result was read and no score with this term exists.
+
+**A correction to D149.** Its scale, the plain club Elo, was the recommended choice and is a poor
+one. A club starts at its league's average and only UEFA matches move points between leagues, so
+leagues barely separate: at July 2023 Andorra's averages 1,616, Portugal's 1,599 and the
+Netherlands' 1,568. D149's counts stand (they count starters at covered clubs). The ratings
+should not be used across leagues as they are.
+
+**The scale proposed.** Each league gets a level, learned each 1 July from all earlier matches
+between clubs of different leagues (UEFA competitions and domestic cups; a ridge regression on goal
+difference). A club's strength is its league's level plus its Elo against its league's average, in
+goals. Checked on 3,128 later international club matches, July 2018 to June 2024, each season
+forecast from earlier ones:
+
+| 1X2 log loss | |
+|---|---|
+| Past outcome shares only | 1.055 |
+| Plain club Elo | 1.027 |
+| **League levels plus Elo** | **0.952** |
+
+It beat the plain Elo in every season. The levels look right: England +1.8 goals, Germany +1.6,
+Spain +1.6, down to Wales and Andorra near -1.8. Every league on D149's scale has one.
+
+**The squad measure.** S is the average strength of the starters' clubs, over the starters rated
+(at least 7 of 11). It agrees with the served model: the gap in S between two UEFA sides
+correlates 0.87 with the model's own gap (0.64 on the plain Elo).
+- **Why not add S itself:** the fit uses 10 years of results and club data start in mid-2016, so
+  each side's rating would mean one thing before then and another after.
+- **x: a side's S now, less its own average S** over its earlier matches (at least 5). It is 0
+  where S is unknown, so sides and years without data are treated exactly as today (principle 8).
+- **Which lineups say what squad to expect** (1,929 competitive team-matches, against the XI that
+  then started):
+
+| Squad taken from | Correlation with the actual change | Typical miss (goals) |
+|---|---|---|
+| Last XI | 0.65 | 0.21 |
+| Last competitive XI | 0.73 | 0.18 |
+| Last 5 XIs | 0.74 | 0.16 |
+| **Last 5 competitive XIs** | **0.77** | **0.15** |
+| Assume no change | | 0.24 |
+
+**The model change (one).** The served model plus beta (x_home - x_away) / 2 on log lambda_home,
+and minus it on log lambda_away; beta ~ Normal(0, 0.5), one value, in every refit's likelihood.
+This is D115's model option with a different x. D115's own term is not in it.
+
+**Acceptance (stated before building):**
+- **(a) Dev, go or stop:** 2019-2023 matches where at least one side has an x (about 1,470 of
+  4,137; both sides in 1,011), the same 151 weekly refits, against the served model on today's
+  host roles (D126's base arm). The run stops if its stored matches are not today's.
+  1. D59 route 1 or 2: 1X2 log loss and RPS better on the point estimate, each paired 95% upper
+     bound under +0.10%.
+  2. **beta's 95% interval at the last dev refit is above 0.** Extra to D115: on this few matches a
+     term that does nothing passes route 2 about 4 times in 10 (below).
+  3. No segment of 100 matches or more worse by over 1.0% on log loss: both sides with an x, one
+     side; friendlies, qualifiers with Nations Leagues, finals.
+  4. D85's calibration check against the served model, each 1X2 outcome.
+  5. Inference gates on every refit, with the national rerun rule; beta moves by under 1 posterior
+     sd at half and twice its prior's width.
+  6. Leakage: 0 of 50 sampled matches change when later matches, club results and league levels
+     are removed.
+- **(b) Reported, not judged:** by competition and year; beta; the gain left on matches where
+  D115's x is known (the overlap with O18).
+- **(c) The spent holdout (2024 to July 2026) is not judged** and no fit here uses it.
+- **(d) A dev pass serves nothing.** It allows a live test, drafted then with its own gate file. It
+  would join O18 and O29 on the same market, so a stricter level than their 97.5%, and it would be
+  tested against whatever is served by then. **On a dev fail** it is dropped.
+
+**Power (D59), simulated from the stored forecasts.** The share is how much of the change in squad
+strength shows up in results; it is unknown:
+
+| Share that is real | Expected gain | Better than served (route 1) | Not worse (route 2) |
+|---|---|---|---|
+| 0 | 0 | 1% | 38% |
+| 25% | 0.10% | 9% | 23% |
+| 50% | 0.38% | 27% | 37% |
+| 75% | 0.86% | 54% | 64% |
+| 100% | 1.50% | 80% | 85% |
+
+These use the last 5 XIs; competitive XIs predict a little better. They assume beta is known, so
+they flatter the test slightly. **An effect of half or less would probably be missed.** For
+comparison, missing regulars gained 0.23% on dev.
+
+**Cost:** 0 API requests, no money; about a day to build and one CI run of about 4 hours, on any day
+but Monday.
+
+**Defaults stated, not choices:** senior men; clubs as of 24 hours before kickoff (D149's rules);
+D115's machinery, extended, not copied; new files only, so nothing served changes.
+
+**Beside this test:** nothing served uses the plain Elo as an input. C1 learns its own league levels.
+But the plain Elo is C1's baseline B_elo, one of the bars C1 had to beat, so that bar was probably
+easier than it looked. C1's verdicts stand (opened holdouts are never re-judged). A later European
+model should be asked to beat league levels plus Elo instead.
+
+**Owner choices (D150):**
+1. **The club scale:**
+   - (a) league levels plus Elo, as above **(recommended)**;
+   - (b) the plain club Elo, as approved in D149. Not advised: it ranks Andorra's league above
+     Portugal's.
+2. **Which lineups:**
+   - (a) the last 5 competitive XIs **(recommended)**: usable at every forecast, days ahead;
+   - (b) the announced XI: a little more to find (0.51% against 0.38% at a share of 50%), but only in
+     the last forecast before kickoff, where it overlaps O18.
+3. **Whether to build it now:**
+   - (a) build and run dev now **(recommended)**: it is cheap, needs no live window, and a fail
+     closes the idea;
+   - (b) wait for O18's first look (December 2027), as any live test would queue behind it.
+
+**Built 2026-12-21, not run.** `adatta/features/squad_offset.py` (the club scale and x),
+`adatta/model/national_squad.py` (x and its leakage check, refits, prior sensitivity, verdict),
+`.github/workflows/national_squad.yml` and `tests/test_national_squad.py`. It uses D115's option in
+`adatta/model/national.py`, which is unchanged. Checked before any score:
+- 1,464 of the 4,137 dev matches have an x (987 on both sides), and 1,800 of all 6,363 training
+  matches; the gap in x has a standard deviation of 0.29 goals.
+- D126's base arm (run 48629053709) is of today's dev matches exactly.
+- Leakage on the real data: 0 of 50 changed, with club results and league levels cut too.
+- The first league levels are 1 July 2017's, so x starts in the 2017/18 season.
+
 ## National teams: missing regulars (D115; drafted 2026-12-08 before building, approved 2026-12-08)
 
 Owner, 2026-12-08: "how are we tackling squad strength chnages with regards to callups there",

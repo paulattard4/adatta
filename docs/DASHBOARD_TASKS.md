@@ -2193,6 +2193,46 @@ overview answers in about 4 s on first load, then in 0.02 s; a detail in 0.01 s.
    request is made.
 6. Under 2 seconds after the first load (4 s cold, one grouped query per source).
 
+### Getting every tick green (owner, 2026-12-21)
+
+Owner, 2026-12-21: "i want to work on getting full green ticks on all competitions we have at thw
+moment. can we look into what is achievable and work on getting them?"
+
+382 competitions, six checklist steps and nine capability cells each. A tick was missing for one
+of four reasons:
+
+1. **The page was wrong (fixed 2026-12-21, 0 requests).** It knew only the five bundles, C2 and the
+   national model. It now reads every served family (`c2_serve.families`): 48 more leagues show
+   their model, refit and bundle (League One, 8 of wave A, 19 of wave B, 20 women's); Serie C and
+   the champions of the youth leagues and wave D show their model and "waiting for its live
+   capture";
+   the 12 regional cups show the national model (served since 9 December). History tiers and
+   calendar lists show the model steps as "not needed", not as undone; that is not a tick.
+2. **Never audited (fixed 2026-12-21).** 173 competitions had no audit and 28 more had an
+   unaudited newest season. New: `adatta audit --newest`, each competition's newest unaudited season
+   with a finished match. Run once: 201 seasons, 769 requests, no errors. No served forecast reads
+   these rows for these competitions. Older seasons of the 173 stay unaudited (about 1,270 seasons,
+   3,700 requests): the grid shows the newest only.
+3. **No proven model.** Nothing to tick until a model passes:
+   - Serie C, youth (8), wave D (19 and 15): from the capture queue of 26 December to about 23
+     January, on the owner's word;
+   - 35 leagues or tiers that failed their holdout: retested live, read once after 2028-07-01 (O14,
+     O30, O40-O44; Malta after 2027-12-31, O15);
+   - UEFA club competitions: C1 v3 is a trial until O4, first read after 2027-02-07;
+   - women's internationals: no form has passed (D147);
+   - the other countries' cups: D130 Part B's model check, not drafted yet. 51 cups, 33 of them with
+     100 or more matches between two sides of a fitted league; the 27 super cups have at most 9.
+4. **The provider doesn't have it.** "part" and "no" cells are measured from its payloads: most
+   often xG, then shots, corners and player stats in smaller leagues. No setting or model changes
+   them, and an audit is never edited to look better. The only route is another data source.
+
+**Where it stands (2026-12-21):**
+- **Checklist:** 194 of 382 competitions have every step done or not needed. The capture queue would
+  add 45 (Serie C's 3 groups, youth 8, wave D 34).
+- **Data cells:** all nine "yes" in 30 of 382. 39 more lack only xG. Of 3,438 cells: 1,470 yes, 580
+  part, 1,361 no, 27 unknown (no finished match to sample yet).
+- **Both:** 22 competitions.
+
 ## Team profiles for C2 and national teams (§16.9; D93, approved 2026-12-03)
 
 Owner, 2026-12-03: "Approve D93": (1) (a) C2 history recomputed from 2016, (2) (a) top flights,

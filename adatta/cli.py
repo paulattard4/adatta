@@ -117,9 +117,16 @@ def audit(
     season: int | None = typer.Option(None, help="only this season start year"),
     out: str = typer.Option("reports/capability_audit", help="report folder"),
     config: str = typer.Option("config/competitions.yml", help="competition list to audit"),
+    newest: bool = typer.Option(
+        False, "--newest", help="every config file, each competition's newest unaudited season"
+    ),
 ) -> None:
     """Audit API-Football coverage per competition x season; fill the capability table."""
     comps = load_competitions(config)
+    if newest:
+        from adatta.api.coverage import configs
+
+        comps = [c for _, _, c in configs().values()]
     if league is not None:
         comps = [c for c in comps if c.league_id == league]
         if not comps:
@@ -127,8 +134,9 @@ def audit(
     client = _client()
     started = datetime.now(UTC)
     with get_session() as session:
+        only = cap_audit.newest_unaudited(session, comps) if newest else None
         audits, errors = cap_audit.run_audit(
-            session, client, comps, sample=sample, seed=seed, season=season
+            session, client, comps, sample=sample, seed=seed, season=season, only=only
         )
     rows = cap_audit.report_rows(audits)
     out_dir = Path(out)

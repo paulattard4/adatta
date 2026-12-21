@@ -12,6 +12,8 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from adatta.api import coverage as cv
+from adatta.api import schemas as sc
+from adatta.audit.capability import newest_unaudited
 from adatta.db import models
 from adatta.db.models import Base
 
@@ -112,3 +114,64 @@ def test_every_loading_config_is_a_group() -> None:
     got = cv.configs()
     assert got["39"][0] == "Five bundles" and got["2"][0] == "UEFA"
     assert got["45"][0] == "Domestic cups"
+
+
+def _champion(refit: datetime | None) -> sc.OpsChampion:
+    return sc.OpsChampion(area="p6c", bundle="italy_3", model="phase1a_p6c_138", champion_since=T0,
+                          refit_as_of=refit, refit_status="ok" if refit else None,
+                          refit_age_days=1.0 if refit else None)  # fmt: skip
+
+
+def _steps(ref: str, champion: sc.OpsChampion | None, members: dict[int, str]
+           ) -> tuple[sc.CoverageRow, dict[str, sc.CoverageStep]]:  # fmt: skip
+    group, _, conf = cv.configs()[ref]
+    c = cv.Comp(1, ref, conf.name, conf.country, str(conf.tier), "senior", False)
+    d = {"configs": cv.configs(), "stored": {}, "caps": {}, "c2": {}, "champs": {}, "bridges": {},
+         "bridge_years": [], "members": members,
+         "waves": {int(ref): ("italy_3", champion)} if champion else {}}  # fmt: skip
+    row = cv._row(c, d, {})
+    assert row.group == group
+    return row, {s.step: s for s in cv._checklist(row)}
+
+
+def test_every_family_that_serves_a_league_earns_its_ticks() -> None:
+    _, s = _steps("138", _champion(T0), {138: "italy_3"})
+    assert all(s[k].done for k in ("Initial prior", "Refit tier", "Bundle"))
+
+
+def test_a_champion_without_a_live_refit_waits() -> None:
+    row, s = _steps("138", _champion(None), {138: "italy_3"})
+    assert s["Initial prior"].done and not s["Refit tier"].done
+    assert "waiting" in s["Refit tier"].state and "live capture" in row.serves
+
+
+def test_history_needs_no_model_and_a_failed_league_still_does() -> None:
+    from adatta.eval import p6a
+
+    hist = next(r for r, (g, _, _) in cv.configs().items() if g == "Phase 6 wave A second tiers")
+    _, s = _steps(hist, None, {int(hist): "x"})
+    assert s["Bundle"].done and not s["Refit tier"].needed and not s["Refit tier"].done
+    assert p6a.load_config().bundles  # the bundles the page reads history from
+    row, s = _steps("42", None, {42: "england_lower"})  # League Two failed its holdout
+    assert s["Refit tier"].needed and not s["Refit tier"].done and row.bundle == "england_lower"
+
+
+def test_regional_cups_and_play_offs_say_what_serves_them() -> None:
+    cup = next(r for r, (g, _, _) in cv.configs().items() if g == "Regional cups")
+    row, _ = _steps(cup, None, {})
+    assert row.bundle == "national"  # served since their reading passed (D116)
+    off = next(r for r, (g, _, c) in cv.configs().items()
+               if g == "Third tiers" and "play" in c.name.lower())  # fmt: skip
+    assert _steps(off, None, {})[0].serves == cv.PLAY_OFFS
+
+
+def test_the_newest_finished_season_without_an_audit_is_picked() -> None:
+    s = world()
+    comps = [c for _, _, c in cv.configs().values()]
+    for season in (10, 11, 20, 30):  # 39: 2024 and 2025, 140: 2024, UEFA: 2024
+        match(s, season, 1, 2)
+    match(s, 21, 1, 2, status="NS")  # not started: nothing to sample yet
+    cap(s, 1, 10, "has_xg", "available", 1.0)
+    cap(s, 3, 30, "has_xg", "available", 1.0)
+    s.flush()
+    assert newest_unaudited(s, comps) == {39: 2025, 140: 2024}

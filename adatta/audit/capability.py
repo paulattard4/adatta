@@ -201,6 +201,24 @@ def _same(row: models.CompetitionSourceCapability, r: CapabilityResult) -> bool:
     return round(abs(row.coverage_ratio - r.coverage_ratio), 9) <= RATIO_TOLERANCE
 
 
+def newest_unaudited(session: Session, comps: list[Competition]) -> dict[int, int]:
+    """League id -> its newest stored season with a finished match, where that season has no
+    open audit row. Read from the database: 0 requests."""
+    M, S, C, T = models.Match, models.Season, models.Competition, models.CompetitionSourceCapability
+    want = {str(c.league_id): c.league_id for c in comps}
+    newest: dict[int, tuple[int, int]] = {}
+    for ref, year, sid in session.execute(
+        select(C.source_ref, S.year, S.season_id).join(S, S.competition_id == C.competition_id)
+        .where(C.source_id == SOURCE_ID, C.source_ref.in_(list(want)),
+               select(M.match_id).where(M.season_id == S.season_id,
+                                        M.status.in_(cov.FINISHED)).exists())
+    ):  # fmt: skip
+        newest[want[ref]] = max(newest.get(want[ref], (0, 0)), (int(year), int(sid)))
+    done = set(session.scalars(select(T.season_id).where(T.source_id == SOURCE_ID,
+                                                         T.valid_to.is_(None))))  # fmt: skip
+    return {lg: year for lg, (year, sid) in newest.items() if sid not in done}
+
+
 def report_rows(audits: list[SeasonAudit]) -> list[dict[str, Any]]:
     return [
         {
@@ -229,15 +247,21 @@ def run_audit(
     sample: int = DEFAULT_SAMPLE,
     seed: int = DEFAULT_SEED,
     season: int | None = None,
+    only: dict[int, int] | None = None,
 ) -> tuple[list[SeasonAudit], list[str]]:
-    """Audit every configured (competition, season); commit per season so a stop is resumable.
+    """Audit every configured (competition, season), or with `only` one season of each league in
+    it; commit per season so a stop is resumable.
 
     Returns the audits and a list of errors. Stops cleanly when the quota budget runs out.
     """
     audits: list[SeasonAudit] = []
     errors: list[str] = []
+    if only is not None:
+        comps = [c for c in comps if c.league_id in only]
     for comp in comps:
         years = [season] if season is not None else comp.seasons
+        if only is not None:
+            years = [only[comp.league_id]]
         try:
             league_seasons = client.league_seasons(session, comp.league_id)
         except QuotaExceeded:

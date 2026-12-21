@@ -380,7 +380,7 @@ export interface CoverageSeason {
   year: number; cells: CoverageCap[]; matches: number; finished: number; results: number; team_stats: number;
   xg: number; odds: number; referee: number; lineups: number; appearances: boolean;
 }
-export interface CoverageStep { step: string; done: boolean; state: string; how: string }
+export interface CoverageStep { step: string; done: boolean; needed: boolean; state: string; how: string }
 export interface CoverageDetail { row: CoverageRow; seasons: CoverageSeason[]; checklist: CoverageStep[] }
 
 // Knockout and tournament tracker (§16.10; D94)

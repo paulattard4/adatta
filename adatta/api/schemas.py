@@ -1300,6 +1300,7 @@ class CoverageSeason(BaseModel):
 class CoverageStep(BaseModel):
     step: str
     done: bool
+    needed: bool = True  # False: a history or calendar competition, which has no such step
     state: str
     how: str
 

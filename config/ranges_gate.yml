@@ -1,0 +1,36 @@
+# D153 (docs/PHASE1B_TASKS.md section 11, "Ranges for the leagues that show a single number"),
+# approved 2026-12-21. Written before any real result was compared with a range, never edited after
+# one is. Read by adatta.eval.ranges.
+#
+# The range: 5% to 95% of 200 draws from a normal at each Phase 1a refit's optimum with `scale` times
+# the inverse Hessian (D125's draws at a fitted width). The served probabilities do not change; a range
+# that misses its own number is widened to hold it.
+#
+# The statistic r, over runs (one side's first `run_matches` matches in a refit's window, warm ones
+# only, at least `min_usable`), with e = goal difference minus forecast from the side's view:
+#   r = sum over runs of [(sum e)^2 - sum e^2] / the same quantity in the draws
+# Only products of two different matches enter, so luck within a match cancels, however much goals
+# vary (amended before any score: the draft took match luck from the forecast's own variance, which
+# would read overdispersed goals as uncertain strengths). 1: the draws are the right width.
+ranges_gate:
+  decision: D153
+  register: O48
+  draws: 200
+  interval: [0.05, 0.95]
+  run_matches: 8
+  min_usable: 4
+  bootstrap: 2000             # over league-seasons, 95%
+  # dev, once: the width from fit_seasons, one for every league; the checks on check_seasons
+  fit_seasons: [2019, 2020, 2021]
+  check_seasons: [2022, 2023]
+  pooled: [0.75, 1.33]        # 1: r inside, and its interval holds 1
+  group: [0.5, 2.0]           # 2: a group fails if r is outside and its interval excludes 1
+  coverage: [0.86, 0.94]      # 3: of true 1X2 chances on made-up scores, at the drift giving the width
+  coverage_as_of: "2023-03-06"
+  coverage_bundles: [[c2, portugal], [c2, austria], [p6b, poland], [p6e, japan], [p6c, italy_3]]
+  coverage_repeats: 24
+  drifts: [0.0, 0.1, 0.2, 0.3, 0.4]   # yearly sd of each side's attack and defence
+  leakage_refits: 50          # 4
+  groups: {c2: eight, p6a: A, p6b: B, p6c: C, p6d: D, p6e: D, wclub: women, youth: youth}
+  # live, once, after a dev pass: check 1 again; a fail takes the ranges down
+  live: {opens: "2027-01-01", closes: "2027-07-01", read_on: "2027-07-08"}

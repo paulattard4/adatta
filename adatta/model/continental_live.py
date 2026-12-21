@@ -90,13 +90,17 @@ def live_seasons(now: datetime) -> tuple[int, ...]:
     return tuple(range(FIRST_SEASON, (now.year if now.month >= 7 else now.year - 1) + 1))
 
 
+def opened_key(store: RawStore) -> Any:
+    """The spent UEFA holdout's key (its opening is checked)."""
+    from adatta.eval import holdout as ho
+
+    return ho.unlock(store, OPENED, ct.MODEL_NAME, ct.OPENING)
+
+
 def training_targets(session: Session, store: RawStore, now: datetime) -> pl.DataFrame:
     """Every finished match between two bundles' clubs with a classed round: warm-up, dev,
     the opened holdout (its key is checked) and the live seasons."""
-    from adatta.eval import holdout as ho
-
-    key = ho.unlock(store, OPENED, ct.MODEL_NAME, ct.OPENING)
-    tg = ct.targets(session, ct.bundles(), key, also=live_seasons(now))
+    tg = ct.targets(session, ct.bundles(), opened_key(store), also=live_seasons(now))
     return tg.filter(pl.col("cross") & pl.col("phase").is_not_null())
 
 
@@ -171,9 +175,9 @@ def live_refits(session: Session) -> dict[tuple[str, datetime], models.ModelRun]
     return {(r.manifest["bundle"], ct._utc(r.as_of)): r for r in rows if r.as_of is not None}
 
 
-def rate(session: Session, store: RawStore, todo: pl.DataFrame,
-         log: Any = print) -> pl.DataFrame:  # fmt: skip
-    """The table's rows for `todo`: a C2 side from Phase 1a as of its Monday; one of the
+def rated(session: Session, store: RawStore, todo: pl.DataFrame,
+          log: Any = print) -> pl.DataFrame:  # fmt: skip
+    """The sides of `todo` with their draws: a C2 side from Phase 1a as of its Monday; one of the
     five's from the live refit of that Monday if there is one, else the production refit
     (cached or fitted, with D62's redo)."""
     from adatta.eval import c2, harness
@@ -183,12 +187,12 @@ def rate(session: Session, store: RawStore, todo: pl.DataFrame,
     live = live_refits(session)
     session.commit()  # Neon drops a connection idle in a transaction during a fit
     spec = bt.production_spec(harness.load_config())
-    every, out = ct.bundles(), [pl.DataFrame(schema=SIDE_SCHEMA)]
+    every, out = ct.bundles(), []
     for (bundle,), mine in todo.group_by("bundle", maintain_order=True):
         b = str(bundle)
         mondays = sorted(set(mine["monday"].to_list()))
         if c2.is_c2(b):
-            out.append(slim(ct.c2_strengths(bt._load(every[b]), every[b], b, mine, mondays, log)))
+            out.append(ct.c2_strengths(bt._load(every[b]), every[b], b, mine, mondays, log))
             continue
         fit_at = []
         for mon in mondays:
@@ -201,11 +205,17 @@ def rate(session: Session, store: RawStore, todo: pl.DataFrame,
             rows = [{"match_id": r["match_id"], "side": r["side"], "gates_ok": True,
                      **five_side(rf, int(r["team"]), int(r["league"]))}
                     for r in at.iter_rows(named=True)]  # fmt: skip
-            out.append(slim(pl.DataFrame(rows)))
+            out.append(pl.DataFrame(rows))
         if fit_at:
             df = bt._load(every[b], spec.xg, spec.manager)
-            out.append(slim(ct.five_strengths(store, df, every[b], b, mine, fit_at, True, log)))
-    return pl.concat(out, how="vertical_relaxed")
+            out.append(ct.five_strengths(store, df, every[b], b, mine, fit_at, True, log))
+    return pl.concat(out, how="diagonal_relaxed") if out else pl.DataFrame()
+
+
+def rate(session: Session, store: RawStore, todo: pl.DataFrame,
+         log: Any = print) -> pl.DataFrame:  # fmt: skip
+    """The table's rows for `todo` (`rated`, means only)."""
+    return slim(rated(session, store, todo, log))
 
 
 def five_side(refit: Any, team: int, league: int) -> dict[str, Any]:

@@ -184,8 +184,8 @@ def targets(session: Any, bundles: dict[str, list[int]], holdout: HoldoutKey | N
             also: Sequence[int] = ()) -> pl.DataFrame:  # fmt: skip
     """Finished UEFA matches of the loaded seasons (`seasons`) between two teams that each
     play a bundle league that season (league matches), with the 90' score; a swapped venue
-    swaps the sides. `also` adds live seasons as training matches (D111's trial fit only:
-    `continental_live`); no scoring path passes it."""
+    swaps the sides. `also` adds live seasons as training matches (D111's trial fit,
+    `continental_live`, and O4's judge after its look opens, `eval.uefa_live`)."""
     from sqlalchemy import select
 
     from adatta.db import models
@@ -474,6 +474,9 @@ def fit_q(train: pl.DataFrame, with_q: bool, prior_scale: float = 1.0, seed: int
     diag["ppc_total_pred"] = float((lam + mu).mean())
     diag["ppc_total_obs"] = float((hg + ag).mean())
     diag["n_train"] = len(hg)
+    div = np.asarray(idata["sample_stats"]["diverging"].values)  # (chain, draw), for D135
+    diag["div_per_chain"] = [int(x) for x in div.sum(axis=1)]
+    diag["transitions"] = CHAINS * draws
     if rho_u:
         diag["rho_u"] = dict(zip(PHASES, out["rho_u"].mean(axis=0).tolist(), strict=True))
     return out, diag
@@ -544,10 +547,12 @@ def predict(post: dict[str, Arr], tg: pl.DataFrame) -> Arr:
 
 
 def elo_history(session: Any, bundles: dict[str, list[int]],
-                holdout: HoldoutKey | None = None) -> pl.DataFrame:  # fmt: skip
+                holdout: HoldoutKey | None = None,
+                also: Sequence[int] = ()) -> pl.DataFrame:  # fmt: skip
     """Every finished match since ELO_FROM of the bundle leagues, the five cups and the UEFA
     competitions, with its 90' result (or the stored total where no 90' split), in time
-    order; and each team's league (bundle leagues) for new-club starts."""
+    order; and each team's league (bundle leagues) for new-club starts. `also` adds live
+    seasons (O4's judge, `eval.uefa_live`)."""
     from sqlalchemy import select
 
     from adatta.db import models
@@ -562,7 +567,7 @@ def elo_history(session: Any, bundles: dict[str, list[int]],
         .join(S, S.season_id == M.season_id).join(C, C.competition_id == S.competition_id)
         .join(R, (R.match_id == M.match_id) & R.superseded_at.is_(None))
         .where(C.source_ref.in_(comps), M.kickoff_time >= ELO_FROM,
-               M.status.in_(["FT", "AET", "PEN"]), S.year.in_(seasons(holdout)[0]))
+               M.status.in_(["FT", "AET", "PEN"]), S.year.in_((*seasons(holdout)[0], *also)))
     ).all()  # fmt: skip
     return pl.DataFrame(
         [{"match_id": r[0], "kickoff": _utc(r[1]), "home": r[2], "away": r[3],

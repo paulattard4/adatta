@@ -1,0 +1,73 @@
+# O4: the live test of C1 v3 on 2026/27 UEFA matches (config/uefa_live_gate.yml; D62, D111, D112,
+# D134, D135), by dispatch only, one look a run. Every command refuses before the look's date
+# (2027-02-07, then 2027-06-30 and 2028-06-30, each only if the earlier failed), while a match
+# of the look has no result, and once the look was read. Read once: nothing re-judges it.
+#   sides   each bundle's sides as of each match's Monday, with draws (live refits where stored)
+#   fit     the 28-day walk-forward refits, in parts
+#   judge   checks 1-4 at the look's interval, recorded; metrics only
+# The repo is public: logs carry metrics only; rows go to R2 (continental/live/<run>/).
+# One backtest-type run at a time, never on a Monday.
+name: uefa_live
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: uefa_live
+  cancel-in-progress: false
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  STORAGE_BACKEND: r2
+jobs:
+  sides:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 8  # leaves the capture poller its slots
+      matrix:
+        bundle: [england, spain, italy, germany, france, portugal, netherlands, belgium,
+                 austria, scotland, turkey, czechia, denmark]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - run: >-
+          uv run --frozen --group model python -m adatta.eval.uefa_live sides
+          --bundle ${{ matrix.bundle }} --run ${{ github.run_id }}
+  fit:
+    needs: sides
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - run: >-
+          uv run --frozen --group model python -m adatta.eval.uefa_live fit
+          --part ${{ matrix.part }}/7 --run ${{ github.run_id }}
+  judge:
+    needs: fit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: >-
+          uv run --frozen python -m adatta.eval.uefa_live judge
+          --parts 7 --run ${{ github.run_id }} | tee -a "$GITHUB_STEP_SUMMARY"

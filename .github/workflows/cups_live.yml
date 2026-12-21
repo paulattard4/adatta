@@ -1,0 +1,53 @@
+# O5: the live test of P(advance) on 2026/27 domestic cup ties (config/cups_live_gate.yml; D63,
+# D135), by dispatch only, one look a run. Every command refuses before the look's date
+# (2027-03-07, then 2027-06-15 only if the first failed), while a cup match of the look has no
+# result, and once the look was read. Read once: nothing re-judges it.
+#   score   each bundle's cup ties, 90', from the production refit of their Monday
+#   judge   checks 1-3 at the look's interval, recorded; metrics only
+# The repo is public: logs carry metrics only; rows go to R2 (cups/live/<run>/).
+# One backtest-type run at a time, never on a Monday.
+name: cups_live
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cups_live
+  cancel-in-progress: false
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  STORAGE_BACKEND: r2
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        bundle: [england, spain, italy, germany, france]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - run: >-
+          uv run --frozen --group model python -m adatta.eval.cups_live score
+          --bundle ${{ matrix.bundle }} --run ${{ github.run_id }}
+  judge:
+    needs: score
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: >-
+          uv run --frozen python -m adatta.eval.cups_live judge
+          --run ${{ github.run_id }} | tee -a "$GITHUB_STEP_SUMMARY"

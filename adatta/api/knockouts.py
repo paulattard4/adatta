@@ -11,8 +11,8 @@ around now.
 - **The state** is explicit (`state`), from the stored 90', extra-time and penalty scores.
 - **Going through.** National ties show the stored `Qualify` rows (the match page's panel).
   Domestic cup and UEFA ties show the stored trial (D131, `sim.tie_trial`: B3 on the legs'
-  forecasts), marked as one: the cups' test is D63's live window, read once after 15 June
-  2027, and nothing here computes P(advance).
+  forecasts), marked as one: the cups' test is D63's live window, first read after 7
+  March 2027 (D135), and nothing here computes P(advance).
 - **Leg forecasts** are the stored 1X2 of the latest milestone (the fixture list's headline),
   or why there is none.
 """

@@ -1170,6 +1170,19 @@ asked for B, C, D and then A3, in that order, each with its own acceptance.
    - (a) kept as the holdout had it (recommended: the same gate as before);
    - (b) reported only, with ~30 ties a cup too few to judge alone.
 
+**The judge, built 2026-12-21, before any live tie was scored** (O5): `adatta/eval/cups_live.py`,
+run by dispatch (`.github/workflows/cups_live.yml`). It reads the gate as D135 amended it, two
+looks: ties decided by 2027-02-28, read after 2027-03-07, then the whole season, after
+2027-06-15, only if the first failed.
+- **Refusals:** every command that touches a result refuses before the look's date, while a
+  cup match of the look has no result, and once the look was read.
+- **Path:** the cup holdout's own (`cup_backtest.score_season`, then `knockout.b3` with κ = 1
+  and no stretch), so nothing in the model is new.
+- **Rehearsal on dev** (774 ties, scored in November): −1.13%, as `knockout.gate` gives.
+- **Ties so far:** 67 between a bundle's clubs, all fitting their rule: Coppa Italia 28,
+  DFB-Pokal 25, Copa del Rey 10, Coupe de France 4. None was scored. The FA Cup's start in
+  January.
+
 ## Stage C: continental club competitions (§10.1)
 
 The problem: teams from different leagues meet, so league strengths need a common scale.
@@ -9067,6 +9080,20 @@ requests.
 2. **Draw check at look0:**
    - (a) unchanged, as at the holdout **(recommended: it is the check C1 failed)**;
    - (b) reported only at look0.
+
+**The judge, built 2026-12-21, before any live match was scored** (O4): `adatta/eval/uefa_live.py`,
+run by dispatch (`.github/workflows/uefa_live.yml`: the sides, the refits in seven parts, the
+verdict).
+- **Refusals:** every command that touches a result refuses before the look's date, while a
+  match of the look has no result, and once the look was read.
+- **Path:** the UEFA holdout's walk-forward on the live seasons: 28-day refits on the trial's
+  grid, C1 v3 with D62's and D114's redos, B_own and B_elo beside it. Sides come from the
+  live refit of each match's Monday where one is stored, else from the same refit made then.
+- **Diagnostics:** a C1 refit now also records its divergences per chain, which D135's
+  allowance (reported) needs. The fits themselves do not change.
+- **Rehearsal** on D114's 61 dev matches gives the figures `continental.paired` gives.
+- **Matches so far:** 168 for look0 (CL 85, EL 51, ECL 32), 6 refits, and 72 listed to
+  2027-01-31 still to be played. None was scored.
 
 ### European matches with clubs from the Phase 1a leagues (C1 wide; drafted 2026-12-16 before building; D136, approved 2026-12-16: "Approve D136", the recommended choice in each)
 

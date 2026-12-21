@@ -16,8 +16,9 @@ The legs' matrices are the forecasts the page shows beside them:
 
 A row is written for the tie's next leg when its stage or inputs change, from HORIZON before
 that leg. Rows go to `tie_trial`, never `market_projection`, so Bets, Edge, the live record,
-the monitors and Discord can't see them, and nothing scores them: the cups' test is O5, read
-once after 2027-06-15 (D63), unchanged (tests/test_tie_trial.py holds that). Rounds with
+the monitors and Discord can't see them, and nothing scores them: the cups' test is O5
+(`eval.cups_live`), first read after 2027-03-07 (D63, D135), unchanged (tests/test_tie_trial.py
+holds that). Rounds with
 replays or away goals, and ties a leg of which can't be forecast, get a reason, never a
 filled-in number (principle 8). No odds are read (principle 1).
 """
@@ -50,8 +51,9 @@ STAGE_TEXT = {SINGLE: "single match", BEFORE: "before leg 1", BETWEEN: "between 
 LABEL = "Stage B's B3 on the 90' forecasts: extra time at κ = 1 and a coin-flip shoot-out"
 LABEL_NO_ET = ("Stage B's B3 on the 90' forecasts. No extra time in this round: a level "
                "match goes straight to the shoot-out, a coin flip")  # fmt: skip
-NOTE = ("Trial: going through on club ties is new (D131). The cups' test is read once after "
-        "15 June 2027 (D63); until then it is not bet on, scored or compared.")  # fmt: skip
+NOTE = ("Trial: going through on club ties is new (D131). The cups' test is first read after "
+        "7 March 2027, and once more after 15 June if it fails (D63, D135); until then it is "
+        "not bet on, scored or compared.")  # fmt: skip
 UEFA_NOTE = ("Trial: from the European trial model (D111) with Stage B's extra time and "
              "shoot-out; not bet on, scored or compared.")  # fmt: skip
 UNSUPPORTED = ("Not forecast: this round has replays, away goals or a seeded winner, which "

@@ -2053,6 +2053,118 @@ Owner, 2026-12-17: "Approve D137", the recommended choice in each: (1) (a) two s
 four looks; (2) (a) W2 against the served model with D110. Register O33. The live refit,
 shadow table and judge are built before 21 June 2027.
 
+**Ranges for the leagues that show a single number (D153; drafted 2026-12-21 before
+building; approved the same day).** Owner, 2026-12-21: "Show uncertainty in more leagues".
+
+*Today.* 96 leagues are served by Phase 1a's point fit and show one number: the C2 eight, 60 men's
+leagues of waves A to D, 20 women's and 8 youth. The five bundles and the internationals show a
+90% range beside each 1X2 number. D54 left ranges out for the eight.
+
+*Two different things.* D125 changes the forecasts: its draws move the goals markets, and O28 judges
+that live, in January 2028. This draft changes no forecast. It puts a range beside the 1X2
+numbers already served, so the test is whether the range is the right width.
+
+*D125's draws are too narrow for that.* They use half the inverse Hessian, chosen for goals scores,
+not for coverage. Sized on **made-up scores** over three bundles' real fixture lists (Portugal,
+Poland, Japan; 960 pairs each; no real result judged), each side's attack and defence drifting
+with a yearly sd of δ. The share of 90% ranges for a home win that hold the true chance, lowest
+to highest of the three:
+
+| | half (D125) | full | double |
+|---|---|---|---|
+| no drift | 85% to 92% | 97% to 98% | 100% |
+| δ = 0.15 | 68% to 74% | 83% to 89% | 95% to 97% |
+| δ = 0.30 | 48% to 53% | 64% to 69% | 79% to 84% |
+| mean width (points) | 16 to 19 | 23 to 26 | 32 to 37 |
+
+So the width has to be fitted, and an honest range is wide: with some drift, about 12 to 18
+points either side of the number shown.
+
+*How a width can be checked on real results.* The true chance of a match is never seen, but a
+team's summed miss is. Take a refit, and each team's next eight matches: the sum of (goal
+difference − forecast) varies by the matches' own luck, which the forecast gives, plus the
+error in the strengths. That excess over what the draws predict is the ratio **r** (1: the
+draws are the right width). On made-up scores it finds the truth, within its noise: r from the
+results 1.17 and 1.45 (se 0.5) where the truth was 1.17 and 1.32, and 4.13 and 3.58 (se 0.6 to 0.7)
+where it was 3.25 and 3.85.
+
+*The range (challenger).* D125's draws at a scale s in place of ½, one s for all 96 leagues,
+s = r measured with full-width draws on dev 2019-2021. The range is the draws' 5% to 95% for home,
+draw and away. **Every probability stays exactly the served one.** A number outside its own range
+(the draws are not centred exactly on it) is counted, and the range is widened to hold it.
+
+*Dev acceptance, stated before building* (dev 2019-2023; refits about every eight rounds; intervals
+by a bootstrap over league-seasons):
+1. on 2022-2023, not used to set s: r against the scaled draws, pooled, between 0.75 and 1.33, with
+   its 95% interval holding 1;
+2. each group (the eight, waves A, B, C and D, women, youth) not credibly off: a group fails if its r
+   is outside 0.5 to 2 and its 95% interval excludes 1. A group that fails shows no range;
+3. on made-up scores with the drift that gives s, 90% ranges hold the true home, draw and away chance
+   86% to 94% of the time;
+4. the served probabilities unchanged (largest difference 0), every Hessian positive definite or
+   its league-week shown without a range, and leakage 0 of 50 refits.
+
+Reported: r by league, and r for the five bundles' own ranges, which have never been checked this way.
+
+*Power.* An r from 324 runs has a standard error of about 0.5. The check years hold about 12,000 runs
+(96 leagues, 16 teams, four runs a season), so r's 95% interval is about ±0.16 pooled and ±0.4 for a
+group of 15 leagues. The one league of wave C can't be judged alone; nor can any single league. The
+runs of one match's two sides are not independent, so the true intervals will be a little wider.
+
+*Live.* The same r on 2027's matches to 30 June, read once after 2027-07-07: about 3,000 runs, ±0.3.
+It passes under dev check 1's rule; a fail takes the ranges down. No odds are read.
+
+*Not touched:* D125's own test (O28), its draws and gate; the served fits; Bets and Edge, which would
+keep using the single number for these leagues.
+
+*Cost:* 0 API requests, no money. About a day to build; the dev run is local, one at a time, not on a
+Monday, after the runs already booked for 22 and 23 December. Live, a few seconds a league a week.
+
+**Owner choices (D153):**
+1. **What:**
+   - (a) ranges only, forecasts unchanged **(recommended)**;
+   - (b) ranges, and D125's goals change tested on these leagues too. Its live test on the eight is
+     about an even chance and is read in 2028, so this is early.
+2. **Which leagues:**
+   - (a) all 96 at once, one width **(recommended: one league or wave alone is too few to judge)**;
+   - (b) the eight and wave A first (17 leagues; the pooled interval is then about ±0.4).
+3. **When they show:**
+   - (a) after the dev pass, with the live check in July 2027 able to take them down
+     **(recommended: no forecast changes, so nothing is bet or scored on them)**;
+   - (b) only after the live check.
+
+Owner, 2026-12-21: "Approve D153", the recommended choice in each: (1) (a) ranges only; (2) (a)
+all 96 at one width; (3) (a) shown after the dev pass, with the live check able to take them down.
+
+**The check, built 2026-12-21, not run** (register O48; before any real result was compared with a
+range): the gate `config/ranges_gate.yml`, the draws `adatta/model/ranges.py`, the checks
+`adatta/eval/ranges.py` (`counts`, `dev`, `live`; dev and live are read once, never on a Monday),
+tests `tests/test_ranges.py`. Two corrections to the draft, both before any score:
+- **101 leagues, not 96.** The draft's count missed five that are served: the eight, 65 men's
+  leagues of waves A to D, 20 women's and 8 youth. "All at once" covers them all.
+- **The statistic.** The draft took a match's own luck from the forecast's variance. If goals vary
+  more than the forecast says, that would read as uncertain strengths and make the ranges too wide.
+  r now uses only products of two different matches of one side, so luck within a match cancels
+  whatever its size. On made-up scores r is right (1.0) with ordinary luck and with half as much
+  again.
+
+*Also set while building:* a parameter a refit did not estimate (a `no_home` league's home term, a
+league with no match in the window) is held at its value; a side short of 10 matches of history
+gets no range; a run needs at least 4 of its 8 matches with both sides warm.
+
+*Power, restated.* From fixtures alone: 11,187 runs to set the width and 8,994 to check it (the draft
+said 12,000). r's 95% half-width is about ±0.14 pooled, ±0.23 for wave D, and ±0.34 to ±0.61 for the
+other groups, a little wider with the bootstrap over league-seasons. So check 2 only catches a group
+whose ranges are far off. If one width were right in both periods, check 1 would pass about 85% of the
+time, since the width itself is estimated.
+
+*Rehearsal.* Coverage on made-up scores: 97% with no drift, 83% at a yearly drift of 0.2, for a width
+of 1.3. On 2018, which no window judges, only times were read: about 3 seconds a league-season, so
+the dev run should take about 10 minutes.
+
+*Next:* the dev run, booked for 24 December (owner, 2026-12-21: "Run it Thursday"), after the runs booked for 22 and 23 December. If it
+passes, the ranges are added to the weekly refits and the match pages.
+
 ## Out of scope for 1b (spec places them later)
 Global cross-league layer / Q_league (§10.1; needs continental bridging data), neutral and host
 flags (needed with play-offs and cups), attendance modifier (`has_attendance_data` is absent),

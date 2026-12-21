@@ -15,6 +15,10 @@ from adatta.db import models
 
 SOURCE_ID = "api_football"
 FINISHED = {"FT", "AET", "PEN"}
+# The provider says the match has not been played (not started, postponed, cancelled): a
+# current result on it is withdrawn, as when an abandoned match listed FT is re-dated for a
+# replay (Wales Premier League fixture 1576031, December 2026)
+UNPLAYED = {"TBD", "NS", "PST", "CANC", "Canc"}
 
 # League rounds as the provider labels them: "Regular Season - n", and in leagues split into
 # groups under one id each "Girone A - n" (Serie C) or "Group 1 - n" (Primera RFEF), either
@@ -463,7 +467,8 @@ def _in_senior_clubs(session: Session, team_ids: list[int]) -> set[int]:
 def ingest_fixtures(
     session: Session, season: models.Season, fixtures: list[dict[str, Any]], country: str
 ) -> int:
-    """Upsert matches; add a new MatchResult version only when the score changed.
+    """Upsert matches; add a new MatchResult version only when the score changed, and
+    withdraw (supersede) the current result of a match the provider now lists as unplayed.
 
     Lookups are batched (a handful of queries per call, not per fixture): against a remote
     database, per-row round trips made a 380-fixture season take minutes.
@@ -531,6 +536,11 @@ def ingest_fixtures(
             R(match_id=match.match_id, source_id=SOURCE_ID, observed_at=now, **new._asdict())
         )
         n += 1
+    unplayed = [matches[str(fx["fixture"]["id"])].match_id for fx in fixtures
+                if fx["fixture"]["status"]["short"] in UNPLAYED]  # fmt: skip
+    for part in chunks(unplayed):
+        for r in session.scalars(select(R).where(R.match_id.in_(part), R.superseded_at.is_(None))):
+            r.superseded_at = r.valid_to = now
     session.flush()
     return n
 

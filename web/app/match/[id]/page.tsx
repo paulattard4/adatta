@@ -218,7 +218,8 @@ export default function MatchPage() {
             </span>) : <span className="dim">no weather forecast yet</span>}</span>
           <span>Referee: {h.referee ?? <span className="dim">not announced</span>}</span>
           <CapabilityBadge caps={h.capabilities} />
-          <FreshnessBadge f={v.freshness} />
+          {/* the refit's age and the model's confidence describe a forecast: none without one */}
+          {last && <FreshnessBadge f={v.freshness} />}
           {v.trial && <span><TrialBadge note={v.trial} /> <span className="dim">{v.trial}</span></span>}
         </div>
         {v.tie && (
@@ -253,10 +254,12 @@ export default function MatchPage() {
 
       {v.edge && <EdgePanel e={v.edge} />}
 
-      <section className="panel">
-        <h3>Confidence</h3>
-        <ConfidencePanel components={v.confidence} />
-      </section>
+      {last && (
+        <section className="panel">
+          <h3>Confidence</h3>
+          <ConfidencePanel components={v.confidence} />
+        </section>
+      )}
 
       {last ? (
         <section className="panel">

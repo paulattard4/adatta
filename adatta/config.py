@@ -64,6 +64,9 @@ class Competition(BaseModel):
     knockout: bool = False
     # D119: a women's competition (`women`): the clubs that play in it are women's clubs.
     gender: str = "men"
+    # Daily squad lists, one request per team (P3-a): only where something reads them, today the
+    # five bundles' leagues (the match page's squad panel; owner, 2026-12-21).
+    squads: bool = False
 
 
 def load_competitions(path: Path | str = "config/competitions.yml") -> list[Competition]:

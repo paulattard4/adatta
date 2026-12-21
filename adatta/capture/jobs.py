@@ -353,11 +353,10 @@ def capture_status(
     return counts
 
 
-SQUAD_TIERS = ("1", "2")  # the bundle leagues the team model fits (Phase 3, P3-a)
-
-
 def squads_due(comp: Competition) -> bool:
-    return str(comp.tier) in SQUAD_TIERS and not comp.national and comp.detail
+    """Daily squad lists only for the leagues marked `squads` (P3-a: the five bundles'). A
+    league that loses the mark keeps its open spells, current only as of its last read."""
+    return comp.squads and not comp.national and comp.detail
 
 
 def apply_squad(
@@ -404,8 +403,8 @@ def apply_squad(
 def capture_squads(
     session: Session, client: ApiFootballClient, comp: Competition, now: datetime
 ) -> Counter[str]:
-    """Daily squad list of every team in a tier 1-2 league's current season (Phase 3,
-    P3-a): one request per team, through the quota planner like every request."""
+    """Daily squad list of every team in a `squads` league's current season (Phase 3, P3-a):
+    one request per team, through the quota planner like every request."""
     season = _current_season_row(session, comp)
     if season is None:
         raise RuntimeError("no season row yet: calendar must run first")

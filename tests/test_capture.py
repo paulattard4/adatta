@@ -15,14 +15,15 @@ from adatta.adapters.api_football import ApiFootballClient
 from adatta.adapters.quota import QuotaPlanner
 from adatta.adapters.storage import LocalStore
 from adatta.capture import alert
-from adatta.capture.jobs import run_capture
-from adatta.config import Competition, Settings
+from adatta.capture.jobs import run_capture, squads_due
+from adatta.cli import CAPTURE_FILES
+from adatta.config import Competition, Settings, load_competitions
 from adatta.db import models
 from adatta.db.models import Base
 
 COMP = Competition(
     name="Test League", country="X", league_id=999, level="senior", tier=1, priority=1,
-    seasons=[2026],
+    seasons=[2026], squads=True,
 )  # fmt: skip
 T0 = datetime(2026, 11, 1, 9, 0, tzinfo=UTC)
 K = datetime(2026, 11, 10, 20, 0, tzinfo=UTC)  # kickoff of fixture 1 (9+ days after T0)
@@ -501,11 +502,16 @@ def test_squad_lists_version_registrations(tmp_path: Path) -> None:
     assert _spells(h) == before
 
 
-def test_squads_are_captured_for_tier_1_and_2_leagues_only(tmp_path: Path) -> None:
+def test_squads_are_captured_only_for_leagues_marked_for_them(tmp_path: Path) -> None:
     h = Harness(tmp_path)
-    third = COMP.model_copy(update={"tier": 3})
-    h.tick(T0, comps=[third])
+    h.tick(T0, comps=[COMP.model_copy(update={"squads": False})])  # tier 1, not marked
     assert not any(c.startswith("/players/squads") for c in h.api.calls)
+
+
+def test_only_the_five_bundles_leagues_are_marked_for_squads() -> None:
+    comps = [c for path in CAPTURE_FILES for c in load_competitions(path)]
+    marked = {c.league_id for c in comps if squads_due(c)}
+    assert marked == {39, 40, 140, 141, 135, 136, 78, 79, 61, 62}
 
 
 def test_national_squads_are_read_daily_around_a_match(tmp_path: Path) -> None:
@@ -746,7 +752,6 @@ def test_every_configured_country_has_a_flag() -> None:
     from pathlib import Path
 
     from adatta.capture import odds_alert
-    from adatta.config import load_competitions
 
     files = sorted(Path("config").glob("*competitions.yml")) + sorted(
         Path("config").glob("*history.yml"))  # fmt: skip

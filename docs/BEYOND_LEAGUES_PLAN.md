@@ -7069,7 +7069,7 @@ odds history before their switch-on; each is excluded from the edge test anyway.
 
 | Step | Requests a day | Once | Done when |
 |---|---|---|---|
-| Serie C (already captured as a tier 3: calendar, injuries, detail, odds, lineups) | squads, about 60 | none | the p6c refit step serves it |
+| Serie C (already captured as a tier 3: calendar, injuries, detail, odds, lineups) | none (squads, about 60, dropped below) | none | the p6c refit step serves it |
 | Youth club leagues (13) | 100-170 | detail about 2,500 | |
 | Wave D first half (19) | 270-360 | detail 1,500-2,000 | |
 | Wave D second half (25) | 350-475 | detail backfill (stated at its switch-on) | |
@@ -7094,12 +7094,30 @@ and 350-475, so with everything on: about 4,300-4,400 a day on average (58%) and
 before the 26 December reading: squads only where a served model reads them would save about
 300 a day for the women and about 250 and 330 for wave D's halves.
 
+**Squad lists only where something reads them (2026-12-21, owner: "Trim squad polling").** P3-a
+approved squad lists for the five bundles' ten leagues, but the code tested only the tier, so
+every tier 1-2 league added since (C2, waves A and B, the women's) was read too. The one reader of
+`player_registration` is the match page's squad panel, which only the bundles have; no model
+reads it. A league now needs `squads: true` in its config file; the ten bundle leagues have it.
+Over 18-20 December the others took about 1,080 requests a day (women's 297, C2 about 165, wave A
+about 205, wave B about 410). With the queue's own squads gone too (Serie C about 60, wave D's
+halves about 250 and 330), everything on is estimated at about 2,600-2,700 a day on average (36%)
+and about 4,000-4,500 on a busy weekend (53-60%), under the ~70% trigger. Serie C needs no squads
+at its switch-on.
+- **The cost:** a squad list can't be fetched for a past date, so these leagues' lists stop at 21
+  December. A squad panel or lineup model for one of them sets its flag first. Lineups,
+  appearances and injuries are captured as before.
+- Their open spells stay open, current only as of the last read; nothing shows them.
+- The national sides' lists around their matches (D115, from March 2027) are unchanged.
+- No served model's config hash changes (checked before and after).
+- **Check after the first full day:** `adatta quota-report`, and squads logged for ten leagues.
+
 **The order** (each a week's quota check before the next; never on a Monday for a backtest-type
 run; each switch-on is one commit, on the owner's word):
 
 | From | Step | What changes | Retest shadow counts from |
 |---|---|---|---|
-| Sat 26 Dec | Read the women's quota week (18-25 Dec, their own jobs and matches), then Serie C | a `p6c_live refit` step in `serve.yml` (wave B's pattern); squads for Serie C's three groups (they are tier 3, so `SQUAD_TIERS` leaves them out today: a per-competition flag, not a tier change) | Mon 28 Dec (O41, first `p6c_live` refit) |
+| Sat 26 Dec | Read the women's quota week (18-25 Dec, their own jobs and matches), then Serie C | a `p6c_live refit` step in `serve.yml` (wave B's pattern); no squads (above) | Mon 28 Dec (O41, first `p6c_live` refit) |
 | about Sat 2 Jan | Read Serie C's week, then the youth leagues | `config/youth_competitions.yml` into `CAPTURE_FILES`; the detail backfill (weekdays); a `youth_live refit` step | Mon 11 Jan (O42) |
 | about Sat 9 Jan | Read the youth week, then wave D's first half | `config/p6d_competitions.yml` into `CAPTURE_FILES`; detail backfill for the 16 champions; a `p6d_live refit` step; 2027 round labels classed before the first refit that reads them | Mon 25 Jan (O43) |
 | about Sat 16-23 Jan | Read the first half's week, then the second half | `config/p6e_competitions.yml` into `CAPTURE_FILES`; detail backfill; a `p6e_live refit` step | Mon 8 Feb (O44) |

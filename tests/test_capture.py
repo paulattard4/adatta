@@ -752,3 +752,21 @@ def test_every_configured_country_has_a_flag() -> None:
         Path("config").glob("*history.yml"))  # fmt: skip
     countries = {c.country for f in files for c in load_competitions(str(f))}
     assert {c for c in countries if odds_alert.flag(c) == "🏳️"} == set()
+
+
+def test_only_the_captured_leagues_are_polled_for_odds_and_lineups(tmp_path: Path) -> None:
+    """A league whose fixture list is loaded but which is not in this tick's competitions (a
+    wave waiting for its quota week, or history) gets no odds or lineup requests."""
+    h = Harness(tmp_path)
+    h.tick(T0)  # loads fixture 1 under league 999
+    other = Competition(
+        name="Other League", country="Y", league_id=998, level="senior", tier=1, priority=1,
+        seasons=[2026],
+    )  # fmt: skip
+    h.api.calls.clear()
+    h.tick(K - timedelta(minutes=30), comps=[other])
+    assert not [c for c in h.api.calls if c.startswith("/odds") or "ids=" in c]
+    assert h.captures() == {}
+    h.tick(K - timedelta(minutes=20))  # league 999 captured again: polled
+    assert [c for c in h.api.calls if c.startswith("/odds")]
+    assert "lineup" in h.captures()

@@ -544,19 +544,32 @@ def _with_lineup(session: Session, ids: list[int]) -> set[int]:
     return out
 
 
-def _upcoming(session: Session, now: datetime, until: timedelta) -> list[models.Match]:
+def _upcoming(session: Session, now: datetime, until: timedelta,
+              leagues: Iterable[int] | None = None) -> list[models.Match]:  # fmt: skip
+    """Matches kicking off in (now, now + until], in `leagues` (provider league ids) if given.
+    The capture tick passes its captured leagues: a league whose fixture list is loaded ahead
+    of its live capture (history, or a wave waiting for its quota week) is not polled."""
     M = models.Match
-    rows = session.scalars(
-        select(M)
-        .where(M.kickoff_time > now, M.kickoff_time <= now + until)
-        .order_by(M.kickoff_time)
-    ).all()
+    q = _in_leagues(select(M).where(M.kickoff_time > now, M.kickoff_time <= now + until), leagues)
+    rows = session.scalars(q.order_by(M.kickoff_time)).all()
     return [m for m in rows if m.status not in afc.NO_MATCH]
 
 
-def capture_lineups(session: Session, client: ApiFootballClient, now: datetime) -> list[int]:
+def _in_leagues(q: Any, leagues: Iterable[int] | None) -> Any:
+    """`q` (a select of matches) limited to `leagues` (provider league ids); None keeps all."""
+    if leagues is None:
+        return q
+    M, S, C = models.Match, models.Season, models.Competition
+    return (q.join(S, S.season_id == M.season_id)
+            .join(C, C.competition_id == S.competition_id)
+            .where(C.source_ref.in_(sorted({str(x) for x in leagues}))))  # fmt: skip
+
+
+def capture_lineups(session: Session, client: ApiFootballClient, now: datetime,
+                    leagues: Iterable[int] | None = None) -> list[int]:  # fmt: skip
     """Poll fixtures close to kickoff that have no lineup yet; return match ids newly confirmed."""
-    soon = [m for m in _upcoming(session, now, snapshots.LINEUP_POLL_FROM) if m.status != "TBD"]
+    soon = [m for m in _upcoming(session, now, snapshots.LINEUP_POLL_FROM, leagues)
+            if m.status != "TBD"]  # fmt: skip
     have = _with_lineup(session, [m.match_id for m in soon])
     pending = [m for m in soon if m.match_id not in have]
     by_ref = {int(m.source_ref): m for m in pending}
@@ -621,14 +634,18 @@ def _record_capture(
 
 
 def capture_odds(
-    session: Session, client: ApiFootballClient, now: datetime, lineup_confirmed: set[int]
+    session: Session,
+    client: ApiFootballClient,
+    now: datetime,
+    lineup_confirmed: set[int],
+    leagues: Iterable[int] | None = None,
 ) -> Counter[str]:
     counts: Counter[str] = Counter()
     # Plain values: the per-match commit below expires ORM objects, and reloading them would
     # cost a database round trip per fixture.
     upcoming = [
         (m.match_id, int(m.source_ref), m.status, _utc(m.kickoff_time))
-        for m in _upcoming(session, now, snapshots.INITIAL_HORIZON)
+        for m in _upcoming(session, now, snapshots.INITIAL_HORIZON, leagues)
     ]
     ids = [match_id for match_id, *_ in upcoming]
     done_by = _done_by_match(session, ids)
@@ -669,14 +686,16 @@ def capture_odds(
     return counts
 
 
-def detect_missed(session: Session, now: datetime) -> list[str]:
-    """Record and return milestones whose window passed without a capture row."""
+def detect_missed(session: Session, now: datetime,
+                  leagues: Iterable[int] | None = None) -> list[str]:  # fmt: skip
+    """Record and return milestones whose window passed without a capture row, in `leagues`
+    if given (the captured leagues: an uncaptured one is never polled, so never missed)."""
     M, F = models.Match, models.FixtureSnapshot
     matches = session.scalars(
-        select(M).where(
+        _in_leagues(select(M).where(
             M.kickoff_time > now - MISSED_LOOKBACK, M.kickoff_time <= now + timedelta(days=8)
-        )
-    ).all()
+        ), leagues)
+    ).all()  # fmt: skip
     matches = [m for m in matches if m.status not in afc.NO_MATCH and m.status != "TBD"]
     ids = [m.match_id for m in matches]
     first_seen_by: dict[int, datetime] = {}
@@ -774,11 +793,15 @@ def run_capture(
             return None
 
     try:
-        confirmed = step("lineups", "all", lambda: capture_lineups(session, client, now)) or []
-        odds = step("odds", "all", lambda: capture_odds(session, client, now, set(confirmed)))
+        leagues = {c.league_id for c in comps}  # only the captured leagues are polled
+        confirmed = step("lineups", "all",
+                         lambda: capture_lineups(session, client, now, leagues)) or []  # fmt: skip
+        odds = step(
+            "odds", "all", lambda: capture_odds(session, client, now, set(confirmed), leagues)
+        )
         report.actions.update(odds or {})
         report.actions["lineups_confirmed"] += len(confirmed)
-        report.missed = step("missed", "all", lambda: detect_missed(session, now)) or []
+        report.missed = step("missed", "all", lambda: detect_missed(session, now, leagues)) or []
         final = step("results", "all", lambda: capture_results(session, client, comps, now))
         report.actions["results_final"] += final or 0
         if refits_due is not None and dispatch is not None:

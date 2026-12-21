@@ -7046,6 +7046,57 @@ youth internationals), the match-detail backfill (about 2,500 once), and a `yout
 step in `serve.yml`. The first served forecasts follow the first Monday refit, and the retest's
 shadow counts from 2027-01-11.
 
+## The capture queue from 26 December (written 2026-12-21, owner: "Prep 26 Dec queue")
+
+**Found while preparing it: odds and lineups were polled for every loaded league.** The odds,
+lineup and missed-milestone jobs took every upcoming match in the database, not only the
+captured leagues (`CAPTURE_FILES`). So once wave D's and the youth leagues' fixture lists were
+loaded (19-20 December), their matches, and the second tiers loaded as history, were polled
+too: on 20 December 342 of 805 odds captures (42%) were for leagues not yet captured, and over
+the next 14 days 424 of 789 upcoming matches (54%). That broke the plan's "live capture only
+after the quota week, one change at a time", put those leagues on the Discord odds alerts, and
+mixes their load into the women's quota week.
+
+**Fixed 2026-12-21** (owner: "Yes, restrict it"): `capture.jobs` polls odds and lineups, and
+looks for missed milestones, only in the tick's captured leagues (a test plants a loaded but
+uncaptured league; 0 requests for it). A league starts being polled when its file joins
+`CAPTURE_FILES`. Weather (Open-Meteo, no API-Football quota) is unchanged. Those leagues have no
+odds history before their switch-on; each is excluded from the edge test anyway.
+
+**Quota with the fix.** The live capture used about 2,150-3,100 requests a day on weekdays and
+3,700-4,200 at weekends before the leak (7-18 December), the women's 24 leagues adding about
+170-280 (D119's estimate; read on 26 December from their own jobs and matches). The queue adds:
+
+| Step | Requests a day | Once | Done when |
+|---|---|---|---|
+| Serie C (already captured as a tier 3: calendar, injuries, detail, odds, lineups) | squads, about 60 | none | the p6c refit step serves it |
+| Youth club leagues (13) | 100-170 | detail about 2,500 | |
+| Wave D first half (19) | 270-360 | detail 1,500-2,000 | |
+| Wave D second half (25) | 350-475 | detail backfill (stated at its switch-on) | |
+
+All on: about 3,800-4,100 a day on average (51-55% of 7,500) and about 5,000-5,300 on a busy
+weekend (67-71%). The weekend peak is near the ~70% trigger but not sustained; the second half's
+quota week reads it. Backfills run on weekdays: live capture keeps a 30% reserve, so a busy
+weekend leaves them little room.
+
+**The order** (each a week's quota check before the next; never on a Monday for a backtest-type
+run; each switch-on is one commit, on the owner's word):
+
+| From | Step | What changes | Retest shadow counts from |
+|---|---|---|---|
+| Sat 26 Dec | Read the women's quota week (18-25 Dec, their own jobs and matches), then Serie C | a `p6c_live refit` step in `serve.yml` (wave B's pattern); squads for Serie C's three groups (they are tier 3, so `SQUAD_TIERS` leaves them out today: a per-competition flag, not a tier change) | Mon 28 Dec (O41, first `p6c_live` refit) |
+| about Sat 2 Jan | Read Serie C's week, then the youth leagues | `config/youth_competitions.yml` into `CAPTURE_FILES`; the detail backfill (weekdays); a `youth_live refit` step | Mon 11 Jan (O42) |
+| about Sat 9 Jan | Read the youth week, then wave D's first half | `config/p6d_competitions.yml` into `CAPTURE_FILES`; detail backfill for the 16 champions; a `p6d_live refit` step; 2027 round labels classed before the first refit that reads them | Mon 25 Jan (O43) |
+| about Sat 16-23 Jan | Read the first half's week, then the second half | `config/p6e_competitions.yml` into `CAPTURE_FILES`; detail backfill; a `p6e_live refit` step | Mon 8 Feb (O44) |
+
+- Each step's served forecasts follow its first Monday refit. Each league is already in the
+  edge test's exclusions (132).
+- Each step is checked after its first tick and first refit: requests by job for its leagues,
+  the capture tick's duration (under 15 minutes), the fixture list's load time, the refit's
+  gates, and no unclassed round label.
+- The second tiers in `p6d_history.yml` and `p6e_history.yml` are never captured live; they load
+  as history after each season (D120).
+
 ## Phase 6 scale-out: scope (D102, approved 2026-12-04)
 
 Owner, 2026-12-04: "Approve all three": (1) (a) all 35 countries, (2) (a) own bundles, (3) (a)

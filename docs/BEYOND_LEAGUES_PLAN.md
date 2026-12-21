@@ -5355,14 +5355,26 @@ term on the country strength), before O26's dev run.
 | Date | 4+ check | b_s (mean, 90%) | Sampling | |
 |---|---|---|---|---|
 | 2023-01-09 (1,085 matches, 163 sides) | 0.855 | 2.09 [1.78, 2.42] | R-hat 1.0102, then 1.0126 at the rerun (σ_w; 1 of 1,618 parameters over 1.01); ESS and divergences pass | fails condition 2 |
-| 2024-08-05 | running | | | |
+| 2024-08-05 (2,078 matches, 189 sides) | **0.962** | 1.93 [1.66, 2.21] | R-hat 1.0106 and bulk ESS 350 (σ_w), then pass at the rerun (R-hat 1.0052, ESS 576) | fails condition 1 |
 
 - b_s is large and positive: the mechanism the draft describes, unlike D138's gap term.
 - The other PPCs (total mean, home and away means, draw rate, total dispersion) all pass.
 - By the rule approved, a failed condition at either date stops D147, whatever the second date
   shows.
+- **Second date (finished 2026-12-20): the 4+ check fails, 0.962** (observed 24.5% of training
+  matches won by 4 or more, the model's median 22.9%), against v2 + Student-t's 0.967 without the
+  term (D138). The term is strongly estimated but hardly moves the margin check; sampling passes
+  there after the rerun. **D147 stopped**, on condition 2 at the first date and condition 1 at the
+  second.
+- **Raised for D148, before its run:** D148 reruns these fits at 3,000 draws to settle the
+  sampling. It cannot be expected to fix the second date's margin check (0.962; the first date's
+  0.855 and b_s barely moved between 1,000 and 2,000 draws). So D148 as approved would most likely
+  fail condition 1 at the second date. Not run until the owner decides.
+- **D148 withdrawn 2026-12-21** (owner: "Withdraw D148"), never run. Women's internationals and
+  men's youth internationals (O26) stay shown without a forecast until there is more data or a
+  new idea; the women's holdout (2025 to 7 December 2026) stays unopened.
 
-## Internationals: the walk's sampling (D148; drafted 2026-12-20; approved 2026-12-20: "Approve D148")
+## Internationals: the walk's sampling (D148; drafted 2026-12-20; approved 2026-12-20: "Approve D148"; withdrawn 2026-12-21 before its run)
 
 Owner, 2026-12-20: "Draft the walk re-parameterisation", after D147's first date failed on one
 R-hat (σ_w, the scale of the monthly form walk). Seen so far: D147's first date (above), and the

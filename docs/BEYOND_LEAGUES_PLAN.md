@@ -9309,6 +9309,106 @@ stays unopened (marker `uefa_wide` unset), nothing is shown, and the live gate i
   model (kappa and h_P are in its sensitivity line).
 - Per D142, the dev reading is not re-judged; any further form would be a new decision.
 
+### Second divisions: forecasting them (drafted 2026-12-21 before building; D152, approved 2026-12-21: "Approve D152", the recommended choice in each)
+
+Owner, 2026-12-21: "Draft second divisions".
+
+**Today:** 81 second-division lists are stored as history only (D49, D102, D104, D119, D120): they rate
+promoted clubs and are never forecast. This drafts a test of forecasting them, and changes that rule
+only for a division that passes.
+
+**Scope:** the 81 lists are 76 divisions (Egypt's three groups, Bosnia's two regions, and the renamed
+second tiers of Finland and Greece are one each). 67 qualify under wave B's check (b): at least 150 warm
+holdout matches and two scored dev seasons. Counted 2026-12-21; no second-division score has been
+set against a forecast, on dev or holdout.
+
+| | divisions | warm dev matches | warm holdout matches |
+|---|---|---|---|
+| qualify | 67 | 70,856 | 31,917 |
+
+*Left out, 9:* Malaysia, Guatemala and Andorra (no season after 2022, 2024 and 2024); Bolivia, Qatar
+and Uzbekistan (31, 112 and 122 warm holdout matches); Ghana, Kosovo and Germany's women (fewer than
+two scored dev seasons). They stay history.
+
+**What has been seen:** the 2024-2025 scores have been training rows for the served top-flight fits.
+None has been scored, so each division's holdout is unopened as a test.
+
+**The model:** Phase 1a untuned, fitted on the country's two divisions together, as now, with one
+difference: a second-division result counts from 3 hours after the match, not from the summer after
+its season. That needs a fit of its own, so **the served top-flight fits, their keys and their
+forecasts do not change**. D109's no-home-advantage rule is read from venues first, as wave B did.
+Clubs up from the third division have no history here; matches are judged warm, as every league's.
+
+**The test:** wave B's route (D108) with a module, gate file and opening of its own ("tier2"):
+1. **Dev bar, go or stop, 2019-2023:** Phase 1a better than base rates and a league-only Poisson on
+   1X2 log loss, each division alone.
+2. **Holdout, 2024-2025, opened once** for the divisions that passed dev. A division passes if:
+   - 1X2 log loss and RPS are better than its base rates, each paired 95% interval below 0;
+   - D85's calibration check passes on home, draw and away with the base rates as a baseline
+     (D144: this acceptance is drafted after it, so without the comparator clause the earlier waves had).
+3. Over/under and both teams to score are served market by market, within 1.0% of the base rates, as
+   the other waves.
+
+Each division is judged alone; the pooled result is reported and decides nothing. Expected lucky passes
+if none were better: about 1.7 of 67 on the interval alone, fewer with the calibration check.
+
+**What to expect** (simulated on forecasts for 2022-2023, each at its own holdout size):
+
+| if the truth is | better than base rates | and calibrated: passes |
+|---|---|---|
+| the model is right | 55 of 67 | about 44 |
+| forecasts 15% too spread out | 40 | about 30 |
+| 30% too spread out | 21 | about 12 |
+
+So **about 30-44 pass if the model carries over well**, fewer if second divisions are less
+predictable than it thinks. The median division's expected gain (3.8%) is just above what its holdout
+can detect (3.4%); 22 are below theirs, so some will fail for lack of matches. For comparison, wave C's
+holdout passed 1 of 4 third tiers.
+
+**Live, after a pass (a separate step on the owner's word):**
+- With the whole capture queue on, busy weekends are already estimated at 67-71% of the daily quota.
+- **As the top flights** (odds, lineups, injuries): about 13 requests a division a day, about 570 for
+  44. That takes busy weekends to about 74-78%, over the 70% trigger.
+- **Fixtures and results only:** 2 a day each, about 90 for 44. It is all this model reads. No odds, so
+  no edge view; no lineups on the match page.
+- So it queues behind Serie C, youth and wave D, and after their quota weeks (about February).
+
+**Coverage page:** a passing division gets its model steps ticked. A failing one changes from "not
+needed" to "did not pass its holdout", so the count of finished checklists can fall for those.
+
+**Cost.** No money. Dev and holdout: 0 requests, local, minutes to about an hour. Before serving: 40
+requests for the 2026/27 lists of the divisions that lack them. Build: a module on wave B's code.
+Not on a Monday; after D150's and the cups' runs.
+
+**Owner choices (D152):**
+1. **Which divisions:**
+   - (a) all 67 at once **(recommended)**: the test costs no requests, and one opening keeps one reading;
+   - (b) the 17 of the C2 and wave A countries first.
+2. **Live capture for those that pass:**
+   - (a) fixtures and results only **(recommended)**;
+   - (b) as the top flights, which needs a larger API plan (a cost) or fewer divisions.
+3. **Divisions that fail:**
+   - (a) one retest after 2028-07-01 on the 2026/27 and 2027/28 seasons, from the fixture lists loaded
+     each summer anyway: no live cost, forecasts rebuilt week by week from what was known then
+     **(recommended)**;
+   - (b) no retest.
+
+**Built 2026-12-21, not run:** `adatta/eval/tier2.py` (`prepare`, `dev`, `holdout`, `record`), the
+divisions in `config/tier2.yml`, the checks in `config/tier2_gate.yml` (written before any score), the
+opening "tier2". No second-division forecast has been compared with a score.
+- **Checked without scoring:** all 67 divisions meet check (b) (31,917 warm holdout matches). Each loads
+  the same matches and 90-minute scores as its served family. A one-season rehearsal on 2018, which no
+  window judges, ran for Sweden and Finland.
+- **Home advantage kept everywhere:** no division reaches D109's 50% shared-ground bar (most: Uruguay
+  37%, India 31%); Indonesia's lists no venues.
+- **Three details set now:** matrices go to 30 goals a side, so a long tail can't force a second dev
+  run. Greece's and Finland's renamed divisions are one league in the fit, so the new id starts with its
+  own history. Bosnia's regions and Egypt's groups stay apart in the fit and are judged together.
+- **Read once:** the dev and holdout verdicts are stored and a second run is refused; the holdout takes
+  only divisions that passed dev. The dev report gives each division's detectable gain.
+- **Next, each on its turn:** `dev` from Wednesday 23 December, after D150's and the cups' runs; the
+  holdout on the owner's word after it.
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16; done):** Phase 3 came next. Stage A finished the A1 run and A2,

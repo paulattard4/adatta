@@ -50,6 +50,7 @@ MARKERS = {
     "wclub": "backtest/holdout/opened_wclub.json",  # D119 (f): the women's club leagues, once
     "wclub_nwsl": "backtest/holdout/opened_wclub_nwsl.json",  # D146: USA's NWSL, once
     "wclub_retest": "backtest/holdout/opened_wclub_retest.json",  # D119 (h), after 2028-07-01
+    "tier2": "backtest/holdout/opened_tier2.json",  # D152: the second divisions, once
     "p6m": "backtest/holdout/opened_p6m.json",  # D109, after 2027-12-31
     "goal_level_1": "backtest/holdout/opened_goal_level_1.json",  # D110, after 2027-03-02
     "goal_level_2": "backtest/holdout/opened_goal_level_2.json",  # D110, after 2027-06-15

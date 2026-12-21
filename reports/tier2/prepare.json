@@ -1,0 +1,1887 @@
+{
+ "95": {
+  "family": "c2",
+  "bundle": "portugal",
+  "ids": [
+   95
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 612,
+  "holdout_warm": 583,
+  "pass": true,
+  "grounds": {
+   "95": {
+    "matches": 1440,
+    "with_venue": 1440,
+    "coverage": 1.0,
+    "shared": 0.002777777777777778,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "89": {
+  "family": "c2",
+  "bundle": "netherlands",
+  "ids": [
+   89
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 760,
+  "holdout_warm": 760,
+  "pass": true,
+  "grounds": {
+   "89": {
+    "matches": 1810,
+    "with_venue": 1810,
+    "coverage": 1.0,
+    "shared": 0.0011049723756906078,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "145": {
+  "family": "c2",
+  "bundle": "belgium",
+  "ids": [
+   145
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 495,
+  "holdout_warm": 457,
+  "pass": true,
+  "grounds": {
+   "145": {
+    "matches": 768,
+    "with_venue": 768,
+    "coverage": 1.0,
+    "shared": 0.0026041666666666665,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "219": {
+  "family": "c2",
+  "bundle": "austria",
+  "ids": [
+   219
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 462,
+  "holdout_warm": 433,
+  "pass": true,
+  "grounds": {
+   "219": {
+    "matches": 1200,
+    "with_venue": 1200,
+    "coverage": 1.0,
+    "shared": 0.0016666666666666668,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "180": {
+  "family": "c2",
+  "bundle": "scotland",
+  "ids": [
+   180
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 360,
+  "holdout_warm": 360,
+  "pass": true,
+  "grounds": {
+   "180": {
+    "matches": 812,
+    "with_venue": 812,
+    "coverage": 1.0,
+    "shared": 0.0,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "204": {
+  "family": "c2",
+  "bundle": "turkey",
+  "ids": [
+   204
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 759,
+  "holdout_warm": 701,
+  "pass": true,
+  "grounds": {
+   "204": {
+    "matches": 1572,
+    "with_venue": 1526,
+    "coverage": 0.9707379134860051,
+    "shared": 0.013761467889908258,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "346": {
+  "family": "c2",
+  "bundle": "czechia",
+  "ids": [
+   346
+  ],
+  "first_season": 2018,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 480,
+  "holdout_warm": 470,
+  "pass": true,
+  "grounds": {
+   "346": {
+    "matches": 1142,
+    "with_venue": 1142,
+    "coverage": 1.0,
+    "shared": 0.0008756567425569177,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "120": {
+  "family": "c2",
+  "bundle": "denmark",
+  "ids": [
+   120
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 384,
+  "holdout_warm": 365,
+  "pass": true,
+  "grounds": {
+   "120": {
+    "matches": 966,
+    "with_venue": 966,
+    "coverage": 1.0,
+    "shared": 0.0010351966873706005,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "208": {
+  "family": "p6a",
+  "bundle": "switzerland",
+  "ids": [
+   208
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 360,
+  "holdout_warm": 350,
+  "pass": true,
+  "grounds": {
+   "208": {
+    "matches": 900,
+    "with_venue": 899,
+    "coverage": 0.9988888888888889,
+    "shared": 0.0011123470522803114,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "494": {
+  "family": "p6a",
+  "bundle": "greece",
+  "ids": [
+   494
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 523,
+  "holdout_warm": 465,
+  "pass": true,
+  "grounds": {
+   "494": {
+    "matches": 1587,
+    "with_venue": 1587,
+    "coverage": 1.0,
+    "shared": 0.017013232514177693,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "319": {
+  "family": "p6a",
+  "bundle": "cyprus",
+  "ids": [
+   319
+  ],
+  "first_season": 2018,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 456,
+  "holdout_warm": 409,
+  "pass": true,
+  "grounds": {
+   "319": {
+    "matches": 1158,
+    "with_venue": 1158,
+    "coverage": 1.0,
+    "shared": 0.02936096718480138,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "104": {
+  "family": "p6a",
+  "bundle": "norway",
+  "ids": [
+   104
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 480,
+  "holdout_warm": 461,
+  "pass": true,
+  "grounds": {
+   "104": {
+    "matches": 1199,
+    "with_venue": 1193,
+    "coverage": 0.9949958298582152,
+    "shared": 0.0,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "114": {
+  "family": "p6a",
+  "bundle": "sweden",
+  "ids": [
+   114
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 480,
+  "holdout_warm": 460,
+  "pass": true,
+  "grounds": {
+   "114": {
+    "matches": 1200,
+    "with_venue": 1200,
+    "coverage": 1.0,
+    "shared": 0.005833333333333334,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "211": {
+  "family": "p6a",
+  "bundle": "croatia",
+  "ids": [
+   211
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 396,
+  "holdout_warm": 377,
+  "pass": true,
+  "grounds": {
+   "211": {
+    "matches": 1094,
+    "with_venue": 1093,
+    "coverage": 0.9990859232175503,
+    "shared": 0.013723696248856358,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "374": {
+  "family": "p6a",
+  "bundle": "slovenia",
+  "ids": [
+   374
+  ],
+  "first_season": 2018,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 480,
+  "holdout_warm": 460,
+  "pass": true,
+  "grounds": {
+   "374": {
+    "matches": 1056,
+    "with_venue": 1056,
+    "coverage": 1.0,
+    "shared": 0.005681818181818182,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "284": {
+  "family": "p6a",
+  "bundle": "romania",
+  "ids": [
+   284
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 603,
+  "holdout_warm": 520,
+  "pass": true,
+  "grounds": {
+   "284": {
+    "matches": 1287,
+    "with_venue": 1272,
+    "coverage": 0.9883449883449883,
+    "shared": 0.0220125786163522,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "287": {
+  "family": "p6a",
+  "bundle": "serbia",
+  "ids": [
+   287
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 596,
+  "holdout_warm": 559,
+  "pass": true,
+  "grounds": {
+   "287": {
+    "matches": 1427,
+    "with_venue": 1426,
+    "coverage": 0.9992992291520673,
+    "shared": 0.008415147265077139,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "334": {
+  "family": "p6b",
+  "bundle": "ukraine",
+  "ids": [
+   334
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 440,
+  "holdout_warm": 412,
+  "pass": true,
+  "grounds": {
+   "334": {
+    "matches": 1091,
+    "with_venue": 1090,
+    "coverage": 0.999083409715857,
+    "shared": 0.01651376146788991,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "107": {
+  "family": "p6b",
+  "bundle": "poland",
+  "ids": [
+   107
+  ],
+  "first_season": 2018,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 611,
+  "holdout_warm": 555,
+  "pass": true,
+  "grounds": {
+   "107": {
+    "matches": 1530,
+    "with_venue": 1521,
+    "coverage": 0.9941176470588236,
+    "shared": 0.07034845496383958,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "343": {
+  "family": "p6b",
+  "bundle": "armenia",
+  "ids": [
+   343
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 395,
+  "holdout_warm": 349,
+  "pass": true,
+  "grounds": {
+   "343": {
+    "matches": 883,
+    "with_venue": 883,
+    "coverage": 1.0,
+    "shared": 0.0622876557191393,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "173": {
+  "family": "p6b",
+  "bundle": "bulgaria",
+  "ids": [
+   173
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 652,
+  "holdout_warm": 622,
+  "pass": true,
+  "grounds": {
+   "173": {
+    "matches": 1377,
+    "with_venue": 1377,
+    "coverage": 1.0,
+    "shared": 0.05156136528685548,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "506": {
+  "family": "p6b",
+  "bundle": "slovakia",
+  "ids": [
+   506
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 422,
+  "holdout_warm": 392,
+  "pass": true,
+  "grounds": {
+   "506": {
+    "matches": 1084,
+    "with_venue": 1080,
+    "coverage": 0.996309963099631,
+    "shared": 0.03888888888888889,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "272": {
+  "family": "p6b",
+  "bundle": "hungary",
+  "ids": [
+   272
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 480,
+  "holdout_warm": 460,
+  "pass": true,
+  "grounds": {
+   "272": {
+    "matches": 1697,
+    "with_venue": 1697,
+    "coverage": 1.0,
+    "shared": 0.005303476723629935,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "1087": {
+  "family": "p6b",
+  "bundle": "finland",
+  "ids": [
+   1087
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 270,
+  "holdout_warm": 270,
+  "pass": true,
+  "grounds": {
+   "1087": {
+    "matches": 753,
+    "with_venue": 748,
+    "coverage": 0.9933598937583001,
+    "shared": 0.001336898395721925,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "316": {
+  "family": "p6b",
+  "bundle": "bosnia",
+  "ids": [
+   316,
+   317
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 859,
+  "holdout_warm": 839,
+  "pass": true,
+  "grounds": {
+   "316": {
+    "matches": 1088,
+    "with_venue": 1088,
+    "coverage": 1.0,
+    "shared": 0.04595588235294118,
+    "no_home": false
+   },
+   "317": {
+    "matches": 1152,
+    "with_venue": 1152,
+    "coverage": 1.0,
+    "shared": 0.059895833333333336,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "388": {
+  "family": "p6b",
+  "bundle": "kazakhstan",
+  "ids": [
+   388
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 396,
+  "holdout_warm": 351,
+  "pass": true,
+  "grounds": {
+   "388": {
+    "matches": 790,
+    "with_venue": 790,
+    "coverage": 1.0,
+    "shared": 0.07721518987341772,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "358": {
+  "family": "p6b",
+  "bundle": "ireland",
+  "ids": [
+   358
+  ],
+  "first_season": 2019,
+  "scored_dev_seasons": [
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 359,
+  "holdout_warm": 359,
+  "pass": true,
+  "grounds": {
+   "358": {
+    "matches": 684,
+    "with_venue": 684,
+    "coverage": 1.0,
+    "shared": 0.0,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "382": {
+  "family": "p6b",
+  "bundle": "israel",
+  "ids": [
+   382
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 592,
+  "holdout_warm": 573,
+  "pass": true,
+  "grounds": {
+   "382": {
+    "matches": 1471,
+    "with_venue": 1458,
+    "coverage": 0.991162474507138,
+    "shared": 0.03635116598079561,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "364": {
+  "family": "p6b",
+  "bundle": "latvia",
+  "ids": [
+   364
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 364,
+  "holdout_warm": 317,
+  "pass": true,
+  "grounds": {
+   "364": {
+    "matches": 619,
+    "with_venue": 619,
+    "coverage": 1.0,
+    "shared": 0.017770597738287562,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "165": {
+  "family": "p6b",
+  "bundle": "iceland",
+  "ids": [
+   165
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 264,
+  "holdout_warm": 244,
+  "pass": true,
+  "grounds": {
+   "165": {
+    "matches": 647,
+    "with_venue": 647,
+    "coverage": 1.0,
+    "shared": 0.0,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "418": {
+  "family": "p6b",
+  "bundle": "azerbaijan",
+  "ids": [
+   418
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 270,
+  "holdout_warm": 232,
+  "pass": true,
+  "grounds": {
+   "418": {
+    "matches": 749,
+    "with_venue": 743,
+    "coverage": 0.9919893190921228,
+    "shared": 0.07537012113055182,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "395": {
+  "family": "p6b",
+  "bundle": "moldova",
+  "ids": [
+   395
+  ],
+  "first_season": 2019,
+  "scored_dev_seasons": [
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 236,
+  "holdout_warm": 188,
+  "pass": true,
+  "grounds": {
+   "395": {
+    "matches": 715,
+    "with_venue": 715,
+    "coverage": 1.0,
+    "shared": 0.025174825174825177,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "407": {
+  "family": "p6b",
+  "bundle": "northern_ireland",
+  "ids": [
+   407
+  ],
+  "first_season": 2017,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 456,
+  "holdout_warm": 446,
+  "pass": true,
+  "grounds": {
+   "407": {
+    "matches": 868,
+    "with_venue": 868,
+    "coverage": 1.0,
+    "shared": 0.0034562211981566822,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "111": {
+  "family": "p6b",
+  "bundle": "wales",
+  "ids": [
+   111
+  ],
+  "first_season": 2018,
+  "scored_dev_seasons": [
+   2019,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 961,
+  "holdout_warm": 884,
+  "pass": true,
+  "grounds": {
+   "111": {
+    "matches": 1817,
+    "with_venue": 1817,
+    "coverage": 1.0,
+    "shared": 0.00275178866263071,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "372": {
+  "family": "p6b",
+  "bundle": "north_macedonia",
+  "ids": [
+   372
+  ],
+  "first_season": 2017,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 479,
+  "holdout_warm": 441,
+  "pass": true,
+  "grounds": {
+   "372": {
+    "matches": 1170,
+    "with_venue": 1094,
+    "coverage": 0.935042735042735,
+    "shared": 0.056672760511883,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "361": {
+  "family": "p6b",
+  "bundle": "lithuania",
+  "ids": [
+   361
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 480,
+  "holdout_warm": 470,
+  "pass": true,
+  "grounds": {
+   "361": {
+    "matches": 999,
+    "with_venue": 999,
+    "coverage": 1.0,
+    "shared": 0.015015015015015015,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "326": {
+  "family": "p6b",
+  "bundle": "georgia",
+  "ids": [
+   326
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 360,
+  "holdout_warm": 331,
+  "pass": true,
+  "grounds": {
+   "326": {
+    "matches": 766,
+    "with_venue": 766,
+    "coverage": 1.0,
+    "shared": 0.030026109660574413,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "311": {
+  "family": "p6b",
+  "bundle": "albania",
+  "ids": [
+   311
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 396,
+  "holdout_warm": 376,
+  "pass": true,
+  "grounds": {
+   "311": {
+    "matches": 1036,
+    "with_venue": 1036,
+    "coverage": 1.0,
+    "shared": 0.0222007722007722,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "117": {
+  "family": "p6b",
+  "bundle": "belarus",
+  "ids": [
+   117
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 611,
+  "holdout_warm": 535,
+  "pass": true,
+  "grounds": {
+   "117": {
+    "matches": 1018,
+    "with_venue": 1003,
+    "coverage": 0.9852652259332023,
+    "shared": 0.01794616151545364,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "129": {
+  "family": "p6d",
+  "bundle": "argentina",
+  "ids": [
+   129
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 1334,
+  "holdout_warm": 1285,
+  "pass": true,
+  "grounds": {
+   "129": {
+    "matches": 2224,
+    "with_venue": 2224,
+    "coverage": 1.0,
+    "shared": 0.0,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "72": {
+  "family": "p6d",
+  "bundle": "brazil",
+  "ids": [
+   72
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 760,
+  "holdout_warm": 722,
+  "pass": true,
+  "grounds": {
+   "72": {
+    "matches": 1900,
+    "with_venue": 1900,
+    "coverage": 1.0,
+    "shared": 0.004736842105263158,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "266": {
+  "family": "p6d",
+  "bundle": "chile",
+  "ids": [
+   266
+  ],
+  "first_season": 2018,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 480,
+  "holdout_warm": 460,
+  "pass": true,
+  "grounds": {
+   "266": {
+    "matches": 1175,
+    "with_venue": 1175,
+    "coverage": 1.0,
+    "shared": 0.017872340425531916,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "240": {
+  "family": "p6d",
+  "bundle": "colombia",
+  "ids": [
+   240
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 603,
+  "holdout_warm": 593,
+  "pass": true,
+  "grounds": {
+   "240": {
+    "matches": 1281,
+    "with_venue": 1281,
+    "coverage": 1.0,
+    "shared": 0.04059328649492584,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "243": {
+  "family": "p6d",
+  "bundle": "ecuador",
+  "ids": [
+   243
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 372,
+  "holdout_warm": 334,
+  "pass": true,
+  "grounds": {
+   "243": {
+    "matches": 810,
+    "with_venue": 810,
+    "coverage": 1.0,
+    "shared": 0.044444444444444446,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "251": {
+  "family": "p6d",
+  "bundle": "paraguay",
+  "ids": [
+   251
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 480,
+  "holdout_warm": 442,
+  "pass": true,
+  "grounds": {
+   "251": {
+    "matches": 1025,
+    "with_venue": 1025,
+    "coverage": 1.0,
+    "shared": 0.00878048780487805,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "282": {
+  "family": "p6d",
+  "bundle": "peru",
+  "ids": [
+   282
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 334,
+  "holdout_warm": 279,
+  "pass": true,
+  "grounds": {
+   "282": {
+    "matches": 647,
+    "with_venue": 645,
+    "coverage": 0.9969088098918083,
+    "shared": 0.2,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "269": {
+  "family": "p6d",
+  "bundle": "uruguay",
+  "ids": [
+   269
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 447,
+  "holdout_warm": 418,
+  "pass": true,
+  "grounds": {
+   "269": {
+    "matches": 781,
+    "with_venue": 781,
+    "coverage": 1.0,
+    "shared": 0.3713188220230474,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "300": {
+  "family": "p6d",
+  "bundle": "venezuela",
+  "ids": [
+   300
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 446,
+  "holdout_warm": 426,
+  "pass": true,
+  "grounds": {
+   "300": {
+    "matches": 896,
+    "with_venue": 895,
+    "coverage": 0.9988839285714286,
+    "shared": 0.10726256983240223,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "263": {
+  "family": "p6d",
+  "bundle": "mexico",
+  "ids": [
+   263
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 420,
+  "holdout_warm": 400,
+  "pass": true,
+  "grounds": {
+   "263": {
+    "matches": 1167,
+    "with_venue": 1167,
+    "coverage": 1.0,
+    "shared": 0.000856898029134533,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "163": {
+  "family": "p6d",
+  "bundle": "costa_rica",
+  "ids": [
+   163
+  ],
+  "first_season": 2018,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 510,
+  "holdout_warm": 463,
+  "pass": true,
+  "grounds": {
+   "163": {
+    "matches": 1176,
+    "with_venue": 1172,
+    "coverage": 0.9965986394557823,
+    "shared": 0.10921501706484642,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "99": {
+  "family": "p6e",
+  "bundle": "japan",
+  "ids": [
+   99
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 760,
+  "holdout_warm": 741,
+  "pass": true,
+  "grounds": {
+   "99": {
+    "matches": 2310,
+    "with_venue": 2310,
+    "coverage": 1.0,
+    "shared": 0.0,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "293": {
+  "family": "p6e",
+  "bundle": "south_korea",
+  "ids": [
+   293
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 507,
+  "holdout_warm": 497,
+  "pass": true,
+  "grounds": {
+   "293": {
+    "matches": 949,
+    "with_venue": 949,
+    "coverage": 1.0,
+    "shared": 0.0,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "308": {
+  "family": "p6e",
+  "bundle": "saudi_arabia",
+  "ids": [
+   308
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 611,
+  "holdout_warm": 554,
+  "pass": true,
+  "grounds": {
+   "308": {
+    "matches": 1751,
+    "with_venue": 1751,
+    "coverage": 1.0,
+    "shared": 0.034266133637921185,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "303": {
+  "family": "p6e",
+  "bundle": "uae",
+  "ids": [
+   303
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 396,
+  "holdout_warm": 372,
+  "pass": true,
+  "grounds": {
+   "303": {
+    "matches": 942,
+    "with_venue": 942,
+    "coverage": 1.0,
+    "shared": 0.11146496815286625,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "291": {
+  "family": "p6e",
+  "bundle": "iran",
+  "ids": [
+   291
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 606,
+  "holdout_warm": 558,
+  "pass": true,
+  "grounds": {
+   "291": {
+    "matches": 1500,
+    "with_venue": 1500,
+    "coverage": 1.0,
+    "shared": 0.036,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "297": {
+  "family": "p6e",
+  "bundle": "thailand",
+  "ids": [
+   297
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 596,
+  "holdout_warm": 550,
+  "pass": true,
+  "grounds": {
+   "297": {
+    "matches": 1530,
+    "with_venue": 1530,
+    "coverage": 1.0,
+    "shared": 0.004575163398692811,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "637": {
+  "family": "p6e",
+  "bundle": "vietnam",
+  "ids": [
+   637
+  ],
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 220,
+  "holdout_warm": 200,
+  "pass": true,
+  "grounds": {
+   "637": {
+    "matches": 359,
+    "with_venue": 359,
+    "coverage": 1.0,
+    "shared": 0.0,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "275": {
+  "family": "p6e",
+  "bundle": "indonesia",
+  "ids": [
+   275
+  ],
+  "first_season": 2019,
+  "scored_dev_seasons": [
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 558,
+  "holdout_warm": 467,
+  "pass": true,
+  "grounds": {
+   "275": {
+    "matches": 736,
+    "with_venue": 1,
+    "coverage": 0.001358695652173913,
+    "shared": 0.0,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "324": {
+  "family": "p6e",
+  "bundle": "india",
+  "ids": [
+   324
+  ],
+  "first_season": 2018,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 196,
+  "holdout_warm": 159,
+  "pass": true,
+  "grounds": {
+   "324": {
+    "matches": 567,
+    "with_venue": 567,
+    "coverage": 1.0,
+    "shared": 0.31216931216931215,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "887": {
+  "family": "p6e",
+  "bundle": "egypt",
+  "ids": [
+   887,
+   888,
+   889
+  ],
+  "first_season": 2021,
+  "scored_dev_seasons": [
+   2022,
+   2023
+  ],
+  "holdout_matches": 687,
+  "holdout_warm": 667,
+  "pass": true,
+  "grounds": {
+   "887": {
+    "matches": 760,
+    "with_venue": 760,
+    "coverage": 1.0,
+    "shared": 0.03684210526315789,
+    "no_home": false
+   },
+   "888": {
+    "matches": 479,
+    "with_venue": 479,
+    "coverage": 1.0,
+    "shared": 0.020876826722338204,
+    "no_home": false
+   },
+   "889": {
+    "matches": 480,
+    "with_venue": 480,
+    "coverage": 1.0,
+    "shared": 0.020833333333333332,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "201": {
+  "family": "p6e",
+  "bundle": "morocco",
+  "ids": [
+   201
+  ],
+  "first_season": 2018,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 480,
+  "holdout_warm": 451,
+  "pass": true,
+  "grounds": {
+   "201": {
+    "matches": 1200,
+    "with_venue": 1200,
+    "coverage": 1.0,
+    "shared": 0.019166666666666665,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "187": {
+  "family": "p6e",
+  "bundle": "algeria",
+  "ids": [
+   187
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 957,
+  "holdout_warm": 888,
+  "pass": true,
+  "grounds": {
+   "187": {
+    "matches": 2019,
+    "with_venue": 2019,
+    "coverage": 1.0,
+    "shared": 0.01337295690936107,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "828": {
+  "family": "p6e",
+  "bundle": "tunisia",
+  "ids": [
+   828
+  ],
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 728,
+  "holdout_warm": 636,
+  "pass": true,
+  "grounds": {
+   "828": {
+    "matches": 842,
+    "with_venue": 842,
+    "coverage": 1.0,
+    "shared": 0.0023752969121140144,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "289": {
+  "family": "p6e",
+  "bundle": "south_africa",
+  "ids": [
+   289
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 479,
+  "holdout_warm": 399,
+  "pass": true,
+  "grounds": {
+   "289": {
+    "matches": 1200,
+    "with_venue": 1200,
+    "coverage": 1.0,
+    "shared": 0.043333333333333335,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "236": {
+  "family": "p6e",
+  "bundle": "russia",
+  "ids": [
+   236
+  ],
+  "first_season": 2016,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 611,
+  "holdout_warm": 592,
+  "pass": true,
+  "grounds": {
+   "236": {
+    "matches": 1724,
+    "with_venue": 1720,
+    "coverage": 0.9976798143851509,
+    "shared": 0.004069767441860465,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "356": {
+  "family": "p6e",
+  "bundle": "montenegro",
+  "ids": [
+   356
+  ],
+  "first_season": 2018,
+  "scored_dev_seasons": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 324,
+  "holdout_warm": 324,
+  "pass": true,
+  "grounds": {
+   "356": {
+    "matches": 854,
+    "with_venue": 849,
+    "coverage": 0.9941451990632318,
+    "shared": 0.03180212014134275,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ },
+ "699": {
+  "family": "wclub",
+  "bundle": "england",
+  "ids": [
+   699
+  ],
+  "first_season": 2020,
+  "scored_dev_seasons": [
+   2021,
+   2022,
+   2023
+  ],
+  "holdout_matches": 242,
+  "holdout_warm": 204,
+  "pass": true,
+  "grounds": {
+   "699": {
+    "matches": 506,
+    "with_venue": 506,
+    "coverage": 1.0,
+    "shared": 0.001976284584980237,
+    "no_home": false
+   }
+  },
+  "no_home": []
+ }
+}

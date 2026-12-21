@@ -1,0 +1,31 @@
+# D152 (docs/BEYOND_LEAGUES_PLAN.md "Second divisions: forecasting them"), approved 2026-12-21.
+# Written before any second-division forecast is scored. Read by adatta.eval.tier2.
+#
+# Each entry is a bundle of an earlier family: a country's top flight and its second division,
+# fitted together. Round classes, match sizes and shared grounds come from that family's own
+# config, which is part of its live fit key and is not edited here. The division judged is
+# whatever the family holds as history; the top flight is training rows only.
+tier2:
+  c2: [portugal, netherlands, belgium, austria, scotland, turkey, czechia, denmark]
+  p6a: [switzerland, greece, cyprus, norway, sweden, croatia, slovenia, romania, serbia]
+  p6b: [ukraine, poland, armenia, bulgaria, slovakia, hungary, finland, bosnia, kazakhstan,
+        ireland, israel, latvia, iceland, azerbaijan, moldova, northern_ireland, wales,
+        north_macedonia, lithuania, georgia, albania, belarus]
+  p6d: [argentina, brazil, chile, colombia, ecuador, paraguay, peru, uruguay, venezuela, mexico,
+        costa_rica]
+  p6e: [japan, south_korea, saudi_arabia, uae, iran, thailand, vietnam, indonesia, india, egypt,
+        morocco, algeria, tunisia, south_africa, russia, montenegro]
+  wclub: [england]
+# Left out by check (b) (counts of 2026-12-21): p6b kosovo and andorra, p6d bolivia and guatemala,
+# p6e qatar, uzbekistan, malaysia and ghana, wclub germany.
+
+# A second tier the provider renumbered when it was renamed: one league, under its new id. Without
+# this the new id would start with no base rates and no home advantage of its own.
+# Regional groups of one division keep their ids in the fit and are judged together under the
+# first id (Bosnia 316 and 317; Egypt 887, 888 and 889).
+renamed: {198: 494, 245: 1087}
+
+# D109's rule (`python -m adatta.eval.tier2 prepare`), beside the families' own lists. Read 2026-12-21
+# before any score: none reaches the 50% bar (most: Uruguay 37%, India 31%); Indonesia's Liga 2 lists
+# no venues, so it keeps its home advantage.
+no_home: []

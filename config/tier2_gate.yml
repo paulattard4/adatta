@@ -1,0 +1,24 @@
+# D152 (docs/BEYOND_LEAGUES_PLAN.md "Second divisions: forecasting them"), approved 2026-12-21.
+# Written before any second-division forecast is scored, never edited after one is. Read by
+# adatta.eval.tier2. Each division is judged alone on warm matches; pooled results are reported and
+# decide nothing. About 1.7 of 67 lucky passes expected on the intervals alone.
+tier2_gate:
+  decision: D152
+  opening: tier2
+  model: dixon_coles          # Phase 1a untuned: half-life 365 d, team prior sd 0.5, weekly refits
+  comparator: base_rate
+  max_goals: 30               # matrices to 30 goals a side, set now so dev needs no second run
+  max_tail: 0.0001            # mass beyond them; over it, the division does not pass dev
+  # dev, go or stop: 1X2 log loss under both baselines (point estimate)
+  dev_seasons: [2019, 2020, 2021, 2022, 2023]
+  dev_baselines: [league_poisson, base_rate]
+  # holdout, opened once, only for divisions that passed dev
+  holdout_seasons: [2024, 2025]
+  metrics: ["1X2:log_loss", "1X2:rps"]     # paired 95% upper bound below 0
+  calibration: d85_baseline                 # D144: the base rates are a baseline
+  market_metrics: ["OU2.5:log_loss", "BTTS:log_loss"]
+  max_market_rel_worse: 0.010               # a market over it is withheld; the division still passes
+  min_holdout_warm: 150
+  min_dev_seasons: 2
+  # detectable gain (80% power at 95%): 2.8 x sd / sqrt(n); median 3.4% of the base rates' log loss
+  # by simulation, against a likely 3.8%. The dev report gives each division's own.

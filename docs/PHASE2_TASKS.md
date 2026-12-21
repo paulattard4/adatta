@@ -430,7 +430,7 @@ Model (after the Phase 1b audit closes):
       one inside the read transaction). `weather_history.load_realised` now ends the read
       transaction first and fetches in parallel (32 workers; the R2 client pool raised to
       match); the rebuild took 6 minutes.
-- [ ] M4 Combined model: gate, weekly dev run, feasibility. *(Not passed as built: M4b
+- [x] M4 Combined model: gate, weekly dev run, feasibility. *(Not passed as built: M4b
       respecified G7 and passed; closed with Phase 2, D37.)*
       - Prerequisites done 2026-11-14 (before G3 and any M4 run). Acceptance stated first:
         (a) `config/phase2_gate.yml` holds the gate with routes A and B exactly as D36 (not `evaluation.yml`: it is in every fit's cache hash, so editing it would discard the cached refits D33 step 2 reuses); `load_config` merges it;

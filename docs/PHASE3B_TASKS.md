@@ -335,7 +335,7 @@ Tick each item only when its acceptance check passes.
       workflow, alone, and not on a Monday. Window option (i) adds about 65 Layer 2 NUTS
       refits in CI, as a second workflow after the dev one.
 
-- [ ] **P3b-2 Serve the half markets.** Drafted 2026-11-25, after the P3b-1 window (i)
+- [x] **P3b-2 Serve the half markets. Served (D51), the share refit weekly in `serve.yml`.** Drafted 2026-11-25, after the P3b-1 window (i)
       pass and before building or showing anything. Owner, 2026-11-25: "Approve as
       drafted" (D51: the three gated markets; to the page after (e) 1-5).
 
@@ -482,7 +482,8 @@ Tick each item only when its acceptance check passes.
           or a stated reason, the page's coherence flag is true, and the share refit
           passes in CI.
 
-- [ ] **P3b-3 Discipline: team cards with referee strictness (§8.4, Layer 5c).** Drafted
+- [ ] **P3b-3 Discipline: team cards with referee strictness (§8.4, Layer 5c). Open: live
+      shadow window (O6, D74 revised), read after 2027-02-07, then 2027-06-15 if not passed.** Drafted
       2026-11-27 before building (owner: "Yes, that order", item 3). **Approved
       2026-11-27** (owner: "Approve as drafted", D66): window (i), negative binomial,
       league matches only.
@@ -1043,7 +1044,8 @@ Tick each item only when its acceptance check passes.
         46220951651), by checks 1, 3 and 4 as (f) states. A window refit failing (c) falls
         back to the simpler variant, as on dev.
 
-- [ ] **P3b-6 Serve the card markets.** **Drafted 2026-11-29, not approved (D74). Window (i) failed the same day, so the draft below is not used as written; D74 revised follows.**
+- [x] **P3b-6 Serve the card markets. Closed: withdrawn 2026-11-29 (D74); the cards went to
+      P3b-3's live shadow instead.** **Drafted 2026-11-29, not approved (D74). Window (i) failed the same day, so the draft below is not used as written; D74 revised follows.**
       Conditional on P3b-3's window (i) passing (read once, run 46220951651); if it fails,
       this draft is not used. Stated before building or showing anything, as P3b-2 was.
 
@@ -1611,7 +1613,8 @@ Tick each item only when its acceptance check passes.
            (recommended);
          - (b) start building combination serving straight after.
 
-- [ ] **P3b-8 Half markets for the C2 leagues (D81 Part 3; §8.2).** **Drafted 2026-12-02,
+- [x] **P3b-8 Half markets for the C2 leagues (D81 Part 3; §8.2). Closed as failed
+      2026-12-02 (window (i), D87).** **Drafted 2026-12-02,
       before building and before any half-time score on C2. Approved 2026-12-02 (D87) with
       the recommended choices: (1) (a) fit S0/S1 on C2; (2) (a) window (i), fixed now;
       (3) (a) all eight with the segment rule; (4) (a) the three markets as points.**

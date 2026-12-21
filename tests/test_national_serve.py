@@ -202,8 +202,13 @@ def test_only_servable_pairings_are_projected_and_others_say_why(tmp_path: Path)
     for m in (youth, club, far, off):
         assert w.written(m) == {}
     why = ns.reason(w.s, w.store, [youth, club], MONDAY)
-    assert why[youth] == ns.NOT_COVERED and why[club] == ns.NOT_COVERED  # not in the model (D60)
+    assert why[youth] == ns.YOUTH and why[club] == ns.NOT_COVERED  # not in the model (D60)
     assert ns.reason(w.s, w.store, [far], MONDAY)[far] == ns.NO_CURRENT
+    w.s.add(models.Team(team_id=7, source_id="api_football", source_ref="7", name="N7 W",
+                        is_national=True, gender="women"))  # fmt: skip
+    w.s.flush()
+    women = w.match(KICK, 7, 3, lg="10")
+    assert ns.reason(w.s, w.store, [women], MONDAY)[women] == ns.WOMEN  # D147: no model yet
     assert w.tick(MONDAY + timedelta(hours=7)).written == {}  # idempotent
 
 
@@ -326,7 +331,7 @@ def test_dashboard_shows_national_forecasts_and_reasons(tmp_path: Path) -> None:
     assert h is not None and h.over25 is None and h.btts is None  # withheld
     assert any(c.key == "model" and c.value.startswith("team-only") for c in rows[ok].confidence)
     assert [c.key for c in rows[ok].confidence] == list(views.CHECKLIST)
-    assert rows[youth].headline is None and rows[youth].no_projection_reason == ns.NOT_COVERED
+    assert rows[youth].headline is None and rows[youth].no_projection_reason == ns.YOUTH
     mv = views.match_view(w.s, ctx, ok, now)
     assert mv.coherence is not None and mv.coherence.coherent and mv.matrix is not None
     assert mv.matrix.max_goals == nt.MAX_GOALS and mv.squad is None
@@ -335,4 +340,4 @@ def test_dashboard_shows_national_forecasts_and_reasons(tmp_path: Path) -> None:
     assert [s.market for s in mv.milestones[-1].selections] == ["1X2"] * 3
     mv_y = views.match_view(w.s, ctx, youth, now)
     assert mv_y.milestones == [] and mv_y.matrix is None
-    assert mv_y.no_projection_reason == ns.NOT_COVERED
+    assert mv_y.no_projection_reason == ns.YOUTH

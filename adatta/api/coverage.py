@@ -103,7 +103,7 @@ NOT_SERVED = {
                        "with its record (D49).",
     "UEFA": "Not modelled: UEFA competitions wait for Stage C (docs/BEYOND_LEAGUES_PLAN.md).",
     "Women's national teams": "Not forecast: no women's model has passed its checks yet "
-                              "(D117, D138).",
+                              "(D117, D118, D138, D147).",
     "Women's club leagues": "Not forecast yet: each league waits for its own checks (D119).",
     "Women's club second tiers": "Not forecast: history for its league (D119).",
     "Youth club leagues": "Not forecast yet: the eight holdout champions wait for their live "

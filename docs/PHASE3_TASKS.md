@@ -780,7 +780,8 @@ Consequences:
       line-only and adopted for 2022-2023. The PPC warning stands (98-100% of refits
       outside the band). Nothing reaches production: the rates, the dispersion choices,
       R1's c and the slot codes feed P3-d and P3-e.
-- [ ] **P3-d Lineup offset: in the likelihood vs serving-only (§7.5).** Both variants
+- [x] **P3-d Lineup offset: in the likelihood vs serving-only (§7.5). Closed as failed
+      2026-11-19 (D40).** Both variants
       against the production 1b. Dev walk-forward at the lineups-known horizon, then the
       earlier horizons with P3-b's projected XI. Gate in the D18 form (1X2 log loss and
       RPS, paired 95% interval excluding 0, no league x market segment worse than 1.0%
@@ -1100,7 +1101,8 @@ Consequences:
         owner's call.
 
       **Closed 2026-11-19 as failed (owner, D40), no respecification.** Not ticked: its
-      acceptance check did not pass. The live shadow in (f) is not started.
+      acceptance check did not pass. (Ticked 2026-12-21 as closed, so that an open box marks
+      only open work.) The live shadow in (f) is not started.
 - [x] **P3-e Feedback loop into Layer 6 (§7.5 steps 1-4).** *Dev pass 2026-11-20 as
       restated (scorers); the live verdict (f) is pending.* Player goal shares sum to the
       team's non-own-goal rate by construction; own goals stay outside the allocation.
@@ -1620,7 +1622,8 @@ Consequences:
          - (b) From the day of the dev pass to the season's end: fewer matches, and none
            already played.
 
-- [ ] **P3-f Status-informed availability (D39: judged live).** P3-b with the injury feed:
+- [ ] **P3-f Status-informed availability (D39: judged live). Open: live, read 2027-01-04
+      (O7).** P3-b with the injury feed:
       players the provider lists before the match as out or doubtful. Requested 2026-11-20
       (owner: "simple first then proceed with using injury feed"). The simple version (P3-b
       served, the feed shown beside it, docs/DASHBOARD_TASKS.md) runs meanwhile.
@@ -1880,7 +1883,8 @@ Consequences:
       **Closed 2026-11-20 (D42), owner: "Close as failed".** Not served; the panel is
       unchanged.
 
-- [ ] **P3-h Formation view: P3-c served, and the last lineup in that formation.** Owner,
+- [x] **P3-h Formation view: P3-c served, and the last lineup in that formation. Served
+      from 2026-11-20 ((d)1 passed; (d)2 is the live monitoring).** Owner,
       2026-11-20: "i will want to display the probability of the selected formation along
       with the two next best options".
 
@@ -2005,7 +2009,7 @@ Consequences:
       the same pitch on 20 of 20. Per (e), the panel shows the three options and the pitch on
       the match page. Live monitoring, (d)2, starts with the interim reports.
 - [ ] **P3-h2 Projected pitch: the last lineup in the formation, with unavailable players
-      replaced.** Drafted 2026-11-27 before building; owner: "Approve both as drafted"
+      replaced. Open: live window (O2, D64), 659 of 1,000 team-matches on 2026-12-20.** Drafted 2026-11-27 before building; owner: "Approve both as drafted"
       (D64, shadow then show).
 
       **Why.** P3-g's slot-by-slot XI lost to "the team's last lineup in the projected
@@ -2081,7 +2085,7 @@ Consequences:
           window runs on a week at a time from then, as fixed. It probably reaches 1,000
           in the first week of January, sooner if England's Christmas rounds count.
 
-- [ ] **P3-i Lineup offset with attack and defence, live shadow (D43). Closed (D44).** Owner, 2026-11-21:
+- [x] **P3-i Lineup offset with attack and defence, live shadow (D43). Closed (D44).** Owner, 2026-11-21:
       "any way we can have lineup projections and changes affect our match projections?",
       then "Live shadow, attack + defence".
 
@@ -2291,7 +2295,8 @@ Consequences:
       dashboard keeps saying the forecasts don't use lineups. The stint files and the
       rating code stay as built (0 requests to rebuild).
 
-- [ ] **P3-j Lineup strength from three signals, in the likelihood (§7.5, principle 7).**
+- [ ] **P3-j Lineup strength from three signals, in the likelihood (§7.5, principle 7).
+      Open: J served at T-60m (D133); its live confirmation O1 is read after 2027-02-07.**
       Drafted 2026-11-27 before building (owner: "Yes, that order"; the three signals
       chosen 2026-11-27, Transfermarkt values declined). **Approved 2026-11-27** (owner:
       "pushed and approve", D65), the recommended choice in each.

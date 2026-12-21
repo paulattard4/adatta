@@ -315,7 +315,8 @@ grid identical to 1a. Report `reports/phase1b/backtest/20261106T161314Z` (R2), r
   auxiliary likelihood) are where a 1X2 gain would have to come from.
 
 ### 5. Components, each added only if it earns its place on dev
-- [ ] AR(1) short-term form, phi in (0, 1) (§5.2).
+- [x] AR(1) short-term form, phi in (0, 1) (§5.2). **Closed as failed 2026-11-07 (run
+      42267331196); the code stays off by default.**
 
 #### AR(1) form: design and acceptance test (stated 2026-11-06, before building)
 
@@ -441,7 +442,8 @@ jobs succeeded, 110 refits each for xG and the reference, none from the cache.
 - Turned on in the production configuration (2026-11-07): `RunSpec.xg` defaults to true, so
   the 1b model is `phase1b_strength_open_xg`; the backtest's `xg` input defaults to true, and
   `--no-xg` gives the goals-only model for comparisons.
-- [ ] Manager-change widening of sigma_walk for a fixed post-change window (if D12 allows).
+- [x] Manager-change widening of sigma_walk for a fixed post-change window (if D12 allows).
+      **Closed as failed 2026-11-07 (run 42367775370); the code stays off by default.**
 
 #### Manager-change widening: design and acceptance test (stated 2026-11-07, before building)
 
@@ -970,7 +972,7 @@ Tasks:
       model. Item 1 passes in `tests/test_horizon.py` (6 tests). Storing `sigma_walk`
       changes `team_strength.py`, so every config hash changes once (including the
       Monday hash D33 item 2 refers to; D33 itself still leaves it unchanged).
-- [ ] Item 2: 28-day dev backtest, production spec + `widen`, `vs` 42359964241, after the
+- [x] **Failed (below): not promoted, `widen` stays off.** Item 2: 28-day dev backtest, production spec + `widen`, `vs` 42359964241, after the
       Phase 2 group runs (one backtest at a time).
       - 2026-11-13, run 43395856862 (commit 9765e73): **not judged, the reference is not
         clean.** Matches with w = 0 differ from 42359964241 by up to 0.039 in p_home

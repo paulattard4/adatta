@@ -33,6 +33,12 @@ LABEL = ("Team-only: results-based national model (Stage D v1), no squad or call
          "information")  # fmt: skip
 WITHHELD = "Over/Under and BTTS are not validated for national teams (Stage D v1 tested 1X2)."
 NOT_COVERED = "Stage D covers senior men's national teams only."
+# Women's and youth internationals: shown without a forecast because no model for them has
+# passed its checks yet, not because they are out of scope (D60)
+WOMEN = ("No forecast: no women's internationals model has passed its checks yet (D117, D118, "
+         "D138, D147).")  # fmt: skip
+YOUTH = ("No forecast: the youth internationals model waits for a form that passes its checks "
+         "(D121, D147).")  # fmt: skip
 NO_REFIT = "No passing national refit yet."
 NO_CURRENT = "No current national refit: none from this match's week or the week before."
 NOT_YET = "Not projected yet: the next capture tick writes it."
@@ -169,18 +175,29 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
 
 def reason(session: Session, store: RawStore, match_ids: list[int], now: datetime
            ) -> dict[int, str]:  # fmt: skip
-    """Why a national match has no forecast: not a servable pairing (a youth side is not in
-    the senior model, D60), no refit, no current refit, or not projected yet."""
+    """Why a national match has no forecast: a women's or youth international (no model for
+    them has passed its checks), another side outside the senior model (D60), no refit, no
+    current refit, or not projected yet."""
     M = models.Match
     if not match_ids:
         return {}
     side = nt.sides(session)
     matches = session.scalars(select(M).where(M.match_id.in_(match_ids))).all()
+    T = models.Team
+    ids = {t for m in matches for t in (m.home_team_id, m.away_team_id)}
+    q = select(T.team_id, T.is_national, T.gender, T.team_level).where(T.team_id.in_(ids))
+    kind = {t: (n, g, lv) for t, n, g, lv in session.execute(q)}
     run, _ = latest(session, now)
     out = {}
     for m in matches:
         if m.home_team_id not in side or m.away_team_id not in side:
-            out[m.match_id] = NOT_COVERED
+            pair = [kind.get(t, (False, "men", "senior")) for t in (m.home_team_id, m.away_team_id)]
+            if any(n and g == "women" for n, g, _ in pair):
+                out[m.match_id] = WOMEN
+            elif any(n and lv != "senior" for n, _, lv in pair):
+                out[m.match_id] = YOUTH
+            else:
+                out[m.match_id] = NOT_COVERED
         elif run is None:
             out[m.match_id] = NO_REFIT
         elif not current(run, _utc(m.kickoff_time)):

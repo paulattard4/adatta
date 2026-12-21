@@ -957,6 +957,7 @@ def teams_level(
 @app.command("results-nt-repair")
 def results_nt_repair(
     write: bool = typer.Option(False, help="write the new match_result versions"),
+    config: str = typer.Option(None, help="only this competition file's competitions"),
 ) -> None:
     """Stage A, A0 (a): the 90' score of matches that went to extra time from the goal events
     of the stored detail (adatta/adapters/detail_store.py). Prints counts by competition and
@@ -971,7 +972,8 @@ def results_nt_repair(
 
     M, S, C = models.Match, models.Season, models.Competition
     with get_session() as session:
-        out = detail_store.repair_normal_time(session, make_store(get_settings()))
+        only = [c.league_id for c in load_competitions(config)] if config else None
+        out = detail_store.repair_normal_time(session, make_store(get_settings()), leagues=only)
         ids = [m for m, _, _ in out["changed"]] + out["unscorable"]
         where = {
             mid: (name, year)

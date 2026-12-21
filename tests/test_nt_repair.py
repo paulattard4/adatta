@@ -136,6 +136,15 @@ def test_repair_versions_the_result_and_lists_the_unscorable(tmp_path: Path) -> 
     assert again["changed"] == [] and again["agree"] == 2  # match 6 now has a 90' score
 
 
+def test_the_repair_can_be_limited_to_some_competitions(tmp_path: Path) -> None:
+    fx = fixture(1, "AET", [goal(HOME, 30), goal(AWAY, 88), goal(HOME, 101)], (2, 1),
+                 (2, 1), (None, None))  # fmt: skip
+    s, store, _ = _world(tmp_path, [fx])
+    league = int(s.scalars(select(models.Competition.source_ref)).one())
+    assert repair_normal_time(s, store, leagues=[league + 1])["matches"] == 0
+    assert len(repair_normal_time(s, store, leagues=[league])["changed"]) == 1
+
+
 def test_fixture_reingest_keeps_the_events_split_until_the_provider_changes(tmp_path: Path) -> None:
     fx = fixture(1, "AET", [goal(HOME, 30), goal(AWAY, 88), goal(HOME, 101)], (2, 1),
                  (2, 1), (None, None))  # fmt: skip

@@ -1,0 +1,21 @@
+# D151 (docs/BEYOND_LEAGUES_PLAN.md "The other countries' cups: the model check"), approved
+# 2026-12-21. Written before any cup tie is scored. The same checks on dev (go or stop) and on
+# the holdout, opened once (opening "cups_b") and only if dev passes. Read by
+# adatta.eval.baseline_cups.
+baseline_cups_gate:
+  opening: cups_b
+  model: a1_two_terms            # A1's form with two shared terms, fitted on earlier ties only
+  comparator: division_rates     # earlier ties' outcome rates by division class
+  reported: [a1_plain, plain_rates]
+  terms_from: 2017
+  dev_seasons: [2019, 2020, 2021, 2022, 2023]
+  holdout_seasons: [2024, 2025]
+  metrics: ["1X2:log_loss", "1X2:rps"]                      # paired 95% upper bound below 0
+  segment_metrics: ["1X2:log_loss", "1X2:rps", "OU2.5:log_loss", "BTTS:log_loss"]
+  segments: [division, season, stage, family]
+  max_segment_rel_worse: 0.010   # point estimate
+  calibration: d85_baseline      # D144: the comparator is a baseline
+  max_tail: 0.001
+  leakage_sample: 50
+  cup_min_ties: 20               # a cup's own check, holdout only; smaller cups and super cups
+                                 # are one group. Served unless its log loss is worse than the bar

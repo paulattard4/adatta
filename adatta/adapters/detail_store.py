@@ -6,6 +6,7 @@ from __future__ import annotations
 import gzip
 import json
 from collections import defaultdict
+from collections.abc import Collection
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from typing import Any
@@ -165,7 +166,10 @@ def load_venues(
 
 
 def repair_normal_time(
-    session: Session, store: RawStore, now: datetime | None = None
+    session: Session,
+    store: RawStore,
+    now: datetime | None = None,
+    leagues: Collection[int] | None = None,
 ) -> dict[str, Any]:
     """Stage A, A0 (a): the 90' score of every finished match that went to extra time (or is
     finished without a 90' score: the provider marks some extra-time ties FT) comes from the goal
@@ -173,18 +177,26 @@ def repair_normal_time(
     (`api_football_stats.normal_time_from_events`), otherwise from the provider's split;
     otherwise it is unscorable and listed, never imputed. A changed score is a new
     `match_result` version (nt_basis "events", ET = total minus 90'), the old one superseded.
-    Returns counts and the changed and unscorable match ids; the caller commits."""
+    Returns counts and the changed and unscorable match ids; the caller commits. `leagues`
+    (provider ids) limits it to those competitions."""
     now = now or datetime.now(UTC)
     M, D, R = models.Match, models.MatchDetail, models.MatchResult
     no_nt = select(R.match_id).where(
         R.superseded_at.is_(None), or_(R.home_goals_nt.is_(None), R.away_goals_nt.is_(None))
     )
-    rows = session.execute(
+    query = (
         select(M.match_id, M.source_ref, D.storage_key)
         .outerjoin(D, (D.match_id == M.match_id) & D.flags["returned"].as_boolean())
         .where(or_(M.status.in_(EXTRA_TIME),
                    M.status.in_(normalize.FINISHED) & M.match_id.in_(no_nt)))
-    ).all()  # fmt: skip
+    )  # fmt: skip
+    if leagues is not None:
+        S, C = models.Season, models.Competition
+        query = query.where(M.season_id.in_(
+            select(S.season_id).join(C, C.competition_id == S.competition_id)
+            .where(C.source_id == normalize.SOURCE_ID, C.source_ref.in_([str(x) for x in leagues]))
+        ))  # fmt: skip
+    rows = session.execute(query).all()
     current = {
         r.match_id: r
         for part in normalize.chunks([r[0] for r in rows])

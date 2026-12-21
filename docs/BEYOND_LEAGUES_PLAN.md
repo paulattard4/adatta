@@ -8798,7 +8798,7 @@ Both well inside the daily quota. No money.
   - 33 cups have at least 100 such matches; 3 have under 50 (Ireland's League Cup 21,
     Gibraltar's Rock Cup 30, Kosovo's Cup 41);
   - 27 super cups, 106 matches in all (at most 9 each).
-  Step 2 (the per-country model check) is drafted next, with these numbers.
+  Step 2 (the model check) is drafted in "The other countries' cups: the model check" (D151).
 
 **Dev reference, 2026-12-17 (CI run 50081463963): pass; the six cups served.**
 - 196 dev ties (2019-2023), 67 refit weeks, 51 fitted in CI; R-hat, ESS and divergences
@@ -8821,6 +8821,124 @@ Both well inside the daily quota. No money.
   the bundle's fitted leagues (principle 8; an EFL Cup tie with a League Two side stays
   "Not forecast"). The served cups' Elo history for C1 (`config/cup_formats.yml`) is
   unchanged. P(advance) for them is a trial under D131.
+
+### The other countries' cups: the model check (D130 Part B, step 2; drafted 2026-12-21 before building; D151, approved 2026-12-21: "Approve D151", the recommended choice in each)
+
+Owner, 2026-12-21: "Draft the cups test".
+
+**Scope:** the 62 cups of the 35 baseline countries with a served league (42 main and league cups,
+20 super cups), and in them the ties between two sides of the country's fitted leagues. The other
+ties stay "Not forecast" (principle 8). The other 16 cups belong to the 8 countries whose league
+failed its holdout (Albania, Gibraltar, Ireland, Kosovo, Lithuania, Malta, Poland, Switzerland):
+left out until the league passes its live retest.
+
+**What there is (counted 2026-12-21; no cup score read):**
+
+| | dev, 2019-2023 | holdout, 2024-2025 |
+|---|---|---|
+| ties between two fitted sides | 5,333 | 2,323 |
+| of them in main and league cups | 5,265 | 2,284 |
+| of them in super cups | 68 | 39 |
+
+41 of the 42 main and league cups have at least 20 holdout ties (Portugal's Taca da Liga 14). These
+cups' 2024-2025 ties have never been scored by any model; only their counts have been read.
+
+**Missing 90-minute scores, repaired first.** 333 of the 7,656 ties above have no 90' score, and 332
+went to extra time or penalties. Left out, the test would lose draws and flatter whichever model
+gives draws less. So, before anything is scored:
+- the detail of every tie that went past 90 minutes is loaded and the 90' score taken from its goal
+  events (`adatta results-nt-repair`, counts only), as for D130's six cups: 1,272 ties, between
+  64 and 321 requests, once;
+- a one-match tie still without a score was level at 90 minutes, so it counts as a draw for 1X2 and
+  is left out of the goals markets. A two-legged tie still without one is left out and counted.
+
+**The model:** the country's served league fit (its own family's `fit_as_of`, as of the Monday of the
+match's week, league matches only), applied to the cup tie as A1 does, with two shared terms on the
+goal rates, the same for every cup:
+- `h` multiplies the home advantage;
+- `s` multiplies the strength gap between the two sides.
+
+Both are fitted by the score likelihood on the ties of earlier seasons only (2017 on), so 2024's
+use nothing after 2023. Nothing else is fitted and no cup gets its own term. A1's plain form
+(`h` = `s` = 1) is scored beside it and reported.
+
+*Why, when D130 said A1's plain form:* the six cups' dev check forecast 43.4% home wins against
+37.8% seen, the lean A1 and the play-offs also showed. That check allowed it on 196 ties; D85 on 2,323
+would not. Simulated, a home lean of about 3 points fails D85's level check about 9 times in 10,
+and a strength gap a quarter too wide fails its spread check about as often.
+
+**The bar: base rates that know the divisions.** The ties' own outcome rates from earlier seasons, in
+three classes: both sides in the same division, the home side a division higher, the away side
+higher. Plain base rates are a poor bar here: a model that knew only the divisions would beat them
+(a true model with half the strength signal passes them 95% of the time, these 4%). Reported beside.
+
+**The test:** dev first, go or stop; the holdout is opened once, only if dev passes. The same checks on
+each, all ties pooled:
+1. better than the bar on 1X2 log loss and RPS, each paired 95% interval below 0;
+2. D85's calibration check on home, draw and away, with the bar as a baseline (D144);
+3. no segment worse than the bar by more than 1.0% on 1X2 log loss, RPS, over/under 2.5 or both
+   teams to score: division class, season, group or knock-out round, and model family;
+4. largest tail mass and training rows after the as-of time both checked, as for the leagues.
+
+**Then which cups are served, if the holdout passes:**
+- a cup with 20 or more holdout ties is served unless its own log loss is worse than the bar's;
+- super cups and cups with fewer than 20 are taken as one group under the same rule;
+- a withheld cup is listed as "Not forecast" with the reason, and never re-judged on this holdout;
+- a cup is served only the markets its country's league is served.
+
+**What it can detect** (simulated from these leagues' forecasts for 2021-2023 ties, holdout size):
+
+| if the truth is | pooled check 1 | D85 | main cups withheld, of 41 |
+|---|---|---|---|
+| the model is right | 100% | 88% | about 4 |
+| strength gap 25% too wide, uncorrected | 99% | 13% | about 9 |
+| half the strength signal, uncorrected | 4% | 0% | about 20 |
+| no strength signal | 0% | 0% | about 37 |
+
+So a right model passes about 88% of the time, and about 4 good cups would still be withheld by
+chance. Judged one country at a time, a right model would pass in only about 13 of the 35.
+
+**Cost:** 64-321 requests for the repair, no money. Fits take about a third of a second, so the whole
+test runs locally in minutes, no GitHub run. It is a backtest: not on a Monday, and after D150's.
+
+**After a pass (nothing here is switched on by it):** live capture is a separate step on the owner's
+word, behind the 26 December queue. Estimate: fixtures and results only, about 60-250 requests a day
+(cups have ties on about 600 cup-days a year); odds and lineups for about 1,170 forecastable ties a
+season are extra. Until it is on, a passing cup shows "waiting for its live capture".
+
+**What it does for the Coverage page:** up to 62 more competitions with every step done; 4 super cups
+have no 2025 tie and may no longer be played.
+
+**Owner choices (D151):**
+1. **The model:**
+   - (a) A1 with the two shared terms, fitted on earlier seasons **(recommended)**;
+   - (b) A1's plain form, as D130 says. Simpler, but likely to fail on the home lean already seen.
+2. **How it is judged:**
+   - (a) all cups pooled, then each cup's own check **(recommended)**;
+   - (b) each country alone, as the leagues were: about 22 of 35 would fail even if the model is
+     right.
+3. **The super cups:**
+   - (a) in the pool, served or withheld as one group **(recommended)**;
+   - (b) left out: 39 holdout ties say little about them.
+
+**Built 2026-12-21, not run; no cup score read.** `adatta/eval/baseline_cups.py` (`detail`,
+`prepare`, `dev`, `holdout`), the gate `config/baseline_cups_gate.yml`, the opening `cups_b`, and
+`adatta results-nt-repair --config` to limit the repair to one file's competitions.
+- **Scores repaired:** detail of 1,212 ties from 2017 on (61 requests); 369 scores of these cups
+  changed from their goal events, each a new version.
+- **A rule added before any score:** a one-match tie past 90 minutes was level at 90, so where its
+  score says otherwise (extra-time goals counted in, no goal events to correct it) it is a draw for
+  1X2 and out of the goals markets, as one with no score is. 7 dev ties.
+- **"Earlier seasons" is by date:** the terms and the bar for a tie use ties finished before 1
+  January of the year it kicks off in, because a season labelled 2023 can end after one labelled
+  2024 has begun. The holdout's are never loaded in the dev run.
+- **Dev counts:** 5,264 ties (the 5,333 above counted 69 with a side that only played a promotion
+  play-off or without a usable score); 26 level by rule, 1 of the 6,210 since 2017 left out. The terms for 2019
+  are fitted on 739 ties, for 2023 on 4,631.
+- **Leakage:** 70 refits repeated on only what was observable at their time, none changed.
+- **Reported beside the gate:** ties on neutral ground (730 on dev), where A1's form keeps the home
+  term, and ties with a side under 10 league matches of history (484).
+- **Next:** `dev`, once, from 2026-12-22 after D150's run; about two minutes on this computer.
 
 ### Team to qualify for every knockout, sooner (drafted 2026-12-16 before building; D131, approved 2026-12-16: "approve all four")
 

@@ -4,7 +4,7 @@ import hashlib
 import json
 import os
 import subprocess
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from importlib.metadata import version
 from pathlib import Path
 from typing import Any
@@ -628,6 +628,24 @@ def monitor_replay(
     (out / "replay.json").write_text(json.dumps(r, indent=1, sort_keys=True) + "\n")
     (out / "replay.md").write_text(replay.markdown(r))
     typer.echo(replay.markdown(r))
+
+
+@app.command("quota-report")
+def quota_report(
+    since: str = typer.Option(..., help="first day (UTC), YYYY-MM-DD"),
+    until: str = typer.Option("", help="last day (UTC), YYYY-MM-DD; default yesterday"),
+) -> None:
+    """API-Football requests per day by league group (the Coverage page's groups), for reading
+    a quota week: league-scoped jobs counted, odds, lineups and results split by what each
+    group stored. 0 API requests."""
+    from adatta.api.coverage import configs
+    from adatta.monitor import quota
+
+    start = date.fromisoformat(since)
+    end = date.fromisoformat(until) if until else datetime.now(UTC).date() - timedelta(days=1)
+    group_of = {ref: g for ref, (g, _f, _c) in configs().items()}
+    with get_session() as session:
+        typer.echo(quota.markdown(quota.collect(session, start, end, group_of)))
 
 
 @app.command("monitor-trend")

@@ -7079,6 +7079,21 @@ weekend (67-71%). The weekend peak is near the ~70% trigger but not sustained; t
 quota week reads it. Backfills run on weekdays: live capture keeps a 30% reserve, so a busy
 weekend leaves them little room.
 
+**Reading a quota week: `adatta quota-report --since D [--until D]`** (built 2026-12-21; 0
+requests). Requests per day by the Coverage page's groups: calendar, injuries, squads and detail
+counted by league; odds, lineups and results split by each group's share of what the job stored
+that day (an estimate). Tests: `tests/test_quota_report.py`.
+
+**First reading, 18-20 December (the women's week so far):** the women's 24 leagues use about
+615 requests a day, not D119's 170-280: squads 297 (one list per team per day), injuries 48-96,
+fixture lists 48, and about 170-210 as their share of odds and lineups. Squads are about half,
+and nothing served for them uses squads (Phase 1a reads results only; the lineup models cover
+the five bundles). The same rate would put wave D's halves near 490 and 640 a day, not 270-360
+and 350-475, so with everything on: about 4,300-4,400 a day on average (58%) and about
+5,700-6,200 on a busy weekend (76-83%), over the ~70% trigger at weekends. Raised to the owner
+before the 26 December reading: squads only where a served model reads them would save about
+300 a day for the women and about 250 and 330 for wave D's halves.
+
 **The order** (each a week's quota check before the next; never on a Monday for a backtest-type
 run; each switch-on is one commit, on the owner's word):
 

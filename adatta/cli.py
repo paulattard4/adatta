@@ -1773,6 +1773,43 @@ def squad_coverage(
                                  "leakage": leak}, indent=1))  # fmt: skip
 
 
+@app.command("squad-coverage-again")
+def squad_coverage_again(
+    build: bool = typer.Option(False, "--build", help="only parse the stored payloads"),
+    workers: int = typer.Option(4, help="processes, with --build"),
+    out: str | None = typer.Option(None, help="write the summary as JSON here (metrics only)"),
+) -> None:
+    """D149: D98's check with the leagues served since, and the club Elo's common scale.
+    Counts only: no model, no result, no holdout; 0 API requests."""
+    import json as js
+
+    from adatta.features import squad_coverage as sq
+    from adatta.features import squad_coverage_again as again
+
+    store = make_store(get_settings())
+    with get_session() as session:
+        if build:
+            typer.echo(again.build(session, store, workers))
+            return
+        data, ls = again.load(session, store)
+        c = again.check(**data, ls=ls)
+        got, ok = again.reproduces(c.old)
+        typer.echo(f"D98 reproduced: UEFA {got:.1%} (51.0% then) -> {'yes' if ok else 'NO'}")
+        if not ok:
+            raise typer.Exit(1)  # acceptance 2: nothing else is read
+        leak = again.leakage_sample(session, store, c.rated, data)
+    counts = {"d98": c.old, "rated": c.rated, "scale": c.scale, "with_failed": c.with_failed}
+    summary: dict[str, object] = {
+        n: {"dev": sq.summary(r, key="dev"), "years": sq.summary(r)} for n, r in counts.items()
+    }
+    summary |= {"uefa_meets_both": again.verdict(c), "leakage": leak,
+                "unrated_at": {k: v.most_common(15) for k, v in c.unrated_at.items()}}  # fmt: skip
+    text = js.dumps(summary, indent=1)
+    typer.echo(text)
+    if out is not None:
+        Path(out).write_text(text + "\n")
+
+
 @app.command("stints-build")
 def stints_build(
     league: str = typer.Option(None, help="provider league id; all when omitted"),

@@ -4729,6 +4729,135 @@ served changes. The bar is not revisited after seeing the table. The squad offse
 buildable only once more leagues are rated. That is Phase 6 scale-out (further bundles), and
 a re-check would be stated afresh, with the same bar, after those leagues are added.
 
+## National squad offset: the data check again (D149; drafted 2026-12-21 before building, approved 2026-12-21)
+
+Owner, 2026-12-21: "Draft squad offset"; then "Approve D149": the recommended choice in each, (1) (a)
+UEFA judged now, (2) (a) served models only, (3) (a) the club Elo.
+
+**Why now.** D98 (above) counted how many of each national side's starters play at a club we
+rate. Every confederation fell short of the bar: 7 or more of 11 starters rated in at least 70%
+of dev team-matches. UEFA was nearest at 51.0%. D98 allowed one re-check, "stated afresh, with
+the same bar", once more leagues were rated. Since then 29 more European leagues have a served
+club model: 9 in wave A, 19 in wave B and Serie C.
+
+**What exists (counted 2026-12-21; inputs only, no coverage by side, no outcome):**
+
+| Leagues, 2015-2023 | Matches | Detail stored | With lineups |
+|---|---|---|---|
+| Wave A | 23,150 | all | 90% |
+| Wave B | 32,135 | all | 84% |
+| Third tiers | 23,209 | all | 97% |
+| C2 top flights | 16,834 | all | 100% |
+| Wave D, both halves | 81,156 | none | not known |
+
+- **Europe needs no requests.** Its payloads are stored. The player tables (P3-0) were missing
+  in all ten league-seasons sampled from waves A and B, and present for the third tiers sampled;
+  `adatta appearances-build` writes them from the stored payloads. A league with no lineups
+  (Kosovo, Northern Ireland) adds nobody.
+- **Outside Europe needs about 4,000 requests** (20 matches each) for wave D's 2015-2023 detail.
+  Those players are in the Gulf, the Americas, Asia and Africa.
+
+**The harder problem: one scale.** Being rated is not enough. A Phase 1a league's club strengths
+are relative to that league, so a Finnish and a Greek club's numbers can't be compared. Thirteen
+countries' clubs share a scale (C1 v3). The model that put the newer leagues on it, C1 wide,
+beat its baselines on log loss but failed calibration twice (D136, D142) and is stopped. An
+offset needs a scale that covers the same players, so this check counts that too (choice 3).
+
+**What a pass would lead to.** A dev build, drafted separately. The international holdout is
+spent, so it would be judged live, one change at a time against the served national model.
+Missing regulars (O18) and travel (O29) are already in that queue, first read after November
+2027. A served squad offset before 2028 is unlikely. O18 also overlaps with it: both move a side
+by who plays.
+
+**This step is a data check only:** no model fitted, no result read, no holdout, 0 requests,
+nothing served changes. It runs on the Mac, not on CI.
+
+### Acceptance test (stated before building)
+
+1. **D98's rules unchanged:** the squad at kickoff minus 24 hours is the side's latest national
+   XI final by then, within 365 days; the club is the player's latest club appearance within 365
+   days; an unusable team-match counts as below the bar; dev years 2016-2023.
+2. **It reproduces D98 first.** With D98's leagues and player tables only, UEFA's share comes out
+   at 51.0% within 0.5 points, or the run stops and the difference is explained.
+3. **Rated** as choice 2; **on the scale** as choice 3, counted for the same starters.
+4. **The bar, fixed now and unchanged:** at least 70% of a confederation's dev team-matches with
+   7 or more of 11 starters rated, and the same 70% on the scale. Both must hold.
+5. **Reported:** D98's table with old and new side by side, by year; the leagues that unrated
+   starters play in, as counts, so a miss says what is lacking.
+6. **Leakage:** 50 sampled team-matches re-derived from the raw payloads, all clean.
+7. **If it falls short, it stops.** The bar isn't revisited, and a third check needs new leagues
+   with a served model, not a new threshold.
+
+### Owner choices (D149)
+
+1. **Which confederations.**
+   - (a) UEFA's verdict now. The others' counts are printed but not judged, until wave D's
+     history is loaded for some other reason **(recommended)**.
+   - (b) Load wave D's history first (about 4,000 requests, over a week or so of weekdays) and
+     judge all six at once.
+   - (c) Leave it: nothing can be served before about 2028.
+2. **What counts as rated.**
+   - (a) A league with a served club model: D98's leagues and the 29 above **(recommended)**.
+   - (b) Also the leagues whose model failed its holdout (Poland, Switzerland, Ireland, ...).
+     Their strengths did not beat base rates, so they are weak evidence of quality. Under (a)
+     their effect on the count is printed, not judged.
+3. **What puts clubs on one scale.**
+   - (a) The club Elo already built as C1 wide's comparator. It is simpler and forecast European
+     matches worse than C1 wide did, but it is one scale from results alone, and the national
+     model would fit how much it matters. A league it doesn't cover counts as off the scale
+     **(recommended)**.
+   - (b) C1 wide's strengths, which failed calibration twice.
+   - (c) Count rated only, and settle the scale if it passes. This risks a pass that can't be
+     built.
+
+**Changed while building, before any count (2026-12-21):** the new player tables are not written by
+`adatta appearances-build`. The served lineup projections load every table in that folder
+(`players/appearances/v1`), so adding waves A and B there would have changed live forecasts. They
+go to this check's own folder (`national/squad_coverage_d149/v1`), with the provider's player ids,
+so no player is registered in the database either. The second tiers of waves A and B are parsed
+too: a player on loan there has an unrated club, not no club. The scale is the club Elo's leagues:
+League One and Serie C are rated but not on it. Code: `adatta/features/squad_coverage_again.py`,
+`adatta squad-coverage-again`, `tests/test_squad_coverage_again.py`.
+
+**Defaults stated, not choices:** senior men only (the served model's sides); second tiers of
+waves A and B stay unrated (no served model); no register row, since no outcome is read.
+
+### D149 built and read (2026-12-21): UEFA meets the bar on both counts
+
+- **Reproduction (2):** D98's leagues and tables give UEFA 50.9% (51.0% then; 4,317 team-matches
+  against 4,295, from results loaded since). Within the half point.
+- **Built:** 145,000 stored matches of waves A and B and their second tiers parsed in 3 min 20 s,
+  106,158 with a lineup. 0 requests, no database rows, nothing served changed.
+- **Leakage (6):** 50 of 50 team-matches clean, and 86 of 86 club appearances found in the raw
+  payload, final by T.
+
+**Result** (dev 2016-2023; share of team-matches with 7 or more of 11 starters):
+
+| Confederation | Team-matches | D98's leagues | Rated now | And on the scale | Verdict |
+|---|---|---|---|---|---|
+| UEFA | 4,317 | 50.9% | **79.7%** | **79.5%** | **meets both** |
+| CONMEBOL | 875 | 41.8% | 42.9% | 42.9% | not judged |
+| CAF | 2,571 | 28.1% | 35.6% | 35.1% | not judged |
+| CONCACAF | 1,926 | 7.1% | 10.9% | 10.5% | not judged |
+| AFC | 2,632 | 5.1% | 5.5% | 5.5% | not judged |
+| OFC | 187 | 0.5% | 3.2% | 2.7% | not judged |
+
+- **UEFA in detail:** 79.4% of starters rated (56.3% before), a median of 10 of 11; 8.9% have no
+  recent club (17.3%). By year 41.8% in 2016 (the club data starts that summer), 76.6% in 2017,
+  then 81-86%; 85-88% in 2024-2026. The announced lineup gives the same, 79.3%.
+- **Less spread than before:** the number rated varies by 3.3 starters between UEFA team-matches
+  (4.2 in D98). Coverage says nothing about whether the term would improve a forecast.
+- **What is still missing in UEFA:** clubs seen only in UEFA competitions, then Switzerland,
+  Malta, Poland and Lithuania. Counting the leagues that failed their holdout would give 85.3%
+  (printed, not judged).
+- **Outside Europe:** 45-87% of starters have no recent club in the stored data (UEFA 8.9%): wave
+  D's lineups.
+
+**Outcome, per the rule above:** a squad offset for UEFA sides may go to a dev build, on the club
+Elo's scale. That is a new decision, drafted separately with its acceptance test first. It has to
+settle: how a UEFA side's offset meets an opponent without one; its overlap with missing regulars
+(O18); and its place in the live queue behind O18 and O29. Nothing served changes.
+
 ## National teams: missing regulars (D115; drafted 2026-12-08 before building, approved 2026-12-08)
 
 Owner, 2026-12-08: "how are we tackling squad strength chnages with regards to callups there",

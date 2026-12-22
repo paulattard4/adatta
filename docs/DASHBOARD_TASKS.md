@@ -2233,6 +2233,19 @@ of four reasons:
   part, 1,361 no, 27 unknown (no finished match to sample yet).
 - **Both:** 22 competitions.
 
+**Rechecked 2026-12-22:** the same counts. Of the 188 incomplete checklists: 45 wait for the capture
+queue, 143 have no passed model (78 other countries' cups: D151's dev test runs today; 47 leagues
+and tiers retested live; 19 women's national teams; 4 UEFA; 3 play-off competitions, stored apart
+from their league). No missing tick can be fixed by a setting or an audit now.
+
+### Goals mark on the bets page (2026-12-22)
+
+Served forecasts expect too few goals this season (Over 2.5 came in 57.7% against our 52.0% on 921
+club matches; past dev seasons were within noise except 2023, when scoring rose). That flatters
+draws, under 2.5 and BTTS no, so the bets page marks those club bets ⚠ with a note
+(`views.goals_caution`), display only, until D110's live test (O17) has its first look read. No
+forecast, bet or total changes.
+
 ## Team profiles for C2 and national teams (§16.9; D93, approved 2026-12-03)
 
 Owner, 2026-12-03: "Approve D93": (1) (a) C2 history recomputed from 2016, (2) (a) top flights,

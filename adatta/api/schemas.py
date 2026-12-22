@@ -680,12 +680,16 @@ class Bet(BaseModel):
     won: bool | None  # None: void, the stake returned (draw no bet on a draw)
     point: bool  # a point forecast (the C2 baseline, D54)
     milestone: str
+    # a club bet that expecting too few goals flatters (draw, under 2.5, BTTS no), marked while
+    # the goal level's live test (D110, O17) is unread (display only)
+    goals_caution: bool = False
 
 
 class BetList(BaseModel):
     generated_at: datetime
     forecasts_since: datetime | None
     bets: list[Bet]
+    goals_caution: bool = False  # the mark is in force (O17 not yet read)
 
 
 # ------------------------------------------------------------------- edge analytics (D80)

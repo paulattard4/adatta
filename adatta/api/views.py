@@ -1849,6 +1849,24 @@ def bet_rows(m: sc.PlayedMatch, country: str) -> list[sc.Bet]:
     return out
 
 
+# Expecting too few goals flatters these (2026-12-22 diagnosis: Over 2.5 came in 57.7% against
+# our 52.0% on 921 club matches, most on the Phase 1a leagues and the cups). Marked on the bets
+# page until the goal level's live test (D110, register O17) has its first look read.
+GOALS_CAUTION = frozenset({("1X2", "draw"), ("OU2.5", "under"), ("BTTS", "no")})
+GOALS_READ = "goal_level/look1.json"  # adatta.eval.goal_level.VERDICT's first look
+
+
+def goals_caution(store: Any, bets: list[sc.Bet]) -> bool:
+    """Mark the club bets that expecting too few goals flatters, while O17 is unread; whether
+    the mark is in force."""
+    from adatta.adapters.storage import try_get
+
+    on = store is not None and try_get(store, GOALS_READ) is None
+    for b in bets:
+        b.goals_caution = on and b.tier != "national" and (b.market, b.selection) in GOALS_CAUTION
+    return on
+
+
 def bets(session: Session, ctx: Context, now: datetime, milestone: str | None = None,
          group: str | None = None) -> sc.BetList:  # fmt: skip
     """Every played match's selections we rated above the market (the played view's matches,
@@ -1863,7 +1881,8 @@ def bets(session: Session, ctx: Context, now: datetime, milestone: str | None = 
     rows_of = group_bets if group else bet_rows
     found = [b for m in out for b in rows_of(m, country.get(m.match_id) or "")]
     found.sort(key=lambda b: (b.kickoff, b.match_id, b.market, b.selection))
-    return sc.BetList(generated_at=now, forecasts_since=since, bets=found)
+    caution = goals_caution(ctx.store, found)
+    return sc.BetList(generated_at=now, forecasts_since=since, bets=found, goals_caution=caution)
 
 
 # --------------------------------------------------------------------- edge analytics (D80)

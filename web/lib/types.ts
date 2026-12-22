@@ -233,8 +233,10 @@ export interface Bet {
   market_type?: string | null; line?: number | null; market_label?: string | null; label?: string | null; // a group's bet
   ours: number; market_p: number; gap: number; odds_mean: number; odds_best: number; bookmakers: number;
   won: boolean | null; point: boolean; milestone: string; // won null: void, the stake returned (draw no bet on a draw)
+  goals_caution?: boolean; // flattered by expecting too few goals (draw, under 2.5, BTTS no); see BetList
 }
-export interface BetList { generated_at: string; forecasts_since: string | null; bets: Bet[] }
+// goals_caution: draws, under 2.5 and BTTS no on club matches, marked until O17 (D110) is read
+export interface BetList { generated_at: string; forecasts_since: string | null; bets: Bet[]; goals_caution?: boolean }
 
 // Edge analytics (§16.4, D80): EV, closing-line value and the calibration cross-check.
 export interface EdgeInterval { mean: number; lo: number | null; hi: number | null }

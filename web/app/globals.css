@@ -443,6 +443,7 @@ table.scores th { color: var(--dim); font-weight: 500; font-size: 11px; }
 .verdict.better { color: var(--up); border-color: var(--up); }
 .verdict.worse { color: var(--down); border-color: var(--down); }
 .verdict.warn { color: var(--warn, #d9a441); border-color: var(--warn, #d9a441); }
+.goals-mark { color: var(--warn, #d9a441); cursor: help; }
 .verdict.dim { color: var(--dim); }
 .tile-value .verdict { font-size: 14px; }
 .edge-table .better, .test-checks .better { color: var(--up); }

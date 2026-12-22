@@ -64,6 +64,15 @@ function Roi({ t }: { t: Totals }) {
   );
 }
 
+const GOALS_NOTE = "Our forecasts expect too few goals this season (Over 2.5 came in 57.7% against our 52.0% on 921 "
+  + "club matches to 22 December), most in the leagues on the simpler model and the cups. That flatters draws, under 2.5 "
+  + "and both teams score: no. The fix, a goal level that follows the season (D110), is in its live test, first read "
+  + "after 2 March 2027 (O17); the mark goes when it is read.";
+
+function GoalsMark() {
+  return <span className="warn goals-mark" title={GOALS_NOTE} aria-label="flattered by too few expected goals"> ⚠</span>;
+}
+
 function Breakdown({ title, groups, odds, limit }:
   { title: string; groups: [string, Bet[]][]; odds: Odds; limit?: number }) {
   const [open, setOpen] = useState(false);
@@ -359,6 +368,9 @@ export default function BetsPage() {
                 in the odds summary (D81); half-time markets settle on the half-time score, and draw no bet on a draw is void
                 (the stake returned)</>}; odds were first captured in November 2026, so samples are small: read the intervals.
           </p>
+          {data.goals_caution && bets.some((b) => b.goals_caution) && (
+            <p className="note"><GoalsMark /> {GOALS_NOTE}</p>
+          )}
           {t.n === 0 ? <p className="dim">No bets match these filters.</p> : (
             <>
               <div className="tiles">
@@ -419,7 +431,7 @@ export default function BetsPage() {
                     <td><Link href={`/match/${b.match_id}`}>{b.home} v {b.away}</Link>
                       <span className="dim"> · <CompLabel country={b.country} name={b.competition} tier={b.tier} /></span></td>
                     <td className="num">{b.home_goals}–{b.away_goals}</td>
-                    <td className={b.won ? "won-cell" : ""}>{selLabel(b)}{b.won && " ✓"}{b.won === null && <span className="dim"> void</span>}</td>
+                    <td className={b.won ? "won-cell" : ""}>{selLabel(b)}{b.won && " ✓"}{b.won === null && <span className="dim"> void</span>}{b.goals_caution && <GoalsMark />}</td>
                     <td className="num">{pct(b.ours)}% · {pct(b.market_p)}%</td>
                     <td className="num">+{(100 * b.gap).toFixed(1)}</td>
                     <td className="num" title={`${b.bookmakers} bookmaker${b.bookmakers === 1 ? "" : "s"}`}>{b.odds_mean.toFixed(2)} · {b.odds_best.toFixed(2)}</td>

@@ -6,7 +6,10 @@ fit is scored as a league fixture of the listed home side's league that season (
 venue, the listed away side at its own ground, with the sides exchanged), from
 - the five bundles: the bundle's latest passing weekly refit, the served model's own;
 - a served baseline league (C2, Phase 6 waves A and B): its bundle's latest passing Phase 1a
-  refit, a point forecast with no interval, where both sides are in that fit's leagues.
+  refit, a point forecast with no interval, where both sides are in that fit's leagues;
+- a play-off competition stored apart from its league (D155: Serie C's promotion play-offs
+  and play-out, `apart` in config/playoff_rules.yml): its league's bundle, as the baseline
+  leagues, once that bundle is served. Its own population and look (O50), not D129's.
 
 Its forecasts are shown with a "Trial" mark and go to their own table (`playoff_trial`),
 never `market_projection`, so Bets, Edge, the live record, the monitors and Discord can't see
@@ -30,6 +33,7 @@ from sqlalchemy.orm import Session
 from adatta.adapters.normalize import SOURCE_ID
 from adatta.adapters.storage import RawStore
 from adatta.db import models
+from adatta.features.playoff_apart import apart, regular_leagues
 from adatta.sim import derived, serve
 
 Arr = NDArray[np.float64]
@@ -79,28 +83,6 @@ class Report:
 
 
 # -------------------------------------------------------------------------------- scope
-
-
-def regular_leagues(session: Session, every: list[int], season: int,
-                    regular: Callable[[int, str], bool]) -> dict[int, int]:  # fmt: skip
-    """Team -> the league of `every` it plays most regular-season matches in that season."""
-    M, S, C = models.Match, models.Season, models.Competition
-    count: dict[tuple[int, int], int] = {}
-    for h, a, ref, rnd in session.execute(
-        select(M.home_team_id, M.away_team_id, C.source_ref, M.round)
-        .join(S, S.season_id == M.season_id).join(C, C.competition_id == S.competition_id)
-        .where(C.source_id == SOURCE_ID, C.source_ref.in_([str(x) for x in every]),
-               S.year == season)
-    ):  # fmt: skip
-        if not regular(int(ref), rnd or ""):
-            continue
-        for t in (h, a):
-            count[(int(t), int(ref))] = count.get((int(t), int(ref)), 0) + 1
-    best: dict[int, tuple[int, int]] = {}
-    for (team, lg), n in sorted(count.items()):
-        if team not in best or n > best[team][1]:
-            best[team] = (lg, n)
-    return {t: lg for t, (lg, _) in best.items()}
 
 
 def _five_regular(_: int, rnd: str) -> bool:
@@ -153,6 +135,40 @@ def _candidates(session: Session, five: dict[str, list[int]], where: list[Any]
         ).all()  # fmt: skip
         out += [(r, fam.name, league_b[int(r[1])], list(conf.bundles[league_b[int(r[1])]]),
                  regular) for r in rows]  # fmt: skip
+    out += _apart_candidates(session, where)
+    return out
+
+
+Candidate = tuple[Any, str, str, list[int], Callable[[int, str], bool]]
+
+
+def _apart_candidates(session: Session, where: list[Any]) -> list[Candidate]:
+    """D155: each match of a play-off competition stored apart whose bundle is served."""
+    from adatta.eval import c2
+    from adatta.sim import c2_serve as cs
+
+    M, S, C = models.Match, models.Season, models.Competition
+    fams = {f.name: f for f in cs.families()}
+    out: list[Candidate] = []
+    for comp, a in sorted(apart().items()):
+        fam = fams.get(a.family)
+        if fam is None:
+            continue
+        conf, bundle_of, _ = fam.served(session)
+        if a.bundle not in set(bundle_of.values()):
+            continue  # nothing is forecast before the bundle is served
+        classes: dict[int, dict[str, str]] = {int(k): dict(x) for k, x in conf.rounds.items()}
+
+        def regular(lg: int, rnd: str, classes: dict[int, dict[str, str]] = classes) -> bool:
+            return classes.get(lg, {}).get(c2.family(rnd)) == "regular"
+
+        rows = session.execute(
+            select(M, C.source_ref, S.year).join(S, S.season_id == M.season_id)
+            .join(C, C.competition_id == S.competition_id)
+            .where(C.source_id == SOURCE_ID, C.source_ref == str(comp), *where)
+            .order_by(M.kickoff_time, M.match_id)
+        ).all()  # fmt: skip
+        out += [(r, fam.name, a.bundle, list(conf.bundles[a.bundle]), regular) for r in rows]
     return out
 
 

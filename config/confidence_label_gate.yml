@@ -1,0 +1,56 @@
+# D156 (docs/PHASE4_TASKS.md P4-g; spec §13.2; register O51): a headline confidence label,
+# backtested before it is shown. Written 2026-12-22, before any label was computed on a past
+# forecast.
+#
+# The label (adatta/eval/confidence_label.py `label`): each component's status maps to a level
+# (ok: Standard; limited: Reduced; stale or missing: Limited) and the label is the weakest,
+# naming the components that set it. The components a past forecast can be rebuilt with, each
+# as of the forecast's refit, by the same rules as the dashboard's checklist:
+#   history     limited if either side has fewer than the warm-up threshold's training matches
+#               (cold start or prior-dominated, P4-e);
+#   capability  for the five bundles' model, which uses xG: limited if the refit's league had
+#               no xG match in its training window (n_xg_league = 0). Phase 1a uses results
+#               only, so the source's xG says nothing about its forecasts and is left out;
+#   freshness   stale if the kickoff is more than serve.STALE_AFTER (9 days) after the refit.
+# Lineup certainty, cross-league prior and model stability have no past-forecast record: they
+# stay beside the label as components, and the label says it leaves them out.
+#
+# "Works" (`excess`): a forecast's observed 1X2 log loss minus the log loss it expects (its
+# own entropy). About 0 for a trustworthy forecast, above 0 for an overconfident one.
+#
+# The check, per scope (the five bundles' model; the Phase 1a leagues), judged apart, dev
+# seasons only, read once:
+#   1. Standard is trustworthy: each 1X2 outcome's ECE within its noise floor (D141's form,
+#      floor_quantile over three outcomes) and the mean excess's interval, clustered by
+#      kickoff date, reaching 0;
+#   2. the order holds: mean excess Limited >= Reduced >= Standard on the point estimate, and
+#      the weakest level in use minus Standard credibly above 0 (one interval for the gap,
+#      clustered by kickoff date, so what a date shares is kept);
+#   3. each level holds at least min_share of the forecasts, else it is dropped (reported);
+#   4. no look-ahead (tests/test_confidence_label.py).
+# A scope that fails shows no label, the components only. Thresholds above are the dashboard's
+# own; nothing is tuned on the result.
+confidence_label_gate:
+  decision: D156
+  register: O51
+  seasons: [2019, 2020, 2021, 2022, 2023]
+  interval: 0.95
+  min_share: 0.02
+  floor_quantile: 0.98333
+  n_sims: 500
+  ece_bins: 10
+  stale_days: 9
+  sources:
+    five: {run: "43421580602", bundles: [england, spain, italy, germany, france]}
+    phase1a:
+      c2: reports/c2/baseline_bar/20261126T192753Z/predictions.parquet
+      p6a: reports/p6a/dev_bar/20261206T095142Z/predictions.parquet
+      p6b: reports/p6b/dev_bar/20261213T070059Z/predictions.parquet
+      p6c: reports/p6c/dev_bar/20261219T090126Z/predictions.parquet
+      p6d: reports/p6d/dev_bar/20261219T134855Z/predictions.parquet
+      p6e: reports/p6e/dev_bar/20261220T100829Z/predictions.parquet
+      wclub: reports/wclub/dev_bar/20261219T071725Z/predictions.parquet
+      youth: reports/youth/dev_bar/20261219T115955Z/predictions.parquet
+  model: dixon_coles  # Phase 1a's rows in the dev-bar files
+  # live, once, after a dev pass: the season's settled served forecasts, the same checks
+  live: {read_on: "2027-07-08"}

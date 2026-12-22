@@ -24,6 +24,11 @@ formats:  # second_meeting (adatta/features/cup_ties.py): a pair meeting twice i
   135: {name: Serie A decider, bundle: italy, second_meeting: leg, tiebreak: head_to_head}
   136: {name: Serie B play-offs and play-out, bundle: italy, second_meeting: leg, tiebreak: head_to_head}
   141: {name: Segunda play-offs, bundle: spain, second_meeting: leg, tiebreak: head_to_head}
+  # D155: play-offs stored apart from their league. `parent`: the leagues whose regular season
+  # decides who plays and where (each side's place in its own group); `family`: the Phase 1a
+  # family whose `bundle` fit forecasts them as trials (adatta/sim/playoff_trial.py)
+  975: {name: Serie C play-out, bundle: italy_3, family: p6c, parent: [138, 942, 943], second_meeting: leg, tiebreak: head_to_head}
+  976: {name: Serie C promotion play-offs, bundle: italy_3, family: p6c, parent: [138, 942, 943], second_meeting: leg, tiebreak: head_to_head}
 
 # Points docked from a side's regular season (provider team ids), where the stored results
 # alone would place it wrongly for a seed rule. Added when the check lists such a tie.
@@ -34,6 +39,13 @@ deductions:
 # Stored statuses known to be wrong (provider fixture ids), used by the check only.
 status_fixes:
   863801: {status: AET, note: "Eibar v Girona, 2022 Segunda semi-final leg 2: level on aggregate after 90', settled in extra time; stored FT"}
+  1029768: {status: PEN, note: "Cesena v Lecco, 2022 Serie C semi-final leg 2 (D155): 0-1 at 90', level on aggregate, Lecco through on penalties after extra time; stored FT"}
+
+# D155: a side that entered a play-off competition stored apart other than by its place, so
+# the place rule says nothing about it; the check lists its level ties with this reason.
+seed_exceptions:
+  976:
+    2023: {1580: "Catania, the 2023/24 Coppa Italia Serie C winner, entered the national phase as the cup winner (13th in Girone C)"}
 
 rules:
   40:  # Championship: two-legged semi-finals (no away goals), the final at Wembley; extra
@@ -74,3 +86,14 @@ rules:
         # side
     - {seasons: [2016, 2099], rounds: ["Promotion Play-offs - Semi-finals", "Semi-finals"], legs: 2, away_goals: none, extra_time: true, level: seed}
     - {seasons: [2016, 2099], rounds: ["Promotion Play-offs - Finals", "Promotion Play-offs - final", "Final"], legs: 2, away_goals: none, extra_time: true, level: seed}
+  975:  # D155. Serie C's play-out, within each group (16th v 19th, 17th v 18th; not played when
+        # the gap is over eight points): two legs, a tie still level goes to the better-placed
+        # side, with no extra time
+    - {seasons: [2022, 2099], rounds: ["Relegation Play-offs - Finals", "Play-out"], legs: 2, away_goals: none, extra_time: false, level: seed}
+  976:  # D155. Serie C's promotion play-offs: two group rounds of single matches at the
+        # better-placed side, then two national rounds of two legs, a tie still level going to
+        # the better-placed side with no extra time; two-legged semi-finals and final, extra
+        # time and penalties
+    - {seasons: [2022, 2099], rounds: ["Promotion Play-offs - 1st Round", "Promotion Play-offs - 2nd Round"], legs: 1, extra_time: false, level: seed}
+    - {seasons: [2022, 2099], rounds: ["Promotion Play-offs - 3rd Round", "Promotion Play-offs - 4th Round"], legs: 2, away_goals: none, extra_time: false, level: seed}
+    - {seasons: [2022, 2099], rounds: ["Promotion Play-offs - Semi-finals", "Promotion Play-offs - Finals", "Semi-finals", "Final"], legs: 2, away_goals: none, extra_time: true}

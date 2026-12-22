@@ -1,0 +1,39 @@
+# D155, Serie C's play-offs as trials (docs/BEYOND_LEAGUES_PLAN.md "Serie C's play-offs as
+# trials"; register O50). Written 2026-12-22, before any Serie C play-off trial forecast was
+# made or scored. Judge: adatta/eval/playoffs_seriec.py (its constants must equal these;
+# tests/test_playoffs_seriec.py checks).
+#
+# Population: the finished 2026/27 matches of Serie C's promotion play-offs (provider 976) and
+# play-out (975) with a trial forecast at the T-24h milestone from Serie C's Phase 1a fit
+# (`playoff_trial`, family p6c, bundle italy_3). A finished match without a T-24h trial forecast
+# is left out and counted; called-off and unfinished matches are left out. D129's population
+# and look (config/playoffs_live_gate.yml) are not touched: neither reads the other's rows.
+#
+# Check: D141's, unchanged. The 1X2 expected calibration error (equal-count deciles, as A1's
+# `phase2.ece`) of home, draw and away, each within its noise floor: the floor_quantile of a
+# perfectly calibrated forecast's ECE on the same forecasts (outcomes drawn jointly from them,
+# n_sims draws, seeded). floor_quantile = 1 - 0.05 / 3, so a correct model fails about 5% of the
+# time over the three outcomes.
+# Reported beside it, never gating: each outcome's level (mean forecast against the observed
+# share), 1X2 log loss and RPS against the season's base rates, second legs' draws, and the dev
+# reference (2022-2023, scored once locally by `dev`).
+# Power (owner, D155 (2) (b): one season, a guard against gross errors only): about 45 matches;
+# D141's simulation gives a correct forecast's median ECE about 0.21 at 30 matches, so only gross
+# miscalibration is caught.
+#
+# Outcome: a pass drops the trial mark from Serie C's play-offs; a fail withdraws their trial
+# forecasts. Either way the look is read once and never re-read.
+playoffs_seriec_gate:
+  decision: D155
+  register: O50
+  competitions: [975, 976]
+  family: p6c
+  bundle: italy_3
+  seasons: [2026]
+  milestone: T-24h
+  ece_bins: 10
+  floor_quantile: 0.98333
+  n_sims: 2000
+  seed: 20261218
+  dev_reference: {seasons: [2022, 2023], gating: false}
+  opens_after: "2027-07-01"

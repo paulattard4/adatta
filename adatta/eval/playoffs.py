@@ -28,7 +28,7 @@ import argparse
 import io
 import json
 from collections import Counter, defaultdict
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -37,6 +37,7 @@ from typing import Any
 import polars as pl
 import yaml
 
+from adatta.eval.selection import DEV
 from adatta.features import cup_ties, knockout
 
 RULES_PATH = Path("config/playoff_rules.yml")
@@ -53,9 +54,17 @@ def is_playoff(round_: str | None) -> bool:
 
 
 def leagues(path: Path | str = RULES_PATH) -> dict[int, str]:
-    """League with play-offs -> its bundle."""
+    """League with play-offs -> its bundle (the five's; D155's competitions stored apart from
+    their league are `apart`)."""
     raw = yaml.safe_load(Path(path).read_text())["formats"]
-    return {int(k): str(v["bundle"]) for k, v in raw.items()}
+    return {int(k): str(v["bundle"]) for k, v in raw.items() if "parent" not in v}
+
+
+def apart(path: Path | str = RULES_PATH) -> dict[int, Any]:
+    """D155: play-off competition stored apart -> its family, bundle and parent leagues."""
+    from adatta.features import playoff_apart
+
+    return playoff_apart.apart(Path(path))
 
 
 def names(path: Path | str = RULES_PATH) -> dict[int, str]:
@@ -89,6 +98,13 @@ def status_fixes(path: Path | str = RULES_PATH) -> dict[str, str]:
     return {str(k): str(v["status"]) for k, v in raw.items()}
 
 
+def seed_exceptions(path: Path | str = RULES_PATH) -> dict[tuple[int, int], dict[int, str]]:
+    """D155: (competition, season) -> provider team id -> why its place says nothing."""
+    raw = _raw(path).get("seed_exceptions") or {}
+    return {(int(c), int(y)): {int(t): str(w) for t, w in teams.items()}
+            for c, by in raw.items() for y, teams in by.items()}  # fmt: skip
+
+
 # ------------------------------------------------------------------------------ loading
 
 
@@ -103,9 +119,10 @@ class Data:
         return {x for k, h, a in self.later.get((t.cup, t.season), []) if k > end for x in (h, a)}
 
 
-def load(session: Any, seasons: Sequence[int] = SEASONS) -> Data:
-    """The play-off matches of the rules' leagues in `seasons` (no holdout): finished ones as
-    ties, every one (any status) as the 'later' index."""
+def load(session: Any, seasons: Sequence[int] = SEASONS,
+         comps: Sequence[int] | None = None) -> Data:  # fmt: skip
+    """The play-off matches of the rules' leagues (or `comps`) in `seasons` (no holdout):
+    finished ones as ties, every one (any status) as the 'later' index."""
     from sqlalchemy import select
 
     from adatta.db import models
@@ -115,7 +132,7 @@ def load(session: Any, seasons: Sequence[int] = SEASONS) -> Data:
     fixes = status_fixes()
     pairs: list[tuple[cup_ties.CupMatch, knockout.Played]] = []
     later: dict[tuple[int, int], list[tuple[datetime, int, int]]] = defaultdict(list)
-    for lg in leagues():
+    for lg in leagues() if comps is None else comps:
         rows = session.execute(
             select(M, S.year, R).join(S, S.season_id == M.season_id)
             .join(C, C.competition_id == S.competition_id)
@@ -147,7 +164,8 @@ def load(session: Any, seasons: Sequence[int] = SEASONS) -> Data:
     return Data(ties, dict(later), irregular)
 
 
-def table(session: Any, league: int, season: int) -> list[int]:
+def table(session: Any, league: int, season: int, h2h_rule: bool | None = None,
+          regular: Callable[[str], bool] | None = None) -> list[int]:  # fmt: skip
     """The league-season's regular-season order from the stored 90' results, less the points
     docked in the rules file: points, then (head-to-head leagues) points and goal difference
     in the matches between sides level on points, then goal difference and goals scored."""
@@ -165,7 +183,8 @@ def table(session: Any, league: int, season: int) -> list[int]:
         .join(R, (R.match_id == M.match_id) & R.superseded_at.is_(None))
         .where(C.source_ref == str(league), S.year == season, M.status.in_(FINISHED))
     ):  # fmt: skip
-        if is_playoff(rnd) or hg is None or ag is None:
+        if (is_playoff(rnd) if regular is None else not regular(rnd or "")) or hg is None \
+                or ag is None:  # fmt: skip
             continue
         games.append((h, a, hg, ag))
         for t, f, g in ((h, hg, ag), (a, ag, hg)):
@@ -180,7 +199,7 @@ def table(session: Any, league: int, season: int) -> list[int]:
             if r in ref and ref[r] in pts:
                 pts[ref[r]][0] -= n
     h2h: dict[int, tuple[int, int]] = {}
-    if league in head_to_head():
+    if (league in head_to_head()) if h2h_rule is None else h2h_rule:
         level: dict[int, list[int]] = defaultdict(list)
         for t, v in pts.items():
             level[v[0]].append(t)
@@ -197,6 +216,38 @@ def table(session: Any, league: int, season: int) -> list[int]:
             h2h |= {t: (v[0], v[1]) for t, v in mini.items()}
     return sorted(pts, key=lambda t: (-pts[t][0], *(-x for x in h2h.get(t, (0, 0))),
                                       -pts[t][1], -pts[t][2], t))  # fmt: skip
+
+
+def _team_refs(session: Any, teams: set[int]) -> dict[int, int]:
+    """Team id -> its provider id."""
+    from sqlalchemy import select
+
+    from adatta.db import models
+
+    T = models.Team
+    if not teams:
+        return {}
+    return {int(i): int(r) for i, r in session.execute(
+        select(T.team_id, T.source_ref).where(T.team_id.in_(sorted(teams))))}  # fmt: skip
+
+
+def places(session: Any, comp: int, season: int) -> dict[int, int]:
+    """D155: team -> its place (0-based) in its own parent league's regular season, for a
+    play-off competition stored apart (each group's table, the competition's tiebreak)."""
+    from adatta.eval import c2
+    from adatta.sim import c2_serve as cs
+
+    a, h2h = apart()[comp], comp in head_to_head()
+    conf = next(f for f in cs.families() if f.name == a.family).config()
+    out: dict[int, int] = {}
+    for lg in a.parent:
+        classes = {k: v for k, v in dict(conf.rounds.get(lg, {})).items()}
+
+        def regular(rnd: str, classes: dict[str, str] = classes) -> bool:
+            return classes.get(c2.family(rnd)) == "regular"
+
+        out |= {t: i for i, t in enumerate(table(session, lg, season, h2h, regular))}
+    return out
 
 
 def tiers_next(session: Any, bundle_leagues: list[int], season: int) -> dict[int, int]:
@@ -239,7 +290,10 @@ def check(session: Any, d: Data, rules: dict[int, list[knockout.Entry]],
     by: dict[int, Counter[str]] = defaultdict(Counter)
     problems: list[str] = []
     seeded: list[dict[str, Any]] = []
-    of = leagues()
+    parts = apart()
+    of = leagues() | {k: a.bundle for k, a in parts.items()}
+    exceptions = seed_exceptions()
+    refs = _team_refs(session, {x for t in d.ties if t.cup in parts for x in (t.a, t.b)})
     for t in d.ties:
         rule = knockout.rule_for(rules, t.cup, t.season, t.round)
         why = knockout.check(t, rule)
@@ -251,18 +305,36 @@ def check(session: Any, d: Data, rules: dict[int, list[knockout.Entry]],
             continue
         if rule is None or rule.level != knockout.SEED or not _level_at_end(t):
             continue
-        order = table(session, t.cup, t.season)
-        rank = {x: i for i, x in enumerate(order)}
-        if t.a not in rank or t.b not in rank:
+        why = None
+        if t.cup in parts:  # D155: places in each side's own group
+            rank = places(session, t.cup, t.season)
+            ex = exceptions.get((t.cup, t.season), {})
+            why = next((ex[refs[x]] for x in (t.a, t.b) if refs.get(x) in ex), None)
+        else:
+            rank = {x: i for i, x in enumerate(table(session, t.cup, t.season))}
+        if why is None and (t.a not in rank or t.b not in rank):
+            why = "a side not in the regular season"
+        elif why is None and rank[t.a] == rank[t.b]:
+            why = "the same place in two groups"
+        if why is not None:
             by[t.cup]["seed_unknown"] += 1
+            if t.cup in parts:
+                seeded.append({"league": t.cup, "season": t.season, "round": t.round,
+                               "matches": [m.match_id for m in t.matches],
+                               "better_placed": None, "went_through": None, "ok": None,
+                               "why": why})  # fmt: skip
             continue
         better = t.a if rank[t.a] < rank[t.b] else t.b
         went: int | None = None
         later = d.later_teams(t)
         if (t.a in later) != (t.b in later):
             went = t.a if t.a in later else t.b
+        elif t.cup in parts and t.season + 1 not in DEV:
+            pass  # D155: who stayed shows only in a holdout season, which is not read
         else:  # a final: the side a league higher (or still in the league) next season
             nxt = tiers_next(session, bundles[of[t.cup]], t.season)
+            if t.cup in parts:  # its groups are one tier: staying in any of them is staying
+                nxt = dict.fromkeys(nxt, 1)
             ta, tb = nxt.get(t.a, 99), nxt.get(t.b, 99)
             if ta != tb:
                 went = t.a if ta < tb else t.b

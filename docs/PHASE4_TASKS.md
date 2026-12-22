@@ -322,6 +322,65 @@ P4-a done and verified. P4-b done: replayed (0 alerts since every league was cap
 Order: P4-a first, since without it no monitor reaches anyone. Then P4-b, P4-c and P4-d
 (each small and independent), then P4-e, then P4-f, which shows them all.
 
+- [ ] **P4-g A headline confidence label, backtested first (§13.2; D156, drafted 2026-12-22 before
+      building; approved 2026-12-22: "others are fine", the recommended choice in each).** Owner, 2026-12-22: "proceed with all 3". D86 (4) chose no label because §13.2
+      wants any label decomposable and backtested, and none was. This is that backtest, stated
+      before any label is computed.
+
+      **The label.** Three levels, Standard / Reduced / Limited, from the components a backtest can
+      rebuild as of each forecast: historical data strength (each side's prior matches against
+      the data-sufficiency threshold; cold start), source capability (the season's audited flags
+      for the layers the model uses) and data freshness (kickoff minus the refit's as-of). The
+      label is the weakest of them, and it names the component that set it, so it is decomposable
+      by construction. Lineup certainty, cross-league prior and model stability have no
+      past-forecast record; they stay as components beside the label, and the label says it
+      leaves them out.
+
+      **What "works" means.** A forecast's own entropy is the log loss it expects; the excess
+      (observed log loss minus expected) is about 0 for a trustworthy forecast and above 0 for an
+      overconfident one. A useful label sorts forecasts by that excess.
+
+      **Acceptance, on dev only** (walk-forward predictions of 2019-2023: the five bundles and the
+      Phase 1a leagues' dev runs; the holdout seasons 2024-2025 are never read):
+      1. **Standard is trustworthy:** 1X2 ECE within its noise floor (D141's form, 5% over three
+         outcomes) and the mean excess's 95% interval (clustered by match day) reaching 0.
+      2. **The order holds:** mean excess Limited ≥ Reduced ≥ Standard on the point estimate, and
+         Limited − Standard credibly above 0.
+      3. **Each level is used:** at least 2% of forecasts in each, else that level is dropped.
+      4. **No look-ahead:** every component as of the forecast's as-of (a test plants a later
+         audit and a later match and moves no label).
+      Thresholds (for example how old a refit is "stale") are written in the gate file before
+      the backtest is scored, from the existing components' statuses, never tuned on its result.
+      A fail: no label, the components only, as today.
+
+      **Then:** shown on fixture rows and the match page with its reason, plus §16.2's
+      confidence-tier filter; a live check (register O51) read once after 2027-07-01 on the
+      season's settled forecasts, the same checks; a fail there takes the label down.
+
+      **Cost:** 0 API requests, no money, no migration; about a day to build; one local backtest
+      read of stored predictions (minutes, no refits).
+
+      **Built 2026-12-22, not run** (register O51): gate `config/confidence_label_gate.yml`
+      (thresholds written before any label was computed), check `adatta/eval/confidence_label.py`
+      (`dev`, read once), tests `tests/test_confidence_label.py`. Sources: the five bundles'
+      production dev run (storage) and the eight Phase 1a families' dev-bar runs (136,652
+      forecasts, local). How the past components are rebuilt, each as of the forecast's refit:
+      history from the sides' training matches (under 10: Reduced); freshness from kickoff
+      minus refit (over 9 days: Limited); capability from the league's xG matches in the
+      training window, for the five only. Phase 1a uses results alone, so xG says nothing
+      about its forecasts and is left out (a past audit row does not exist either). Lineup,
+      cross-league and stability have no past record and stay beside the label. Check 2's gap
+      takes one interval clustered by kickoff date (both levels of a date move together).
+
+      **Owner choices (D156):**
+      1. **Form.** (a) The weakest component, three levels **(recommended)**; (b) a score fitted on
+         the components to predict the excess: finer, but less plain and it needs its own
+         held-out check.
+      2. **Scope.** (a) The five bundles and the Phase 1a leagues **(recommended)**; (b) the five
+         only (one model, simpler, and the Phase 1a leagues get no label).
+      3. **Shown.** (a) After the dev backtest passes, the live check able to take it down
+         **(recommended)**; (b) only after the live check, in July 2027.
+
 ## Owner choices (D86, approved 2026-12-02: (a) in each)
 
 1. **Alert channel.**

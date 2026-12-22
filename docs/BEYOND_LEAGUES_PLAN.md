@@ -9436,6 +9436,82 @@ opening "tier2". No second-division forecast has been compared with a score.
 - **Next, each on its turn:** `dev` from Wednesday 23 December, after D150's and the cups' runs; the
   holdout on the owner's word after it.
 
+### Serie C's play-offs as trials (D155, drafted 2026-12-22 before building; approved 2026-12-22: (1) (a), (2) (b))
+
+Owner, 2026-12-22: "proceed with all 3" (the Coverage page's play-off gaps among them).
+
+**The gap.** D129 forecasts play-off rounds stored inside a league (the five bundles, C2 and waves
+A and B). Three play-off competitions are stored apart from their league, so the Coverage page
+shows them as "no model": Serie C's promotion play-offs (provider 976: 156 matches, 2022-2025),
+Serie C's play-out (975: 30 matches) and Primera RFEF's play-offs (1006: 54 matches).
+- **Serie C:** every side is in Serie C's Phase 1a fit (bundle `italy_3`: Girone A, B and C), which
+  passed its holdout and goes live with the capture queue from 26 December. So D129's form applies
+  unchanged: each match scored as a league fixture of that fit, a point forecast with no interval,
+  shown with the Trial mark in its own table, kept out of Bets, Edge, the monitors and Discord.
+- **Primera RFEF:** its groups failed their holdout (retested live, O41), so its play-offs get
+  nothing until a group passes. Principle 8: no model, no forecast.
+
+**What changes:** `config/playoff_rules.yml` gains the two Serie C competitions (rules per round,
+written from the competition's rules and checked against every stored tie of 2022-2023; 2024-2025
+are holdout seasons and are not read); `playoff_trial` maps a play-off competition stored apart to
+its league's bundle (`parent` in the rules file). D129's registered population and gate file
+(`config/playoffs_live_gate.yml`, O-play-offs) are not touched: Serie C gets its own row.
+
+**Acceptance (stated before building):**
+1. Rules: every stored 2022-2023 tie of both competitions is decided by the written rules as it
+   was in fact decided (who went through), or listed with a reason.
+2. Only both-sides-in-the-fit matches are forecast; any other gives D129's reason, never a number.
+3. Nothing reaches `market_projection`, Bets, Edge, the monitors or Discord (D129's test, extended).
+4. A dev reference on 2022-2023 (about 90 matches) reported, never gating.
+5. Live, pre-registered (register O50, `config/playoffs_seriec_gate.yml`): D141's check (each
+   outcome's ECE within its noise floor, 5% overall), on unseen play-offs only.
+
+**Power, honestly:** about 45 matches a season. D141's simulation gives one season of 30 matches a
+correct forecast's median ECE of 0.21, so one season can catch only gross miscalibration.
+
+**Cost:** 0 API requests (the matches are captured already), no money, no migration; about half a
+day to build, then one local dev reference run of a few minutes. Forecasts start when Serie C is
+served.
+
+**Owner choices (D155):**
+1. **Scope.**
+   - (a) Serie C's promotion play-offs and play-out; Primera RFEF's when a group passes O41
+     **(recommended)**;
+   - (b) Serie C's promotion play-offs only.
+2. **The read.**
+   - (a) Once after the 2027/28 play-offs (after 2028-07-01): two seasons, about 90 matches
+     **(recommended)**;
+   - (b) once after the 2026/27 play-offs: a year sooner, a guard against gross errors only.
+
+Owner, 2026-12-22: "d155 why after two seasons? far too long. others are fine". So (1) (a) both competitions and (2) (b) one read after 2027-07-01, as D129's own
+play-offs: a guard against gross miscalibration, the same terms the owner accepted there (D141).
+
+**Built 2026-12-22** (register O50). `config/playoff_rules.yml` gains 975 and 976 (`parent`:
+Girone A, B and C; `family` p6c; `bundle` italy_3) and their rules; `adatta/features/playoff_apart.py`
+reads them; `adatta/sim/playoff_trial.py` forecasts their matches once italy_3 is served, each as
+a league match of the listed home side's group (a cross-group tie takes the home side's group);
+the fixtures page lists them in their own group, the match page opens them as trials, and the
+Coverage page says when they start. D141's look (`playoffs_look.load_live`) now reads D129's
+families only (bundles, c2, p6a, p6b), so Serie C's rows never enter it. Check
+`adatta/eval/playoffs_seriec.py` (`rules`, `dev`, `read`); gate `config/playoffs_seriec_gate.yml`;
+tests `tests/test_playoffs_seriec.py`.
+- **Rules (acceptance 1), 2022-2023:** promotion play-offs 54 ties, no problems, 19 of 19 level
+  ties went to the better-placed side (by place in each side's own group). Listed: Catania's two
+  2023/24 national ties (the Coppa Italia Serie C winner, 13th in Girone C, entered as the cup
+  winner; `seed_exceptions`). One stored status fixed: Cesena v Lecco, 2022/23 semi-final second
+  leg, stored FT, in fact settled on penalties after extra time ([Sportface](https://www.sportface.it/calcio/lega-pro/serie-c-2022-2023-ritorno-semifinale-playoff-lecco-vola-finale-cesena-battuto-rigori/2199565)).
+  Play-out: 8 ties, no problems; its three level ties can't be confirmed, since who stayed up
+  shows only in the next season (2024, a holdout season, is not read; in 2022/23 both sides
+  played Serie C the next season).
+- **Dev reference (acceptance 4, never gating), run 2026-12-22:** 94 matches, every side in the
+  fit, each from the fit as of the Monday before it. ECE home 0.159 (floor 0.194), draw 0.142
+  (0.181), away 0.076 (0.179): within the floor. But draws were under-forecast (29.6% against
+  38.3% observed; second legs 29.4% against 37.5%), home wins over-forecast (42.7% against
+  37.2%), and 1X2 log loss 1.106 against the matches' own base rates' 1.080 (RPS 0.213 against
+  0.209). Base rates fitted on the same matches favour themselves, and 94 matches are few, but a
+  draw shortfall in two-legged and seeded ties is plausible (a level tie suits the better-placed
+  side). Nothing is tuned on it: the live look reads 2026/27 once.
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16; done):** Phase 3 came next. Stage A finished the A1 run and A2,

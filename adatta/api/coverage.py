@@ -125,6 +125,12 @@ NOT_SERVED = {
 WAITING = ("{model} passed its holdout against base rates. Forecasts start when its live capture "
            "is switched on (docs/BEYOND_LEAGUES_PLAN.md).")  # fmt: skip
 PLAY_OFFS = "Not forecast: play-offs, stored apart from the league the model covers."
+APART = (
+    "Trial forecasts (D155): play-offs between two sides of its league's Phase 1a fit, "
+    "marked as trials and kept out of Bets and Edge; read once after 2027-07-01 (O50)."
+)
+APART_WAITING = ("Trial forecasts (D155) start when its league's Phase 1a fit is served; "
+                 "read once after 2027-07-01 (O50).")  # fmt: skip
 HISTORY = "Not forecast: history for the leagues it feeds."
 # stored as history or for the calendar only: no model of its own, so no prior or refit
 NO_MODEL = ("C2 second tiers", "Phase 6 wave A second tiers", "Phase 6 wave B second tiers",
@@ -351,6 +357,12 @@ def _serving(c: Comp, group: str, d: dict[str, Any], bundles: dict[str, list[int
             ch = d["champs"].get(("five", cup))
             return cup, ch, (f"The {cup} champion, for ties between two of the bundle's teams; "
                            "other ties are not forecast.")  # fmt: skip
+    from adatta.features.playoff_apart import apart
+
+    if ref in apart():  # D155: no model of its own; its league's fit forecasts trials
+        a = apart()[ref]
+        ch = d.get("waves", {}).get(a.parent[0], (None, None))[1]
+        return a.bundle, None, APART if ch is not None and ch.refit_as_of else APART_WAITING
     if group == "Third tiers" and member is None:
         return None, None, PLAY_OFFS
     fallback = HISTORY if group in NO_MODEL else "Not modelled."

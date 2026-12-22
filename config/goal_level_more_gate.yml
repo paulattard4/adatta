@@ -1,0 +1,49 @@
+# D154 (docs/PHASE1B_TASKS.md section 12; register O49): D110's goal level for the Phase 1a
+# leagues it does not cover. Written 2026-12-22, before any adjusted forecast of these leagues
+# was scored on dev or live.
+#
+# The adjustment is D110's, unchanged (adatta/sim/goal_level.py): per league and refit, the
+# mean of Gamma(K + G, K + E), G the league's goals of the last W days final by the as-of and E
+# what the refit expects for them; each matrix tilted by f^(i + j), 1X2 kept exactly.
+#
+# Dev (`python -m adatta.eval.goal_level_more dev`, local, once, never on a Monday): each
+# served league of these families, refitted weekly as served, its warm matches the targets.
+# W and K per group by the likelihood of observed total goals on fit_seasons, written before
+# check_seasons is scored; then D110's checks 1-6 (adatta.eval.goal_level.judge) per group:
+#   1. total-goals CRPS and O/U 2.5 log loss lower on the point estimate, each paired upper
+#      bound below max_rel_hi;
+#   2. 1X2 equal to today's to x12_tol on every match;
+#   3. BTTS log loss no worse on the point estimate;
+#   4. no league worse than max_league_rel on any of league_metrics;
+#   5. no served derived market (scope c2, the markets every Phase 1a family serves) worse
+#      than max_market_rel on log loss;
+#   6. leakage: for leakage_refits sampled refits, G and E use only matches final by the
+#      as-of.
+# A group that fails closes; nothing is tuned. The holdout seasons are never read.
+#
+# Live: `chosen` (W and K per passing group) and window_from are filled after the dev check,
+# before the window opens, with a dated note; nothing else is edited, and nothing at all once
+# the window is open. Looks (owner, D154 (3) (a)): after 2027-06-15 and after 2027-12-15 at
+# 97.5%; a group that passes the first is not read again. Each look adds D85's calibration on
+# over 2.5 and BTTS, as O17.
+goal_level_more_gate:
+  decision: D154
+  register: O49
+  groups: {p6a: A, p6b: B, p6c: C, p6d: D, p6e: D, wclub: women, youth: youth}
+  grid: {days: [90, 180, 365], k: [300, 1000, 3000]}
+  fit_seasons: [2019, 2020, 2021]
+  check_seasons: [2022, 2023]
+  dev_interval: 0.95
+  max_rel_hi: 0.0010
+  x12_tol: 1.0e-9
+  max_league_rel: 0.010
+  league_metrics: ["OU2.5:log_loss", "BTTS:log_loss", "total:crps"]
+  max_market_rel: 0.010
+  market_scope: c2
+  leakage_refits: 100
+  milestone: "T-24h"
+  window_from: null  # the first Monday after the dev pass and this file's live lines
+  looks:
+    1: {to: "2027-06-15", opens_after: "2027-06-15", interval: 0.975}
+    2: {to: "2027-12-15", opens_after: "2027-12-15", interval: 0.975}
+  chosen: {}  # group -> {days: W, k: K}, from the dev check

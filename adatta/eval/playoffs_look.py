@@ -41,6 +41,10 @@ OPENS_AFTER = datetime(2027, 7, 1, tzinfo=UTC)
 FINISHED = ("FT", "AET", "PEN")
 OUTCOMES = ("home", "draw", "away")
 OUT_DEFAULT = "reports/playoffs_look"
+# D129's registered population: the five bundles' model and the baseline families C2 and
+# Phase 6 waves A and B (`playoff_trial.TRIAL_FAMILIES`). Other trial rows (D155's Serie C)
+# are their own test and never enter this look.
+FAMILIES = ("bundles", "c2", "p6a", "p6b")
 
 
 def outcome(df: pl.DataFrame) -> np.ndarray:
@@ -171,9 +175,11 @@ def markdown(v: dict[str, Any]) -> str:
 # ------------------------------------------------------------------------------ loading
 
 
-def load_live(session: Any, seasons: Sequence[int] = SEASONS) -> tuple[pl.DataFrame, int]:
-    """The finished 2026/27 play-off matches' T-24h trial forecasts (90-minute scores), and
-    how many finished matches with a trial forecast have none at T-24h."""
+def load_live(session: Any, seasons: Sequence[int] = SEASONS,
+              families: Sequence[str] = FAMILIES) -> tuple[pl.DataFrame, int]:  # fmt: skip
+    """The finished 2026/27 play-off matches' T-24h trial forecasts (90-minute scores) of
+    `families` (D129's registered population by default), and how many finished matches
+    with a trial forecast have none at T-24h."""
     from sqlalchemy import select
 
     from adatta.db import models
@@ -184,7 +190,7 @@ def load_live(session: Any, seasons: Sequence[int] = SEASONS) -> tuple[pl.DataFr
                M.away_team_id, M.kickoff_time, S.year, R.home_goals_nt, R.away_goals_nt)
         .join(M, M.match_id == P.match_id).join(S, S.season_id == M.season_id)
         .join(R, (R.match_id == M.match_id) & R.superseded_at.is_(None))
-        .where(S.year.in_(list(seasons)), M.status.in_(FINISHED),
+        .where(S.year.in_(list(seasons)), M.status.in_(FINISHED), P.family.in_(list(families)),
                R.home_goals_nt.is_not(None), R.away_goals_nt.is_not(None))
     ).all()  # fmt: skip
     seen = {r.match_id for r in rows}

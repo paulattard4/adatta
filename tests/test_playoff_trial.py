@@ -52,7 +52,7 @@ def test_a_seed_rule_lets_a_level_tie_end_without_a_shootout() -> None:
 
 def test_the_rules_file_covers_every_play_off_league_and_knows_its_levels(tmp_path: Path) -> None:
     rules = po.load_rules()
-    assert set(rules) == set(po.leagues())
+    assert set(rules) == set(po.leagues()) | set(po.apart())  # D155's stored apart
     assert {lg: b for lg, b in po.leagues().items()} == {
         40: "england", 61: "france", 62: "france", 78: "germany", 79: "germany",
         135: "italy", 136: "italy", 141: "spain"}  # fmt: skip

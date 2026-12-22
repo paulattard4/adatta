@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from adatta.api import schemas as sc
 from adatta.api import views as v
 from adatta.db import models
+from adatta.features.playoff_apart import apart
 from adatta.sim import playoff_trial as pt
 from adatta.sim import serve
 from adatta.sim.overrides import NOT_C1
@@ -144,6 +145,40 @@ def fixture_rows(session: Session, ctx: v.Context, rows: list[v.MatchRow], now: 
             confidence=confidence(fam, run, fresh, caps[r.season_id]), trial=pt.NOTE,
         )  # fmt: skip
     return out
+
+
+def apart_groups(session: Session, ctx: v.Context, now: datetime, start: datetime,
+                 end: datetime, competition_id: int | None, team_level: str | None
+                 ) -> list[sc.CompetitionGroup]:  # fmt: skip
+    """D155: the fixture list's groups of the play-off competitions stored apart from their
+    league, each match's trial row; nothing before its bundle is served."""
+    M, C = models.Match, models.Competition
+    where: list[Any] = [M.kickoff_time >= start, M.kickoff_time <= end]
+    if competition_id is not None:
+        where.append(C.competition_id == competition_id)
+    rows = [r for r in v._matches(session, ctx, where, leagues=list(apart()))
+            if r.status not in serve.NO_MATCH
+            and (team_level is None or r.team_level == team_level)]  # fmt: skip
+    got = fixture_rows(session, ctx, rows, now)
+    if not got:
+        return []
+    caps = v._capabilities(session, {r.season_id for r in rows})
+    runs = _runs(session, ctx, now)
+    out: dict[int, sc.CompetitionGroup] = {}
+    for r in rows:
+        if r.match_id not in got:
+            continue
+        g = out.get(r.competition_id)
+        if g is None:
+            a = apart()[r.league_id]
+            g = out[r.competition_id] = sc.CompetitionGroup(
+                competition_id=r.competition_id, name=r.competition, country=r.country,
+                level=r.level, tier=r.tier, capabilities=v._cap_view(caps[r.season_id]),
+                freshness=v._freshness(a.bundle, runs.get(a.family, {}).get(a.bundle), now),
+                fixtures=[],
+            )  # fmt: skip
+        g.fixtures.append(got[r.match_id])
+    return list(out.values())
 
 
 def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Header,

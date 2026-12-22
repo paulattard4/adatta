@@ -160,9 +160,12 @@ def test_regional_cups_and_play_offs_say_what_serves_them() -> None:
     cup = next(r for r, (g, _, _) in cv.configs().items() if g == "Regional cups")
     row, _ = _steps(cup, None, {})
     assert row.bundle == "national"  # served since their reading passed (D116)
-    off = next(r for r, (g, _, c) in cv.configs().items()
-               if g == "Third tiers" and "play" in c.name.lower())  # fmt: skip
-    assert _steps(off, None, {})[0].serves == cv.PLAY_OFFS
+    offs = [r for r, (g, _, c) in cv.configs().items()
+            if g == "Third tiers" and "play" in c.name.lower()]  # fmt: skip
+    got = {r: _steps(r, None, {})[0] for r in offs}
+    assert got["1006"].serves == cv.PLAY_OFFS  # Primera RFEF's: no group has passed
+    for r in ("975", "976"):  # D155: Serie C's, trial forecasts once Serie C is served
+        assert got[r].serves == cv.APART_WAITING and got[r].bundle == "italy_3"
 
 
 def test_the_newest_finished_season_without_an_audit_is_picked() -> None:

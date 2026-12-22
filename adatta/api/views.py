@@ -799,6 +799,7 @@ def fixture_list(session: Session, ctx: Context, now: datetime, start: datetime 
     every = [*groups.values(), *national.groups(session, ctx, now, start, end, competition_id,
                                                  team_level),
              *c2.groups(session, ctx, now, start, end, competition_id, team_level),
+             *playoffs.apart_groups(session, ctx, now, start, end, competition_id, team_level),
              *uefa.groups(session, ctx, now, start, end, competition_id, team_level)]  # fmt: skip
     order = sorted(every, key=lambda g: competition_order(g.country, g.tier, g.name))
     from adatta.sim import overrides as ov
@@ -911,6 +912,13 @@ def _match_view(session: Session, ctx: Context, match_id: int, now: datetime) ->
         rows = _matches(session, ctx, [models.Match.match_id == match_id],
                         leagues=list(uefa_trial.LEAGUES))  # fmt: skip
         is_uefa = bool(rows)
+    is_apart = False
+    if not rows:  # D155: a play-off competition stored apart from its league (a trial)
+        from adatta.features.playoff_apart import apart
+
+        rows = _matches(session, ctx, [models.Match.match_id == match_id],
+                        leagues=list(apart()))  # fmt: skip
+        is_apart = bool(rows)
     is_national = not rows
     if is_national:  # Stage D v1: a national-team match (adatta.api.national)
         rows = _matches(session, ctx, [models.Match.match_id == match_id], national=True)
@@ -946,7 +954,7 @@ def _match_view(session: Session, ctx: Context, match_id: int, now: datetime) ->
     if not is_uefa:  # D129: a play-off between two modelled sides, a trial forecast
         from adatta.api import playoffs
 
-        if playoffs.is_playoff(session, ctx, m):
+        if is_apart or playoffs.is_playoff(session, ctx, m):
             return playoffs.match_view(session, ctx, m, header, now)
     if is_c2:
         from adatta.api import c2

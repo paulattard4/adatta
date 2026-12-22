@@ -2165,6 +2165,74 @@ the dev run should take about 10 minutes.
 *Next:* the dev run, booked for 24 December (owner, 2026-12-21: "Run it Thursday"), after the runs booked for 22 and 23 December. If it
 passes, the ranges are added to the weekly refits and the match pages.
 
+### 12. The goal level for the other Phase 1a leagues (D154, drafted 2026-12-22; approved 2026-12-22: "others are fine", the recommended choice in each)
+
+Owner, 2026-12-22: "proceed with all 3" (after the goals check found the served forecasts expect
+too few goals). Written before any adjusted forecast of these leagues is scored.
+
+**Why.** D110's goal level (section 10) covers the five bundles and the eight C2 top flights only.
+The other 93 Phase 1a leagues (D153's groups A, B, C, D, women and youth: families p6a, p6b, p6c,
+p6d, p6e, wclub, youth) have nothing coming, and they use the same one-year half-life that lags
+when scoring rises.
+- **Scoring is up in every one of these families this season** (goals a match; the current season
+  so far, then the last two full seasons): wave A 2.92 (2.75, 2.65); B 2.83 (2.75, 2.67); C 2.66
+  (2.61, 2.52); D first half 2.68 (2.60, 2.56); D second half 2.64 (2.49, 2.59); women 3.19 (3.13,
+  3.10); youth 3.71 (3.50, 3.52). A part season can differ from a whole one, so this is a reason
+  to test, not proof.
+- **Their own forecasts can't show it yet:** 145 of this season's matches with odds (wave A 100:
+  over 2.5 came in 10 points above ours, ± 9.8; wave B 44: −1 ± 15). Most of these leagues
+  started being served in December.
+- **Past seasons show the mechanism:** the five bundles' dev forecasts were within noise except
+  in 2023, when scoring rose (+3.0 ± 1.6 points on over 2.5).
+
+**The adjustment:** D110's, unchanged (`adatta/sim/goal_level.py`): per league and refit, f from
+the league's goals in the last W days against what the refit expects, the mean of Gamma(K + G,
+K + E) for a point fit, and each score matrix tilted by f^(i + j) with home wins, draws and away
+wins rescaled to their totals. **1X2 unchanged, so D153's ranges are unaffected;** only goals
+markets move. No family module or config changes: the live read rebuilds the adjustment from the
+stored refit that served each match, as O17's does.
+
+**Acceptance (stated before building), per group, judged apart:**
+- **Dev, once, local:** W in {90, 180, 365} and K in {300, 1000, 3000} chosen by the likelihood of
+  observed total goals on 2019-2021, one pair per group, fixed before 2022-2023 is scored. Then
+  on 2022-2023, warm matches: D110's checks 1-6 unchanged (total CRPS and O/U 2.5 log loss lower,
+  each paired 95% upper bound under +0.10%; 1X2 equal to 1e-9; BTTS no worse; no league worse than
+  1.0% on O/U 2.5, BTTS or total CRPS; no derived market worse than 1.0%; leakage 0 of 100). A group
+  that fails closes; nothing is tuned. The holdout seasons (2024-2025) are never read.
+- **Live, pre-registered** (`config/goal_level_more_gate.yml`, written after dev and before the
+  window opens; register O49): each passing group's warm league matches at T-24h, kickoffs from the
+  first Monday after the dev pass and the gate file; the same checks at each look's interval, plus
+  D85's calibration on over 2.5 and BTTS. The detectable gain is stated in the gate file (D59).
+- **Served** only for a group that passes live, with the owner's word.
+
+**Cost:** 0 API requests, no money, no migration; about a day to build; one local dev run of
+about an hour, after the runs booked for 22-24 December, never on a Monday.
+
+**Owner choices (D154):**
+1. **Groups.**
+   - (a) D153's six groups, each judged apart, so a group with a different scoring pattern (youth,
+     women) can't hide behind the others **(recommended)**;
+   - (b) all 93 leagues pooled: more power, but a pass can cover a group that is worse.
+2. **The cups.** Cup matches show the biggest miss (+17 points on 26 matches) but have no league of
+   their own to take f from.
+   - (a) Not now: leagues only, and the cups after O17's first look and D151 have been read
+     **(recommended)**;
+   - (b) Include them now with f the geometric mean of the two sides' league levels, a form never
+     tested anywhere.
+3. **Live looks.** Many of these leagues play a calendar year (wave D, most women's), so a winter
+   start sees little of them.
+   - (a) Two looks at 97.5%: after 2027-06-15 and after 2027-12-15; a group that passes the first is
+     not read again **(recommended)**;
+   - (b) One look after 2027-12-15 at 95%: more power, a later answer.
+
+**Built 2026-12-22, not run** (register O49): the gate `config/goal_level_more_gate.yml` (D110's
+checks and thresholds, unchanged; W and K and the window filled after dev), the check
+`adatta/eval/goal_level_more.py` (`dev`: refuses on a Monday and once its verdict is stored),
+tests `tests/test_goal_level_more.py`. 93 served leagues in 88 bundles (A 9, B 19, C 3 in one
+bundle, D 34 in 31, women 20, youth 8). Timed on real fixtures, refits only: about 2 seconds a
+bundle-season, so the dev run should take under half an hour with four workers. The live judge
+is built with the gate's live lines, after dev.
+
 ## Out of scope for 1b (spec places them later)
 Global cross-league layer / Q_league (§10.1; needs continental bridging data), neutral and host
 flags (needed with play-offs and cups), attendance modifier (`has_attendance_data` is absent),

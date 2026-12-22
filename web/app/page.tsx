@@ -13,6 +13,18 @@ import type { CompetitionGroup, FixtureList, FixtureRow as Fixture, LiveList, To
 
 type Order = "competition" | "kickoff";
 
+/** Forecast fixtures first, then those without a projection, each by kickoff (owner,
+ * 2026-12-22). */
+const unforecastLast = (a: Fixture, b: Fixture) =>
+  Number(a.headline === null) - Number(b.headline === null)
+  || a.kickoff.localeCompare(b.kickoff) || a.match_id - b.match_id;
+
+/** Competitions with any forecast fixture first, in the API's order; the rest after them. */
+const forecastFirst = (gs: CompetitionGroup[]) => {
+  const has = (g: CompetitionGroup) => g.fixtures.some((f) => f.headline !== null);
+  return [...gs.filter(has), ...gs.filter((g) => !has(g))];
+};
+
 /** Fixture and competition browser (§16.2): grouped by competition, not a flat calendar. */
 export default function Browser() {
   const today = useMemo(() => new Date(), []);
@@ -111,11 +123,11 @@ export default function Browser() {
           <FixtureHead group={group} />
           {data.competitions
             .flatMap((g) => g.fixtures.map((f) => ({ f, g })))
-            .sort((a, b) => a.f.kickoff.localeCompare(b.f.kickoff) || a.f.match_id - b.f.match_id)
+            .sort((a, b) => unforecastLast(a.f, b.f))
             .map(({ f, g }) => <FixtureRow key={f.match_id} f={f} group={group} comp={g} />)}
         </section>
       )}
-      {order === "competition" && data?.competitions.map((g) => (
+      {order === "competition" && data && forecastFirst(data.competitions).map((g) => (
         <section key={g.competition_id} className="panel comp" data-competition={g.competition_id}>
           <div className="comp-head">
             <h2>{g.name} <span className="dim">{g.country}</span> <span className="tier">{tierLabel(g.tier)}</span></h2>
@@ -127,7 +139,7 @@ export default function Browser() {
             <CapabilityBadge caps={g.capabilities} />
           </div>
           <FixtureHead group={group} />
-          {g.fixtures.map((f) => <FixtureRow key={f.match_id} f={f} group={group} />)}
+          {[...g.fixtures].sort(unforecastLast).map((f) => <FixtureRow key={f.match_id} f={f} group={group} />)}
         </section>
       ))}
       <p className="note">

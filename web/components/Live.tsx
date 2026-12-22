@@ -19,13 +19,16 @@ export const score = (m: LiveMatch) =>
   m.home_goals == null || m.away_goals == null ? "–" : `${m.home_goals}–${m.away_goals}`;
 
 /** "In play" at the top of the fixture browser: live score beside the pre-match projection
- * and its fair odds, both labelled pre-match: neither is updated in play. */
+ * and its fair odds, both labelled pre-match: neither is updated in play. Only matches with
+ * a pre-match projection are listed; the others are counted (owner, 2026-12-22). */
 export function InPlay({ live, group = "main", order = "kickoff", onOrder }: {
   live: LiveList; group?: string; order?: LiveOrder; onOrder?: (o: LiveOrder) => void;
 }) {
-  if (live.matches.length === 0 && !live.note) return null;
+  const shown = live.matches.filter((m) => m.forecast);
+  const without = live.matches.length - shown.length;
+  if (shown.length === 0 && !live.note) return null;
   const byKickoff = (a: LiveMatch, b: LiveMatch) => a.kickoff.localeCompare(b.kickoff) || a.match_id - b.match_id;
-  const matches = [...live.matches].sort(order === "played"
+  const matches = [...shown].sort(order === "played"
     ? (a, b) => minutesPlayed(b) - minutesPlayed(a) || byKickoff(a, b) : byKickoff);
   return (
     <section className="panel comp in-play">
@@ -34,9 +37,10 @@ export function InPlay({ live, group = "main", order = "kickoff", onOrder }: {
         <span className="dim small">
           Pre-match projection and fair odds, not updated in play; ▲ marks each selection above the market at kickoff, and mkt @ is its average bookmaker odds then.
           {live.fetched_at && <> Scores as of <span className="num">{timeLocal(live.fetched_at)}</span>.</>}
+          {without > 0 && <> <span className="num">{without}</span> more in play without a pre-match projection, not listed.</>}
         </span>
         {live.note && <span className="live-note">{live.note}</span>}
-        {onOrder && live.matches.length > 1 && (
+        {onOrder && shown.length > 1 && (
           <span className="seg seg-inline" role="group" aria-label="Order of the matches in play">
             <button type="button" aria-pressed={order === "kickoff"} onClick={() => onOrder("kickoff")}>By start time</button>
             <button type="button" aria-pressed={order === "played"} onClick={() => onOrder("played")}
@@ -44,7 +48,7 @@ export function InPlay({ live, group = "main", order = "kickoff", onOrder }: {
           </span>
         )}
       </div>
-      {live.matches.length > 0 && (
+      {shown.length > 0 && (
         <div className="fx-head fx-wide">
           <span>Minute</span><span>Match</span>
           {group === "main" ? <><span className="c">Home</span><span className="c">Draw</span>
@@ -73,9 +77,7 @@ export function InPlay({ live, group = "main", order = "kickoff", onOrder }: {
               <TwoWayCell prob={m.forecast.btts} market={m.market} kind="btts" />
               <span className="dim small" title={`published ${timeLocal(m.forecast.generated_at)}`}>pre-match · {m.forecast.milestone}</span>
             </>
-          ) : (
-            <span className="no-proj dim">No projection was published before kickoff.</span>
-          )}
+          ) : null}
         </Link>
       ))}
     </section>

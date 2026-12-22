@@ -322,7 +322,7 @@ P4-a done and verified. P4-b done: replayed (0 alerts since every league was cap
 Order: P4-a first, since without it no monitor reaches anyone. Then P4-b, P4-c and P4-d
 (each small and independent), then P4-e, then P4-f, which shows them all.
 
-- [ ] **P4-g A headline confidence label, backtested first (§13.2; D156, drafted 2026-12-22 before
+- [x] **P4-g A headline confidence label, backtested first (§13.2; D156, drafted 2026-12-22 before
       building; approved 2026-12-22: "others are fine", the recommended choice in each).** Owner, 2026-12-22: "proceed with all 3". D86 (4) chose no label because §13.2
       wants any label decomposable and backtested, and none was. This is that backtest, stated
       before any label is computed.
@@ -371,6 +371,19 @@ Order: P4-a first, since without it no monitor reaches anyone. Then P4-b, P4-c a
       about its forecasts and is left out (a past audit row does not exist either). Lineup,
       cross-league and stability have no past record and stay beside the label. Check 2's gap
       takes one interval clustered by kickoff date (both levels of a date move together).
+
+      **Dev read 2026-12-22, once: FAIL in both scopes, so no headline label is shown**; the
+      components stay as they are, and the live check is not run.
+      - *Five bundles* (19,254 forecasts): 83% are Reduced, because the league had no xG match in
+        the refit's training window, and they score no worse than Standard (Reduced minus
+        Standard +0.014 [-0.002, +0.029] in excess log loss): check 2 fails. Standard itself is
+        calibrated (check 1 passes).
+      - *Phase 1a* (136,652): thin history does mark worse forecasts (Reduced minus Standard
+        +0.042 [+0.027, +0.057]), but Standard misses check 1 narrowly: home and away ECE 0.0062
+        and 0.0065 against floors of 0.0049 and 0.0046, excess -0.003 [-0.005, -0.001], a slight
+        under-confidence that so large a sample can see.
+      - Freshness never fired (weekly refits), so Limited was never used.
+      Nothing is tuned on it. A new label would be a new test with new thresholds.
 
       **Owner choices (D156):**
       1. **Form.** (a) The weakest component, three levels **(recommended)**; (b) a score fitted on

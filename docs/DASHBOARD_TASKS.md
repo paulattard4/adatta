@@ -3205,3 +3205,10 @@ windows.
 - **In play order:** "By start time" or "By time played" (most played first: the clock plus
   stoppage, half-time counted as 45 minutes). Shown when two or more matches are in play; kept in
   the address (`live_order=played`).
+- **Forecast matches first (owner, 2026-12-22):** "can we exclude matches which we do not have
+  projections for from in play and put them last for fixtures". In play lists only matches with
+  a pre-match projection and counts the rest ("N more in play without a pre-match projection,
+  not listed"); with none, the panel is hidden. Fixtures: by start time, forecast rows first, then
+  the rest, each by kickoff; by competition, competitions with any forecast first, and within
+  each, forecast rows first. Web only (`web/components/Live.tsx`, `web/app/page.tsx`). Checked
+  live: 7 matches in play with none forecast (panel hidden); 6 of 20 rows forecast, first.

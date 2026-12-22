@@ -47,7 +47,8 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
                git_commit: str = "unknown", keep_warm: bool = False) -> FastAPI:  # fmt: skip
     """`writer`: the writable sessions of the override endpoints (D95); `sessions` if None.
     `keep_warm`: the slow default views are kept and rebuilt in the background
-    (`adatta.api.warm`), and built once at start-up."""
+    (`adatta.api.warm`), and built once at start-up: fixtures, played and bets; the edge page
+    unfiltered; ops, coverage, teams and knockouts. The digest is not kept: it is posted."""
     from adatta.api.warm import Warm
 
     app = FastAPI(title="adatta dashboard API", docs_url=None, redoc_url=None)
@@ -61,10 +62,6 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
 
     def bets_at(milestone: str | None, markets: str | None) -> Callable[[Session], sc.BetList]:
         return lambda s: views.bets(s, ctx, clock(), milestone, markets)
-
-    if kept is not None:
-        kept.warm({"played": all_played, ("bets", None, None): bets_at(None, None),
-                   "fixtures": all_fixtures})  # fmt: skip
 
     def session() -> Iterator[Session]:
         s = sessions()
@@ -94,12 +91,18 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
         except KeyError:
             raise HTTPException(404, "not a projected-bundle match") from None
 
-    @app.get("/api/ops", response_model=sc.OpsView)
-    def operations(db: Db) -> sc.OpsView:
+    def ops_now(s: Session) -> sc.OpsView:
         from adatta.api import ops
         from adatta.config import get_settings
 
-        return ops.ops_view(db, ctx, clock(), get_settings().api_football_daily_limit)
+        return ops.ops_view(s, ctx, clock(), get_settings().api_football_daily_limit)
+
+    @app.get("/api/ops", response_model=sc.OpsView)
+    def operations(db: Db) -> sc.OpsView:
+        if kept is not None:
+            out: sc.OpsView = kept.get("ops", ops_now)
+            return out
+        return ops_now(db)
 
     @app.get("/api/played", response_model=sc.PlayedList)
     def played(
@@ -147,6 +150,10 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
             return out
         return views.bets(db, ctx, clock(), milestone, markets)
 
+    def edge_at(milestone: str, source: str) -> Callable[[Session], sc.EdgeView]:
+        return lambda s: views.edge(s, ctx, clock(), milestone, source, None, None, None, None,
+                                    None, None, None, None, False, None)  # fmt: skip
+
     @app.get("/api/edge", response_model=sc.EdgeView)
     def edge(
         db: Db,
@@ -165,6 +172,11 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
     ) -> sc.EdgeView:
         """Edge analytics (§16.4, D80); every list filter repeats its parameter; `markets`
         a switcher group's markets (D81) instead of the main three."""
+        bare = (market, selection, competition_id, country, team_level, model, start, end,
+                markets) == (None,) * 9  # fmt: skip
+        if kept is not None and bare and not refresh:
+            out: sc.EdgeView = kept.get(("edge", milestone, source), edge_at(milestone, source))
+            return out
         return views.edge(db, ctx, clock(), milestone, source, market, selection, competition_id,
                           country, team_level, model, start, end, refresh, markets)  # fmt: skip
 
@@ -230,6 +242,9 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
     @app.get("/api/teams", response_model=sc.TeamList)
     def teams(db: Db) -> sc.TeamList:
         """The five bundles' teams at the champion's latest refit (D89)."""
+        if kept is not None:
+            out: sc.TeamList = kept.get("teams", lambda s: tm.listing(s, team_cache))
+            return out
         return tm.listing(db, team_cache)
 
     @app.get("/api/teams/{team_id}", response_model=sc.TeamProfile)
@@ -262,10 +277,16 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
 
     coverage_cache = cv.Coverage(ctx)
 
+    def all_coverage(s: Session) -> sc.CoverageList:
+        return cv.overview(s, coverage_cache, clock())
+
     @app.get("/api/coverage", response_model=sc.CoverageList)
     def coverage(db: Db) -> sc.CoverageList:
         """Every stored competition: config, capability audit, serving model, bridges (D92)."""
-        return cv.overview(db, coverage_cache, clock())
+        if kept is not None:
+            out: sc.CoverageList = kept.get("coverage", all_coverage)
+            return out
+        return all_coverage(db)
 
     @app.get("/api/coverage/{competition_id}", response_model=sc.CoverageDetail)
     def coverage_one(db: Db, competition_id: Annotated[int, Path(ge=1)]) -> sc.CoverageDetail:
@@ -279,12 +300,18 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
 
     ko_cache = ko.Cache()
 
+    def all_knockouts(s: Session) -> sc.KnockoutList:
+        now = clock()
+        out: sc.KnockoutList = ko_cache.get("all", now, lambda: ko.overview(s, ctx, now))
+        return out
+
     @app.get("/api/knockouts", response_model=sc.KnockoutList)
     def knockouts(db: Db) -> sc.KnockoutList:
         """Every knockout tie of the current cup, UEFA and national rounds (§16.10, D94)."""
-        now = clock()
-        out: sc.KnockoutList = ko_cache.get("all", now, lambda: ko.overview(db, ctx, now))
-        return out
+        if kept is not None:
+            out: sc.KnockoutList = kept.get("knockouts", all_knockouts)
+            return out
+        return all_knockouts(db)
 
     @app.get("/api/knockouts/round", response_model=sc.KnockoutRound)
     def knockout_round(
@@ -401,6 +428,13 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
         db.commit()
         return aov.panel(db, ctx, match_id, now)
 
+    if kept is not None:  # the pages people open first, then the rest
+        kept.warm({"fixtures": all_fixtures, "played": all_played,
+                   ("bets", None, None): bets_at(None, None),
+                   ("edge", "T-24h", "consensus"): edge_at("T-24h", "consensus"),
+                   "ops": ops_now, "coverage": all_coverage, "knockouts": all_knockouts,
+                   "teams": lambda s: tm.listing(s, team_cache),
+                   "backtests": lambda _: bt.listing(explorer)})  # fmt: skip
     return app
 
 

@@ -4993,6 +4993,22 @@ model should be asked to beat league levels plus Elo instead.
 - Leakage on the real data: 0 of 50 changed, with club results and league levels cut too.
 - The first league levels are 1 July 2017's, so x starts in the 2017/18 season.
 
+**Read 2026-12-22, once (run 51026607664): FAILS on dev; nothing served changes.** One of the 16
+refit parts hit GitHub's 6-hour limit after 9 of its 10 refits (a technical failure); that part
+alone was rerun in the same run and commit, its 9 refits read from the cache, and the judge then
+ran. 1,464 of 4,137 matches have an x, 151 refits. The term minus the served model:
+- log loss -0.0004 [-0.0011, +0.0002] (-0.05%), upper bound +0.02%; RPS -0.0001 [-0.0003,
+  +0.0001] (-0.06%), upper bound +0.05%: check 1 passes (route 2), but the gain is about nil.
+- beta +0.004 [-0.311, +0.299] at the last refit (prior sd 0.25: +0.001; 1: +0.003): **check 2
+  fails**, the data do not move beta off 0.
+- Segments (from 100 matches): none worse by more than 1.0% (qualifiers +0.01%, friendlies
+  -0.16%); calibration (D85) against the served model passes on all three outcomes; inference 0
+  of 151 refits fail, worst R-hat 1.010, one rerun; leakage 0 of 50.
+- By year the small gain is all in 2019-2020 (-0.19%, -0.22%); 2021-2023 are +0.01% to +0.02%.
+
+So a UEFA side's recent squads, by club strength against its own usual, add nothing the served
+model's ratings do not already hold. The idea is closed; a live test is not drafted.
+
 ## National teams: missing regulars (D115; drafted 2026-12-08 before building, approved 2026-12-08)
 
 Owner, 2026-12-08: "how are we tackling squad strength chnages with regards to callups there",
@@ -8952,6 +8968,32 @@ have no 2025 tie and may no longer be played.
 - **Reported beside the gate:** ties on neutral ground (730 on dev), where A1's form keeps the home
   term, and ties with a side under 10 league matches of history (484).
 - **Next:** `dev`, once, from 2026-12-22 after D150's run; about two minutes on this computer.
+
+**Read 2026-12-22, once (`reports/baseline_cups/dev.json`, run dev-20261222T164702Z): FAILS on
+dev; the holdout (`cups_b`) stays shut and these cups stay without forecasts.**
+- **A crash before any score, fixed before the read:** the first attempt stopped while scoring
+  (nothing written, nothing printed): two dev results (matches 318883 and 320703, both FT, 2023)
+  hold the home side's 90' score only. The rule kept a tie with one side's score; it now keeps one
+  with both, or a level one, and leaves the rest out, filling nothing in (principle 8). The gate
+  is unchanged. One tie more is left out: 5,263 scored, 2 of the 6,210 since 2017 left out. The
+  manifest's code SHA is a72a290 plus this fix, committed with this record.
+- **Against division rates, 5,263 ties:** 1X2 log loss -3.60% (-0.0358 [-0.0477, -0.0239]) and
+  RPS -5.65% (-0.0119 [-0.0156, -0.0081]): both pass. Tail mass 0.0005: passes. Leakage 0 of 70.
+- **D85 calibration fails on all three outcomes:** home bias +0.0133 (se 0.0068) against the
+  comparator's +0.0136; draw slope 0.769 [0.574, 0.963] against 1.170 (too spread); away bias
+  -0.0225 (se 0.0066) against -0.0050, ECE 0.0323 against 0.0116. Away wins are forecast too
+  rarely.
+- **Six segments worse than 1.0%:** away side from the higher division, RPS +1.64% and log loss
+  +1.02% (1,212 ties); BTTS in 2022 +1.33%, in wave A's countries +1.13%; over 2.5 with the home
+  side higher +1.17%, in 2020 +1.01%.
+- **The terms:** h 0.96 to 1.07 and s 1.07 to 1.19 by year, none at a bound.
+- **Reported:** A1 with the two terms against the plain rates, log loss -10.17% and RPS -16.24%;
+  A1's plain form -3.41% and -5.30%; neutral ground -2.54% [-5.36%, +0.27%]; a side under 10
+  league matches +2.23% [-1.46%, +5.92%].
+
+So the form ranks the sides well but leans to the side at home, and most of all where the away
+side is the stronger club: the strength gap is shrunk too little away from home. A retest would be
+a new decision with a new form, judged on dev that has now been seen; the holdout is not opened.
 
 ### Team to qualify for every knockout, sooner (drafted 2026-12-16 before building; D131, approved 2026-12-16: "approve all four")
 

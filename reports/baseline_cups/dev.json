@@ -1,0 +1,929 @@
+{
+ "window": "dev",
+ "terms": [
+  {
+   "year": 2019,
+   "trained_on": 739,
+   "scored": 620,
+   "h": 0.9913715719333842,
+   "s": 1.0645616095464376,
+   "at_bound": false
+  },
+  {
+   "year": 2020,
+   "trained_on": 1565,
+   "scored": 762,
+   "h": 1.0726237996153278,
+   "s": 1.1213553480397331,
+   "at_bound": false
+  },
+  {
+   "year": 2021,
+   "trained_on": 2327,
+   "scored": 1209,
+   "h": 1.0264134029742937,
+   "s": 1.1904325172327042,
+   "at_bound": false
+  },
+  {
+   "year": 2022,
+   "trained_on": 3536,
+   "scored": 1095,
+   "h": 0.9587672356318612,
+   "s": 1.1721954449590002,
+   "at_bound": false
+  },
+  {
+   "year": 2023,
+   "trained_on": 4631,
+   "scored": 1175,
+   "h": 0.9597120197804017,
+   "s": 1.1717029706844027,
+   "at_bound": false
+  },
+  {
+   "year": 2024,
+   "trained_on": 5806,
+   "scored": 402,
+   "h": 0.9704764078711532,
+   "s": 1.1646009382081326,
+   "at_bound": false
+  }
+ ],
+ "counts": [
+  {
+   "country": "Andorra",
+   "both_fitted": 62,
+   "level": 0,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 25,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Armenia",
+   "both_fitted": 66,
+   "level": 0,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 27,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Austria",
+   "both_fitted": 123,
+   "level": 0,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 40,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Azerbaijan",
+   "both_fitted": 130,
+   "level": 0,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 41,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Belarus",
+   "both_fitted": 167,
+   "level": 0,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 47,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Belgium",
+   "both_fitted": 124,
+   "level": 1,
+   "corrected": 1,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 37,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Bosnia",
+   "both_fitted": 198,
+   "level": 10,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 54,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Bulgaria",
+   "both_fitted": 164,
+   "level": 0,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 50,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Croatia",
+   "both_fitted": 81,
+   "level": 0,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 42,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Cyprus",
+   "both_fitted": 194,
+   "level": 0,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 82,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Czech-Republic",
+   "both_fitted": 122,
+   "level": 0,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 50,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Denmark",
+   "both_fitted": 162,
+   "level": 3,
+   "corrected": 1,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 74,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Finland",
+   "both_fitted": 302,
+   "level": 0,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 71,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Georgia",
+   "both_fitted": 71,
+   "level": 0,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 29,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Greece",
+   "both_fitted": 333,
+   "level": 2,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 83,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Hungary",
+   "both_fitted": 214,
+   "level": 3,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 57,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Iceland",
+   "both_fitted": 400,
+   "level": 3,
+   "corrected": 1,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 72,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Israel",
+   "both_fitted": 314,
+   "level": 0,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 79,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Kazakhstan",
+   "both_fitted": 227,
+   "level": 4,
+   "corrected": 4,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 60,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Latvia",
+   "both_fitted": 64,
+   "level": 0,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 26,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Macedonia",
+   "both_fitted": 96,
+   "level": 3,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 24,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Moldova",
+   "both_fitted": 61,
+   "level": 2,
+   "corrected": 1,
+   "left_out": 1,
+   "no_fit": 0,
+   "refits": 24,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Netherlands",
+   "both_fitted": 208,
+   "level": 0,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 51,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Northern-Ireland",
+   "both_fitted": 215,
+   "level": 3,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 67,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Norway",
+   "both_fitted": 89,
+   "level": 0,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 28,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Portugal",
+   "both_fitted": 386,
+   "level": 4,
+   "corrected": 1,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 92,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Romania",
+   "both_fitted": 207,
+   "level": 0,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 52,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Scotland",
+   "both_fitted": 271,
+   "level": 0,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 84,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Serbia",
+   "both_fitted": 107,
+   "level": 0,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 33,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Slovakia",
+   "both_fitted": 84,
+   "level": 0,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 39,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Slovenia",
+   "both_fitted": 90,
+   "level": 1,
+   "corrected": 0,
+   "left_out": 1,
+   "no_fit": 0,
+   "refits": 33,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Sweden",
+   "both_fitted": 197,
+   "level": 0,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 33,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Turkey",
+   "both_fitted": 245,
+   "level": 0,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 62,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Ukraine",
+   "both_fitted": 137,
+   "level": 0,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 41,
+   "checked": 2,
+   "leaks": 0
+  },
+  {
+   "country": "Wales",
+   "both_fitted": 299,
+   "level": 10,
+   "corrected": 0,
+   "left_out": 0,
+   "no_fit": 0,
+   "refits": 65,
+   "checked": 2,
+   "leaks": 0
+  }
+ ],
+ "leakage": {
+  "checked": 70,
+  "changed": 0
+ },
+ "verdict": {
+  "n": 5263,
+  "checks": [
+   {
+    "name": "1X2:log_loss better than division_rates",
+    "n": 5263.0,
+    "mean_diff": -0.03584611534976598,
+    "lo": -0.047747854458831056,
+    "hi": -0.0239443762407009,
+    "rel": -0.03599705046405061,
+    "ref": 0.9958070143987111,
+    "passed": true
+   },
+   {
+    "name": "1X2:rps better than division_rates",
+    "n": 5263.0,
+    "mean_diff": -0.011882394610430355,
+    "lo": -0.015643135264115152,
+    "hi": -0.008121653956745557,
+    "rel": -0.05650400077691692,
+    "ref": 0.21029297832100705,
+    "passed": true
+   },
+   {
+    "name": "D85 home",
+    "line": "slope 0.984 [0.911, 1.056] (comparator 0.995): pass; bias +0.0133 (se 0.0068, comparator +0.0136): FAIL; ECE 0.0186 (comparator 0.0167, reported)",
+    "passed": false
+   },
+   {
+    "name": "D85 draw",
+    "line": "slope 0.769 [0.574, 0.963] (comparator 1.170): FAIL; bias +0.0092 (se 0.0057, comparator -0.0086): pass; ECE 0.0138 (comparator 0.0121, reported)",
+    "passed": false
+   },
+   {
+    "name": "D85 away",
+    "line": "slope 0.926 [0.854, 0.997] (comparator 0.972): pass; bias -0.0225 (se 0.0066, comparator -0.0050): FAIL; ECE 0.0323 (comparator 0.0116, reported)",
+    "passed": false
+   },
+   {
+    "name": "no segment worse",
+    "worst": {
+     "segment": "division=away_higher",
+     "metric": "1X2:rps",
+     "n": 1212.0,
+     "rel": 0.01638278252208177
+    },
+    "passed": false
+   },
+   {
+    "name": "tail mass",
+    "value": 0.00048019749170191695,
+    "passed": true
+   }
+  ],
+  "segments": [
+   {
+    "segment": "division=away_higher",
+    "metric": "1X2:rps",
+    "n": 1212.0,
+    "rel": 0.01638278252208177
+   },
+   {
+    "segment": "season=2022",
+    "metric": "BTTS:log_loss",
+    "n": 1148.0,
+    "rel": 0.013346467626979793
+   },
+   {
+    "segment": "division=home_higher",
+    "metric": "OU2.5:log_loss",
+    "n": 873.0,
+    "rel": 0.011734072340962206
+   },
+   {
+    "segment": "family=p6a",
+    "metric": "BTTS:log_loss",
+    "n": 1078.0,
+    "rel": 0.011322267119485974
+   },
+   {
+    "segment": "division=away_higher",
+    "metric": "1X2:log_loss",
+    "n": 1212.0,
+    "rel": 0.01017071032262983
+   },
+   {
+    "segment": "season=2020",
+    "metric": "OU2.5:log_loss",
+    "n": 892.0,
+    "rel": 0.010132855139336134
+   },
+   {
+    "segment": "division=away_higher",
+    "metric": "BTTS:log_loss",
+    "n": 1209.0,
+    "rel": 0.00984704045570066
+   },
+   {
+    "segment": "stage=group",
+    "metric": "BTTS:log_loss",
+    "n": 1080.0,
+    "rel": 0.004032342204974962
+   },
+   {
+    "segment": "division=same",
+    "metric": "BTTS:log_loss",
+    "n": 3155.0,
+    "rel": 0.003544229617640857
+   },
+   {
+    "segment": "stage=group",
+    "metric": "OU2.5:log_loss",
+    "n": 1080.0,
+    "rel": 0.003005428195090522
+   },
+   {
+    "segment": "season=2019",
+    "metric": "OU2.5:log_loss",
+    "n": 905.0,
+    "rel": 0.0028405450185399776
+   },
+   {
+    "segment": "season=2021",
+    "metric": "BTTS:log_loss",
+    "n": 1120.0,
+    "rel": 0.0019434995566427185
+   },
+   {
+    "segment": "stage=knockout",
+    "metric": "BTTS:log_loss",
+    "n": 4157.0,
+    "rel": 0.0018876697432336342
+   },
+   {
+    "segment": "season=2023",
+    "metric": "BTTS:log_loss",
+    "n": 1172.0,
+    "rel": 0.0017050252651915226
+   },
+   {
+    "segment": "family=c2",
+    "metric": "BTTS:log_loss",
+    "n": 1323.0,
+    "rel": 0.0013149708876499923
+   },
+   {
+    "segment": "family=c2",
+    "metric": "OU2.5:log_loss",
+    "n": 1323.0,
+    "rel": -0.00025515087945762385
+   },
+   {
+    "segment": "family=p6b",
+    "metric": "BTTS:log_loss",
+    "n": 2836.0,
+    "rel": -0.0006024464032504129
+   },
+   {
+    "segment": "season=2019",
+    "metric": "BTTS:log_loss",
+    "n": 905.0,
+    "rel": -0.0021807804800520257
+   },
+   {
+    "segment": "season=2023",
+    "metric": "OU2.5:log_loss",
+    "n": 1172.0,
+    "rel": -0.0035375988304175293
+   },
+   {
+    "segment": "season=2022",
+    "metric": "OU2.5:log_loss",
+    "n": 1148.0,
+    "rel": -0.00541727299387376
+   },
+   {
+    "segment": "season=2020",
+    "metric": "BTTS:log_loss",
+    "n": 892.0,
+    "rel": -0.005885490451712587
+   },
+   {
+    "segment": "family=p6b",
+    "metric": "OU2.5:log_loss",
+    "n": 2836.0,
+    "rel": -0.009878685820550556
+   },
+   {
+    "segment": "division=away_higher",
+    "metric": "OU2.5:log_loss",
+    "n": 1209.0,
+    "rel": -0.01244259274993219
+   },
+   {
+    "segment": "division=home_higher",
+    "metric": "BTTS:log_loss",
+    "n": 873.0,
+    "rel": -0.012446998321342977
+   },
+   {
+    "segment": "stage=knockout",
+    "metric": "OU2.5:log_loss",
+    "n": 4157.0,
+    "rel": -0.013751777756247884
+   },
+   {
+    "segment": "division=home_higher",
+    "metric": "1X2:rps",
+    "n": 876.0,
+    "rel": -0.014111770383245055
+   },
+   {
+    "segment": "division=same",
+    "metric": "OU2.5:log_loss",
+    "n": 3155.0,
+    "rel": -0.01526269220951126
+   },
+   {
+    "segment": "division=home_higher",
+    "metric": "1X2:log_loss",
+    "n": 876.0,
+    "rel": -0.023358335790305284
+   },
+   {
+    "segment": "family=p6a",
+    "metric": "OU2.5:log_loss",
+    "n": 1078.0,
+    "rel": -0.023739801815099437
+   },
+   {
+    "segment": "season=2021",
+    "metric": "1X2:log_loss",
+    "n": 1127.0,
+    "rel": -0.024152773942948687
+   },
+   {
+    "segment": "season=2019",
+    "metric": "1X2:log_loss",
+    "n": 906.0,
+    "rel": -0.02496393428771191
+   },
+   {
+    "segment": "family=p6b",
+    "metric": "1X2:log_loss",
+    "n": 2858.0,
+    "rel": -0.025826284118612576
+   },
+   {
+    "segment": "stage=group",
+    "metric": "1X2:log_loss",
+    "n": 1080.0,
+    "rel": -0.028011477598592013
+   },
+   {
+    "segment": "season=2019",
+    "metric": "1X2:rps",
+    "n": 906.0,
+    "rel": -0.031414835639338896
+   },
+   {
+    "segment": "season=2020",
+    "metric": "1X2:log_loss",
+    "n": 895.0,
+    "rel": -0.0318685953348673
+   },
+   {
+    "segment": "family=p6a",
+    "metric": "1X2:log_loss",
+    "n": 1081.0,
+    "rel": -0.03532275161161294
+   },
+   {
+    "segment": "season=2021",
+    "metric": "1X2:rps",
+    "n": 1127.0,
+    "rel": -0.03657686993953639
+   },
+   {
+    "segment": "stage=knockout",
+    "metric": "1X2:log_loss",
+    "n": 4183.0,
+    "rel": -0.03808267731544371
+   },
+   {
+    "segment": "season=2022",
+    "metric": "1X2:log_loss",
+    "n": 1156.0,
+    "rel": -0.040614119466092675
+   },
+   {
+    "segment": "family=p6b",
+    "metric": "1X2:rps",
+    "n": 2858.0,
+    "rel": -0.04298339627018092
+   },
+   {
+    "segment": "stage=group",
+    "metric": "1X2:rps",
+    "n": 1080.0,
+    "rel": -0.04636880615978381
+   },
+   {
+    "segment": "season=2021",
+    "metric": "OU2.5:log_loss",
+    "n": 1120.0,
+    "rel": -0.04907540349441216
+   },
+   {
+    "segment": "family=p6a",
+    "metric": "1X2:rps",
+    "n": 1081.0,
+    "rel": -0.05362639741338673
+   },
+   {
+    "segment": "division=same",
+    "metric": "1X2:log_loss",
+    "n": 3175.0,
+    "rel": -0.05379040850444227
+   },
+   {
+    "segment": "season=2020",
+    "metric": "1X2:rps",
+    "n": 895.0,
+    "rel": -0.053929175559825904
+   },
+   {
+    "segment": "season=2023",
+    "metric": "1X2:log_loss",
+    "n": 1179.0,
+    "rel": -0.05454106196523462
+   },
+   {
+    "segment": "family=c2",
+    "metric": "1X2:log_loss",
+    "n": 1324.0,
+    "rel": -0.058142789788786196
+   },
+   {
+    "segment": "stage=knockout",
+    "metric": "1X2:rps",
+    "n": 4183.0,
+    "rel": -0.059138986345663225
+   },
+   {
+    "segment": "season=2022",
+    "metric": "1X2:rps",
+    "n": 1156.0,
+    "rel": -0.06717720696661725
+   },
+   {
+    "segment": "season=2023",
+    "metric": "1X2:rps",
+    "n": 1179.0,
+    "rel": -0.08623485931313898
+   },
+   {
+    "segment": "division=same",
+    "metric": "1X2:rps",
+    "n": 3175.0,
+    "rel": -0.08709362180982871
+   },
+   {
+    "segment": "family=c2",
+    "metric": "1X2:rps",
+    "n": 1324.0,
+    "rel": -0.08763588710999576
+   }
+  ],
+  "reported": {
+   "a1_two_terms 1X2:log_loss": {
+    "n": 5263.0,
+    "mean_diff": -0.10871110290973832,
+    "lo": -0.12098872853361187,
+    "hi": -0.09643347728586477,
+    "rel": -0.10172541501086435,
+    "ref": 1.0686720019586835
+   },
+   "a1_plain 1X2:log_loss": {
+    "n": 5263.0,
+    "mean_diff": -0.033948666540411114,
+    "lo": -0.044896238145250664,
+    "hi": -0.023001094935571564,
+    "rel": -0.03409161217940408,
+    "ref": 0.9958070143987111
+   },
+   "a1_two_terms 1X2:rps": {
+    "n": 5263.0,
+    "mean_diff": -0.03845736155378435,
+    "lo": -0.042339539204812905,
+    "hi": -0.03457518390275579,
+    "rel": -0.16235781296140878,
+    "ref": 0.23686794526436106
+   },
+   "a1_plain 1X2:rps": {
+    "n": 5263.0,
+    "mean_diff": -0.011146968165701416,
+    "lo": -0.014693864169100438,
+    "hi": -0.007600072162302395,
+    "rel": -0.05300684908597302,
+    "ref": 0.21029297832100705
+   },
+   "neutral ground 1X2:log_loss": {
+    "n": 730.0,
+    "mean_diff": -0.025913292571117155,
+    "lo": -0.05456961426995975,
+    "hi": 0.0027430291277254423,
+    "rel": -0.02543368643496774,
+    "ref": 1.0188571223198704
+   },
+   "side under 10 matches 1X2:log_loss": {
+    "n": 484.0,
+    "mean_diff": 0.021232947509983214,
+    "lo": -0.013907090856146023,
+    "hi": 0.05637298587611245,
+    "rel": 0.022286477154073486,
+    "ref": 0.9527278521048038
+   }
+  },
+  "passed": false
+ },
+ "manifest": {
+  "run": "dev-20261222T164702Z",
+  "at": "2026-12-22T16:49:05+00:00",
+  "code_sha": "a72a290481360d8acff969c15e769dfaa3f864d9-dirty",
+  "seasons": [
+   2017,
+   2018,
+   2019,
+   2020,
+   2021,
+   2022,
+   2023
+  ],
+  "seed": 20261221,
+  "ties": 6208,
+  "data": "228964d18a4b06c0a1ded7b85e127adb32d6f1ff9ba4cc6e1b8c9bd95ec0e683",
+  "gate": {
+   "opening": "cups_b",
+   "model": "a1_two_terms",
+   "comparator": "division_rates",
+   "reported": [
+    "a1_plain",
+    "plain_rates"
+   ],
+   "terms_from": 2017,
+   "dev_seasons": [
+    2019,
+    2020,
+    2021,
+    2022,
+    2023
+   ],
+   "holdout_seasons": [
+    2024,
+    2025
+   ],
+   "metrics": [
+    "1X2:log_loss",
+    "1X2:rps"
+   ],
+   "segment_metrics": [
+    "1X2:log_loss",
+    "1X2:rps",
+    "OU2.5:log_loss",
+    "BTTS:log_loss"
+   ],
+   "segments": [
+    "division",
+    "season",
+    "stage",
+    "family"
+   ],
+   "max_segment_rel_worse": 0.01,
+   "calibration": "d85_baseline",
+   "max_tail": 0.001,
+   "leakage_sample": 50,
+   "cup_min_ties": 20
+  },
+  "python": "3.12.13",
+  "versions": {
+   "numpy": "2.5.4",
+   "polars": "2.1.0",
+   "scipy": "1.18.1"
+  }
+ }
+}

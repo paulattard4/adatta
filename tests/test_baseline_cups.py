@@ -103,6 +103,21 @@ def test_a_one_match_tie_past_90_with_a_winner_at_90_is_a_draw_without_a_score()
     assert t.select("level", "hg").rows() == [(True, None), (False, 2)] and n["corrected"] == 1
 
 
+def test_a_tie_with_one_sides_score_alone_is_left_out() -> None:
+    """The provider has two dev results with the home side's 90' score only, and two-legged
+    ties past 90 with one; nothing is filled in (principle 8)."""
+    side = pl.DataFrame({"team": [1, 2], "season": [2020, 2020], "league_id": [10, 10],
+                         "div": [1, 1]})  # fmt: skip
+    t, n = bc.shape(_ties([{"home": 1, "away": 2, "status": "FT", "hg": 2, "ag": None},
+                           {"home": 1, "away": 2, "status": "AET", "hg": None, "ag": 0,
+                            "single": False},
+                           {"home": 1, "away": 2, "status": "AET", "hg": 0, "ag": None},
+                           {"home": 1, "away": 2, "status": "FT", "hg": 1, "ag": 1}]),
+                    side)  # fmt: skip
+    assert t.select("match_id", "level").rows() == [(2, True), (3, False)]
+    assert n["left_out"] == 2
+
+
 def test_a_pair_listed_twice_met_once_and_a_second_leg_makes_two() -> None:
     later = AT + timedelta(days=14)
     met = [

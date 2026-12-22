@@ -173,7 +173,8 @@ def shape(ties: pl.DataFrame, side: pl.DataFrame) -> tuple[pl.DataFrame, Counter
     t = t.with_columns(
         [pl.when("level").then(None).otherwise(c).cast(pl.Int64).alias(c) for c in ("hg", "ag")]
     )
-    keep = pl.col("hg").is_not_null() | pl.col("level")
+    # Both 90' scores, or a level pair; one side's score alone is left out (D151, 2026-12-22).
+    keep = (pl.col("hg").is_not_null() & pl.col("ag").is_not_null()) | pl.col("level")
     n = Counter({"both_fitted": t.height, "level": int(t["level"].sum()),
                  "corrected": int(t["corrected"].sum()),
                  "left_out": t.filter(~keep).height})  # fmt: skip

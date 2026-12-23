@@ -268,6 +268,9 @@ rounds:
     Relegation Round: phase
     Championship Round: phase
     Relegation Round - Final: excluded
+    # classed 2026-12-23 (found with the run 51315938155 failures): 2025/26's two-leg play-off
+    # against a top-flight side (June 2026)
+    Final: excluded
   107:   # Poland I Liga
     Regular Season: regular
     Promotion Play-offs - Semi-finals: excluded
@@ -296,6 +299,10 @@ rounds:
     Regular Season: regular
     Final: excluded
     Relegation Round: phase
+    # classed 2026-12-23 after the serve run failed on it as unclassed (run 51315938155): the current
+    # season, loaded when its live capture was switched on (D152): the provider's label for 2026's whole
+    # round robin (135 matches, April to October; 2025's "Regular Season")
+    Group Stage: regular
   316:   # Bosnia 1st League - FBiH
     FBiH: regular
     Regular Season: regular
@@ -341,6 +348,10 @@ rounds:
     Regular Season: regular
     Promotion Play-offs - Semi-finals: excluded
     Promotion Play-offs - Final: excluded
+    # classed 2026-12-23 after the serve run failed on it as unclassed (run 51315938155): the current
+    # season, loaded when its live capture was switched on (D152): 2026's promotion play-offs, relabelled
+    Semi-finals: excluded
+    Final: excluded
   418:   # Azerbaijan Birinci Dasta
     Regular Season: regular
     Final: excluded
@@ -425,3 +436,5 @@ rounds:
     Regular Season: regular
     Promotion Round: phase
     Championship Round: phase
+    # classed 2026-12-23 (found with the run 51315938155 failures): 2019/20's one play-off match
+    Promotion Play-offs: excluded

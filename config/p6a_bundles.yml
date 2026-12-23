@@ -149,6 +149,11 @@ rounds:
     Quarter-finals: excluded
     Semi-finals: excluded
     Final: excluded
+    # classed 2026-12-23 after the serve run failed on it as unclassed (run 51315938155): the current
+    # season, loaded when its live capture was switched on (D152): 2026's play-offs
+    Quarter-finals - Promotion: excluded
+    Semi-finals - Relegation: excluded
+    Final-Relegation: excluded
   113:  # Allsvenskan
     Regular Season: regular
     Relegation Round: excluded   # play-off against the Superettan

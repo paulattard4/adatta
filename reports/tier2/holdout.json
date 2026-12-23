@@ -1,0 +1,4384 @@
+{
+ "window": "holdout",
+ "verdicts": {
+  "95": {
+   "family": "c2",
+   "bundle": "portugal",
+   "n": 573,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 573,
+     "rel": -0.0009549907625830065,
+     "lo": -0.016426466618503947,
+     "hi": 0.01451648509333793,
+     "sd": 0.18895264843858856,
+     "detectable": 0.022102108365601336,
+     "pass": false
+    },
+    {
+     "check": "1X2:rps",
+     "n": 573,
+     "rel": -0.0035116128791378588,
+     "lo": -0.028164515498219758,
+     "hi": 0.021141289739944037,
+     "sd": 0.3010851249715414,
+     "detectable": 0.03521843231297414,
+     "pass": false
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.595 [0.135, 1.056] (comparator -0.221): pass; bias -0.0189 (se 0.0206, comparator -0.0224): pass; ECE 0.0688 (comparator 0.0324, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.104 [-1.641, 1.848] (comparator 3.239): pass; bias +0.0099 (se 0.0182, comparator +0.0215): pass; ECE 0.0403 (comparator 0.0527, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.476 [-0.004, 0.956] (comparator -4.108): FAIL; bias +0.0090 (se 0.0196, comparator +0.0009): pass; ECE 0.0415 (comparator 0.0506, reported)",
+     "pass": false
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 573,
+     "rel": 0.017826654649766703,
+     "lo": 0.0014536960647359813,
+     "hi": 0.03419961323479742,
+     "sd": 0.19996242868019054,
+     "detectable": 0.02338994083575817,
+     "served": false
+    },
+    "BTTS:log_loss": {
+     "n": 573,
+     "rel": 0.004441927698258368,
+     "lo": -0.010557277167482192,
+     "hi": 0.019441132563998927,
+     "sd": 0.18318481767659012,
+     "detectable": 0.02142743552248651,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "89": {
+   "family": "c2",
+   "bundle": "netherlands",
+   "n": 760,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 760,
+     "rel": -0.029493498049746675,
+     "lo": -0.04769101673664697,
+     "hi": -0.011295979362846384,
+     "sd": 0.2559545762727617,
+     "detectable": 0.025996455267000416,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 760,
+     "rel": -0.0457820420898719,
+     "lo": -0.07483774816609992,
+     "hi": -0.01672633601364387,
+     "sd": 0.40867884600115434,
+     "detectable": 0.04150815153746861,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.835 [0.550, 1.120] (comparator -1.093): pass; bias +0.0103 (se 0.0180, comparator +0.0061): pass; ECE 0.0245 (comparator 0.0408, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.949 [-0.261, 2.160] (comparator -8.277): pass; bias +0.0125 (se 0.0151, comparator +0.0077): pass; ECE 0.0281 (comparator 0.0485, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.915 [0.617, 1.214] (comparator -2.475): pass; bias -0.0228 (se 0.0171, comparator -0.0138): pass; ECE 0.0452 (comparator 0.0427, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 760,
+     "rel": 0.005863917166786955,
+     "lo": -0.010278899581568924,
+     "hi": 0.022006733915142834,
+     "sd": 0.22705446230142443,
+     "detectable": 0.023061166783365537,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 760,
+     "rel": 0.006607198479555307,
+     "lo": -0.007693550417124705,
+     "hi": 0.02090794737623532,
+     "sd": 0.20114512243187524,
+     "detectable": 0.020429641280971446,
+     "served": true
+    }
+   },
+   "pass": true
+  },
+  "145": {
+   "family": "c2",
+   "bundle": "belgium",
+   "n": 457,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 457,
+     "rel": -0.06740744527460239,
+     "lo": -0.09108261448093553,
+     "hi": -0.04373227606826926,
+     "sd": 0.25822311765129197,
+     "detectable": 0.03382167029476163,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 457,
+     "rel": -0.10985792028252613,
+     "lo": -0.14847041221750093,
+     "hi": -0.07124542834755133,
+     "sd": 0.4211432645249014,
+     "detectable": 0.055160702764249704,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.344 [0.973, 1.715] (comparator -9.452): pass; bias -0.0139 (se 0.0230, comparator -0.0127): pass; ECE 0.0550 (comparator 0.0756, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.033 [-1.492, 1.559] (comparator -6.091): pass; bias +0.0008 (se 0.0201, comparator -0.0203): pass; ECE 0.0267 (comparator 0.0591, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.188 [0.816, 1.559] (comparator -22.234): pass; bias +0.0131 (se 0.0222, comparator +0.0331): pass; ECE 0.0393 (comparator 0.0668, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 457,
+     "rel": 0.01954568471908791,
+     "lo": -0.0031529320314618928,
+     "hi": 0.04224430146963771,
+     "sd": 0.24757194056847126,
+     "detectable": 0.03242659535792829,
+     "served": false
+    },
+    "BTTS:log_loss": {
+     "n": 457,
+     "rel": 0.017885261365579674,
+     "lo": 0.001869860962324961,
+     "hi": 0.03390066176883439,
+     "sd": 0.1746786511437446,
+     "detectable": 0.02287914343322102,
+     "served": false
+    }
+   },
+   "pass": true
+  },
+  "219": {
+   "family": "c2",
+   "bundle": "austria",
+   "n": 433,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 433,
+     "rel": -0.030332594989972605,
+     "lo": -0.055005434973841714,
+     "hi": -0.005659755006103492,
+     "sd": 0.261943133789727,
+     "detectable": 0.03524691426267017,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 433,
+     "rel": -0.049196924078384614,
+     "lo": -0.08668108467737654,
+     "hi": -0.011712763479392702,
+     "sd": 0.3979565587584058,
+     "detectable": 0.05354880085570273,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.915 [0.515, 1.316] (comparator -1.000): pass; bias -0.0088 (se 0.0237, comparator +0.0155): pass; ECE 0.0484 (comparator 0.0708, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.661 [-0.601, 1.922] (comparator -7.301): pass; bias +0.0135 (se 0.0206, comparator -0.0224): pass; ECE 0.0697 (comparator 0.0545, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.914 [0.502, 1.327] (comparator -4.114): pass; bias -0.0047 (se 0.0228, comparator +0.0069): pass; ECE 0.0573 (comparator 0.0532, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 433,
+     "rel": -0.02746357083191938,
+     "lo": -0.05863239036624793,
+     "hi": 0.003705248702409167,
+     "sd": 0.33090873489579353,
+     "detectable": 0.04452688504904079,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 433,
+     "rel": -0.01680848059115626,
+     "lo": -0.041789762832919804,
+     "hi": 0.008172801650607278,
+     "sd": 0.2652177601269815,
+     "detectable": 0.0356875460596622,
+     "served": true
+    }
+   },
+   "pass": true
+  },
+  "180": {
+   "family": "c2",
+   "bundle": "scotland",
+   "n": 350,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 350,
+     "rel": -0.018644361046728446,
+     "lo": -0.04412183517702549,
+     "hi": 0.006833113083568607,
+     "sd": 0.24318362060195908,
+     "detectable": 0.03639639161471007,
+     "pass": false
+    },
+    {
+     "check": "1X2:rps",
+     "n": 350,
+     "rel": -0.031060134087261774,
+     "lo": -0.07233785947006703,
+     "hi": 0.01021759129554349,
+     "sd": 0.3939977196117336,
+     "detectable": 0.05896817911829323,
+     "pass": false
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.788 [0.352, 1.223] (comparator -5.350): pass; bias -0.0164 (se 0.0265, comparator -0.0296): pass; ECE 0.0487 (comparator 0.0794, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.209 [-1.201, 1.619] (comparator -2.993): pass; bias -0.0192 (se 0.0243, comparator -0.0125): pass; ECE 0.0648 (comparator 0.0618, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.651 [0.181, 1.121] (comparator -7.610): pass; bias +0.0356 (se 0.0238, comparator +0.0421): pass; ECE 0.0590 (comparator 0.0602, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 350,
+     "rel": 0.025365607051673723,
+     "lo": 0.0009402512950270972,
+     "hi": 0.04979096280832034,
+     "sd": 0.2331411040597915,
+     "detectable": 0.034893365366638035,
+     "served": false
+    },
+    "BTTS:log_loss": {
+     "n": 350,
+     "rel": -0.0002919729756593934,
+     "lo": -0.01579652914441849,
+     "hi": 0.015212583193099708,
+     "sd": 0.14799167632012494,
+     "detectable": 0.02214936595537014,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "204": {
+   "family": "c2",
+   "bundle": "turkey",
+   "n": 699,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 699,
+     "rel": -0.08782979642304858,
+     "lo": -0.1083569400803405,
+     "hi": -0.06730265276575668,
+     "sd": 0.27689240165353346,
+     "detectable": 0.029324490938988437,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 699,
+     "rel": -0.13522320174303304,
+     "lo": -0.16596370136449048,
+     "hi": -0.10448270212157558,
+     "sd": 0.41466123637670455,
+     "detectable": 0.043914999459224925,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.447 [1.102, 1.792] (comparator -7.077): FAIL; bias -0.0376 (se 0.0189, comparator -0.0255): FAIL; ECE 0.0891 (comparator 0.0555, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 1.845 [0.890, 2.801] (comparator -19.280): pass; bias +0.0296 (se 0.0161, comparator +0.0089): pass; ECE 0.0509 (comparator 0.0564, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.762 [1.369, 2.156] (comparator -9.510): FAIL; bias +0.0080 (se 0.0173, comparator +0.0166): pass; ECE 0.0537 (comparator 0.0569, reported)",
+     "pass": false
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 699,
+     "rel": -0.030258326535648934,
+     "lo": -0.051910229406681836,
+     "hi": -0.008606423664616033,
+     "sd": 0.29206437517182915,
+     "detectable": 0.030931289815761286,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 699,
+     "rel": -0.00044853075163471415,
+     "lo": -0.016281647882952697,
+     "hi": 0.01538458637968327,
+     "sd": 0.21357427518148522,
+     "detectable": 0.022618738759025692,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "346": {
+   "family": "c2",
+   "bundle": "czechia",
+   "n": 460,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 460,
+     "rel": -0.004960088029677017,
+     "lo": -0.02428105669075886,
+     "hi": 0.014360880631404824,
+     "sd": 0.21142276125272572,
+     "detectable": 0.027601383801545486,
+     "pass": false
+    },
+    {
+     "check": "1X2:rps",
+     "n": 460,
+     "rel": -0.007857639169874637,
+     "lo": -0.038211678217260736,
+     "hi": 0.02249639987751147,
+     "sd": 0.33215388229981674,
+     "detectable": 0.04336291292483729,
+     "pass": false
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.512 [0.046, 0.978] (comparator -4.391): FAIL; bias +0.0184 (se 0.0231, comparator +0.0184): pass; ECE 0.0603 (comparator 0.0702, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 1.046 [-0.343, 2.435] (comparator 0.422): pass; bias -0.0098 (se 0.0206, comparator +0.0050): pass; ECE 0.0413 (comparator 0.0673, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.528 [0.028, 1.028] (comparator -0.165): pass; bias -0.0086 (se 0.0214, comparator -0.0234): pass; ECE 0.0668 (comparator 0.0638, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 460,
+     "rel": -0.0010321587089519232,
+     "lo": -0.026575740163255267,
+     "hi": 0.02451142274535142,
+     "sd": 0.27951468780294253,
+     "detectable": 0.036490830649004775,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 460,
+     "rel": -0.005260401583007114,
+     "lo": -0.024504865744454957,
+     "hi": 0.013984062578440724,
+     "sd": 0.2105855986422682,
+     "detectable": 0.027492091659211196,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "120": {
+   "family": "c2",
+   "bundle": "denmark",
+   "n": 355,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 355,
+     "rel": -0.039776085041011336,
+     "lo": -0.06653629861587418,
+     "hi": -0.013015871466148491,
+     "sd": 0.2572454372313586,
+     "detectable": 0.03822887653551835,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 355,
+     "rel": -0.06820775584538583,
+     "lo": -0.11072467987332567,
+     "hi": -0.02569083181744597,
+     "sd": 0.4087144028466858,
+     "detectable": 0.06073846289705691,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.029 [0.576, 1.482] (comparator -2.757): pass; bias -0.0001 (se 0.0260, comparator +0.0170): pass; ECE 0.0482 (comparator 0.0840, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.925 [-0.657, 2.507] (comparator -0.131): pass; bias +0.0040 (se 0.0229, comparator -0.0112): pass; ECE 0.0300 (comparator 0.0569, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.076 [0.617, 1.536] (comparator -6.520): pass; bias -0.0040 (se 0.0254, comparator -0.0058): pass; ECE 0.0580 (comparator 0.0699, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 355,
+     "rel": 0.009117876711702113,
+     "lo": -0.01935404141185511,
+     "hi": 0.03758979483525934,
+     "sd": 0.2737000213402617,
+     "detectable": 0.04067416874793889,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 355,
+     "rel": 0.021566659255251756,
+     "lo": 9.486518790514822e-05,
+     "hi": 0.04303845332259837,
+     "sd": 0.20640795849943366,
+     "detectable": 0.030673991524780876,
+     "served": false
+    }
+   },
+   "pass": true
+  },
+  "208": {
+   "family": "p6a",
+   "bundle": "switzerland",
+   "n": 340,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 340,
+     "rel": -0.04500659987465874,
+     "lo": -0.0678373374506186,
+     "hi": -0.0221758622986989,
+     "sd": 0.2147846939534174,
+     "detectable": 0.032615339394228345,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 340,
+     "rel": -0.07619312368854311,
+     "lo": -0.11314852221134658,
+     "hi": -0.03923772516573966,
+     "sd": 0.34766524450812497,
+     "detectable": 0.052793426461147805,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.336 [0.806, 1.867] (comparator -5.500): pass; bias -0.0022 (se 0.0268, comparator -0.0031): pass; ECE 0.0578 (comparator 0.0698, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope -1.468 [-4.101, 1.165] (comparator -4.411): pass; bias +0.0069 (se 0.0233, comparator +0.0194): pass; ECE 0.0619 (comparator 0.0472, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.424 [0.872, 1.975] (comparator -2.164): pass; bias -0.0048 (se 0.0255, comparator -0.0163): pass; ECE 0.0684 (comparator 0.0434, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 340,
+     "rel": 0.02700463383475843,
+     "lo": 0.010264417091436325,
+     "hi": 0.04374485057808054,
+     "sd": 0.15748691070385396,
+     "detectable": 0.023914595347603002,
+     "served": false
+    },
+    "BTTS:log_loss": {
+     "n": 340,
+     "rel": 0.0010136169703131863,
+     "lo": -0.01206363632141811,
+     "hi": 0.014090870262044485,
+     "sd": 0.12302685520652698,
+     "detectable": 0.018681790416758996,
+     "served": true
+    }
+   },
+   "pass": true
+  },
+  "494": {
+   "family": "p6a",
+   "bundle": "greece",
+   "n": 458,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 458,
+     "rel": -0.1297121031985671,
+     "lo": -0.15548723669372658,
+     "hi": -0.10393696970340766,
+     "sd": 0.2814346659082853,
+     "detectable": 0.03682161927879923,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 458,
+     "rel": -0.20700506236532137,
+     "lo": -0.24793173665167234,
+     "hi": -0.1660783880789704,
+     "sd": 0.4468719786331853,
+     "detectable": 0.05846667755192995,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.654 [1.291, 2.018] (comparator -0.835): FAIL; bias -0.0021 (se 0.0232, comparator +0.0013): pass; ECE 0.0882 (comparator 0.0478, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.947 [-0.008, 1.901] (comparator -6.712): pass; bias +0.0179 (se 0.0203, comparator +0.0108): pass; ECE 0.0367 (comparator 0.0456, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 2.061 [1.631, 2.491] (comparator 2.732): FAIL; bias -0.0159 (se 0.0216, comparator -0.0122): pass; ECE 0.0873 (comparator 0.0405, reported)",
+     "pass": false
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 458,
+     "rel": -0.0036607672193133974,
+     "lo": -0.032315163742805034,
+     "hi": 0.024993629304178238,
+     "sd": 0.31287289021827475,
+     "detectable": 0.04093485217641662,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 458,
+     "rel": 0.0025332840634683267,
+     "lo": -0.020384003017460867,
+     "hi": 0.02545057114439752,
+     "sd": 0.25023028627016897,
+     "detectable": 0.032738981544184566,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "319": {
+   "family": "p6a",
+   "bundle": "cyprus",
+   "n": 409,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 409,
+     "rel": -0.04863730293067186,
+     "lo": -0.07193385239883299,
+     "hi": -0.025340753462510725,
+     "sd": 0.24037936500440793,
+     "detectable": 0.033280784954515905,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 409,
+     "rel": -0.0864725600269734,
+     "lo": -0.1220432380677516,
+     "hi": -0.050901881986195226,
+     "sd": 0.36702675698408527,
+     "detectable": 0.05081525434396883,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.410 [0.955, 1.865] (comparator -1.824): pass; bias -0.0571 (se 0.0247, comparator -0.0501): FAIL; ECE 0.0852 (comparator 0.1047, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.983 [-0.771, 2.738] (comparator -2.423): pass; bias +0.0504 (se 0.0197, comparator +0.0205): FAIL; ECE 0.0548 (comparator 0.0427, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.328 [0.851, 1.806] (comparator -3.189): pass; bias +0.0066 (se 0.0233, comparator +0.0296): pass; ECE 0.0666 (comparator 0.0849, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 409,
+     "rel": -0.0017968443364653763,
+     "lo": -0.02769906713947467,
+     "hi": 0.02410537846654391,
+     "sd": 0.2672653251976004,
+     "detectable": 0.037003175432870405,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 409,
+     "rel": 0.004216125852167404,
+     "lo": -0.01942168893089061,
+     "hi": 0.02785394063522542,
+     "sd": 0.2439006220817727,
+     "detectable": 0.033768306832940014,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "104": {
+   "family": "p6a",
+   "bundle": "norway",
+   "n": 452,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 452,
+     "rel": -0.048102218067370826,
+     "lo": -0.06876362986727293,
+     "hi": -0.027440806267468712,
+     "sd": 0.2241161429897099,
+     "detectable": 0.029516302571288726,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 452,
+     "rel": -0.07809300834385868,
+     "lo": -0.11142407231027246,
+     "hi": -0.04476194437744491,
+     "sd": 0.3615449694454736,
+     "detectable": 0.04761580566630538,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.339 [0.905, 1.773] (comparator 0.498): pass; bias +0.0255 (se 0.0232, comparator +0.0233): pass; ECE 0.0502 (comparator 0.0534, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.813 [-0.611, 2.237] (comparator -5.512): pass; bias -0.0093 (se 0.0201, comparator -0.0001): pass; ECE 0.0314 (comparator 0.0399, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.255 [0.811, 1.699] (comparator -0.279): pass; bias -0.0162 (se 0.0223, comparator -0.0232): pass; ECE 0.0608 (comparator 0.0503, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 452,
+     "rel": 0.010035524666849385,
+     "lo": -0.016668355676484368,
+     "hi": 0.03673940501018314,
+     "sd": 0.2896593283831188,
+     "detectable": 0.03814840049047679,
+     "served": false
+    },
+    "BTTS:log_loss": {
+     "n": 452,
+     "rel": 0.023577558001181186,
+     "lo": 0.005298997733171193,
+     "hi": 0.04185611826919118,
+     "sd": 0.19826914377122898,
+     "detectable": 0.026112228954299994,
+     "served": false
+    }
+   },
+   "pass": true
+  },
+  "114": {
+   "family": "p6a",
+   "bundle": "sweden",
+   "n": 438,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 438,
+     "rel": -0.02648368613239554,
+     "lo": -0.046948473068912804,
+     "hi": -0.00601889919587828,
+     "sd": 0.21851850034450643,
+     "detectable": 0.029235409909310374,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 438,
+     "rel": -0.04552365648803148,
+     "lo": -0.07775483030376452,
+     "hi": -0.013292482672298432,
+     "sd": 0.344157395256797,
+     "detectable": 0.04604453402247577,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.211 [0.738, 1.683] (comparator -3.937): pass; bias +0.0222 (se 0.0237, comparator +0.0095): pass; ECE 0.0511 (comparator 0.0444, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.909 [-0.821, 2.639] (comparator -6.997): pass; bias -0.0248 (se 0.0212, comparator +0.0041): pass; ECE 0.0325 (comparator 0.0418, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.852 [0.381, 1.324] (comparator -11.318): pass; bias +0.0026 (se 0.0218, comparator -0.0136): pass; ECE 0.0611 (comparator 0.0566, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 438,
+     "rel": 0.021719754571841134,
+     "lo": 0.002763798593352586,
+     "hi": 0.04067571055032968,
+     "sd": 0.20240753475055387,
+     "detectable": 0.027079937112126497,
+     "served": false
+    },
+    "BTTS:log_loss": {
+     "n": 438,
+     "rel": 0.002738175285284889,
+     "lo": -0.01295308172564266,
+     "hi": 0.018429432296212436,
+     "sd": 0.16754779618202248,
+     "detectable": 0.022416081444182206,
+     "served": true
+    }
+   },
+   "pass": true
+  },
+  "211": {
+   "family": "p6a",
+   "bundle": "croatia",
+   "n": 377,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 377,
+     "rel": -0.0038925971708412815,
+     "lo": -0.026676807339532423,
+     "hi": 0.01889161299784986,
+     "sd": 0.2257088467655193,
+     "detectable": 0.03254887166955878,
+     "pass": false
+    },
+    {
+     "check": "1X2:rps",
+     "n": 377,
+     "rel": -0.010798979491788036,
+     "lo": -0.04582011416874116,
+     "hi": 0.02422215518516509,
+     "sd": 0.34693236508224823,
+     "detectable": 0.05003019239564732,
+     "pass": false
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.579 [0.089, 1.069] (comparator -2.463): pass; bias -0.0100 (se 0.0256, comparator +0.0018): pass; ECE 0.0582 (comparator 0.0694, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.337 [-1.602, 2.275] (comparator -4.528): pass; bias +0.0113 (se 0.0227, comparator +0.0032): pass; ECE 0.0588 (comparator 0.0622, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.421 [-0.091, 0.933] (comparator -0.959): FAIL; bias -0.0013 (se 0.0233, comparator -0.0050): pass; ECE 0.0553 (comparator 0.0536, reported)",
+     "pass": false
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 377,
+     "rel": 0.00292539365935769,
+     "lo": -0.018869931893113943,
+     "hi": 0.024720719211829324,
+     "sd": 0.21591258853850476,
+     "detectable": 0.03113617936067376,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 377,
+     "rel": -0.0031990228624757546,
+     "lo": -0.01916120031924141,
+     "hi": 0.012763154594289903,
+     "sd": 0.15812725738388464,
+     "detectable": 0.022803110652522364,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "374": {
+   "family": "p6a",
+   "bundle": "slovenia",
+   "n": 460,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 460,
+     "rel": -0.07985080907519485,
+     "lo": -0.10964184686820667,
+     "hi": -0.050059771282183,
+     "sd": 0.32599315185837047,
+     "detectable": 0.04255862541858833,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 460,
+     "rel": -0.13268157266923525,
+     "lo": -0.17866086236402734,
+     "hi": -0.08670228297444318,
+     "sd": 0.5031356635494705,
+     "detectable": 0.06568469956398867,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.105 [0.801, 1.410] (comparator -3.861): pass; bias -0.0339 (se 0.0231, comparator -0.0255): pass; ECE 0.0654 (comparator 0.0507, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.643 [-0.363, 1.649] (comparator -5.261): pass; bias +0.0203 (se 0.0199, comparator +0.0101): pass; ECE 0.0255 (comparator 0.0417, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.271 [0.933, 1.608] (comparator -4.124): pass; bias +0.0136 (se 0.0218, comparator +0.0155): pass; ECE 0.0576 (comparator 0.0629, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 460,
+     "rel": 0.016718976043596824,
+     "lo": -0.006996036761649123,
+     "hi": 0.04043398884884277,
+     "sd": 0.25950528559824826,
+     "detectable": 0.03387858972177993,
+     "served": false
+    },
+    "BTTS:log_loss": {
+     "n": 460,
+     "rel": 0.0239611309525291,
+     "lo": 0.007035319268345747,
+     "hi": 0.040886942636712456,
+     "sd": 0.18521337648675223,
+     "detectable": 0.024179730977404792,
+     "served": false
+    }
+   },
+   "pass": true
+  },
+  "284": {
+   "family": "p6a",
+   "bundle": "romania",
+   "n": 504,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 504,
+     "rel": -0.05807929587489844,
+     "lo": -0.08674872233863508,
+     "hi": -0.029409869411161804,
+     "sd": 0.3283811366406505,
+     "detectable": 0.04095632351962376,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 504,
+     "rel": -0.1004965915429692,
+     "lo": -0.1417300232726291,
+     "hi": -0.059263159813309305,
+     "sd": 0.4722899216734316,
+     "detectable": 0.05890490247094271,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.973 [0.667, 1.278] (comparator -1.982): pass; bias -0.0220 (se 0.0222, comparator -0.0154): pass; ECE 0.0407 (comparator 0.0783, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.613 [-0.270, 1.496] (comparator 0.888): pass; bias +0.0545 (se 0.0183, comparator +0.0380): FAIL; ECE 0.0738 (comparator 0.0601, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.176 [0.841, 1.511] (comparator -0.894): pass; bias -0.0325 (se 0.0210, comparator -0.0226): pass; ECE 0.0571 (comparator 0.0452, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 504,
+     "rel": 0.026570222828411663,
+     "lo": -0.0004875648589066212,
+     "hi": 0.05362801051572995,
+     "sd": 0.3099213403163738,
+     "detectable": 0.03865398241045468,
+     "served": false
+    },
+    "BTTS:log_loss": {
+     "n": 504,
+     "rel": 0.008050404879342856,
+     "lo": -0.011319009255738602,
+     "hi": 0.02741981901442431,
+     "sd": 0.22185830043676874,
+     "detectable": 0.027670591621544935,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "287": {
+   "family": "p6a",
+   "bundle": "serbia",
+   "n": 530,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 530,
+     "rel": -0.027355218245971195,
+     "lo": -0.044238780216974964,
+     "hi": -0.010471656274967425,
+     "sd": 0.19831060510011805,
+     "detectable": 0.024119374244291107,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 530,
+     "rel": -0.04462890541104623,
+     "lo": -0.07050672224838901,
+     "hi": -0.018751088573703438,
+     "sd": 0.3039551443289646,
+     "detectable": 0.036968309767632546,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.132 [0.660, 1.604] (comparator -5.966): pass; bias +0.0085 (se 0.0215, comparator +0.0129): pass; ECE 0.0653 (comparator 0.0837, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.464 [-0.650, 1.579] (comparator -2.172): pass; bias -0.0012 (se 0.0199, comparator +0.0029): pass; ECE 0.0573 (comparator 0.0662, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.210 [0.689, 1.731] (comparator -5.512): pass; bias -0.0073 (se 0.0192, comparator -0.0158): pass; ECE 0.0393 (comparator 0.0500, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 530,
+     "rel": -0.007237833819037839,
+     "lo": -0.03280076137977696,
+     "hi": 0.018325093741701284,
+     "sd": 0.30025652415094434,
+     "detectable": 0.03651846794391303,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 530,
+     "rel": -0.011689934511217307,
+     "lo": -0.03093930075272494,
+     "hi": 0.007559431730290326,
+     "sd": 0.22609882166471604,
+     "detectable": 0.027499094630725186,
+     "served": true
+    }
+   },
+   "pass": true
+  },
+  "334": {
+   "family": "p6b",
+   "bundle": "ukraine",
+   "n": 411,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 411,
+     "rel": -0.04758161841723275,
+     "lo": -0.07292568377813123,
+     "hi": -0.022237553056334264,
+     "sd": 0.26214472285969387,
+     "detectable": 0.0362058076584264,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 411,
+     "rel": -0.08240062980408361,
+     "lo": -0.12104493362448002,
+     "hi": -0.0437563259836872,
+     "sd": 0.3997148906794205,
+     "detectable": 0.05520614831485201,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.154 [0.746, 1.562] (comparator -7.306): pass; bias -0.0056 (se 0.0243, comparator -0.0140): pass; ECE 0.0688 (comparator 0.0580, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.065 [-1.101, 1.232] (comparator -11.767): pass; bias +0.0314 (se 0.0214, comparator +0.0154): pass; ECE 0.0564 (comparator 0.0747, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.186 [0.767, 1.605] (comparator -7.912): pass; bias -0.0258 (se 0.0233, comparator -0.0014): pass; ECE 0.0506 (comparator 0.0502, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 411,
+     "rel": 0.004413682681352929,
+     "lo": -0.023645487549130637,
+     "hi": 0.0324728529118365,
+     "sd": 0.2902282368278395,
+     "detectable": 0.04008452890069081,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 411,
+     "rel": 0.013693428996705923,
+     "lo": -0.004630364377897353,
+     "hi": 0.032017222371309204,
+     "sd": 0.18953098753188272,
+     "detectable": 0.026176847678004683,
+     "served": false
+    }
+   },
+   "pass": true
+  },
+  "107": {
+   "family": "p6b",
+   "bundle": "poland",
+   "n": 555,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 555,
+     "rel": -0.03488463031751987,
+     "lo": -0.05528819135808557,
+     "hi": -0.014481069276954174,
+     "sd": 0.2452428710818411,
+     "detectable": 0.02914794434366528,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 555,
+     "rel": -0.058139992847837,
+     "lo": -0.09057521638875804,
+     "hi": -0.02570476930691597,
+     "sd": 0.38985877659012086,
+     "detectable": 0.04633603362988718,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.049 [0.693, 1.405] (comparator -2.188): pass; bias +0.0265 (se 0.0207, comparator +0.0112): pass; ECE 0.0562 (comparator 0.0308, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope -0.073 [-1.232, 1.086] (comparator -1.007): pass; bias -0.0139 (se 0.0189, comparator +0.0060): pass; ECE 0.0626 (comparator 0.0313, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.979 [0.621, 1.337] (comparator -5.787): pass; bias -0.0126 (se 0.0200, comparator -0.0172): pass; ECE 0.0471 (comparator 0.0371, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 555,
+     "rel": -0.0058072780321382945,
+     "lo": -0.02723717374952381,
+     "hi": 0.015622617685247224,
+     "sd": 0.25757901487231577,
+     "detectable": 0.03061413673912216,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 555,
+     "rel": -0.0038102356438078043,
+     "lo": -0.020672316991495972,
+     "hi": 0.013051845703880365,
+     "sd": 0.20267566205237056,
+     "detectable": 0.02408868763955453,
+     "served": true
+    }
+   },
+   "pass": true
+  },
+  "343": {
+   "family": "p6b",
+   "bundle": "armenia",
+   "n": 347,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 347,
+     "rel": -0.1877220610563182,
+     "lo": -0.23239126560486548,
+     "hi": -0.1430528565077709,
+     "sd": 0.4245383081411973,
+     "detectable": 0.06381314935506756,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 347,
+     "rel": -0.28248888758255286,
+     "lo": -0.3475689482073782,
+     "hi": -0.21740882695772754,
+     "sd": 0.6185240841117337,
+     "detectable": 0.0929715151783219,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.152 [0.874, 1.431] (comparator -2.031): pass; bias +0.0123 (se 0.0266, comparator +0.0106): pass; ECE 0.0573 (comparator 0.0553, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.990 [0.154, 1.827] (comparator -1.390): pass; bias +0.0121 (se 0.0203, comparator -0.0106): pass; ECE 0.0515 (comparator 0.0537, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.254 [0.960, 1.548] (comparator -3.563): pass; bias -0.0244 (se 0.0263, comparator -0.0001): pass; ECE 0.0557 (comparator 0.0576, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 347,
+     "rel": -0.0037774571093274097,
+     "lo": -0.040378136444964075,
+     "hi": 0.03282322222630926,
+     "sd": 0.34785464928264553,
+     "detectable": 0.052286684765195234,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 347,
+     "rel": 0.002008386306695983,
+     "lo": -0.024610793250640563,
+     "hi": 0.028627565864032534,
+     "sd": 0.25298998644796605,
+     "detectable": 0.03802739936762363,
+     "served": true
+    }
+   },
+   "pass": true
+  },
+  "173": {
+   "family": "p6b",
+   "bundle": "bulgaria",
+   "n": 594,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 594,
+     "rel": -0.049446231489386226,
+     "lo": -0.0702252100093326,
+     "hi": -0.028667252969439855,
+     "sd": 0.2583814584262501,
+     "detectable": 0.029684255028494824,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 594,
+     "rel": -0.08011230189732249,
+     "lo": -0.11279955449087575,
+     "hi": -0.04742504930376923,
+     "sd": 0.40645790114091296,
+     "detectable": 0.04669607513364753,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.117 [0.782, 1.453] (comparator -1.296): pass; bias +0.0068 (se 0.0204, comparator +0.0172): pass; ECE 0.0384 (comparator 0.0350, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.693 [-0.237, 1.623] (comparator -6.449): pass; bias -0.0008 (se 0.0183, comparator -0.0116): pass; ECE 0.0449 (comparator 0.0419, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.240 [0.869, 1.612] (comparator 0.112): pass; bias -0.0060 (se 0.0183, comparator -0.0056): pass; ECE 0.0308 (comparator 0.0399, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 594,
+     "rel": -0.0025942807734291554,
+     "lo": -0.02527942545337886,
+     "hi": 0.020090863906520547,
+     "sd": 0.2820841631550529,
+     "detectable": 0.03240734954278529,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 594,
+     "rel": -0.004265637636346302,
+     "lo": -0.022002241897888047,
+     "hi": 0.013470966625195445,
+     "sd": 0.2205502870233597,
+     "detectable": 0.02533800608791678,
+     "served": true
+    }
+   },
+   "pass": true
+  },
+  "506": {
+   "family": "p6b",
+   "bundle": "slovakia",
+   "n": 372,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 372,
+     "rel": -0.016022452488119555,
+     "lo": -0.04163524616928772,
+     "hi": 0.009590341193048602,
+     "sd": 0.25204167068831923,
+     "detectable": 0.03658970525881165,
+     "pass": false
+    },
+    {
+     "check": "1X2:rps",
+     "n": 372,
+     "rel": -0.03398201377066842,
+     "lo": -0.0737082456970346,
+     "hi": 0.005744218155697757,
+     "sd": 0.39092439464090195,
+     "detectable": 0.056751759894808844,
+     "pass": false
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.883 [0.429, 1.337] (comparator -7.818): pass; bias -0.0057 (se 0.0259, comparator +0.0069): pass; ECE 0.0512 (comparator 0.0740, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.124 [-1.256, 1.504] (comparator 3.975): pass; bias +0.0024 (se 0.0222, comparator -0.0233): pass; ECE 0.0477 (comparator 0.0764, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.717 [0.242, 1.191] (comparator 1.014): pass; bias +0.0033 (se 0.0234, comparator +0.0164): pass; ECE 0.0828 (comparator 0.0438, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 372,
+     "rel": 0.010227542260862402,
+     "lo": -0.021064882132853305,
+     "hi": 0.04151996665457811,
+     "sd": 0.3079318493038479,
+     "detectable": 0.04470346341959386,
+     "served": false
+    },
+    "BTTS:log_loss": {
+     "n": 372,
+     "rel": -0.006842622426212376,
+     "lo": -0.03425366238711247,
+     "hi": 0.020568417534687723,
+     "sd": 0.2697372412025944,
+     "detectable": 0.039158628515571565,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "272": {
+   "family": "p6b",
+   "bundle": "hungary",
+   "n": 460,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 460,
+     "rel": -0.014392658554444184,
+     "lo": -0.03359582684840636,
+     "hi": 0.004810509739517994,
+     "sd": 0.21013371206839618,
+     "detectable": 0.02743309756280311,
+     "pass": false
+    },
+    {
+     "check": "1X2:rps",
+     "n": 460,
+     "rel": -0.025786239846767593,
+     "lo": -0.05635124425320332,
+     "hi": 0.004778764559668136,
+     "sd": 0.3344624041716413,
+     "detectable": 0.043664292009193896,
+     "pass": false
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.988 [0.509, 1.468] (comparator -8.507): pass; bias -0.0180 (se 0.0231, comparator -0.0088): pass; ECE 0.0685 (comparator 0.0499, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.704 [-0.549, 1.958] (comparator -3.414): pass; bias -0.0037 (se 0.0208, comparator -0.0065): pass; ECE 0.0451 (comparator 0.0441, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.589 [0.098, 1.080] (comparator -6.068): pass; bias +0.0217 (se 0.0211, comparator +0.0153): pass; ECE 0.0782 (comparator 0.0609, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 460,
+     "rel": -0.0018014197713424362,
+     "lo": -0.028309803883610207,
+     "hi": 0.024706964340925338,
+     "sd": 0.29007219377424964,
+     "detectable": 0.03786912016038253,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 460,
+     "rel": -0.00715522801729673,
+     "lo": -0.028051206620378244,
+     "hi": 0.013740750585784785,
+     "sd": 0.22865755712550265,
+     "detectable": 0.02985139800440216,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "1087": {
+   "family": "p6b",
+   "bundle": "finland",
+   "n": 260,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 260,
+     "rel": -0.050342257504220306,
+     "lo": -0.08420146121072294,
+     "hi": -0.016483053797717667,
+     "sd": 0.27855268105507125,
+     "detectable": 0.04837029100928948,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 260,
+     "rel": -0.09342503437327368,
+     "lo": -0.14686377733278203,
+     "hi": -0.03998629141376532,
+     "sd": 0.4396295096781947,
+     "detectable": 0.07634106137072623,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.307 [0.819, 1.796] (comparator -2.407): pass; bias +0.0196 (se 0.0307, comparator +0.0295): pass; ECE 0.0623 (comparator 0.0655, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope -0.242 [-1.539, 1.055] (comparator -0.940): pass; bias -0.0161 (se 0.0273, comparator -0.0232): pass; ECE 0.0811 (comparator 0.0543, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.938 [0.469, 1.407] (comparator -1.023): pass; bias -0.0036 (se 0.0287, comparator -0.0064): pass; ECE 0.0766 (comparator 0.0509, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 260,
+     "rel": -0.014360700332094486,
+     "lo": -0.057792201471887523,
+     "hi": 0.02907080080769855,
+     "sd": 0.35730199651483036,
+     "detectable": 0.06204500162827578,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 260,
+     "rel": -0.018082058752126637,
+     "lo": -0.050021394294570726,
+     "hi": 0.013857276790317457,
+     "sd": 0.26275832189038484,
+     "detectable": 0.045627622203491564,
+     "served": true
+    }
+   },
+   "pass": true
+  },
+  "316": {
+   "family": "p6b",
+   "bundle": "bosnia",
+   "n": 829,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 829,
+     "rel": -0.052790335971543804,
+     "lo": -0.07471411594428101,
+     "hi": -0.030866555998806604,
+     "sd": 0.32205988146911113,
+     "detectable": 0.03131968567533886,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 829,
+     "rel": -0.08061888267340174,
+     "lo": -0.11353986253683013,
+     "hi": -0.04769790280997336,
+     "sd": 0.48360852397931664,
+     "detectable": 0.04702997123346912,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.997 [0.748, 1.247] (comparator 0.823): pass; bias -0.0010 (se 0.0173, comparator +0.0298): pass; ECE 0.0510 (comparator 0.0546, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 1.354 [0.670, 2.038] (comparator 0.796): pass; bias +0.0050 (se 0.0143, comparator -0.0192): pass; ECE 0.0435 (comparator 0.0356, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.010 [0.726, 1.294] (comparator 0.372): pass; bias -0.0040 (se 0.0147, comparator -0.0106): pass; ECE 0.0426 (comparator 0.0291, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 829,
+     "rel": -0.015626151896249028,
+     "lo": -0.03572510358775071,
+     "hi": 0.004472799795252654,
+     "sd": 0.29525319116812204,
+     "detectable": 0.02871278813071669,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 829,
+     "rel": 0.005093534672996965,
+     "lo": -0.008652010355555772,
+     "hi": 0.018839079701549702,
+     "sd": 0.2019217766338185,
+     "detectable": 0.01963649289793248,
+     "served": true
+    }
+   },
+   "pass": true
+  },
+  "388": {
+   "family": "p6b",
+   "bundle": "kazakhstan",
+   "n": 333,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 333,
+     "rel": -0.11345639203968481,
+     "lo": -0.15593191505486134,
+     "hi": -0.07098086902450827,
+     "sd": 0.3954620201809216,
+     "detectable": 0.060679318593109315,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 333,
+     "rel": -0.19691679686126434,
+     "lo": -0.25516812731745586,
+     "hi": -0.1386654664050728,
+     "sd": 0.5423403217942981,
+     "detectable": 0.08321618636598792,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.232 [0.910, 1.554] (comparator -11.762): pass; bias -0.0082 (se 0.0274, comparator +0.0011): pass; ECE 0.0687 (comparator 0.0941, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.176 [-0.755, 1.106] (comparator -1.782): pass; bias +0.0736 (se 0.0187, comparator +0.0258): FAIL; ECE 0.0736 (comparator 0.0289, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.225 [0.898, 1.552] (comparator -1.970): pass; bias -0.0654 (se 0.0267, comparator -0.0269): FAIL; ECE 0.0912 (comparator 0.0593, reported)",
+     "pass": false
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 333,
+     "rel": -0.006461836248211326,
+     "lo": -0.05691128674962002,
+     "hi": 0.04398761425319737,
+     "sd": 0.4697020824246483,
+     "detectable": 0.07207064357344099,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 333,
+     "rel": 0.014659963651238606,
+     "lo": -0.01802151743827567,
+     "hi": 0.04734144474075288,
+     "sd": 0.3042760539886948,
+     "detectable": 0.04668783012787753,
+     "served": false
+    }
+   },
+   "pass": false
+  },
+  "358": {
+   "family": "p6b",
+   "bundle": "ireland",
+   "n": 359,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 359,
+     "rel": -0.05208544004817471,
+     "lo": -0.07776401601527726,
+     "hi": -0.026406864081072172,
+     "sd": 0.24823447055314918,
+     "detectable": 0.03668367995300363,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 359,
+     "rel": -0.08069508075984554,
+     "lo": -0.12337574066616418,
+     "hi": -0.038014420853526895,
+     "sd": 0.4125934019190668,
+     "detectable": 0.06097237129474092,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.970 [0.576, 1.364] (comparator -0.673): pass; bias -0.0095 (se 0.0261, comparator -0.0301): pass; ECE 0.0677 (comparator 0.0722, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope -0.173 [-1.898, 1.552] (comparator -5.222): pass; bias -0.0201 (se 0.0234, comparator -0.0118): pass; ECE 0.0414 (comparator 0.0667, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.189 [0.751, 1.627] (comparator -1.116): pass; bias +0.0296 (se 0.0243, comparator +0.0419): pass; ECE 0.0693 (comparator 0.0727, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 359,
+     "rel": -0.009514654054219104,
+     "lo": -0.030745072219324793,
+     "hi": 0.011715764110886586,
+     "sd": 0.2052341850883263,
+     "detectable": 0.030329168807293843,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 359,
+     "rel": 0.0055628129099414185,
+     "lo": -0.014400221688565187,
+     "hi": 0.025525847508448024,
+     "sd": 0.1929824041077323,
+     "detectable": 0.028518620855009433,
+     "served": true
+    }
+   },
+   "pass": true
+  },
+  "382": {
+   "family": "p6b",
+   "bundle": "israel",
+   "n": 563,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 563,
+     "rel": -0.03233163419597168,
+     "lo": -0.05107690850943819,
+     "hi": -0.013586359882505167,
+     "sd": 0.22692896179322783,
+     "detectable": 0.02677896330495216,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 563,
+     "rel": -0.04714212719153381,
+     "lo": -0.07758366484106635,
+     "hi": -0.01670058954200126,
+     "sd": 0.3685230964710479,
+     "detectable": 0.04348791092790363,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.197 [0.796, 1.597] (comparator -1.328): pass; bias +0.0119 (se 0.0206, comparator +0.0184): pass; ECE 0.0438 (comparator 0.0524, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 1.966 [0.735, 3.197] (comparator -1.962): pass; bias -0.0137 (se 0.0188, comparator -0.0142): pass; ECE 0.0464 (comparator 0.0641, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.756 [0.363, 1.148] (comparator -1.704): pass; bias +0.0018 (se 0.0199, comparator -0.0042): pass; ECE 0.0371 (comparator 0.0451, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 563,
+     "rel": -0.013766515584037435,
+     "lo": -0.03672467085945717,
+     "hi": 0.009191639691382305,
+     "sd": 0.27792980002410383,
+     "detectable": 0.032797364679171055,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 563,
+     "rel": -0.004013151932573855,
+     "lo": -0.021343350623752963,
+     "hi": 0.013317046758605249,
+     "sd": 0.20979815663910453,
+     "detectable": 0.024757426701684435,
+     "served": true
+    }
+   },
+   "pass": true
+  },
+  "364": {
+   "family": "p6b",
+   "bundle": "latvia",
+   "n": 317,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 317,
+     "rel": -0.06718315219343814,
+     "lo": -0.1324899146014032,
+     "hi": -0.001876389785473079,
+     "sd": 0.5932417588545572,
+     "detectable": 0.09329537486852152,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 317,
+     "rel": -0.13029963462482083,
+     "lo": -0.21512754996634942,
+     "hi": -0.04547171928329226,
+     "sd": 0.7705704561314503,
+     "detectable": 0.12118273620218367,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.624 [0.418, 0.830] (comparator -3.898): FAIL; bias -0.0095 (se 0.0281, comparator -0.0291): pass; ECE 0.0826 (comparator 0.0633, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.327 [-0.259, 0.913] (comparator -3.611): FAIL; bias -0.0010 (se 0.0224, comparator -0.0184): pass; ECE 0.0789 (comparator 0.0530, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.668 [0.447, 0.889] (comparator -4.785): FAIL; bias +0.0105 (se 0.0263, comparator +0.0475): pass; ECE 0.0738 (comparator 0.0737, reported)",
+     "pass": false
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 317,
+     "rel": -0.01786995925627446,
+     "lo": -0.06645794830739547,
+     "hi": 0.03071802979484655,
+     "sd": 0.4413696686390545,
+     "detectable": 0.06941141293017287,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 317,
+     "rel": -0.0029193264044391656,
+     "lo": -0.03834364149591444,
+     "hi": 0.03250498868703611,
+     "sd": 0.32179183619308815,
+     "detectable": 0.050606164416393234,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "165": {
+   "family": "p6b",
+   "bundle": "iceland",
+   "n": 235,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 235,
+     "rel": -0.047392064661305404,
+     "lo": -0.07515425171858654,
+     "hi": -0.01962987760402428,
+     "sd": 0.21713585137265162,
+     "detectable": 0.03966026722468733,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 235,
+     "rel": -0.06617221881868968,
+     "lo": -0.11211674375224097,
+     "hi": -0.020227693885138398,
+     "sd": 0.35934501546203806,
+     "detectable": 0.06563503561935899,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.392 [0.776, 2.008] (comparator -1.607): pass; bias +0.0580 (se 0.0321, comparator +0.0502): pass; ECE 0.1008 (comparator 0.1049, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 2.573 [0.364, 4.782] (comparator -3.206): pass; bias -0.0292 (se 0.0281, comparator -0.0320): pass; ECE 0.0524 (comparator 0.1163, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.931 [0.351, 1.511] (comparator -3.226): pass; bias -0.0287 (se 0.0309, comparator -0.0182): pass; ECE 0.0995 (comparator 0.0827, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 235,
+     "rel": 0.015557366995229216,
+     "lo": -0.025796387111206614,
+     "hi": 0.05691112110166505,
+     "sd": 0.3234393092600833,
+     "detectable": 0.059076791580622616,
+     "served": false
+    },
+    "BTTS:log_loss": {
+     "n": 235,
+     "rel": 0.0273070128023348,
+     "lo": -0.003941570304252956,
+     "hi": 0.05855559590892256,
+     "sd": 0.24440393269587365,
+     "detectable": 0.04464083300941108,
+     "served": false
+    }
+   },
+   "pass": true
+  },
+  "418": {
+   "family": "p6b",
+   "bundle": "azerbaijan",
+   "n": 224,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 224,
+     "rel": -0.04597964293153922,
+     "lo": -0.09160815138581112,
+     "hi": -0.0003511344772673243,
+     "sd": 0.34842090960286465,
+     "detectable": 0.06518358350610272,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 224,
+     "rel": -0.07736042146335975,
+     "lo": -0.1457960281373268,
+     "hi": -0.00892481478939271,
+     "sd": 0.5225767208775609,
+     "detectable": 0.09776515239138148,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.729 [0.322, 1.136] (comparator -1.051): pass; bias -0.0144 (se 0.0332, comparator +0.0050): pass; ECE 0.0603 (comparator 0.0918, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.087 [-1.097, 1.271] (comparator -1.436): pass; bias -0.0176 (se 0.0294, comparator -0.0381): pass; ECE 0.0745 (comparator 0.0722, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.962 [0.501, 1.424] (comparator -0.469): pass; bias +0.0320 (se 0.0305, comparator +0.0331): pass; ECE 0.0522 (comparator 0.0943, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 224,
+     "rel": 0.01595124957287324,
+     "lo": -0.030707135874745762,
+     "hi": 0.06260963502049224,
+     "sd": 0.356285086867407,
+     "detectable": 0.06665483635374143,
+     "served": false
+    },
+    "BTTS:log_loss": {
+     "n": 224,
+     "rel": -0.008571197240190875,
+     "lo": -0.03963889529766741,
+     "hi": 0.02249650081728566,
+     "sd": 0.23723404474861123,
+     "detectable": 0.04438242579639505,
+     "served": true
+    }
+   },
+   "pass": true
+  },
+  "395": {
+   "family": "p6b",
+   "bundle": "moldova",
+   "n": 180,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 180,
+     "rel": -0.05984160417360388,
+     "lo": -0.13971902703618136,
+     "hi": 0.020035818688973597,
+     "sd": 0.5467694307802626,
+     "detectable": 0.11411060408939641,
+     "pass": false
+    },
+    {
+     "check": "1X2:rps",
+     "n": 180,
+     "rel": -0.10426962875269932,
+     "lo": -0.2070682699964727,
+     "hi": -0.0014709875089259478,
+     "sd": 0.7036676014766046,
+     "detectable": 0.1468552017768191,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.798 [0.457, 1.139] (comparator 0.801): pass; bias +0.0500 (se 0.0368, comparator +0.0648): pass; ECE 0.1008 (comparator 0.1292, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 1.879 [0.406, 3.352] (comparator -1.365): pass; bias +0.0259 (se 0.0281, comparator -0.0247): pass; ECE 0.0650 (comparator 0.0898, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.594 [0.290, 0.898] (comparator -9.935): FAIL; bias -0.0759 (se 0.0366, comparator -0.0401): FAIL; ECE 0.1282 (comparator 0.0883, reported)",
+     "pass": false
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 180,
+     "rel": 0.005111143735090514,
+     "lo": -0.054756060500385804,
+     "hi": 0.06497834797056684,
+     "sd": 0.40979736212261747,
+     "detectable": 0.08552457747925188,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 180,
+     "rel": -0.008076780734965155,
+     "lo": -0.0592960022399951,
+     "hi": 0.043142440770064794,
+     "sd": 0.3506010031832634,
+     "detectable": 0.07317031643575707,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "407": {
+   "family": "p6b",
+   "bundle": "northern_ireland",
+   "n": 427,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 427,
+     "rel": -0.06375476693262577,
+     "lo": -0.08716643342706817,
+     "hi": -0.040343100438183385,
+     "sd": 0.246825596362697,
+     "detectable": 0.033445237849203426,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 427,
+     "rel": -0.10437509935574742,
+     "lo": -0.14301195618994902,
+     "hi": -0.06573824252154582,
+     "sd": 0.4073424346765662,
+     "detectable": 0.05519550976314515,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.391 [0.986, 1.796] (comparator -4.987): pass; bias -0.0021 (se 0.0241, comparator +0.0029): pass; ECE 0.0517 (comparator 0.0669, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 1.057 [-0.425, 2.539] (comparator -1.453): pass; bias -0.0099 (se 0.0203, comparator -0.0210): pass; ECE 0.0440 (comparator 0.0345, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.284 [0.861, 1.706] (comparator -2.624): pass; bias +0.0120 (se 0.0226, comparator +0.0181): pass; ECE 0.0389 (comparator 0.0452, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 427,
+     "rel": -0.0418451158891512,
+     "lo": -0.07098499713111123,
+     "hi": -0.012705234647191168,
+     "sd": 0.30721728276764676,
+     "detectable": 0.0416284017742286,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 427,
+     "rel": -0.010065013576469203,
+     "lo": -0.029883884695415933,
+     "hi": 0.009753857542477526,
+     "sd": 0.20894730771646286,
+     "detectable": 0.02831267302706675,
+     "served": true
+    }
+   },
+   "pass": true
+  },
+  "111": {
+   "family": "p6b",
+   "bundle": "wales",
+   "n": 875,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 875,
+     "rel": -0.09248230930499521,
+     "lo": -0.11531322055974272,
+     "hi": -0.0696513980502477,
+     "sd": 0.3445650318978398,
+     "detectable": 0.03261558750678215,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 875,
+     "rel": -0.14509191838758526,
+     "lo": -0.17924413444076842,
+     "hi": -0.1109397023344021,
+     "sd": 0.5154266197456302,
+     "detectable": 0.04878888007597594,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.170 [0.948, 1.393] (comparator -5.960): pass; bias -0.0197 (se 0.0169, comparator -0.0248): pass; ECE 0.0368 (comparator 0.0392, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 1.843 [1.028, 2.659] (comparator -4.546): FAIL; bias +0.0286 (se 0.0132, comparator +0.0024): FAIL; ECE 0.0470 (comparator 0.0399, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.204 [0.972, 1.437] (comparator -2.313): pass; bias -0.0089 (se 0.0160, comparator +0.0224): pass; ECE 0.0327 (comparator 0.0454, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 875,
+     "rel": -0.010177035714532556,
+     "lo": -0.034492895877431984,
+     "hi": 0.014138824448366871,
+     "sd": 0.3669759406081802,
+     "detectable": 0.03473694308985632,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 875,
+     "rel": 0.010595746790584178,
+     "lo": -0.007282402029647615,
+     "hi": 0.028473895610815973,
+     "sd": 0.2698177418230091,
+     "detectable": 0.02554021260033113,
+     "served": false
+    }
+   },
+   "pass": false
+  },
+  "372": {
+   "family": "p6b",
+   "bundle": "north_macedonia",
+   "n": 440,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 440,
+     "rel": -0.18425350811974736,
+     "lo": -0.21926226578288305,
+     "hi": -0.14924475045661167,
+     "sd": 0.3746683142912378,
+     "detectable": 0.05001251094733669,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 440,
+     "rel": -0.2739199009876874,
+     "lo": -0.32432065502056956,
+     "hi": -0.22351914695480526,
+     "sd": 0.5393954773891251,
+     "detectable": 0.07200107718983166,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.483 [1.164, 1.801] (comparator -6.906): FAIL; bias +0.0119 (se 0.0237, comparator +0.0417): pass; ECE 0.0661 (comparator 0.0801, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 1.563 [0.796, 2.331] (comparator -3.265): pass; bias +0.0386 (se 0.0195, comparator -0.0017): FAIL; ECE 0.0479 (comparator 0.0514, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.586 [1.248, 1.923] (comparator 1.652): FAIL; bias -0.0505 (se 0.0225, comparator -0.0400): FAIL; ECE 0.0846 (comparator 0.0959, reported)",
+     "pass": false
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 440,
+     "rel": -0.04341207225282074,
+     "lo": -0.08374578671961218,
+     "hi": -0.003078357786029302,
+     "sd": 0.43165670012591123,
+     "detectable": 0.05761959209541633,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 440,
+     "rel": 0.009972000490485924,
+     "lo": -0.016853721530731884,
+     "hi": 0.03679772251170373,
+     "sd": 0.2870923940245522,
+     "detectable": 0.038322460030311145,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "361": {
+   "family": "p6b",
+   "bundle": "lithuania",
+   "n": 461,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 461,
+     "rel": -0.10290254078305794,
+     "lo": -0.13702379913228535,
+     "hi": -0.06878128243383051,
+     "sd": 0.3737829010163211,
+     "detectable": 0.048744654784610604,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 461,
+     "rel": -0.16215802086408812,
+     "lo": -0.2124526558753786,
+     "hi": -0.11186338585279763,
+     "sd": 0.5509549028839625,
+     "detectable": 0.07184947858755782,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.183 [0.894, 1.472] (comparator 1.846): pass; bias +0.0250 (se 0.0229, comparator +0.0352): pass; ECE 0.0506 (comparator 0.0698, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 1.608 [0.575, 2.640] (comparator -1.854): pass; bias +0.0282 (se 0.0184, comparator +0.0212): pass; ECE 0.0471 (comparator 0.0447, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.115 [0.833, 1.397] (comparator 3.853): pass; bias -0.0533 (se 0.0228, comparator -0.0564): FAIL; ECE 0.0626 (comparator 0.0887, reported)",
+     "pass": false
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 461,
+     "rel": -0.020012009965823477,
+     "lo": -0.05255268727814566,
+     "hi": 0.012528667346498712,
+     "sd": 0.3564683530234215,
+     "detectable": 0.04648668187474598,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 461,
+     "rel": 0.014234880027673088,
+     "lo": -0.011031414185257056,
+     "hi": 0.03950117424060323,
+     "sd": 0.27678078727875377,
+     "detectable": 0.03609470601847163,
+     "served": false
+    }
+   },
+   "pass": false
+  },
+  "326": {
+   "family": "p6b",
+   "bundle": "georgia",
+   "n": 314,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 314,
+     "rel": -0.015098078375794598,
+     "lo": -0.04563365234449632,
+     "hi": 0.01543749559290712,
+     "sd": 0.27606721903308973,
+     "detectable": 0.043622248526716735,
+     "pass": false
+    },
+    {
+     "check": "1X2:rps",
+     "n": 314,
+     "rel": -0.028116902728950104,
+     "lo": -0.07378925349875401,
+     "hi": 0.01755544804085381,
+     "sd": 0.4129163865282877,
+     "detectable": 0.06524621538543415,
+     "pass": false
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.650 [0.222, 1.079] (comparator 0.932): pass; bias +0.0005 (se 0.0281, comparator +0.0305): pass; ECE 0.0739 (comparator 0.0633, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope -0.263 [-1.531, 1.005] (comparator 0.258): pass; bias +0.0100 (se 0.0244, comparator -0.0326): pass; ECE 0.0764 (comparator 0.0806, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.755 [0.290, 1.220] (comparator -7.622): pass; bias -0.0104 (se 0.0258, comparator +0.0020): pass; ECE 0.0698 (comparator 0.0982, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 314,
+     "rel": -0.015251788992873843,
+     "lo": -0.05239055053636605,
+     "hi": 0.02188697255061837,
+     "sd": 0.3357655771643211,
+     "detectable": 0.0530553736335603,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 314,
+     "rel": -0.021462964586353328,
+     "lo": -0.04812146742003149,
+     "hi": 0.005195538247324834,
+     "sd": 0.2410152417119336,
+     "detectable": 0.03808357547668308,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "311": {
+   "family": "p6b",
+   "bundle": "albania",
+   "n": 364,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 364,
+     "rel": -0.10208873163829119,
+     "lo": -0.13102534503722804,
+     "hi": -0.07315211823935434,
+     "sd": 0.28167112119890514,
+     "detectable": 0.04133801914133835,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 364,
+     "rel": -0.1620619683806843,
+     "lo": -0.20564901393035986,
+     "hi": -0.11847492283100872,
+     "sd": 0.4242795043243015,
+     "detectable": 0.06226720792810796,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.667 [1.218, 2.116] (comparator -0.220): FAIL; bias -0.0090 (se 0.0262, comparator +0.0511): pass; ECE 0.0919 (comparator 0.0604, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 1.329 [0.143, 2.516] (comparator -3.992): pass; bias +0.0539 (se 0.0218, comparator +0.0049): FAIL; ECE 0.0564 (comparator 0.0694, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.889 [1.381, 2.397] (comparator -0.868): FAIL; bias -0.0448 (se 0.0243, comparator -0.0561): pass; ECE 0.1036 (comparator 0.0776, reported)",
+     "pass": false
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 364,
+     "rel": 0.02780265909225855,
+     "lo": -0.003223443163097951,
+     "hi": 0.05882876134761505,
+     "sd": 0.30201035927097214,
+     "detectable": 0.04432300322193784,
+     "served": false
+    },
+    "BTTS:log_loss": {
+     "n": 364,
+     "rel": 0.020492265387630413,
+     "lo": 0.0006704815117651669,
+     "hi": 0.04031404926349566,
+     "sd": 0.1929467008285937,
+     "detectable": 0.02831683410837892,
+     "served": false
+    }
+   },
+   "pass": false
+  },
+  "117": {
+   "family": "p6b",
+   "bundle": "belarus",
+   "n": 534,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 534,
+     "rel": -0.06415445079753983,
+     "lo": -0.09432591694321683,
+     "hi": -0.03398298465186282,
+     "sd": 0.35572220185700626,
+     "detectable": 0.04310209449382429,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 534,
+     "rel": -0.10919838537723486,
+     "lo": -0.15505658476065998,
+     "hi": -0.06334018599380975,
+     "sd": 0.5406691070001879,
+     "detectable": 0.06551171340489301,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.957 [0.691, 1.222] (comparator -4.276): pass; bias -0.0208 (se 0.0215, comparator -0.0099): pass; ECE 0.0577 (comparator 0.0752, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 1.340 [0.217, 2.463] (comparator 0.873): pass; bias +0.0244 (se 0.0172, comparator +0.0086): pass; ECE 0.0395 (comparator 0.0462, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.007 [0.731, 1.282] (comparator -4.561): pass; bias -0.0036 (se 0.0208, comparator +0.0013): pass; ECE 0.0379 (comparator 0.0399, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 534,
+     "rel": -0.004821858014606176,
+     "lo": -0.029270737510294888,
+     "hi": 0.019627021481082536,
+     "sd": 0.2882527884177454,
+     "detectable": 0.034926970708126726,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 534,
+     "rel": 0.011808941878844393,
+     "lo": -0.009794048366391023,
+     "hi": 0.033411932124079814,
+     "sd": 0.2546996960514508,
+     "detectable": 0.030861414636050594,
+     "served": false
+    }
+   },
+   "pass": true
+  },
+  "129": {
+   "family": "p6d",
+   "bundle": "argentina",
+   "n": 1276,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 1276,
+     "rel": -0.012245876923011245,
+     "lo": -0.022926898781029402,
+     "hi": -0.0015648550649930888,
+     "sd": 0.19466239827587628,
+     "detectable": 0.015258602654311653,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 1276,
+     "rel": -0.020831114972361692,
+     "lo": -0.03703792088281053,
+     "hi": -0.004624309061912854,
+     "sd": 0.2953702135298313,
+     "detectable": 0.023152579872069774,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.800 [0.492, 1.108] (comparator -0.463): pass; bias -0.0137 (se 0.0139, comparator +0.0046): pass; ECE 0.0258 (comparator 0.0257, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.161 [-0.516, 0.839] (comparator -2.566): FAIL; bias +0.0046 (se 0.0132, comparator -0.0004): pass; ECE 0.0417 (comparator 0.0239, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.978 [0.612, 1.344] (comparator -3.335): pass; bias +0.0091 (se 0.0117, comparator -0.0042): pass; ECE 0.0160 (comparator 0.0210, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 1276,
+     "rel": -0.002001975267197827,
+     "lo": -0.01923172200589261,
+     "hi": 0.015227771471496957,
+     "sd": 0.31401338433948395,
+     "detectable": 0.024613923912421114,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 1276,
+     "rel": -0.010645577952268618,
+     "lo": -0.024664444023440188,
+     "hi": 0.003373288118902952,
+     "sd": 0.2554948512228698,
+     "detectable": 0.0200269515302451,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "72": {
+   "family": "p6d",
+   "bundle": "brazil",
+   "n": 704,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 704,
+     "rel": -0.012243921637460617,
+     "lo": -0.027037449077330414,
+     "hi": 0.002549605802409181,
+     "sd": 0.20026359119948992,
+     "detectable": 0.021133610628385424,
+     "pass": false
+    },
+    {
+     "check": "1X2:rps",
+     "n": 704,
+     "rel": -0.021123458680501563,
+     "lo": -0.04373974817996654,
+     "hi": 0.0014928308189634176,
+     "sd": 0.30616223028481654,
+     "detectable": 0.03230898499923567,
+     "pass": false
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.834 [0.405, 1.263] (comparator -2.448): pass; bias -0.0189 (se 0.0188, comparator -0.0031): pass; ECE 0.0540 (comparator 0.0455, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.404 [-0.718, 1.527] (comparator -2.569): pass; bias +0.0099 (se 0.0168, comparator +0.0136): pass; ECE 0.0335 (comparator 0.0682, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.767 [0.283, 1.252] (comparator -3.344): pass; bias +0.0090 (se 0.0160, comparator -0.0105): pass; ECE 0.0548 (comparator 0.0478, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 704,
+     "rel": 0.009964325127573,
+     "lo": -0.0062314553118343755,
+     "hi": 0.026160105566980375,
+     "sd": 0.21924623226323092,
+     "detectable": 0.023136829199153396,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 704,
+     "rel": 0.01413719152970299,
+     "lo": -0.0003038690314123292,
+     "hi": 0.02857825209081831,
+     "sd": 0.1954921610449744,
+     "detectable": 0.020630086515879026,
+     "served": false
+    }
+   },
+   "pass": false
+  },
+  "266": {
+   "family": "p6d",
+   "bundle": "chile",
+   "n": 460,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 460,
+     "rel": 0.005256957988595851,
+     "lo": -0.008756726026207917,
+     "hi": 0.01927064200339962,
+     "sd": 0.15334695799703754,
+     "detectable": 0.020019548592576812,
+     "pass": false
+    },
+    {
+     "check": "1X2:rps",
+     "n": 460,
+     "rel": 0.00840093933278526,
+     "lo": -0.014451048783278757,
+     "hi": 0.03125292744884928,
+     "sd": 0.2500615011784922,
+     "detectable": 0.03264569730866288,
+     "pass": false
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.347 [-0.263, 0.958] (comparator -9.632): FAIL; bias +0.0291 (se 0.0229, comparator +0.0252): pass; ECE 0.0471 (comparator 0.0947, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope -0.837 [-2.845, 1.172] (comparator -6.316): pass; bias -0.0311 (se 0.0211, comparator -0.0148): pass; ECE 0.0758 (comparator 0.0840, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope -0.020 [-0.660, 0.620] (comparator -4.089): FAIL; bias +0.0020 (se 0.0215, comparator -0.0104): pass; ECE 0.0647 (comparator 0.0908, reported)",
+     "pass": false
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 460,
+     "rel": 0.012396680321766303,
+     "lo": -0.006061085180469464,
+     "hi": 0.030854445824002073,
+     "sd": 0.20197702390038874,
+     "detectable": 0.02636823643176538,
+     "served": false
+    },
+    "BTTS:log_loss": {
+     "n": 460,
+     "rel": 0.01037534623001454,
+     "lo": -0.005447890452570572,
+     "hi": 0.026198582912599654,
+     "sd": 0.17314827481326936,
+     "detectable": 0.022604623832264442,
+     "served": false
+    }
+   },
+   "pass": false
+  },
+  "240": {
+   "family": "p6d",
+   "bundle": "colombia",
+   "n": 593,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 593,
+     "rel": -0.06246377524775646,
+     "lo": -0.08282993357861217,
+     "hi": -0.04209761691690076,
+     "sd": 0.25303487985113743,
+     "detectable": 0.029094511901222433,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 593,
+     "rel": -0.10068034917225441,
+     "lo": -0.13160658449729418,
+     "hi": -0.06975411384721467,
+     "sd": 0.3842362468460022,
+     "detectable": 0.04418033617862821,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.470 [1.103, 1.837] (comparator -1.181): FAIL; bias -0.0299 (se 0.0205, comparator -0.0308): pass; ECE 0.0637 (comparator 0.0520, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.470 [-0.524, 1.465] (comparator -0.347): pass; bias +0.0330 (se 0.0176, comparator +0.0483): pass; ECE 0.0540 (comparator 0.0549, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.480 [1.072, 1.888] (comparator -1.659): FAIL; bias -0.0031 (se 0.0182, comparator -0.0175): pass; ECE 0.0599 (comparator 0.0339, reported)",
+     "pass": false
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 593,
+     "rel": -0.004084117675180726,
+     "lo": -0.02585476272202587,
+     "hi": 0.01768652737166441,
+     "sd": 0.2704846178753421,
+     "detectable": 0.031100921495493053,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 593,
+     "rel": -0.0032330071869685994,
+     "lo": -0.019826691007520825,
+     "hi": 0.013360676633583627,
+     "sd": 0.20616459538468,
+     "detectable": 0.023705262600788896,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "243": {
+   "family": "p6d",
+   "bundle": "ecuador",
+   "n": 334,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 334,
+     "rel": -0.03457330238614732,
+     "lo": -0.057772305996017646,
+     "hi": -0.011374298776276997,
+     "sd": 0.21631492958154952,
+     "detectable": 0.03314143372838618,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 334,
+     "rel": -0.05366319685355072,
+     "lo": -0.08843186978826548,
+     "hi": -0.01889452391883595,
+     "sd": 0.32419422678639725,
+     "detectable": 0.04966953276387823,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.468 [0.892, 2.043] (comparator -3.859): pass; bias +0.0128 (se 0.0272, comparator +0.0213): pass; ECE 0.0646 (comparator 0.0582, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 1.713 [0.495, 2.930] (comparator 0.128): pass; bias -0.0245 (se 0.0256, comparator -0.0041): pass; ECE 0.0721 (comparator 0.0582, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.823 [0.215, 1.430] (comparator -4.798): pass; bias +0.0116 (se 0.0229, comparator -0.0172): pass; ECE 0.0642 (comparator 0.0429, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 334,
+     "rel": -0.010715898109309745,
+     "lo": -0.04550546871769364,
+     "hi": 0.024073672499074147,
+     "sd": 0.3243890833795586,
+     "detectable": 0.04969938658340556,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 334,
+     "rel": 0.021246867702234988,
+     "lo": -0.010876768413358573,
+     "hi": 0.053370503817828555,
+     "sd": 0.299531057501602,
+     "detectable": 0.045890908736562236,
+     "served": false
+    }
+   },
+   "pass": true
+  },
+  "251": {
+   "family": "p6d",
+   "bundle": "paraguay",
+   "n": 433,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 433,
+     "rel": -0.036023474008356815,
+     "lo": -0.05549733391051816,
+     "hi": -0.016549614106195477,
+     "sd": 0.20674733403569534,
+     "detectable": 0.027819799860230483,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 433,
+     "rel": -0.05489456521258162,
+     "lo": -0.08659165216113777,
+     "hi": -0.023197478264025465,
+     "sd": 0.3365171700030712,
+     "detectable": 0.045281552783651646,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.258 [0.769, 1.747] (comparator -2.267): pass; bias -0.0265 (se 0.0239, comparator -0.0140): pass; ECE 0.0491 (comparator 0.0601, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.988 [-0.370, 2.347] (comparator -1.953): pass; bias -0.0258 (se 0.0223, comparator -0.0454): pass; ECE 0.0445 (comparator 0.0732, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.002 [0.495, 1.509] (comparator -0.843): pass; bias +0.0522 (se 0.0207, comparator +0.0594): FAIL; ECE 0.0529 (comparator 0.0749, reported)",
+     "pass": false
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 433,
+     "rel": 0.009113262604054678,
+     "lo": -0.014308591572008032,
+     "hi": 0.03253511678011739,
+     "sd": 0.24866184379483702,
+     "detectable": 0.033459791680089584,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 433,
+     "rel": 0.009539806451096835,
+     "lo": -0.007959301504701819,
+     "hi": 0.027038914406895487,
+     "sd": 0.18578206560183066,
+     "detectable": 0.024998725651140932,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "282": {
+   "family": "p6d",
+   "bundle": "peru",
+   "n": 278,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 278,
+     "rel": -0.025496878360111757,
+     "lo": -0.05897235317166323,
+     "hi": 0.00797859645143972,
+     "sd": 0.28476923745330607,
+     "detectable": 0.047822106873644965,
+     "pass": false
+    },
+    {
+     "check": "1X2:rps",
+     "n": 278,
+     "rel": -0.03540856103857614,
+     "lo": -0.08672911588069086,
+     "hi": 0.015911993803538586,
+     "sd": 0.43657380068068546,
+     "detectable": 0.07331507834587818,
+     "pass": false
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.780 [0.338, 1.223] (comparator 0.210): pass; bias +0.0203 (se 0.0299, comparator +0.0313): pass; ECE 0.0605 (comparator 0.0484, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 1.693 [0.351, 3.034] (comparator -1.578): pass; bias +0.0057 (se 0.0262, comparator -0.0045): pass; ECE 0.0592 (comparator 0.0568, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.640 [0.180, 1.101] (comparator -11.088): pass; bias -0.0260 (se 0.0267, comparator -0.0267): pass; ECE 0.0761 (comparator 0.0870, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 278,
+     "rel": 0.006301642213689333,
+     "lo": -0.033559603611099525,
+     "hi": 0.04616288803847819,
+     "sd": 0.3390917273426363,
+     "detectable": 0.056944636892555515,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 278,
+     "rel": 0.013111602729279326,
+     "lo": -0.013403421746461051,
+     "hi": 0.03962662720501971,
+     "sd": 0.22555806432973444,
+     "detectable": 0.03787860639391482,
+     "served": false
+    }
+   },
+   "pass": false
+  },
+  "269": {
+   "family": "p6d",
+   "bundle": "uruguay",
+   "n": 417,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 417,
+     "rel": 0.0007764752164154837,
+     "lo": -0.020380504584699692,
+     "hi": 0.021933455017530662,
+     "sd": 0.22042742512270444,
+     "detectable": 0.030224256858735966,
+     "pass": false
+    },
+    {
+     "check": "1X2:rps",
+     "n": 417,
+     "rel": -0.0030755751336271875,
+     "lo": -0.03583879154591737,
+     "hi": 0.029687641278662996,
+     "sd": 0.3413488834601237,
+     "detectable": 0.046804594874700255,
+     "pass": false
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.391 [-0.076, 0.857] (comparator -9.942): FAIL; bias -0.0163 (se 0.0241, comparator -0.0120): pass; ECE 0.0871 (comparator 0.0646, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope -0.344 [-2.120, 1.432] (comparator -3.160): pass; bias +0.0244 (se 0.0216, comparator +0.0036): pass; ECE 0.0652 (comparator 0.0617, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.627 [0.137, 1.116] (comparator -1.355): pass; bias -0.0081 (se 0.0230, comparator +0.0083): pass; ECE 0.0693 (comparator 0.0623, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 417,
+     "rel": 0.008280999929885678,
+     "lo": -0.011476835647631072,
+     "hi": 0.028038835507402427,
+     "sd": 0.20585021412745405,
+     "detectable": 0.0282254793964525,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 417,
+     "rel": 0.005978615719355178,
+     "lo": -0.010866334199359711,
+     "hi": 0.02282356563807007,
+     "sd": 0.17550184250341427,
+     "detectable": 0.024064214169592698,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "300": {
+   "family": "p6d",
+   "bundle": "venezuela",
+   "n": 426,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 426,
+     "rel": -0.033983254295583874,
+     "lo": -0.058519516694658456,
+     "hi": -0.009446991896509289,
+     "sd": 0.2583789539679684,
+     "detectable": 0.0350518034272494,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 426,
+     "rel": -0.05011151744212466,
+     "lo": -0.08828780876602979,
+     "hi": -0.011935226118219525,
+     "sd": 0.40201519115719386,
+     "detectable": 0.054537559034150196,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.769 [0.392, 1.146] (comparator 0.473): pass; bias -0.0264 (se 0.0241, comparator -0.0339): pass; ECE 0.0641 (comparator 0.0845, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.456 [-0.468, 1.380] (comparator -7.411): pass; bias +0.0025 (se 0.0222, comparator +0.0093): pass; ECE 0.0590 (comparator 0.0676, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.206 [0.736, 1.675] (comparator -5.954): pass; bias +0.0239 (se 0.0207, comparator +0.0246): pass; ECE 0.0407 (comparator 0.0446, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 426,
+     "rel": -0.005854783810409323,
+     "lo": -0.03807463526480414,
+     "hi": 0.026365067643985496,
+     "sd": 0.3392909392794823,
+     "detectable": 0.04602835922056403,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 426,
+     "rel": -0.024775777287582488,
+     "lo": -0.04825881201639772,
+     "hi": -0.001292742558767254,
+     "sd": 0.24728794673526144,
+     "detectable": 0.033547192469736045,
+     "served": true
+    }
+   },
+   "pass": true
+  },
+  "263": {
+   "family": "p6d",
+   "bundle": "mexico",
+   "n": 400,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 400,
+     "rel": -0.04852277133706739,
+     "lo": -0.08222085425250175,
+     "hi": -0.014824688421633038,
+     "sd": 0.3438579889330036,
+     "detectable": 0.04814011845062051,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 400,
+     "rel": -0.08148737713805364,
+     "lo": -0.1344478541370941,
+     "hi": -0.028526900139013198,
+     "sd": 0.5404130306024536,
+     "detectable": 0.07565782428434349,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.955 [0.643, 1.268] (comparator -2.292): pass; bias -0.0225 (se 0.0250, comparator -0.0373): pass; ECE 0.0872 (comparator 0.0922, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 1.114 [0.196, 2.032] (comparator -6.569): pass; bias -0.0337 (se 0.0223, comparator -0.0069): pass; ECE 0.0674 (comparator 0.0570, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.811 [0.452, 1.170] (comparator -3.250): pass; bias +0.0562 (se 0.0205, comparator +0.0442): FAIL; ECE 0.0616 (comparator 0.0584, reported)",
+     "pass": false
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 400,
+     "rel": -0.0005222848788752692,
+     "lo": -0.03212705808076961,
+     "hi": 0.03108248832301907,
+     "sd": 0.32249768573361576,
+     "detectable": 0.04514967600270621,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 400,
+     "rel": 0.019088327522459137,
+     "lo": -0.004851927411273065,
+     "hi": 0.04302858245619134,
+     "sd": 0.2442883156503286,
+     "detectable": 0.034200364191046,
+     "served": false
+    }
+   },
+   "pass": false
+  },
+  "163": {
+   "family": "p6d",
+   "bundle": "costa_rica",
+   "n": 462,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 462,
+     "rel": -0.05655145437505376,
+     "lo": -0.0857987118981463,
+     "hi": -0.027304196851961223,
+     "sd": 0.32073774058891125,
+     "detectable": 0.041781796461560765,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 462,
+     "rel": -0.08703303244683762,
+     "lo": -0.13363265686336998,
+     "hi": -0.04043340803030525,
+     "sd": 0.5110311021759714,
+     "detectable": 0.06657089202361766,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.870 [0.572, 1.169] (comparator -3.466): pass; bias -0.0106 (se 0.0231, comparator +0.0157): pass; ECE 0.0551 (comparator 0.0653, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.879 [0.027, 1.732] (comparator 1.138): pass; bias -0.0278 (se 0.0206, comparator -0.0447): pass; ECE 0.0445 (comparator 0.0540, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.062 [0.722, 1.401] (comparator -2.688): pass; bias +0.0384 (se 0.0211, comparator +0.0291): pass; ECE 0.0458 (comparator 0.0547, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 462,
+     "rel": -0.012287022978841308,
+     "lo": -0.04508147779723468,
+     "hi": 0.020507431839552066,
+     "sd": 0.3596377996805914,
+     "detectable": 0.04684922116913339,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 462,
+     "rel": -0.0015397544188254042,
+     "lo": -0.025736322168247484,
+     "hi": 0.022656813330596676,
+     "sd": 0.2653497499322306,
+     "detectable": 0.034566525356317254,
+     "served": true
+    }
+   },
+   "pass": true
+  },
+  "99": {
+   "family": "p6e",
+   "bundle": "japan",
+   "n": 731,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 731,
+     "rel": -0.039179821791084195,
+     "lo": -0.05537342083479203,
+     "hi": -0.02298622274737636,
+     "sd": 0.22338088077088666,
+     "detectable": 0.02313371291958262,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 731,
+     "rel": -0.06397378132122798,
+     "lo": -0.08950563184330244,
+     "hi": -0.038441930799153534,
+     "sd": 0.3521963982149905,
+     "detectable": 0.03647407217439207,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.208 [0.849, 1.568] (comparator -1.000): pass; bias +0.0088 (se 0.0181, comparator -0.0119): pass; ECE 0.0557 (comparator 0.0412, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.566 [-0.503, 1.635] (comparator -1.925): pass; bias +0.0058 (se 0.0161, comparator +0.0211): pass; ECE 0.0319 (comparator 0.0416, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.272 [0.901, 1.643] (comparator -12.627): pass; bias -0.0146 (se 0.0176, comparator -0.0092): pass; ECE 0.0442 (comparator 0.0502, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 731,
+     "rel": 0.0005144217123628838,
+     "lo": -0.019637827788277225,
+     "hi": 0.02066667121300299,
+     "sd": 0.2779880637292174,
+     "detectable": 0.02878892785805729,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 731,
+     "rel": -0.0010326629341187983,
+     "lo": -0.016461242709291456,
+     "hi": 0.014395916841053864,
+     "sd": 0.21282790378591632,
+     "detectable": 0.02204082825024666,
+     "served": true
+    }
+   },
+   "pass": true
+  },
+  "293": {
+   "family": "p6e",
+   "bundle": "south_korea",
+   "n": 497,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 497,
+     "rel": -0.034015075109431275,
+     "lo": -0.05324865131177916,
+     "hi": -0.01478149890708339,
+     "sd": 0.21876717842060922,
+     "detectable": 0.027476537431925553,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 497,
+     "rel": -0.0558730469919231,
+     "lo": -0.08742224094877964,
+     "hi": -0.024323853035066574,
+     "sd": 0.35884788511371624,
+     "detectable": 0.045070277081223624,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.122 [0.677, 1.567] (comparator -0.848): pass; bias +0.0493 (se 0.0212, comparator +0.0513): FAIL; ECE 0.0583 (comparator 0.0639, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 1.158 [-0.278, 2.594] (comparator -13.326): pass; bias -0.0281 (se 0.0205, comparator -0.0216): pass; ECE 0.0370 (comparator 0.0631, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.106 [0.674, 1.538] (comparator -2.083): pass; bias -0.0212 (se 0.0216, comparator -0.0297): pass; ECE 0.0736 (comparator 0.0586, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 497,
+     "rel": -0.0012461081235172046,
+     "lo": -0.024405533498174436,
+     "hi": 0.021913317251140027,
+     "sd": 0.2634207018889156,
+     "detectable": 0.03308489339236747,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 497,
+     "rel": -0.004270055397036548,
+     "lo": -0.021951458393147497,
+     "hi": 0.013411347599074398,
+     "sd": 0.20111239861387345,
+     "detectable": 0.02525914713730135,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "308": {
+   "family": "p6e",
+   "bundle": "saudi_arabia",
+   "n": 554,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 554,
+     "rel": -0.06003441262782306,
+     "lo": -0.08033466445491806,
+     "hi": -0.03973416080072805,
+     "sd": 0.24378121455153753,
+     "detectable": 0.029000359752992862,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 554,
+     "rel": -0.09473727773341338,
+     "lo": -0.12679149512712423,
+     "hi": -0.06268306033970253,
+     "sd": 0.38493197593283635,
+     "detectable": 0.04579173913387264,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.330 [0.944, 1.716] (comparator -5.361): pass; bias -0.0080 (se 0.0209, comparator -0.0053): pass; ECE 0.0429 (comparator 0.0511, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 1.031 [-0.162, 2.224] (comparator 2.258): pass; bias +0.0112 (se 0.0183, comparator +0.0301): pass; ECE 0.0505 (comparator 0.0447, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.439 [1.037, 1.841] (comparator -0.694): FAIL; bias -0.0033 (se 0.0201, comparator -0.0248): pass; ECE 0.0392 (comparator 0.0694, reported)",
+     "pass": false
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 554,
+     "rel": -0.011597716948136839,
+     "lo": -0.034070277107123736,
+     "hi": 0.01087484321085006,
+     "sd": 0.26986798273744794,
+     "detectable": 0.03210365736998128,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 554,
+     "rel": 0.016377597608706086,
+     "lo": -0.0013217932691422546,
+     "hi": 0.034076988486554424,
+     "sd": 0.2125480531854921,
+     "detectable": 0.025284844111211912,
+     "served": false
+    }
+   },
+   "pass": false
+  },
+  "303": {
+   "family": "p6e",
+   "bundle": "uae",
+   "n": 371,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 371,
+     "rel": -0.08239971562409978,
+     "lo": -0.1139052055328378,
+     "hi": -0.05089422571536177,
+     "sd": 0.3096115265634003,
+     "detectable": 0.04500784272676859,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 371,
+     "rel": -0.13976431425470223,
+     "lo": -0.18978830915233777,
+     "hi": -0.08974031935706667,
+     "sd": 0.49159703499043544,
+     "detectable": 0.07146284985376507,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.162 [0.806, 1.518] (comparator -5.697): pass; bias -0.0094 (se 0.0255, comparator -0.0026): pass; ECE 0.0509 (comparator 0.0536, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.684 [-0.892, 2.261] (comparator -0.451): pass; bias +0.0069 (se 0.0218, comparator +0.0067): pass; ECE 0.0505 (comparator 0.0697, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.436 [1.041, 1.832] (comparator -1.245): FAIL; bias +0.0025 (se 0.0249, comparator -0.0041): pass; ECE 0.0830 (comparator 0.0701, reported)",
+     "pass": false
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 371,
+     "rel": 0.007242677678332372,
+     "lo": -0.020637549503394186,
+     "hi": 0.03512290486005893,
+     "sd": 0.27398525538479823,
+     "detectable": 0.03982889597389507,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 371,
+     "rel": -0.0014986571629904384,
+     "lo": -0.022296492881609804,
+     "hi": 0.019299178555628925,
+     "sd": 0.20438500352507252,
+     "detectable": 0.02971119388374195,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "291": {
+   "family": "p6e",
+   "bundle": "iran",
+   "n": 539,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 539,
+     "rel": -0.06260155768420743,
+     "lo": -0.08387833936467493,
+     "hi": -0.041324776003739926,
+     "sd": 0.2520253627872076,
+     "detectable": 0.03039540240066785,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 539,
+     "rel": -0.0963526532370419,
+     "lo": -0.12873175284339816,
+     "hi": -0.06397355363068563,
+     "sd": 0.38353330158509985,
+     "detectable": 0.04625585658050894,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.235 [0.855, 1.614] (comparator -0.759): pass; bias +0.0288 (se 0.0209, comparator +0.0539): pass; ECE 0.0573 (comparator 0.0806, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.640 [-0.047, 1.328] (comparator -5.815): pass; bias -0.0307 (se 0.0210, comparator -0.0439): pass; ECE 0.0464 (comparator 0.0858, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.721 [1.251, 2.191] (comparator -3.367): FAIL; bias +0.0019 (se 0.0182, comparator -0.0101): pass; ECE 0.0631 (comparator 0.0327, reported)",
+     "pass": false
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 539,
+     "rel": -0.02031523739595024,
+     "lo": -0.055453055940476045,
+     "hi": 0.014822581148575565,
+     "sd": 0.4162105716563713,
+     "detectable": 0.050196883635036854,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 539,
+     "rel": 0.015562487866549062,
+     "lo": -0.008542373164562361,
+     "hi": 0.039667348897660486,
+     "sd": 0.2855242130851999,
+     "detectable": 0.0344355157587306,
+     "served": false
+    }
+   },
+   "pass": false
+  },
+  "297": {
+   "family": "p6e",
+   "bundle": "thailand",
+   "n": 542,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 542,
+     "rel": -0.003967549599318351,
+     "lo": -0.021153716764363333,
+     "hi": 0.01321861756572663,
+     "sd": 0.2041374115540588,
+     "detectable": 0.024551667378635685,
+     "pass": false
+    },
+    {
+     "check": "1X2:rps",
+     "n": 542,
+     "rel": -0.008906473980919207,
+     "lo": -0.03591895994360165,
+     "hi": 0.018106011981763235,
+     "sd": 0.3208544936812797,
+     "detectable": 0.03858926566097492,
+     "pass": false
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.699 [0.264, 1.133] (comparator -7.995): pass; bias -0.0020 (se 0.0214, comparator +0.0071): pass; ECE 0.0592 (comparator 0.0702, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.331 [-0.857, 1.519] (comparator -5.180): pass; bias -0.0065 (se 0.0191, comparator -0.0044): pass; ECE 0.0333 (comparator 0.0679, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.440 [-0.029, 0.908] (comparator -14.145): FAIL; bias +0.0085 (se 0.0188, comparator -0.0027): pass; ECE 0.0619 (comparator 0.0658, reported)",
+     "pass": false
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 542,
+     "rel": -0.012442428348514535,
+     "lo": -0.034600321996182834,
+     "hi": 0.00971546529915376,
+     "sd": 0.2631916128411107,
+     "detectable": 0.03165413378238328,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 542,
+     "rel": 0.0011856907410305127,
+     "lo": -0.0158375798665177,
+     "hi": 0.018208961348578724,
+     "sd": 0.2022025251259731,
+     "detectable": 0.024318958010783157,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "637": {
+   "family": "p6e",
+   "bundle": "vietnam",
+   "n": 191,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 191,
+     "rel": -0.07475468699550637,
+     "lo": -0.1139761452664571,
+     "hi": -0.035533228724555666,
+     "sd": 0.27655680493840323,
+     "detectable": 0.056030654672786735,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 191,
+     "rel": -0.11405862519742482,
+     "lo": -0.17097447448781053,
+     "hi": -0.057142775907039096,
+     "sd": 0.40132279940654064,
+     "detectable": 0.08130835612912246,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.393 [0.805, 1.980] (comparator -1.289): pass; bias -0.0404 (se 0.0361, comparator -0.0263): pass; ECE 0.0752 (comparator 0.1518, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 1.444 [0.128, 2.761] (comparator -1.805): pass; bias +0.0383 (se 0.0328, comparator +0.0128): pass; ECE 0.1221 (comparator 0.0809, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.350 [0.710, 1.990] (comparator -3.434): pass; bias +0.0021 (se 0.0314, comparator +0.0134): pass; ECE 0.0596 (comparator 0.1175, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 191,
+     "rel": -0.02981690491254219,
+     "lo": -0.09566449592277904,
+     "hi": 0.03603068609769467,
+     "sd": 0.46430194555436677,
+     "detectable": 0.09406798715748123,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 191,
+     "rel": -0.03787126652411286,
+     "lo": -0.08776150173179947,
+     "hi": 0.012018968683573748,
+     "sd": 0.35178406553236996,
+     "detectable": 0.07127176458240943,
+     "served": true
+    }
+   },
+   "pass": true
+  },
+  "275": {
+   "family": "p6e",
+   "bundle": "indonesia",
+   "n": 466,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 466,
+     "rel": -0.08545502624310117,
+     "lo": -0.11472817571388853,
+     "hi": -0.056181876772313795,
+     "sd": 0.3224083917766169,
+     "detectable": 0.04181878495826766,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 466,
+     "rel": -0.1316223522785124,
+     "lo": -0.17540078266061418,
+     "hi": -0.08784392189641062,
+     "sd": 0.48216654474037285,
+     "detectable": 0.06254061483157396,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.243 [0.900, 1.587] (comparator -1.716): pass; bias -0.0051 (se 0.0232, comparator -0.0038): pass; ECE 0.0481 (comparator 0.0639, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 1.015 [0.204, 1.826] (comparator -1.810): pass; bias +0.0078 (se 0.0203, comparator +0.0267): pass; ECE 0.0445 (comparator 0.0603, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.330 [0.952, 1.708] (comparator -1.507): pass; bias -0.0027 (se 0.0201, comparator -0.0230): pass; ECE 0.0457 (comparator 0.0745, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 466,
+     "rel": 5.734735034935538e-05,
+     "lo": -0.029595992609943896,
+     "hi": 0.029710687310642605,
+     "sd": 0.32659573090842714,
+     "detectable": 0.042361914228990355,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 466,
+     "rel": 0.013829224475562599,
+     "lo": -0.0066095641647570015,
+     "hi": 0.0342680131158822,
+     "sd": 0.22510857541870047,
+     "detectable": 0.029198269486170856,
+     "served": false
+    }
+   },
+   "pass": true
+  },
+  "324": {
+   "family": "p6e",
+   "bundle": "india",
+   "n": 159,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 159,
+     "rel": 0.0075586732270995225,
+     "lo": -0.03511449349875335,
+     "hi": 0.05023183995295239,
+     "sd": 0.27453477468310333,
+     "detectable": 0.06096166675121838,
+     "pass": false
+    },
+    {
+     "check": "1X2:rps",
+     "n": 159,
+     "rel": 0.010410540381125405,
+     "lo": -0.05819537613369055,
+     "hi": 0.07901645689594136,
+     "sd": 0.4413712709282503,
+     "detectable": 0.0980084521640228,
+     "pass": false
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.291 [-0.306, 0.888] (comparator -6.625): FAIL; bias +0.0324 (se 0.0392, comparator -0.0010): pass; ECE 0.1076 (comparator 0.0877, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope -0.034 [-1.762, 1.694] (comparator -6.619): pass; bias -0.0437 (se 0.0360, comparator -0.0406): pass; ECE 0.0988 (comparator 0.1028, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.459 [-0.196, 1.113] (comparator -27.767): pass; bias +0.0114 (se 0.0360, comparator +0.0416): pass; ECE 0.1381 (comparator 0.1124, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 159,
+     "rel": -0.0037529471236952294,
+     "lo": -0.05948684369424426,
+     "hi": 0.051980949446853796,
+     "sd": 0.3585600486484931,
+     "detectable": 0.07961985224364146,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 159,
+     "rel": 0.03207887231171342,
+     "lo": -0.010559449155113948,
+     "hi": 0.07471719377854079,
+     "sd": 0.27431060019432457,
+     "detectable": 0.06091188780975338,
+     "served": false
+    }
+   },
+   "pass": false
+  },
+  "887": {
+   "family": "p6e",
+   "bundle": "egypt",
+   "n": 667,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 667,
+     "rel": -0.03803372108517674,
+     "lo": -0.05420285299938997,
+     "hi": -0.021864589170963514,
+     "sd": 0.21305589239647119,
+     "detectable": 0.023098759877447465,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 667,
+     "rel": -0.062401283667598464,
+     "lo": -0.08759202723079092,
+     "hi": -0.03721054010440601,
+     "sd": 0.331931013888805,
+     "detectable": 0.03598677651884637,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.458 [1.058, 1.858] (comparator -0.725): FAIL; bias +0.0421 (se 0.0183, comparator +0.0545): FAIL; ECE 0.0629 (comparator 0.0671, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.953 [-0.060, 1.965] (comparator -0.928): pass; bias -0.0285 (se 0.0186, comparator -0.0317): pass; ECE 0.0422 (comparator 0.0600, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.889 [0.507, 1.271] (comparator -1.341): pass; bias -0.0136 (se 0.0178, comparator -0.0229): pass; ECE 0.0370 (comparator 0.0679, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 667,
+     "rel": -0.022996315356066197,
+     "lo": -0.050757725826746564,
+     "hi": 0.00476509511461417,
+     "sd": 0.3658039351399125,
+     "detectable": 0.03965915781525767,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 667,
+     "rel": -0.012563298890950593,
+     "lo": -0.034586091696743725,
+     "hi": 0.009459493914842534,
+     "sd": 0.29018785913771505,
+     "detectable": 0.03146113257970447,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "201": {
+   "family": "p6e",
+   "bundle": "morocco",
+   "n": 441,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 441,
+     "rel": 0.008138370382221953,
+     "lo": -0.010692760117361786,
+     "hi": 0.026969500881805688,
+     "sd": 0.20176211249554007,
+     "detectable": 0.026901614999405344,
+     "pass": false
+    },
+    {
+     "check": "1X2:rps",
+     "n": 441,
+     "rel": 0.0035811300700238514,
+     "lo": -0.023893159957050353,
+     "hi": 0.031055420097098052,
+     "sd": 0.2943673931472236,
+     "detectable": 0.03924898575296315,
+     "pass": false
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.316 [-0.231, 0.863] (comparator -4.650): FAIL; bias +0.0190 (se 0.0234, comparator +0.0248): pass; ECE 0.0650 (comparator 0.0671, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope -0.625 [-1.761, 0.510] (comparator -3.135): FAIL; bias -0.0675 (se 0.0233, comparator -0.0368): FAIL; ECE 0.0807 (comparator 0.0694, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.864 [0.185, 1.543] (comparator -4.591): pass; bias +0.0485 (se 0.0189, comparator +0.0120): FAIL; ECE 0.0485 (comparator 0.0569, reported)",
+     "pass": false
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 441,
+     "rel": 0.023627169903181176,
+     "lo": -0.003612896393844455,
+     "hi": 0.05086723620020681,
+     "sd": 0.29185785318241747,
+     "detectable": 0.038914380424322326,
+     "served": false
+    },
+    "BTTS:log_loss": {
+     "n": 441,
+     "rel": 0.01659146132531786,
+     "lo": -0.007282694991423671,
+     "hi": 0.040465617642059394,
+     "sd": 0.25579453196508783,
+     "detectable": 0.03410593759534504,
+     "served": false
+    }
+   },
+   "pass": false
+  },
+  "187": {
+   "family": "p6e",
+   "bundle": "algeria",
+   "n": 864,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 864,
+     "rel": -0.07938098451997383,
+     "lo": -0.09669126594297672,
+     "hi": -0.06207070309697092,
+     "sd": 0.25960014361430084,
+     "detectable": 0.024728973461432716,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 864,
+     "rel": -0.12577863890691804,
+     "lo": -0.1533825772683219,
+     "hi": -0.09817470054551414,
+     "sd": 0.41397284006129326,
+     "detectable": 0.0394341976591484,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 1.617 [1.300, 1.934] (comparator -0.087): FAIL; bias -0.0170 (se 0.0170, comparator +0.0215): pass; ECE 0.0784 (comparator 0.0366, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.709 [0.003, 1.415] (comparator 0.358): pass; bias +0.0214 (se 0.0148, comparator -0.0027): pass; ECE 0.0319 (comparator 0.0377, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 2.082 [1.695, 2.469] (comparator -6.351): FAIL; bias -0.0045 (se 0.0144, comparator -0.0188): pass; ECE 0.0737 (comparator 0.0366, reported)",
+     "pass": false
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 864,
+     "rel": -0.010581980927944852,
+     "lo": -0.030654943838300093,
+     "hi": 0.009490981982410388,
+     "sd": 0.30103173524193266,
+     "detectable": 0.028675661300507485,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 864,
+     "rel": -0.003208911234402782,
+     "lo": -0.019400234777742158,
+     "hi": 0.012982412308936592,
+     "sd": 0.2428192710703689,
+     "detectable": 0.023130462204770535,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "828": {
+   "family": "p6e",
+   "bundle": "tunisia",
+   "n": 628,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 628,
+     "rel": -0.03193502493910385,
+     "lo": -0.05341276643023172,
+     "hi": -0.010457283447975982,
+     "sd": 0.2746074791176194,
+     "detectable": 0.030682487844468382,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 628,
+     "rel": -0.05088489501867993,
+     "lo": -0.08364902880428378,
+     "hi": -0.01812076123307609,
+     "sd": 0.4189116527011806,
+     "detectable": 0.046805905408005485,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.868 [0.546, 1.189] (comparator -15.072): pass; bias -0.0011 (se 0.0199, comparator +0.0281): pass; ECE 0.0362 (comparator 0.0603, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.827 [0.078, 1.577] (comparator -12.714): pass; bias -0.0032 (se 0.0182, comparator -0.0106): pass; ECE 0.0492 (comparator 0.0461, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.968 [0.586, 1.351] (comparator -8.516): pass; bias +0.0043 (se 0.0168, comparator -0.0175): pass; ECE 0.0402 (comparator 0.0343, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 628,
+     "rel": -0.004934295643024005,
+     "lo": -0.029040167395683058,
+     "hi": 0.01917157610963505,
+     "sd": 0.30820990543464777,
+     "detectable": 0.03443695964665579,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 628,
+     "rel": -0.00869650022441767,
+     "lo": -0.026296387639237386,
+     "hi": 0.008903387190402049,
+     "sd": 0.2250264869671712,
+     "detectable": 0.025142696306885308,
+     "served": true
+    }
+   },
+   "pass": true
+  },
+  "289": {
+   "family": "p6e",
+   "bundle": "south_africa",
+   "n": 399,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 399,
+     "rel": -0.008779032538340616,
+     "lo": -0.027541764739046435,
+     "hi": 0.009983699662365203,
+     "sd": 0.19121698070121165,
+     "detectable": 0.02680390314386545,
+     "pass": false
+    },
+    {
+     "check": "1X2:rps",
+     "n": 399,
+     "rel": -0.016883666885988066,
+     "lo": -0.046238669625216326,
+     "hi": 0.012471335853240192,
+     "sd": 0.29916618391322924,
+     "detectable": 0.041935718198897506,
+     "pass": false
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.905 [0.360, 1.449] (comparator -3.706): pass; bias -0.0112 (se 0.0249, comparator -0.0190): pass; ECE 0.0475 (comparator 0.0662, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.592 [-0.803, 1.988] (comparator -13.519): pass; bias -0.0297 (se 0.0233, comparator -0.0054): pass; ECE 0.0659 (comparator 0.0733, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.648 [0.035, 1.261] (comparator -0.993): pass; bias +0.0409 (se 0.0214, comparator +0.0244): pass; ECE 0.0721 (comparator 0.0314, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 399,
+     "rel": 0.017418557713859348,
+     "lo": -0.006087131744673063,
+     "hi": 0.04092424717239176,
+     "sd": 0.23955396897855763,
+     "detectable": 0.033579556369332006,
+     "served": false
+    },
+    "BTTS:log_loss": {
+     "n": 399,
+     "rel": 0.020266762953393202,
+     "lo": -0.0007578879452608562,
+     "hi": 0.04129141385204726,
+     "sd": 0.21426891468324696,
+     "detectable": 0.030035215569505797,
+     "served": false
+    }
+   },
+   "pass": false
+  },
+  "236": {
+   "family": "p6e",
+   "bundle": "russia",
+   "n": 582,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 582,
+     "rel": -0.030845506114875552,
+     "lo": -0.050086128130333335,
+     "hi": -0.011604884099417765,
+     "sd": 0.2368233547498582,
+     "detectable": 0.027486602879225403,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 582,
+     "rel": -0.05023253141367397,
+     "lo": -0.08047619274629997,
+     "hi": -0.019988870081047962,
+     "sd": 0.3722543549245356,
+     "detectable": 0.04320523047518,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.832 [0.470, 1.194] (comparator -4.649): pass; bias -0.0010 (se 0.0204, comparator +0.0094): pass; ECE 0.0500 (comparator 0.0595, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope -0.021 [-1.029, 0.986] (comparator -1.235): FAIL; bias -0.0079 (se 0.0192, comparator -0.0153): pass; ECE 0.0429 (comparator 0.0479, reported)",
+     "pass": false
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 1.251 [0.840, 1.662] (comparator -0.229): pass; bias +0.0089 (se 0.0185, comparator +0.0059): pass; ECE 0.0517 (comparator 0.0246, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 582,
+     "rel": 0.017946177934244606,
+     "lo": -0.005645003884244018,
+     "hi": 0.04153735975273323,
+     "sd": 0.29037225596344146,
+     "detectable": 0.0337016883121266,
+     "served": false
+    },
+    "BTTS:log_loss": {
+     "n": 582,
+     "rel": 0.006181661156884192,
+     "lo": -0.009925043905111846,
+     "hi": 0.02228836621888023,
+     "sd": 0.19824951208354524,
+     "detectable": 0.023009578659994343,
+     "served": true
+    }
+   },
+   "pass": false
+  },
+  "356": {
+   "family": "p6e",
+   "bundle": "montenegro",
+   "n": 314,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 314,
+     "rel": -0.03417031547881636,
+     "lo": -0.06551017651970911,
+     "hi": -0.002830454437923608,
+     "sd": 0.28333864925253244,
+     "detectable": 0.044771230058418224,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 314,
+     "rel": -0.054041473062783715,
+     "lo": -0.10361346979736923,
+     "hi": -0.004469476328198207,
+     "sd": 0.44817245925887794,
+     "detectable": 0.07081713819226501,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.915 [0.494, 1.337] (comparator -9.063): pass; bias -0.0282 (se 0.0281, comparator -0.0127): pass; ECE 0.0590 (comparator 0.0673, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 1.648 [0.050, 3.245] (comparator -4.278): pass; bias +0.0198 (se 0.0242, comparator +0.0141): pass; ECE 0.0360 (comparator 0.0452, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.842 [0.400, 1.284] (comparator -5.398): pass; bias +0.0085 (se 0.0261, comparator -0.0014): pass; ECE 0.0411 (comparator 0.0672, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 314,
+     "rel": 0.008412094629822744,
+     "lo": -0.017024785553671255,
+     "hi": 0.033848974813316744,
+     "sd": 0.22997074757241462,
+     "detectable": 0.036338400262134286,
+     "served": true
+    },
+    "BTTS:log_loss": {
+     "n": 314,
+     "rel": 0.01477818489562414,
+     "lo": -0.003878183193165679,
+     "hi": 0.03343455298441396,
+     "sd": 0.16866922694195766,
+     "detectable": 0.026651954412556886,
+     "served": false
+    }
+   },
+   "pass": true
+  },
+  "699": {
+   "family": "wclub",
+   "bundle": "england",
+   "n": 204,
+   "checks": [
+    {
+     "check": "1X2:log_loss",
+     "n": 204,
+     "rel": -0.05489617764110532,
+     "lo": -0.10281470468367736,
+     "hi": -0.006977650598533274,
+     "sd": 0.34919054211808503,
+     "detectable": 0.06845503863224578,
+     "pass": true
+    },
+    {
+     "check": "1X2:rps",
+     "n": 204,
+     "rel": -0.09184936310723565,
+     "lo": -0.1674332747614969,
+     "hi": -0.01626545145297445,
+     "sd": 0.5507929545185839,
+     "detectable": 0.10797701664894457,
+     "pass": true
+    },
+    {
+     "check": "calibration home",
+     "line": "slope 0.956 [0.532, 1.380] (comparator -2.404): pass; bias +0.0001 (se 0.0346, comparator +0.0038): pass; ECE 0.0701 (comparator 0.0596, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration draw",
+     "line": "slope 0.004 [-1.499, 1.507] (comparator -0.515): pass; bias -0.0208 (se 0.0295, comparator -0.0386): pass; ECE 0.0709 (comparator 0.0946, reported)",
+     "pass": true
+    },
+    {
+     "check": "calibration away",
+     "line": "slope 0.748 [0.339, 1.156] (comparator -2.148): pass; bias +0.0207 (se 0.0332, comparator +0.0348): pass; ECE 0.0677 (comparator 0.0892, reported)",
+     "pass": true
+    }
+   ],
+   "markets": {
+    "OU2.5:log_loss": {
+     "n": 204,
+     "rel": 0.011070567039344954,
+     "lo": -0.030887467136966964,
+     "hi": 0.05302860121565687,
+     "sd": 0.3057554061964147,
+     "detectable": 0.05994004882330274,
+     "served": false
+    },
+    "BTTS:log_loss": {
+     "n": 204,
+     "rel": -0.014961268651876233,
+     "lo": -0.04885346458720366,
+     "hi": 0.018930927283451193,
+     "sd": 0.2469782566921344,
+     "detectable": 0.048417422764753464,
+     "served": true
+    }
+   },
+   "pass": true
+  }
+ },
+ "passed": [
+  89,
+  99,
+  104,
+  107,
+  114,
+  117,
+  120,
+  145,
+  163,
+  165,
+  173,
+  208,
+  219,
+  243,
+  275,
+  287,
+  300,
+  316,
+  334,
+  343,
+  356,
+  358,
+  374,
+  382,
+  407,
+  418,
+  637,
+  699,
+  828,
+  1087
+ ],
+ "failed": [
+  72,
+  95,
+  111,
+  129,
+  180,
+  187,
+  201,
+  204,
+  211,
+  236,
+  240,
+  251,
+  263,
+  266,
+  269,
+  272,
+  282,
+  284,
+  289,
+  291,
+  293,
+  297,
+  303,
+  308,
+  311,
+  319,
+  324,
+  326,
+  346,
+  361,
+  364,
+  372,
+  388,
+  395,
+  494,
+  506,
+  887
+ ],
+ "pooled (reported)": {
+  "1X2:log_loss": {
+   "n": 31441,
+   "rel": -0.047747361414912586,
+   "lo": -0.050774246290504116,
+   "hi": -0.04472047653932106,
+   "sd": 0.27383440158143246,
+   "detectable": 0.004324121250845039
+  },
+  "1X2:rps": {
+   "n": 31441,
+   "rel": -0.07868602628404729,
+   "lo": -0.08337331387101042,
+   "hi": -0.07399873869708416,
+   "sd": 0.42404671606986355,
+   "detectable": 0.006696125124233039
+  },
+  "OU2.5:log_loss": {
+   "n": 31441,
+   "rel": -0.0017934484052337684,
+   "lo": -0.005104957944563302,
+   "hi": 0.0015180611340957651,
+   "sd": 0.299583654583591,
+   "detectable": 0.004730727913327905
+  },
+  "BTTS:log_loss": {
+   "n": 31441,
+   "rel": 0.0030921283880494077,
+   "lo": 0.0005634662633858832,
+   "hi": 0.005620790512712932,
+   "sd": 0.22876148521292902,
+   "detectable": 0.003612374463805034
+  }
+ },
+ "manifest": {
+  "run": "holdout-20261223T085210Z",
+  "at": "2026-12-23T08:54:20+00:00",
+  "code_sha": "7b1d271efc84b1c4da8c5fcdd7ba033c326e6aac-dirty",
+  "config": "f71be206839e81ed",
+  "seasons": [
+   2024,
+   2025
+  ],
+  "seed": 0,
+  "data": "6991520d98cba3dfab9cddd5d9655c4a4fe840f4b76415f3c5d1cd43e2422f44",
+  "gate": {
+   "decision": "D152",
+   "opening": "tier2",
+   "model": "dixon_coles",
+   "comparator": "base_rate",
+   "max_goals": 30,
+   "max_tail": 0.0001,
+   "dev_seasons": [
+    2019,
+    2020,
+    2021,
+    2022,
+    2023
+   ],
+   "dev_baselines": [
+    "league_poisson",
+    "base_rate"
+   ],
+   "holdout_seasons": [
+    2024,
+    2025
+   ],
+   "metrics": [
+    "1X2:log_loss",
+    "1X2:rps"
+   ],
+   "calibration": "d85_baseline",
+   "market_metrics": [
+    "OU2.5:log_loss",
+    "BTTS:log_loss"
+   ],
+   "max_market_rel_worse": 0.01,
+   "min_holdout_warm": 150,
+   "min_dev_seasons": 2
+  },
+  "python": "3.12.13",
+  "versions": {
+   "numpy": "2.5.4",
+   "polars": "2.1.0",
+   "scipy": "1.18.1"
+  }
+ }
+}

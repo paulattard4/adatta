@@ -7391,6 +7391,12 @@ at its switch-on.
 - The national sides' lists around their matches (D115, from March 2027) are unchanged.
 - No served model's config hash changes (checked before and after).
 - **Check after the first full day:** `adatta quota-report`, and squads logged for ten leagues.
+  **Checked 2026-12-23 (`adatta quota-report --since 2026-12-21`, 0 API requests):** on 22
+  December squads were read for the ten bundle leagues only (39, 40, 61, 62, 78, 79, 135, 136,
+  140, 141: 198 requests), against 78 leagues and 1,141-1,489 a day on 18-21 December (54
+  before 18 December). Squads fell by about 1,080 a day, as estimated (18-20 December's mean
+  1,275 less the ten's 198). All requests on 22 December: 1,674, against 3,364 on the 21st (a
+  quiet Tuesday; read beside the women's quota week).
 
 **The order** (each a week's quota check before the next; never on a Monday for a backtest-type
 run; each switch-on is one commit, on the owner's word):
@@ -9477,6 +9483,192 @@ opening "tier2". No second-division forecast has been compared with a score.
   only divisions that passed dev. The dev report gives each division's detectable gain.
 - **Next, each on its turn:** `dev` from Wednesday 23 December, after D150's and the cups' runs; the
   holdout on the owner's word after it.
+
+**Dev read 2026-12-23, once (`reports/tier2/dev.json`, run dev-20261223T082350Z; the code as
+built, the tree dirty only in docs): all 67 divisions pass the dev bar.** The bar is the point
+estimate of 1X2 log loss under both base rates and a league-only Poisson; the interval,
+calibration and market checks are the holdout's.
+- 70,168 warm dev matches, 688 fewer than the build's 70,856: the build counted a side's earlier
+  matches up to kickoff, the scoring counts those in the fit at its weekly refit. The holdout's
+  31,917 will shrink the same way, so the detectable gains below are a little optimistic.
+- Against base rates the median gain is -4.42% (from -0.03%, Chile, to
+  -13.98%, Latvia); 62 of 67 have a dev interval below 0. The five thinnest: Chile -0.03%, South
+  Africa -0.67%, Morocco and Argentina -1.06%, Indonesia -1.15%.
+- **Detectable gain on each holdout** (80% power at 95%): median 3.4%, from 1.6% (Argentina) to
+  10.2% (Moldova). On the dev point estimate 38 of 67 gain at least that much; the rest pass the
+  holdout only if their gain holds or grows. Every holdout has at least 150 warm matches (fewest:
+  India 159).
+- **Tail:** the largest mass beyond 30 goals a side is 2.9e-9 (Latvia), under 1e-4 everywhere.
+- **Pooled (reported, decides nothing):** 1X2 log loss -4.52% [-4.73%, -4.31%], RPS -7.43%
+  [-7.76%, -7.11%]; over 2.5 +0.38% [+0.15%, +0.61%] and BTTS +0.50% [+0.32%, +0.67%] worse than
+  the base rates, within the holdout's 1.0% per market.
+- One fit printed a divide-by-zero warning from the likelihood (in wave B, near Bosnia); every
+  fit finished and every division has a verdict.
+- **Next:** the holdout (2024-2025, opening "tier2", 31,917 warm matches), once, on the owner's word.
+
+| family | division (id) | dev warm | vs base rates | vs league Poisson | holdout warm | detectable on holdout |
+|---|---|---|---|---|---|---|
+| C2 | Austria (219) | 1,122 | -3.29% | -3.29% | 433 | 4.0% |
+| C2 | Belgium (145) | 659 | -5.20% | -5.10% | 457 | 3.6% |
+| C2 | Czechia (346) | 1,064 | -3.24% | -3.10% | 470 | 3.2% |
+| C2 | Denmark (120) | 926 | -4.21% | -4.11% | 365 | 3.4% |
+| C2 | Netherlands (89) | 1,810 | -5.13% | -5.11% | 760 | 3.0% |
+| C2 | Portugal (95) | 1,347 | -1.79% | -1.61% | 583 | 2.4% |
+| C2 | Scotland (180) | 763 | -2.36% | -2.37% | 360 | 3.3% |
+| C2 | Turkey (204) | 1,446 | -3.89% | -4.06% | 701 | 2.5% |
+| wave A | Croatia (211) | 1,018 | -1.68% | -1.70% | 377 | 3.4% |
+| wave A | Cyprus (319) | 1,041 | -3.38% | -3.41% | 409 | 3.8% |
+| wave A | Greece (494) | 1,300 | -5.24% | -5.47% | 465 | 4.8% |
+| wave A | Norway (104) | 1,120 | -4.42% | -4.17% | 461 | 3.2% |
+| wave A | Romania (284) | 1,071 | -5.66% | -5.21% | 520 | 3.7% |
+| wave A | Serbia (287) | 1,249 | -2.60% | -2.48% | 559 | 2.8% |
+| wave A | Slovenia (374) | 978 | -3.11% | -3.20% | 460 | 4.2% |
+| wave A | Sweden (114) | 1,111 | -1.46% | -1.47% | 460 | 2.8% |
+| wave A | Switzerland (208) | 852 | -2.99% | -2.94% | 350 | 3.4% |
+| wave B | Albania (311) | 966 | -5.86% | -6.31% | 376 | 4.2% |
+| wave B | Armenia (343) | 721 | -12.46% | -13.62% | 349 | 7.4% |
+| wave B | Azerbaijan (418) | 654 | -4.55% | -4.94% | 232 | 7.8% |
+| wave B | Belarus (117) | 905 | -10.93% | -11.12% | 535 | 4.8% |
+| wave B | Bosnia (316) | 2,033 | -6.24% | -6.22% | 839 | 3.2% |
+| wave B | Bulgaria (173) | 1,225 | -4.90% | -4.86% | 622 | 3.2% |
+| wave B | Finland (1087) | 624 | -5.64% | -5.74% | 270 | 4.9% |
+| wave B | Georgia (326) | 698 | -6.26% | -6.61% | 331 | 5.0% |
+| wave B | Hungary (272) | 1,593 | -3.56% | -3.53% | 460 | 3.3% |
+| wave B | Iceland (165) | 576 | -5.86% | -5.98% | 244 | 5.3% |
+| wave B | Ireland (358) | 602 | -9.36% | -9.29% | 359 | 5.8% |
+| wave B | Israel (382) | 1,382 | -1.68% | -1.56% | 573 | 2.2% |
+| wave B | Kazakhstan (388) | 653 | -13.65% | -14.76% | 351 | 5.9% |
+| wave B | Latvia (364) | 485 | -13.98% | -15.56% | 317 | 9.5% |
+| wave B | Lithuania (361) | 864 | -7.74% | -8.16% | 470 | 5.5% |
+| wave B | Moldova (395) | 534 | -12.36% | -13.51% | 188 | 10.2% |
+| wave B | North Macedonia (372) | 1,005 | -13.42% | -13.62% | 441 | 5.0% |
+| wave B | Northern Ireland (407) | 828 | -4.05% | -4.12% | 446 | 4.1% |
+| wave B | Poland (107) | 1,405 | -2.27% | -2.17% | 555 | 2.6% |
+| wave B | Slovakia (506) | 949 | -7.47% | -7.58% | 392 | 4.6% |
+| wave B | Ukraine (334) | 877 | -7.01% | -7.31% | 412 | 4.4% |
+| wave B | Wales (111) | 1,559 | -9.81% | -10.32% | 884 | 3.7% |
+| wave D (first half) | Argentina (129) | 2,067 | -1.06% | -1.28% | 1,285 | 1.6% |
+| wave D (first half) | Brazil (72) | 1,793 | -1.40% | -1.34% | 722 | 1.8% |
+| wave D (first half) | Chile (266) | 1,144 | -0.03% | -0.12% | 460 | 2.2% |
+| wave D (first half) | Colombia (240) | 1,271 | -4.46% | -4.51% | 593 | 2.6% |
+| wave D (first half) | Costa Rica (163) | 1,069 | -4.72% | -4.70% | 463 | 3.7% |
+| wave D (first half) | Ecuador (243) | 716 | -1.69% | -2.06% | 334 | 3.2% |
+| wave D (first half) | Mexico (263) | 1,089 | -1.48% | -1.38% | 400 | 3.2% |
+| wave D (first half) | Paraguay (251) | 922 | -3.29% | -3.21% | 442 | 3.1% |
+| wave D (first half) | Peru (282) | 607 | -6.91% | -5.97% | 279 | 4.4% |
+| wave D (first half) | Uruguay (269) | 701 | -1.59% | -1.45% | 418 | 2.7% |
+| wave D (first half) | Venezuela (300) | 772 | -1.71% | -1.59% | 426 | 3.6% |
+| wave D (second half) | Algeria (187) | 1,710 | -6.46% | -6.60% | 888 | 3.0% |
+| wave D (second half) | Egypt (887) | 1,344 | -7.93% | -9.90% | 667 | 3.2% |
+| wave D (second half) | India (324) | 474 | -4.46% | -4.36% | 159 | 6.9% |
+| wave D (second half) | Indonesia (275) | 472 | -1.15% | -1.06% | 467 | 3.8% |
+| wave D (second half) | Iran (291) | 1,278 | -4.72% | -4.86% | 558 | 3.0% |
+| wave D (second half) | Japan (99) | 2,222 | -2.69% | -2.69% | 741 | 2.3% |
+| wave D (second half) | Montenegro (356) | 784 | -2.79% | -2.73% | 324 | 4.6% |
+| wave D (second half) | Morocco (201) | 1,130 | -1.06% | -1.60% | 451 | 2.5% |
+| wave D (second half) | Russia (236) | 1,539 | -3.58% | -3.49% | 592 | 3.2% |
+| wave D (second half) | Saudi Arabia (308) | 1,586 | -2.87% | -2.85% | 554 | 2.6% |
+| wave D (second half) | South Africa (289) | 1,013 | -0.67% | -0.68% | 399 | 2.5% |
+| wave D (second half) | South Korea (293) | 918 | -2.23% | -2.03% | 497 | 2.7% |
+| wave D (second half) | Thailand (297) | 1,385 | -6.07% | -5.85% | 550 | 3.2% |
+| wave D (second half) | Tunisia (828) | 613 | -3.14% | -3.12% | 636 | 3.3% |
+| wave D (second half) | Uae (303) | 860 | -11.54% | -11.51% | 372 | 4.8% |
+| wave D (second half) | Vietnam (637) | 254 | -5.40% | -15.37% | 200 | 5.5% |
+| women's | England (699) | 420 | -4.60% | -6.09% | 204 | 7.1% |
+
+**Holdout read 2026-12-23, once (owner: "Run the holdout"; `reports/tier2/holdout.json`, run
+holdout-20261223T085210Z, opening "tier2"; the code as built, the tree dirty only in docs): 30 of 67
+divisions pass.** 31,441 warm matches in 2024-2025.
+- **Pass (30):** Armenia, Austria, Azerbaijan, Belarus, Belgium, Bosnia, Bulgaria, Costa Rica,
+  Denmark, Ecuador, England's women's Championship, Finland, Iceland, Indonesia, Ireland, Israel,
+  Japan, Montenegro, Netherlands, Northern Ireland, Norway, Poland, Serbia, Slovenia, Sweden,
+  Switzerland, Tunisia, Ukraine, Venezuela, Vietnam. By family: C2 4 of 8, wave A 5 of 9, wave B 12
+  of 22, wave D's first half 3 of 11, its second half 5 of 16, the women's 1 of 1.
+- **Markets:** 16 of the 30 serve both goals markets; over 2.5 is withheld in 8, BTTS in 10 (worse
+  than base rates by more than 1.0%).
+- **Fail (37):** 21 on calibration alone, though their 1X2 gains are clear (Greece -12.97%, North
+  Macedonia -18.43%, Turkey -8.78%); 7 on the intervals alone (Scotland, Slovakia, Hungary, Georgia,
+  Brazil, Peru, South Africa); 9 on both (Portugal, Czechia, Croatia, Moldova, Chile, Uruguay,
+  Thailand, India, Morocco). The calibration failures go both ways: slope above 1 (too cautious) in
+  17 outcomes, below 1 (too bold) in 16, and bias in 18. So no single fix would mend them.
+- **Pooled (reported):** 1X2 log loss -4.77% [-5.08%, -4.47%], RPS -7.87% [-8.34%, -7.40%], over
+  2.5 -0.18% [-0.51%, +0.15%], BTTS +0.31% [+0.06%, +0.56%].
+- At the foot of the expected 30-44 (about 44 if the model were right): most of the shortfall is
+  calibration, not ranking.
+- **What follows (owner choices (2)(a) and (3)(a)):** the 30 are served with fixtures and results
+  only, a separate step on the owner's word, queued behind Serie C, youth and wave D's halves
+  (about February); the 37 get one retest after 2028-07-01 on 2026/27 and 2027/28. Nothing is
+  served yet; the Coverage page changes when they are.
+
+| family | division (id) | holdout warm | 1X2 log loss vs base rates | result |
+|---|---|---|---|---|
+| C2 | Austria (219) | 433 | -3.03% [-5.50%, -0.57%] | pass |
+| C2 | Belgium (145) | 457 | -6.74% [-9.11%, -4.37%] | pass; over 2.5, BTTS withheld |
+| C2 | Czechia (346) | 460 | -0.50% [-2.43%, +1.44%] | fail: log loss, RPS, calibration home |
+| C2 | Denmark (120) | 355 | -3.98% [-6.65%, -1.30%] | pass; BTTS withheld |
+| C2 | Netherlands (89) | 760 | -2.95% [-4.77%, -1.13%] | pass |
+| C2 | Portugal (95) | 573 | -0.10% [-1.64%, +1.45%] | fail: log loss, RPS, calibration away |
+| C2 | Scotland (180) | 350 | -1.86% [-4.41%, +0.68%] | fail: log loss, RPS |
+| C2 | Turkey (204) | 699 | -8.78% [-10.84%, -6.73%] | fail: calibration home, calibration away |
+| wave A | Croatia (211) | 377 | -0.39% [-2.67%, +1.89%] | fail: log loss, RPS, calibration away |
+| wave A | Cyprus (319) | 409 | -4.86% [-7.19%, -2.53%] | fail: calibration home, calibration draw |
+| wave A | Greece (494) | 458 | -12.97% [-15.55%, -10.39%] | fail: calibration home, calibration away |
+| wave A | Norway (104) | 452 | -4.81% [-6.88%, -2.74%] | pass; over 2.5, BTTS withheld |
+| wave A | Romania (284) | 504 | -5.81% [-8.67%, -2.94%] | fail: calibration draw |
+| wave A | Serbia (287) | 530 | -2.74% [-4.42%, -1.05%] | pass |
+| wave A | Slovenia (374) | 460 | -7.99% [-10.96%, -5.01%] | pass; over 2.5, BTTS withheld |
+| wave A | Sweden (114) | 438 | -2.65% [-4.69%, -0.60%] | pass; over 2.5 withheld |
+| wave A | Switzerland (208) | 340 | -4.50% [-6.78%, -2.22%] | pass; over 2.5 withheld |
+| wave B | Albania (311) | 364 | -10.21% [-13.10%, -7.32%] | fail: calibration home, calibration draw, calibration away |
+| wave B | Armenia (343) | 347 | -18.77% [-23.24%, -14.31%] | pass |
+| wave B | Azerbaijan (418) | 224 | -4.60% [-9.16%, -0.04%] | pass; over 2.5 withheld |
+| wave B | Belarus (117) | 534 | -6.42% [-9.43%, -3.40%] | pass; BTTS withheld |
+| wave B | Bosnia (316) | 829 | -5.28% [-7.47%, -3.09%] | pass |
+| wave B | Bulgaria (173) | 594 | -4.94% [-7.02%, -2.87%] | pass |
+| wave B | Finland (1087) | 260 | -5.03% [-8.42%, -1.65%] | pass |
+| wave B | Georgia (326) | 314 | -1.51% [-4.56%, +1.54%] | fail: log loss, RPS |
+| wave B | Hungary (272) | 460 | -1.44% [-3.36%, +0.48%] | fail: log loss, RPS |
+| wave B | Iceland (165) | 235 | -4.74% [-7.52%, -1.96%] | pass; over 2.5, BTTS withheld |
+| wave B | Ireland (358) | 359 | -5.21% [-7.78%, -2.64%] | pass |
+| wave B | Israel (382) | 563 | -3.23% [-5.11%, -1.36%] | pass |
+| wave B | Kazakhstan (388) | 333 | -11.35% [-15.59%, -7.10%] | fail: calibration draw, calibration away |
+| wave B | Latvia (364) | 317 | -6.72% [-13.25%, -0.19%] | fail: calibration home, calibration draw, calibration away |
+| wave B | Lithuania (361) | 461 | -10.29% [-13.70%, -6.88%] | fail: calibration away |
+| wave B | Moldova (395) | 180 | -5.98% [-13.97%, +2.00%] | fail: log loss, calibration away |
+| wave B | North Macedonia (372) | 440 | -18.43% [-21.93%, -14.92%] | fail: calibration home, calibration draw, calibration away |
+| wave B | Northern Ireland (407) | 427 | -6.38% [-8.72%, -4.03%] | pass |
+| wave B | Poland (107) | 555 | -3.49% [-5.53%, -1.45%] | pass |
+| wave B | Slovakia (506) | 372 | -1.60% [-4.16%, +0.96%] | fail: log loss, RPS |
+| wave B | Ukraine (334) | 411 | -4.76% [-7.29%, -2.22%] | pass; BTTS withheld |
+| wave B | Wales (111) | 875 | -9.25% [-11.53%, -6.97%] | fail: calibration draw |
+| wave D first half | Argentina (129) | 1,276 | -1.22% [-2.29%, -0.16%] | fail: calibration draw |
+| wave D first half | Brazil (72) | 704 | -1.22% [-2.70%, +0.25%] | fail: log loss, RPS |
+| wave D first half | Chile (266) | 460 | +0.53% [-0.88%, +1.93%] | fail: log loss, RPS, calibration home, calibration away |
+| wave D first half | Colombia (240) | 593 | -6.25% [-8.28%, -4.21%] | fail: calibration home, calibration away |
+| wave D first half | Costa Rica (163) | 462 | -5.66% [-8.58%, -2.73%] | pass |
+| wave D first half | Ecuador (243) | 334 | -3.46% [-5.78%, -1.14%] | pass; BTTS withheld |
+| wave D first half | Mexico (263) | 400 | -4.85% [-8.22%, -1.48%] | fail: calibration away |
+| wave D first half | Paraguay (251) | 433 | -3.60% [-5.55%, -1.65%] | fail: calibration away |
+| wave D first half | Peru (282) | 278 | -2.55% [-5.90%, +0.80%] | fail: log loss, RPS |
+| wave D first half | Uruguay (269) | 417 | +0.08% [-2.04%, +2.19%] | fail: log loss, RPS, calibration home |
+| wave D first half | Venezuela (300) | 426 | -3.40% [-5.85%, -0.94%] | pass |
+| wave D second half | Algeria (187) | 864 | -7.94% [-9.67%, -6.21%] | fail: calibration home, calibration away |
+| wave D second half | Egypt (887) | 667 | -3.80% [-5.42%, -2.19%] | fail: calibration home |
+| wave D second half | India (324) | 159 | +0.76% [-3.51%, +5.02%] | fail: log loss, RPS, calibration home |
+| wave D second half | Indonesia (275) | 466 | -8.55% [-11.47%, -5.62%] | pass; BTTS withheld |
+| wave D second half | Iran (291) | 539 | -6.26% [-8.39%, -4.13%] | fail: calibration away |
+| wave D second half | Japan (99) | 731 | -3.92% [-5.54%, -2.30%] | pass |
+| wave D second half | Montenegro (356) | 314 | -3.42% [-6.55%, -0.28%] | pass; BTTS withheld |
+| wave D second half | Morocco (201) | 441 | +0.81% [-1.07%, +2.70%] | fail: log loss, RPS, calibration home, calibration draw, calibration away |
+| wave D second half | Russia (236) | 582 | -3.08% [-5.01%, -1.16%] | fail: calibration draw |
+| wave D second half | Saudi Arabia (308) | 554 | -6.00% [-8.03%, -3.97%] | fail: calibration away |
+| wave D second half | South Africa (289) | 399 | -0.88% [-2.75%, +1.00%] | fail: log loss, RPS |
+| wave D second half | South Korea (293) | 497 | -3.40% [-5.32%, -1.48%] | fail: calibration home |
+| wave D second half | Thailand (297) | 542 | -0.40% [-2.12%, +1.32%] | fail: log loss, RPS, calibration away |
+| wave D second half | Tunisia (828) | 628 | -3.19% [-5.34%, -1.05%] | pass |
+| wave D second half | UAE (303) | 371 | -8.24% [-11.39%, -5.09%] | fail: calibration away |
+| wave D second half | Vietnam (637) | 191 | -7.48% [-11.40%, -3.55%] | pass |
+| women's | England (699) | 204 | -5.49% [-10.28%, -0.70%] | pass; over 2.5 withheld |
 
 ### Serie C's play-offs as trials (D155, drafted 2026-12-22 before building; approved 2026-12-22: (1) (a), (2) (b))
 

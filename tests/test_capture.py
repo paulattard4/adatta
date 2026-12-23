@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from adatta.adapters.api_football import ApiFootballClient
 from adatta.adapters.quota import QuotaPlanner
 from adatta.adapters.storage import LocalStore
-from adatta.capture import alert
+from adatta.capture import alert, jobs
 from adatta.capture.jobs import run_capture, squads_due
 from adatta.cli import CAPTURE_FILES
 from adatta.config import Competition, Settings, load_competitions
@@ -58,7 +58,7 @@ class FakeApi:
         q = req.url.params
         body: Any
         if req.url.path == "/leagues":
-            cur: dict[str, Any] = {"year": 2026, "current": True}
+            cur: dict[str, Any] = {"year": 2026, "current": not getattr(self, "no_current", False)}
             if self.season_dates:
                 cur |= {"start": self.season_dates[0], "end": self.season_dates[1]}
             body = [{"seasons": [{"year": 2025, "current": False}, cur]}]
@@ -807,3 +807,25 @@ def test_only_the_second_divisions_are_results_only() -> None:
     assert "config/tier2_competitions.yml" in CAPTURE_FILES  # switched on 2026-12-23
     others = [c for path in CAPTURE_FILES if "tier2" not in path for c in load_competitions(path)]
     assert not any(c.results_only for c in others)
+
+
+def test_a_league_between_editions_is_skipped_not_failed(tmp_path: Path) -> None:
+    """No current season listed: with no stored fixture still to come the league is between
+    editions (Paraguay's Clausura, 2026-12-23) and the calendar is skipped for the day; with
+    fixtures still to come it is an error, as before."""
+    h = Harness(tmp_path)
+    h.tick(T0)  # loads fixture 1 (kickoff K, still to come)
+    h.api.no_current = True  # type: ignore[attr-defined]
+    late = K + timedelta(days=2)
+    with Session(h.engine) as s:
+        assert jobs._fixtures_to_come(s, COMP.league_id, T0)
+        assert not jobs._fixtures_to_come(s, COMP.league_id, late)
+    h.tick(T0 + timedelta(days=1))
+    with Session(h.engine) as s:
+        L = models.CaptureLog
+        got = s.scalars(select(L.outcome).where(L.job == "calendar").order_by(L.run_at)).all()
+    assert got[-1] == "error"
+    h.tick(late)
+    with Session(h.engine) as s:
+        got = s.scalars(select(L.outcome).where(L.job == "calendar").order_by(L.run_at)).all()
+    assert got[-1] == "ok"

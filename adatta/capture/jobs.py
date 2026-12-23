@@ -211,14 +211,34 @@ def _alert_once(session: Session, job: str, problems: list[str], now: datetime) 
 # --------------------------------------------------------------------------- daily jobs
 
 
+def _fixtures_to_come(session: Session, league_id: int, now: datetime) -> bool:
+    """Any stored match of this provider league kicking off after `now`."""
+    M, S, C = models.Match, models.Season, models.Competition
+    return (
+        session.scalar(
+            select(M.match_id)
+            .join(S, S.season_id == M.season_id)
+            .join(C, C.competition_id == S.competition_id)
+            .where(C.source_ref == str(league_id), M.kickoff_time > now)
+            .limit(1)
+        )
+        is not None
+    )
+
+
 def capture_calendar(
     session: Session, client: ApiFootballClient, comp: Competition, now: datetime
 ) -> int:
     """Refresh the current season's calendar; return fixture_snapshot rows added. A
-    national-team competition outside its season's window is skipped (one request)."""
+    national-team competition outside its season's window is skipped (one request), and so
+    is a league between editions: no current season listed and no stored fixture still to
+    come (Paraguay's Clausura, filed under its own id, from its end to the next one's listing;
+    2026-12-23). A league with fixtures still to come and no current season is an error."""
     seasons = client.league_seasons(session, comp.league_id, live=True)
     year = afc.current_season(seasons)
     if year is None:
+        if not _fixtures_to_come(session, comp.league_id, now):
+            return 0
         raise RuntimeError(f"/leagues reports no current season for league {comp.league_id}")
     if comp.national and not national_active(seasons, year, now):
         return 0

@@ -6697,6 +6697,11 @@ labels are checked after the first capture tick, before the first refit reads th
 second divisions' switch-on failed a refit on new labels that morning). The champions'
 match-detail backfill runs on 2026-12-24, not on the day of youth's. The second half waits for
 the 26-28 December quota read (about 350-475 requests a day; 108 fixtures in its next 7 days).
+The first capture tick with it failed (2026-12-23 12:22 UTC): the provider lists no current
+season for Paraguay's Clausura (252, filed apart from the Apertura, 250), and a failed calendar
+job is retried every tick. The calendar job now skips a league between editions (no current
+season and no stored fixture still to come) for the day; one with fixtures still to come is
+still an error (`tests/test_capture.py`).
 
 ### Wave D, second half (Asia, Africa and Europe's four): acceptance (drafted 2026-12-20, owner: "Draft second half"; approved 2026-12-20: "Approve (a)")
 
@@ -7343,7 +7348,8 @@ nothing to measure. `config/youth_competitions.yml` is in `CAPTURE_FILES` with m
 (`detail: true`), a "Youth club leagues Phase 1a refits (D121)" step is in serve.yml's c2 job,
 and this week's refit (as of 2026-12-21) was run on the day by a dispatched serve run. The
 match-detail backfill was run the same day, a quiet weekday (22 December used 1,674 requests),
-not over the Boxing Day weekend. Expected daily use on a busy day: about 5,000 of 7,500 (67%)
+not over the Boxing Day weekend: 97 season jobs, detail for 23,932 matches, 1,235 requests
+(about 2,457 in all that day by then). Expected daily use on a busy day: about 5,000 of 7,500 (67%)
 with the second divisions and youth. The retest's shadow (O42) still counts from 2027-01-11.
 
 ## The capture queue from 26 December (written 2026-12-21, owner: "Prep 26 Dec queue")

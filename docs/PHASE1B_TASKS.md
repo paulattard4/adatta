@@ -2180,6 +2180,102 @@ FAILS, so no range is shown and the served numbers are unchanged.**
 - So one fixed width does not carry over; the live check is not run. A retest would be a new
   decision (for example a width that grows with the gap since the fit seasons).
 
+**Ranges, a second form (D157; drafted 2026-12-23 before building).** Owner, 2026-12-23: "can we
+get intervals for all probabilities not point estimates", then "Draft it".
+
+*Today.* Of the next week's 138 forecast matches, 47 show a 90% range (the five bundles, the
+internationals) and 91 show one number (the 101 Phase 1a leagues). D153's ranges failed dev, so
+none is shown for these.
+
+*What D153 found.* Its ranges were the fit's own curvature (the inverse Hessian) times one number.
+That number had to be 1.87 on 2019-2021, and about 2.5 (1.87 × 1.35) on 2022-2023; the women's
+leagues needed about 2.5 times more again. A multiple of the curvature says how precisely a fit
+averaged the past (each match's weight halves in a year), not how far teams have moved since.
+The first shrinks as data piles up; the second does not. So one multiple cannot carry over.
+
+*The new form (challenger).* Each side's attack and defence get two sources of spread:
+- the fit's own curvature, as fitted (multiple 1, not tuned);
+- drift: each strength wanders as a random walk with a yearly sd τ. Its share is worked out from
+  the fit's own match weights (a year's half-life lags the present) plus the time from the refit
+  to the kickoff, so a match three weeks off gets a wider range than one tomorrow.
+
+τ is the one number fitted: one for the men's leagues, one for the women's, on dev 2019-2021, by
+the same statistic r as D153 (products of two different matches of a side, so a match's own luck
+cancels). The range is the draws' 5% to 95% for home, draw and away. **Every probability stays
+exactly the served one.** A number outside its own range is counted, and the range widened to hold it.
+
+*Dev acceptance, stated before building* (dev 2019-2023, the same runs and refits as D153; a new
+gate `config/ranges_drift_gate.yml`, D153's left as read):
+1. on 2022-2023, r against the new ranges, pooled, between 0.75 and 1.33, its 95% interval holding 1;
+2. each group (the eight, waves A, B, C and D, women, youth) not credibly off, as D153's check 2;
+   a group that fails shows no range;
+3. on made-up scores drifting at the fitted τ, 90% ranges hold the true home, draw and away chance
+   86% to 94% of the time;
+4. served probabilities unchanged, every Hessian positive definite or that league-week without a
+   range, leakage 0 of 50 refits.
+
+*The catch, said plainly.* 2022-2023 was D153's check years and has been seen; the new form was
+chosen knowing D153 failed there. So a dev pass here is needed but not proof. The proof is live.
+
+*Live, pre-registered* (written after dev, before any live score; register O52): the same r on
+kickoffs 2027-01-11 to 2027-06-30 (about 3,000 runs, ±0.3), read once after 2027-07-07, by check
+1's and check 2's rules. A fail takes a group's ranges down. No odds are read. The holdout seasons
+(2024-2025) are never read.
+
+*Power.* About 11,000 runs fit τ and 9,000 check it: pooled ±0.14; women's about ±0.6 at dev
+(973 runs), so check 2 only catches a group far off.
+
+*Not touched:* D125 and O28, the served fits, the five bundles' own ranges, Bets and Edge (single
+numbers still).
+
+*Cost:* 0 API requests, no money. About half a day to build (D153's code with the drift term
+added); the dev run about 15 minutes, local, one at a time, not on a Monday, after D154's (25
+December). Live, a few seconds a league a week.
+
+**Owner choices (D157):**
+1. **Form:**
+   - (a) the fit's own curvature plus drift, one τ for men, one for women **(recommended:
+     the women's leagues were far off alone)**;
+   - (b) the same with one τ for all;
+   - (c) D153's multiple, fitted per group (the eight, A, B, C, D, women, youth).
+2. **When they show:**
+   - (a) after a dev pass, labelled "checked on past seasons, live check July 2027", with the
+     live read able to take them down **(recommended: no forecast changes, nothing bet or scored
+     on them)**;
+   - (b) only after the live read in July 2027.
+3. **Live window:**
+   - (a) kickoffs 2027-01-11 to 2027-06-30, read once after 2027-07-07 **(recommended: the
+     default half-season)**;
+   - (b) to 2027-12-31: more calendar-year leagues, read in January 2028.
+
+Owner, 2026-12-23: "Approve D157", the recommended choice in each: (1) (a) drift, one τ for men and
+one for women; (2) (a) shown after a dev pass, labelled, with the live read able to take them down;
+(3) (a) live kickoffs 2027-01-11 to 2027-06-30, read once after 2027-07-07.
+
+**The check, built 2026-12-23, not run** (register O52; before any real result was compared with
+one of these ranges): the gate `config/ranges_drift_gate.yml`, the draws
+`adatta/model/ranges_drift.py`, the checks `adatta/eval/ranges_drift.py` (`counts`, `dev`, `live`;
+dev and live read once, never on a Monday), tests `tests/test_ranges_drift.py`. D153's gate and
+code are left as read. Two corrections to the draft, both before any score:
+- **The fit's own noise is the sandwich, not the inverse Hessian.** These fits weight each match by
+  its age (half-life a year). For such a fit H⁻¹ overstates its own noise; the right spread is
+  H⁻¹JH⁻¹, with J the likelihood's curvature at the weights squared. D153's own made-up scores
+  showed it (full-width draws twice too wide with no drift, r 0.49). Rehearsed on made-up scores
+  only: with H⁻¹ a 90% range held the truth 95% to 97% of the time; with the sandwich, 85% to 95%
+  over Portugal, Poland and England's women at drifts 0, 0.15 and 0.3. The down-weighting is there
+  for drift, which the drift term now carries, so nothing is counted twice.
+- **132 leagues, not 101.** The 31 second divisions served since 2026-12-23 are Phase 1a point fits
+  too, in their own group ("second"); England's women's Championship goes with the women.
+
+*Counts, from fixtures alone:* 14,685 runs to fit the drift and 11,859 to check it (eight 948,
+A 1,042, B 1,498, C 468, D 3,241, women 1,055, youth 789, second 2,818 check runs). *Times,* on
+2018, which no window judges: about 4 seconds a league-season, so the dev run takes about 25
+minutes.
+
+*Next:* the dev run, once, after D154's on 25 December, not on a Monday, on the owner's word. If
+it passes, the ranges go on the weekly refits and the match pages, labelled "checked on past
+seasons, live check July 2027".
+
 ### 12. The goal level for the other Phase 1a leagues (D154, drafted 2026-12-22; approved 2026-12-22: "others are fine", the recommended choice in each)
 
 Owner, 2026-12-22: "proceed with all 3" (after the goals check found the served forecasts expect

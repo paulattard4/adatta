@@ -1,0 +1,39 @@
+# D157 (docs/PHASE1B_TASKS.md section 11, "Ranges, a second form"), approved 2026-12-23. Written
+# before any real result was compared with one of these ranges, never edited after one is. Read by
+# adatta.eval.ranges_drift. D153's gate (config/ranges_gate.yml) stays as it was read.
+#
+# The range: 5% to 95% of 200 draws per refit, each the Phase 1a optimum plus
+# - the curvature: the inverse Hessian at width 1 (D153's draws, not scaled);
+# - drift: each side's attack and defence a random walk with yearly sd tau, its spread at the refit
+#   from the side's own match weights, then week by week to the kickoff (adatta.model.ranges_drift).
+# The served probabilities do not change; a range that misses its own number is widened to hold it.
+#
+# tau, one for the men's groups and one for the women's, from the fit seasons by D153's statistic r
+# (products of two different matches of a side): seen = curvature's drawn + tau^2 x drift's drawn
+# per unit, summed over the runs of each sex. Then the checks on check_seasons with the ranges at
+# those taus.
+ranges_drift_gate:
+  decision: D157
+  register: O52
+  draws: 200
+  interval: [0.05, 0.95]
+  run_matches: 8
+  min_usable: 4
+  bootstrap: 2000             # over league-seasons, 95%
+  tau_ref: 0.1                # drift's drawn per unit tau^2, measured at this tau
+  # dev, once: tau from fit_seasons; the checks on check_seasons (seen by D153: needed, not proof)
+  fit_seasons: [2019, 2020, 2021]
+  check_seasons: [2022, 2023]
+  pooled: [0.75, 1.33]        # 1: r inside, and its interval holds 1
+  group: [0.5, 2.0]           # 2: a group fails if r is outside and its interval excludes 1
+  coverage: [0.86, 0.94]      # 3: of true 1X2 chances on made-up scores drifting at the fitted tau
+  coverage_as_of: "2023-03-06"
+  coverage_bundles: [[c2, portugal], [c2, austria], [p6b, poland], [p6e, japan], [p6c, italy_3],
+                     [wclub, england]]
+  coverage_repeats: 24
+  leakage_refits: 50          # 4
+  groups: {c2: eight, p6a: A, p6b: B, p6c: C, p6d: D, p6e: D, wclub: women, youth: youth,
+           tier2: second}   # a women's second division (wclub's) is in women
+  women: [women]              # the groups on the women's tau; every other group on the men's
+  # live, once, after a dev pass: checks 1 and 2 again; a fail takes a group's ranges down
+  live: {opens: "2027-01-11", closes: "2027-07-01", read_on: "2027-07-08"}

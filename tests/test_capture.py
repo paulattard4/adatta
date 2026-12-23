@@ -804,6 +804,6 @@ def test_only_the_second_divisions_are_results_only() -> None:
     comps = load_competitions("config/tier2_competitions.yml")
     assert {c.league_id for c in comps} == set(tier2_live.passed_leagues())
     assert all(c.results_only and not c.squads for c in comps)
-    assert "config/tier2_competitions.yml" not in CAPTURE_FILES  # switched on by the owner
-    others = [c for path in CAPTURE_FILES for c in load_competitions(path)]
+    assert "config/tier2_competitions.yml" in CAPTURE_FILES  # switched on 2026-12-23
+    others = [c for path in CAPTURE_FILES if "tier2" not in path for c in load_competitions(path)]
     assert not any(c.results_only for c in others)

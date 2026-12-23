@@ -273,7 +273,9 @@ def main() -> None:
         print(f"reproduces to {res['max_abs_1x2']:.1e}: {'ok' if res['ok'] else 'FAIL'}")
         return
     conf, cfg = load_config(), scoring_config()
-    if args.as_of and datetime.strptime(args.as_of, "%Y-%m-%d").weekday() != 0:
+    # a results trigger (YYYY-MM-DDTHH:MM) is no Monday either
+    if args.as_of and (len(args.as_of) != 10
+                       or datetime.strptime(args.as_of, "%Y-%m-%d").weekday() != 0):  # fmt: skip
         print(f"--as-of {args.as_of} is not a Monday: the divisions refit on Mondays only; skipped")
         return
     as_of = (c2_live._parse_as_of(args.as_of) if args.as_of

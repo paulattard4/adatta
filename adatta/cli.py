@@ -500,6 +500,7 @@ CAPTURE_FILES = (
     "config/p6a_competitions.yml",  # Phase 6 wave A (D102): 12 leagues, no forecasts yet
     "config/p6b_competitions.yml",  # Phase 6 wave B (D104): 25 top flights, no forecasts yet
     "config/wclub_competitions.yml",  # D119: 24 women's top flights, no forecasts yet
+    "config/tier2_competitions.yml",  # D152: 30 second divisions, fixtures and results only
 )
 
 

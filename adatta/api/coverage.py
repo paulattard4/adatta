@@ -137,6 +137,8 @@ APART = (
     "Trial forecasts (D155): play-offs between two sides of its league's Phase 1a fit, "
     "marked as trials and kept out of Bets and Edge; read once after 2027-07-01 (O50)."
 )
+TIER2_WAITING = ("{model} passed its own holdout (D152). Captured for fixtures and results since "
+                 "2026-12-23; forecasts start after its first Monday refit.")  # fmt: skip
 APART_WAITING = ("Trial forecasts (D155) start when its league's Phase 1a fit is served; "
                  "read once after 2027-07-01 (O50).")  # fmt: skip
 HISTORY = "Not forecast: history for the leagues it feeds."
@@ -346,7 +348,7 @@ def _serving(c: Comp, group: str, d: dict[str, Any], bundles: dict[str, list[int
         if ref in d.get("waves", {}):
             b, ch = d["waves"][ref]
             if ch.refit_as_of is None:
-                return b, ch, WAITING.format(model=ch.model)
+                return b, ch, TIER2_WAITING.format(model=ch.model)
             return b, ch, (f"Phase 1a point fits ({ch.model}): passed its holdout against base "
                            "rates, fitted with its top flight.")  # fmt: skip
         member = d.get("members", {}).get(ref)

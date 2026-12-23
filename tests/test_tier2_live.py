@@ -9,6 +9,7 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
+import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
@@ -101,3 +102,30 @@ def test_the_live_hash_reads_d152s_scope() -> None:
         "serving/tier2_phase1a/h/netherlands_2/"
     )
     assert tier2_live.MODEL == "phase1a_tier2" and tier2_live.COMPONENT == "tier2"
+
+
+def test_a_passed_division_waits_for_its_first_monday_refit() -> None:
+    from adatta.api import coverage
+    from adatta.api import schemas as sc
+
+    ch = sc.OpsChampion(area="tier2", bundle="netherlands_2", model="phase1a_tier2_89",
+                        champion_since=datetime(2026, 12, 23, tzinfo=UTC), refit_as_of=None,
+                        refit_status=None, refit_age_days=None)  # fmt: skip
+    c = coverage.Comp(1, "89", "Eerste Divisie", "Netherlands", "2", "senior", False)
+    d = {"champs": {}, "c2": {}, "tier2": {89: True}, "waves": {89: ("netherlands_2", ch)}}
+    b, got, text = coverage._serving(c, "C2 second tiers", d, {})
+    assert b == "netherlands_2" and got is ch
+    assert text == coverage.TIER2_WAITING.format(model="phase1a_tier2_89")
+    assert "first Monday refit" in text
+
+
+def test_a_trigger_as_of_is_skipped(capsys: pytest.CaptureFixture[str]) -> None:
+    import sys
+
+    argv = sys.argv
+    sys.argv = ["tier2_live", "refit", "--as-of", "2026-12-21T13:00"]
+    try:
+        tier2_live.main()
+    finally:
+        sys.argv = argv
+    assert "not a Monday" in capsys.readouterr().out

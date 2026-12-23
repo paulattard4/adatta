@@ -5,9 +5,9 @@
 # in its family's config already; this file only adds live capture. The capture tick takes each
 # id's current season from /leagues, so `seasons` drives nothing here (their history is loaded).
 #
-# NOT in adatta/cli.py CAPTURE_FILES yet: adding it there is the switch-on, a separate step on
-# the owner's word, with the `tier2_live refit` step in serve.yml. The first calendar request of
-# each loads its 2026/27 (or 2026) fixtures and results to date.
+# Switched on 2026-12-23 (owner: "Switch them on"): in adatta/cli.py CAPTURE_FILES, with the
+# `tier2_live refit` step in serve.yml. The first calendar request of each loads its 2026/27 (or
+# 2026) fixtures and results to date; forecasts start after the first Monday refit.
 competitions:
   - {name: "Eerste Divisie", country: Netherlands, league_id: 89, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # c2 netherlands
   - {name: "Challenger Pro League", country: Belgium, league_id: 145, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # c2 belgium

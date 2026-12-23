@@ -207,6 +207,15 @@ jobs:
         run: >-
           uv run --frozen --group model python -m adatta.model.wclub_live refit
           ${AS_OF:+--as-of "$AS_OF"}
+      - name: Second divisions Phase 1a refits (D152)
+        if: ${{ success() || failure() }}
+        # the 30 divisions that passed their own holdout (switched on 2026-12-23), each fitted
+        # with its top flight, this Monday 00:00 UTC, 30-goal matrices; a trigger is skipped
+        env:
+          AS_OF: ${{ inputs.as_of }}
+        run: >-
+          uv run --frozen --group model python -m adatta.model.tier2_live refit
+          ${AS_OF:+--as-of "$AS_OF"}
   alert:
     # P4-a (D86): any failed job above alerts through ALERT_WEBHOOK_URL with the run link
     needs: [refit, lineup_j, warm_twin, cards, share, c2]

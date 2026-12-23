@@ -125,6 +125,10 @@ def test_capture_reads_the_c2_top_flights_not_their_second_tiers() -> None:
     from adatta.cli import CAPTURE_FILES
     from adatta.config import load_competitions
 
-    ids = {c.league_id for path in CAPTURE_FILES for c in load_competitions(path)}
+    comps = [c for path in CAPTURE_FILES for c in load_competitions(path)]
+    ids = {c.league_id for c in comps if not c.results_only}
     assert {94, 88, 144, 218, 179, 203, 345, 119} <= ids  # D49 top flights, captured live
     assert not {95, 89, 145, 219, 180, 204, 346, 120} & ids  # second tiers: history only
+    # D152: the four that passed their own holdout are captured for fixtures and results only
+    only = {c.league_id for c in comps if c.results_only}
+    assert {95, 89, 145, 219, 180, 204, 346, 120} & only == {89, 145, 219, 120}

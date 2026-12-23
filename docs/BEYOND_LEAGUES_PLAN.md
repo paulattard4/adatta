@@ -6688,6 +6688,16 @@ step in `serve.yml`. A new season's round labels (2027 for the calendar-year lea
 classed before the first refit that reads them; an unclassed label stops that refit, as
 elsewhere. The retest's shadow counts from 2027-01-25.
 
+**Switched on 2026-12-23** (owner: "can we switch on wave D now", then "First half now"), ahead
+of the youth leagues' quota week: most of these seasons are over (7 fixtures in the next two
+weeks), so the cost starts near zero and grows to the estimate as the 2027 seasons start in late
+January. `config/p6d_competitions.yml` is in `CAPTURE_FILES` with match detail, and a "Wave D
+first half Phase 1a refits (D120)" step is in serve.yml's c2 job. The current seasons' round
+labels are checked after the first capture tick, before the first refit reads them (the
+second divisions' switch-on failed a refit on new labels that morning). The champions'
+match-detail backfill runs on 2026-12-24, not on the day of youth's. The second half waits for
+the 26-28 December quota read (about 350-475 requests a day; 108 fixtures in its next 7 days).
+
 ### Wave D, second half (Asia, Africa and Europe's four): acceptance (drafted 2026-12-20, owner: "Draft second half"; approved 2026-12-20: "Approve (a)")
 
 D120's route and D108's checks for the other 25 top flights (register O25), as the first half's

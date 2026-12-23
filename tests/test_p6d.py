@@ -38,8 +38,8 @@ def test_config_bundles_targets_and_tiers() -> None:
 
 
 def test_the_load_files_match_the_bundles() -> None:
-    """Targets in config/p6d_competitions.yml, second tiers in config/p6d_history.yml, fixture
-    lists only, and neither in the capture tick yet."""
+    """Targets in config/p6d_competitions.yml (captured live from 2026-12-23), second tiers in
+    config/p6d_history.yml (history only)."""
     from adatta.cli import CAPTURE_FILES
 
     conf = p6d.load_config()
@@ -49,10 +49,11 @@ def test_the_load_files_match_the_bundles() -> None:
     assert tops == targets
     assert hist == {lg for ls in conf.bundles.values() for lg in ls} - targets
     assert set(conf.second_tier_by_league) == hist
-    comps = [*load_competitions("config/p6d_competitions.yml"),
-             *load_competitions("config/p6d_history.yml")]  # fmt: skip
-    assert not any(c.detail for c in comps)
-    assert not {"config/p6d_competitions.yml", "config/p6d_history.yml"} & set(CAPTURE_FILES)
+    # step 3, switched on 2026-12-23: the targets live with match detail, second tiers history
+    assert all(c.detail for c in load_competitions("config/p6d_competitions.yml"))
+    assert not any(c.detail for c in load_competitions("config/p6d_history.yml"))
+    assert "config/p6d_competitions.yml" in CAPTURE_FILES
+    assert "config/p6d_history.yml" not in CAPTURE_FILES
 
 
 def test_other_waves_files_are_untouched_by_wave_d() -> None:

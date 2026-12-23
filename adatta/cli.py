@@ -501,6 +501,7 @@ CAPTURE_FILES = (
     "config/p6b_competitions.yml",  # Phase 6 wave B (D104): 25 top flights, no forecasts yet
     "config/wclub_competitions.yml",  # D119: 24 women's top flights, no forecasts yet
     "config/tier2_competitions.yml",  # D152: 30 second divisions, fixtures and results only
+    "config/youth_competitions.yml",  # D121 step 3: 14 youth club leagues, from 2026-12-23
 )
 
 

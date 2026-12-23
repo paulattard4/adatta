@@ -24,7 +24,8 @@ def test_bundles_match_the_competition_file() -> None:
     assert all(len(ls) == 1 and conf.targets_of(b) == ls for b, ls in conf.bundles.items())
     assert all(lg in conf.rounds for ls in conf.bundles.values() for lg in ls)
     assert {c.level for c in comps} <= normalize.YOUTH_LEVELS
-    assert all(not c.detail and c.tier == "youth" and c.gender == "men" for c in comps)
+    # match detail from step 3's switch-on (2026-12-23)
+    assert all(c.detail and c.tier == "youth" and c.gender == "men" for c in comps)
 
 
 def test_no_youth_league_is_in_another_wave() -> None:

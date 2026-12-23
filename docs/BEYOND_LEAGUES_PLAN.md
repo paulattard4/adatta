@@ -7327,6 +7327,15 @@ youth internationals), the match-detail backfill (about 2,500 once), and a `yout
 step in `serve.yml`. The first served forecasts follow the first Monday refit, and the retest's
 shadow counts from 2027-01-11.
 
+**Switched on 2026-12-23** (owner: "can we switch on youth now", then "Yes, backfill today"),
+ahead of the 2 January slot: Serie C turned out to add no requests, so its quota week had
+nothing to measure. `config/youth_competitions.yml` is in `CAPTURE_FILES` with match detail
+(`detail: true`), a "Youth club leagues Phase 1a refits (D121)" step is in serve.yml's c2 job,
+and this week's refit (as of 2026-12-21) was run on the day by a dispatched serve run. The
+match-detail backfill was run the same day, a quiet weekday (22 December used 1,674 requests),
+not over the Boxing Day weekend. Expected daily use on a busy day: about 5,000 of 7,500 (67%)
+with the second divisions and youth. The retest's shadow (O42) still counts from 2027-01-11.
+
 ## The capture queue from 26 December (written 2026-12-21, owner: "Prep 26 Dec queue")
 
 **Found while preparing it: odds and lineups were polled for every loaded league.** The odds,

@@ -67,6 +67,10 @@ class Competition(BaseModel):
     # Daily squad lists, one request per team (P3-a): only where something reads them, today the
     # five bundles' leagues (the match page's squad panel; owner, 2026-12-21).
     squads: bool = False
+    # D152 (2)(a): fixtures and results only, for a league served from results alone (the second
+    # divisions): the daily calendar and the results job, no odds, lineups, injuries, post-match
+    # detail or squads, so about 2 requests a day.
+    results_only: bool = False
 
 
 def load_competitions(path: Path | str = "config/competitions.yml") -> list[Competition]:

@@ -9670,6 +9670,14 @@ divisions pass.** 31,441 warm matches in 2024-2025.
 | wave D second half | Vietnam (637) | 191 | -7.48% [-11.40%, -3.55%] | pass |
 | women's | England (699) | 204 | -5.49% [-10.28%, -0.70%] | pass; over 2.5 withheld |
 
+**Serving built 2026-12-23, not switched on** (owner: "can we proceed", choosing "Both": build serving for the 30, tested, not switched on until the owner says).
+- **The family:** `adatta/model/tier2_live.py` (the weekly refit, one fit per passed division, Mondays only, as the other waves) and `adatta/sim/tier2_serve.py` (the markets, at 30 goals a side, with the holdout's withheld goals markets dropped). It is the ninth family in `c2_serve.families()`. Champions are the 30 `phase1a_tier2_<id>` rows that `python -m adatta.eval.tier2 record` wrote on 2026-12-23 from the holdout verdict (30 champion, 37 rejected). The served top-flight fits are unchanged.
+- **Capture:** `config/tier2_competitions.yml` lists the 31 ids (Bosnia's two groups) with `results_only: true`, a new Competition setting: the daily calendar and the results job only, no odds, lineups, injuries, post-match detail or squads. That is about 2 requests a day each, about 60 in all. Tested in `tests/test_capture.py`.
+- **Pages:** the match page names "second division and top flight" and the D152 holdout in its confidence detail. The Coverage page has a "Second divisions, live" group. Each passed division waits for live capture; each failed one says "Not forecast: did not pass its own holdout as a second division (D152, 2026-12-23); one retest after 2028-07-01 (O47)".
+- **Edge:** the 70 second-division ids are in `config/edge_live_gate.yml` `exclude_leagues` (dated note), so none enters the D80 Edge test.
+- **Serving check** (`python -m adatta.model.tier2_live check`, [serving_check.json](../reports/tier2/serving_check.json)): the live refit reproduces the holdout's stored 1X2 forecasts on three of each division's holdout Mondays to at most 1.0e-4 (the holdout's weekly fits are warm-started) for Netherlands, Bosnia's two groups, Finland (renamed id), Japan and England women's, 119 matches. The check first read Bosnia at 0.10 because the scored rows carry the division's first id; it now takes each match's own group.
+- **Switching on**, a separate step on the owner's word: add `config/tier2_competitions.yml` to `CAPTURE_FILES` in `adatta/cli.py` and a `tier2_live refit` step to `.github/workflows/serve.yml`. The first calendar request of each loads its current season's fixtures and results to date (most European second divisions have no 2026/27 rows stored yet); forecasts start after the next Monday refit.
+
 ### Serie C's play-offs as trials (D155, drafted 2026-12-22 before building; approved 2026-12-22: (1) (a), (2) (b))
 
 Owner, 2026-12-22: "proceed with all 3" (the Coverage page's play-off gaps among them).

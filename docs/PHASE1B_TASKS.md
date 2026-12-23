@@ -2165,6 +2165,21 @@ the dev run should take about 10 minutes.
 *Next:* the dev run, booked for 24 December (owner, 2026-12-21: "Run it Thursday"), after the runs booked for 22 and 23 December. If it
 passes, the ranges are added to the weekly refits and the match pages.
 
+**Dev read 2026-12-23, once, a day early (owner: "Both"; `reports/ranges/dev.json`, code 309917f):
+FAILS, so no range is shown and the served numbers are unchanged.**
+- **The width:** r 1.87 [1.63, 2.12] on 2019-2021 (10,785 runs): Phase 1a's own curvature is
+  too narrow by that factor in variance, so the draws are scaled by 1.87.
+- **Check 1 fails:** on 2022-2023 at that width, pooled r 1.35 [1.09, 1.65] (8,866 runs): outside
+  0.75-1.33 and its interval excludes 1. Even at the fitted width the ranges would be too narrow
+  on later seasons: the width is not stable.
+- **Check 2 fails for the women's group:** r 2.55 [1.29, 4.09]. The other six pass: A 1.16, B 1.40,
+  C 1.22, D 1.06, the eight 0.80, youth 1.06, each interval holding 1.
+- **Check 3 passes:** on made-up scores a 90% range holds the truth 89.1% of the time at the drift
+  (0.21 a year) that gives the fitted width. **Check 4 passes:** leakage 0 of 50. Refits without
+  a range: 2 of 776 and 0 of 613.
+- So one fixed width does not carry over; the live check is not run. A retest would be a new
+  decision (for example a width that grows with the gap since the fit seasons).
+
 ### 12. The goal level for the other Phase 1a leagues (D154, drafted 2026-12-22; approved 2026-12-22: "others are fine", the recommended choice in each)
 
 Owner, 2026-12-22: "proceed with all 3" (after the goals check found the served forecasts expect

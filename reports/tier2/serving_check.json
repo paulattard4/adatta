@@ -1,0 +1,32 @@
+{
+ "run": "holdout-20261223T085210Z",
+ "divisions": {
+  "netherlands_2": {
+   "weeks": 3,
+   "matches": 34,
+   "max_abs_1x2": 4.957227900881378e-05
+  },
+  "bosnia_2": {
+   "weeks": 3,
+   "matches": 23,
+   "max_abs_1x2": 6.179590086063946e-05
+  },
+  "finland_2": {
+   "weeks": 3,
+   "matches": 15,
+   "max_abs_1x2": 3.633510495176795e-05
+  },
+  "japan_2": {
+   "weeks": 3,
+   "matches": 30,
+   "max_abs_1x2": 0.00010114031114311084
+  },
+  "england_women_2": {
+   "weeks": 3,
+   "matches": 17,
+   "max_abs_1x2": 6.348807207157137e-05
+  }
+ },
+ "max_abs_1x2": 0.00010114031114311084,
+ "ok": true
+}

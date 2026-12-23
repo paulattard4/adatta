@@ -95,6 +95,11 @@ GROUPS: tuple[tuple[str, str, str], ...] = (
         "Phase 6 wave D, second half second tiers",
         "history for the second half's bundles",
     ),
+    (  # D152: live capture of 30 history leagues above, so each keeps its history group here
+        "config/tier2_competitions.yml",
+        "Second divisions, live",
+        "30 second divisions that passed their own holdout, fixtures and results only (D152)",
+    ),
     ("config/regional_cups.yml", "Regional cups", "senior men's regional cups (D116)"),
     ("config/calendar_competitions.yml", "Calendar only", "fixture calendars for congestion"),
     ("config/baseline_cups.yml", "Baseline countries' cups", "the data check of D130 Part B"),
@@ -125,6 +130,9 @@ NOT_SERVED = {
 WAITING = ("{model} passed its holdout against base rates. Forecasts start when its live capture "
            "is switched on (docs/BEYOND_LEAGUES_PLAN.md).")  # fmt: skip
 PLAY_OFFS = "Not forecast: play-offs, stored apart from the league the model covers."
+TIER2_FAILED = ("Not forecast: did not pass its own holdout as a second division (D152, "
+                "2026-12-23); one retest after 2028-07-01 (O47).")  # fmt: skip
+TIER2_UNRECORDED = "Passed its own holdout (D152); its champion row is not recorded yet."
 APART = (
     "Trial forecasts (D155): play-offs between two sides of its league's Phase 1a fit, "
     "marked as trials and kept out of Bets and Edge; read once after 2027-07-01 (O50)."
@@ -307,10 +315,20 @@ def _gather(session: Session, cov: Coverage, now: datetime) -> dict[str, Any]:
         "waves": waves,
         "members": members,
         "c2": c2.load_config().bundles,
+        "tier2": tier2_leagues(),
         "appearances": appearances,
         "bridges": br,
         "bridge_years": years,
     }
+
+
+def tier2_leagues() -> dict[int, bool]:
+    """D152's judged second divisions, every regional group: league -> passed its holdout."""
+    from adatta.model import tier2_live
+
+    passed = tier2_live.passed_leagues()
+    every = {lg for d in tier2_live.load_config().division_of.values() for lg in d.second}
+    return {lg: lg in passed for lg in every}
 
 
 def _serving(c: Comp, group: str, d: dict[str, Any], bundles: dict[str, list[int]],
@@ -323,6 +341,16 @@ def _serving(c: Comp, group: str, d: dict[str, Any], bundles: dict[str, list[int
         if ref in ids:
             ch = d["champs"].get(("five", b))
             return b, ch, f"The champion ({ch.model if ch else 'none'}), Phase 1b, with intervals."
+    tier2 = d.get("tier2", {})
+    if ref in tier2:  # D152: a second division judged as its own league
+        if ref in d.get("waves", {}):
+            b, ch = d["waves"][ref]
+            if ch.refit_as_of is None:
+                return b, ch, WAITING.format(model=ch.model)
+            return b, ch, (f"Phase 1a point fits ({ch.model}): passed its holdout against base "
+                           "rates, fitted with its top flight.")  # fmt: skip
+        member = d.get("members", {}).get(ref)
+        return member, None, TIER2_UNRECORDED if tier2[ref] else TIER2_FAILED
     for b, ids in d["c2"].items():
         if ref in [int(x) for x in ids[1:]]:
             return b, None, NOT_SERVED["C2 second tiers"]
@@ -457,8 +485,11 @@ def _checklist(r: sc.CoverageRow) -> list[sc.CoverageStep]:
              f"{r.last_audited:%Y-%m-%d}" if r.last_audited else "Never audited")  # fmt: skip
     ch = r.champion if r.champion is not None and r.champion.model != "not served" else None
     refit = ch is not None and ch.refit_as_of is not None
-    needed = r.group not in NO_MODEL
-    none = "not needed: no model of its own" if not needed else "none: no model has passed"
+    judged = r.league_id.isdigit() and int(r.league_id) in tier2_leagues()  # D152
+    needed = r.group not in NO_MODEL or judged
+    none = ("not needed: no model of its own" if not needed
+            else "none: did not pass its holdout (D152)" if judged
+            else "none: no model has passed")  # fmt: skip
     return [
         sc.CoverageStep(step="Adapter configuration", done=r.config is not None,
                         state=f"{cfg}, provider league {r.league_id}",

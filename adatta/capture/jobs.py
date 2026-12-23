@@ -20,6 +20,8 @@ can't be recovered and a daily job can simply run on the next tick:
                          squads    squad lists: tier 1-2 leagues' teams, and the national
                                     sides with a match soon (D115)
 
+A results-only competition (D152, the second divisions) gets the calendar and results jobs only.
+
 Rows are stamped with the time the API response arrived (client.last_response_at), not the
 tick's start, which can be minutes earlier on a busy run: an earlier stamp would claim the data
 was known before it was. Windows and filters still use the tick's `now`.
@@ -792,7 +794,8 @@ def run_capture(
             return None
 
     try:
-        leagues = {c.league_id for c in comps}  # only the captured leagues are polled
+        # only the captured leagues are polled; a results-only league (D152) for its results
+        leagues = {c.league_id for c in comps if not c.results_only}
         confirmed = step("lineups", "all",
                          lambda: capture_lineups(session, client, now, leagues)) or []  # fmt: skip
         odds = step(
@@ -896,6 +899,8 @@ def run_capture(
                     "calendar", scope, lambda c=comp: capture_calendar(session, client, c, now)
                 )
                 report.actions["calendar"] += 1 if n is not None else 0
+            if comp.results_only:  # D152 (2)(a): the calendar and the results job only
+                continue
             if not _ran_recently(session, "status", scope, now, STATUS_EVERY):
                 step("status", scope, lambda c=comp: capture_status(session, client, c, now))
             if not _ran_recently(session, "detail", scope, now):

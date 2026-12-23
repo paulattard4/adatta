@@ -775,3 +775,35 @@ def test_only_the_captured_leagues_are_polled_for_odds_and_lineups(tmp_path: Pat
     h.tick(K - timedelta(minutes=20))  # league 999 captured again: polled
     assert [c for c in h.api.calls if c.startswith("/odds")]
     assert "lineup" in h.captures()
+
+
+def test_a_results_only_league_gets_its_calendar_and_results_alone(tmp_path: Path) -> None:
+    """D152 (2)(a): the second divisions are captured for fixtures and results only: no odds,
+    lineups, injuries, post-match detail or squads, even with squads marked."""
+    only = COMP.model_copy(update={"results_only": True})
+    h = Harness(tmp_path)
+    h.tick(T0, comps=[only])
+    assert [c for c in h.api.calls if c.startswith("/fixtures")]  # the calendar
+    assert not [
+        c
+        for c in h.api.calls
+        if c.startswith(("/odds", "/injuries", "/players/squads", "/fixtures/statistics"))
+    ]
+    h.api.calls.clear()
+    h.tick(K - timedelta(minutes=30), comps=[only])
+    assert not [c for c in h.api.calls if c.startswith("/odds") or "ids=" in c]
+    assert h.captures() == {}
+    h.api.calls.clear()
+    h.tick(K + timedelta(hours=3), comps=[only])  # after kickoff: the results job asks for it
+    assert [c for c in h.api.calls if "ids=" in c]
+
+
+def test_only_the_second_divisions_are_results_only() -> None:
+    from adatta.model import tier2_live
+
+    comps = load_competitions("config/tier2_competitions.yml")
+    assert {c.league_id for c in comps} == set(tier2_live.passed_leagues())
+    assert all(c.results_only and not c.squads for c in comps)
+    assert "config/tier2_competitions.yml" not in CAPTURE_FILES  # switched on by the owner
+    others = [c for path in CAPTURE_FILES for c in load_competitions(path)]
+    assert not any(c.results_only for c in others)

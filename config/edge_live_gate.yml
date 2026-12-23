@@ -68,6 +68,9 @@ edge_live_gate:
   # Uzbekistan, the A-League, Thailand, Vietnam, Malaysia, Indonesia, India, Lebanon, Bangladesh,
   # Egypt, Morocco, Algeria, Tunisia, South Africa, Ghana, Russia, Luxembourg, Montenegro,
   # San Marino
+  # The second divisions judged as their own leagues (D152), served or rejected, every regional
+  # group and the renamed divisions' new ids, added 2026-12-23 before any is served: the 67 of
+  # config/tier2.yml (70 ids)
   exclude_leagues: [41, 42, 393, 392, 207, 197, 318, 103, 113, 210, 373, 283, 286,
                     333, 106, 342, 172, 332, 271, 244, 315, 389, 357, 383, 365, 164, 419,
                     758, 394, 408, 110, 664, 371, 362, 327, 310, 116, 312,
@@ -78,4 +81,9 @@ edge_live_gate:
                     128, 1032, 344, 71, 265, 239, 242, 250, 252, 281, 268, 270, 299, 253,
                     262, 162, 370, 339, 234, 322, 396, 304,
                     98, 292, 307, 305, 301, 290, 369, 188, 296, 340, 278, 274, 323, 390, 398,
-                    233, 200, 186, 202, 288, 570, 235, 261, 355, 404]
+                    233, 200, 186, 202, 288, 570, 235, 261, 355, 404,
+                    95, 89, 145, 219, 180, 204, 346, 120, 208, 494, 319, 104, 114, 211, 374,
+                    284, 287, 334, 107, 343, 173, 506, 272, 1087, 316, 317, 388, 358, 382, 364,
+                    165, 418, 395, 407, 111, 372, 361, 326, 311, 117, 129, 72, 266, 240, 243,
+                    251, 282, 269, 300, 263, 163, 99, 293, 308, 303, 291, 297, 637, 275, 324,
+                    887, 888, 889, 201, 187, 828, 289, 236, 356, 699]

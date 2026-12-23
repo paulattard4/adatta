@@ -37,15 +37,17 @@ def leagues(conf: c2.C2Config | None = None) -> dict[int, str]:
     """Baseline league -> its bundle: the C2 top flights, Phase 6 waves A's and B's target
     leagues, the women's top flights, wave C's third tiers, the youth club leagues and wave D's
     top flights, both halves (D103, D108, D119, D120, D121; only champions are forecast, the
-    rest say why not)."""
+    rest say why not), and the second divisions that passed their holdout (D152; the others
+    stay history, so their matches are not listed)."""
     from adatta.eval import p6a, p6b, p6c, p6d, p6e, wclub, youth
+    from adatta.model import tier2_live
 
     conf = conf or c2.load_config()
     out = {ls[0]: b for b, ls in conf.bundles.items()}
     for pc in (p6a.load_config(), p6b.load_config(), wclub.load_config(), p6c.load_config(),
                youth.load_config(), p6d.load_config(), p6e.load_config()):  # fmt: skip
         out |= {lg: b for b in pc.bundles for lg in pc.targets_of(b)}
-    return out
+    return out | tier2_live.passed_leagues()
 
 
 def _family(session: Session, league: int) -> tuple[cs.Family, str]:
@@ -60,6 +62,10 @@ def _family(session: Session, league: int) -> tuple[cs.Family, str]:
         for b in pc.bundles:
             if league in pc.targets_of(b):
                 return cs.families()[i], b
+    from adatta.model import tier2_live
+
+    if league in tier2_live.passed_leagues():
+        return cs.families()[8], tier2_live.passed_leagues()[league]
     return cs.C2, leagues()[league]
 
 
@@ -83,7 +89,10 @@ def tiers(bundle: str, family: str = "") -> str:
     """What a baseline bundle's leagues are, in words. The women's bundles are a top flight
     alone, except England's and Germany's (with their second tier, D119); wave C's are a third
     tier with the second tier above it (D120); the youth bundles a youth league alone (D121);
-    wave D's a top flight with its second tier, or alone where none feeds it (D120)."""
+    wave D's a top flight with its second tier, or alone where none feeds it (D120); the second
+    divisions' a second division fitted with its top flight (D152)."""
+    if family == "tier2":
+        return "second division and top flight"
     if family == "wclub":
         return ("top flight and second tier" if bundle in ("england", "germany")
                 else "top flight")  # fmt: skip
@@ -140,7 +149,9 @@ def confidence(m: v.MatchRow, run: models.ModelRun | None, fit: c2_live.Fit | No
             key="stability", label="Model stability", status="ok" if ok else "limited",
             value=f"served {champion.created_at:%Y-%m-%d} · fit {'ok' if ok else 'failed'}",
             detail=f"{champion.model_name}: beats league base rates and a league-only Poisson "
-                   "on dev" + (" and its own holdout (D103)." if "p6a" in champion.model_name
+                   "on dev" + (" and its own holdout, fitted with its top flight (D152)."
+                               if "tier2" in champion.model_name
+                               else " and its own holdout (D103)." if "p6a" in champion.model_name
                                else " and its own holdout (D108)."
                                if "p6b" in champion.model_name
                                else " and its own tier's holdout (D120)."

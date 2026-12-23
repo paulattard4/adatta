@@ -61,12 +61,12 @@ def test_withheld_markets_follow_the_holdout() -> None:
     assert w[233] == w[404] == w[278] == frozenset()
 
 
-def test_the_second_half_is_the_last_family_outside_the_playoff_trial() -> None:
+def test_the_second_half_is_the_eighth_family_outside_the_playoff_trial() -> None:
     from adatta.sim import c2_serve as cs
     from adatta.sim import playoff_trial as pt
 
     fams = cs.families()
-    fam = fams[-1]
+    fam = fams[7]
     assert fam.name == "p6e" and fam.label == p6e_serve.LABEL and "p6e" not in pt.TRIAL_FAMILIES
     assert fams[6].name == "p6d"
     fake = cs.Family(**{**fam.__dict__, "champions": lambda s: {233: 1, 404: 1}})
@@ -81,7 +81,8 @@ def test_the_api_describes_the_second_halfs_bundles() -> None:
     assert api.tiers("australia", "p6e") == api.tiers("san_marino", "p6e") == "top flight"
     got = api.leagues()
     assert got[233] == "egypt" and got[404] == "san_marino" and got[188] == "australia"
-    assert 887 not in got and 99 not in got  # second tiers are history
+    assert 887 not in got  # Egypt's second tier failed D152's holdout: history
+    assert got[99] == "japan_2"  # J2 passed it (D152, 2026-12-23)
 
 
 def test_the_live_hash_reads_the_second_halfs_scope() -> None:

@@ -71,6 +71,9 @@ def test_womens_club_leagues_are_d119s_and_listed_once() -> None:
     assert {c.league_id: (c.country, c.seasons[0]) for c in top} == WCLUB
     assert {(c.league_id, c.country, c.seasons[0]) for c in hist} == {
         (699, "England", 2020), (1034, "Germany", 2023)}  # fmt: skip
+    women = {c.league_id for c in (*top, *hist)}
+    live = [c for c in load_competitions("config/tier2_competitions.yml") if c.league_id in women]
+    assert [(c.league_id, c.gender) for c in live] == [(699, "women")]  # D152, results only
     for c in (*top, *hist):
         assert c.gender == "women" and not c.national and c.level == "senior"
         # no holdout gap, none past 2025; NWSL's 2026 added 2026-12-19 (its calendar-year season
@@ -84,8 +87,8 @@ def test_womens_club_leagues_are_d119s_and_listed_once() -> None:
     # no league in two files, and every other file stays men's or national
     ids = [c.league_id for c in (*top, *hist)]
     for path in sorted(Path("config").glob("*.yml")):
-        if path.name.startswith("wclub_"):
-            continue
+        if path.name.startswith("wclub_") or path.name == "tier2_competitions.yml":
+            continue  # D152: live capture of the Women's Championship, history in wclub_history
         try:
             other = load_competitions(path)
         except (KeyError, TypeError):

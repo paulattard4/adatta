@@ -127,7 +127,7 @@ def _steps(ref: str, champion: sc.OpsChampion | None, members: dict[int, str]
     group, _, conf = cv.configs()[ref]
     c = cv.Comp(1, ref, conf.name, conf.country, str(conf.tier), "senior", False)
     d = {"configs": cv.configs(), "stored": {}, "caps": {}, "c2": {}, "champs": {}, "bridges": {},
-         "bridge_years": [], "members": members,
+         "bridge_years": [], "members": members, "tier2": cv.tier2_leagues(),
          "waves": {int(ref): ("italy_3", champion)} if champion else {}}  # fmt: skip
     row = cv._row(c, d, {})
     assert row.group == group
@@ -148,9 +148,16 @@ def test_a_champion_without_a_live_refit_waits() -> None:
 def test_history_needs_no_model_and_a_failed_league_still_does() -> None:
     from adatta.eval import p6a
 
-    hist = next(r for r, (g, _, _) in cv.configs().items() if g == "Phase 6 wave A second tiers")
+    hist = next(
+        r
+        for r, (g, _, _) in cv.configs().items()
+        if g == "Phase 6 wave A second tiers" and int(r) not in cv.tier2_leagues()
+    )
     _, s = _steps(hist, None, {int(hist): "x"})
     assert s["Bundle"].done and not s["Refit tier"].needed and not s["Refit tier"].done
+    row, s = _steps("494", None, {494: "greece"})  # Greece's second tier failed D152's holdout
+    assert s["Refit tier"].needed and "D152" in s["Refit tier"].state
+    assert row.serves == cv.TIER2_FAILED
     assert p6a.load_config().bundles  # the bundles the page reads history from
     row, s = _steps("42", None, {42: "england_lower"})  # League Two failed its holdout
     assert s["Refit tier"].needed and not s["Refit tier"].done and row.bundle == "england_lower"

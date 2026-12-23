@@ -6399,6 +6399,7 @@ D120), `p6c.serving_check`, and `tests/test_p6c_live.py` (5 tests).
   only from `serve.yml`. As stated in the acceptance, Serie C's C2-level capture comes first,
   after the women's quota week is read (26 December); the `serve.yml` step is added with it,
   and the capture tick is timed then.
+- **Switched on 2026-12-23** (owner: "can we switch on Serie C now", then "Yes, and refit now"): Serie C's three groups were already captured in full as third tiers (odds at all six snapshot points, lineups, injuries, results; `config/tier3_competitions.yml` has been in `CAPTURE_FILES` since 2026-11-15), so switching on adds no requests and the women's quota week is not needed first. serve.yml's c2 job has a "Serie C Phase 1a refits (wave C, D120)" step; this week's refit (as of 2026-12-21) was run on the day by a dispatched serve run. The retested tiers' shadow (O41) starts with its window on 2026-12-28 (`p6c_serve.shadow` skips an earlier as-of). D155's play-off trial starts with Serie C served.
 
 ### Wave C: the three tiers' live retest (2026-12-19, owner: "Write the retest gate")
 

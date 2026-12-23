@@ -207,6 +207,16 @@ jobs:
         run: >-
           uv run --frozen --group model python -m adatta.model.wclub_live refit
           ${AS_OF:+--as-of "$AS_OF"}
+      - name: Serie C Phase 1a refits (wave C, D120)
+        if: ${{ success() || failure() }}
+        # Serie C's three groups (the champion tier, switched on 2026-12-23) and the three retested
+        # tiers' live shadow (D120, O41: stored once, never served), this Monday 00:00 UTC;
+        # seconds each. Serie C was already captured in full as a third tier: no new requests
+        env:
+          AS_OF: ${{ inputs.as_of }}
+        run: >-
+          uv run --frozen --group model python -m adatta.model.p6c_live refit
+          ${AS_OF:+--as-of "$AS_OF"}
       - name: Second divisions Phase 1a refits (D152)
         if: ${{ success() || failure() }}
         # the 30 divisions that passed their own holdout (switched on 2026-12-23), each fitted

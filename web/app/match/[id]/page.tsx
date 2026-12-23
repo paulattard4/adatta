@@ -187,7 +187,7 @@ export default function MatchPage() {
   const inPlay = live.data?.matches.find((m) => String(m.match_id) === id) ?? null;
   const [ovOpen, setOvOpen] = useState(false);
   useEffect(() => { if (window.location.hash === "#overrides") setOvOpen(true); }, []);
-  if (error) return <div className="panel error">Could not load match {id}: {error}</div>;
+  if (error) return <div className="panel error">Could not load match {id}: {error}. <Link href="/" className="team-link">Fixtures</Link> · <Link href="/played" className="team-link">Played</Link></div>;
   if (!v) return <div className="panel dim">Loading match…</div>;
   const h = v.header;
   const last = v.milestones.at(-1);
@@ -229,8 +229,9 @@ export default function MatchPage() {
             <Link href={`/knockouts?competition=${v.tie.competition_id}&season=${v.tie.season}&round=${encodeURIComponent(v.tie.round)}#tie-${v.tie.key}`} className="team-link">Tie card</Link>
           </div>
         )}
-        <button className="override" aria-expanded={ovOpen} aria-controls="overrides" onClick={() => setOvOpen((o) => !o)}
-          title="Change one thing about this match and see the forecast with and without it (D95)">{ovOpen ? "Close overrides" : "Override…"}</button>
+        {/* no button where overrides are not built: the "Not available yet" list says why */}
+        {!v.unavailable.some((u) => u.panel === "Override") && <button className="override" aria-expanded={ovOpen} aria-controls="overrides" onClick={() => setOvOpen((o) => !o)}
+          title="Change one thing about this match and see the forecast with and without it (D95)">{ovOpen ? "Close overrides" : "Override…"}</button>}
       </section>
 
       {ovOpen && <OverrideDrawer matchId={h.match_id} />}
@@ -246,8 +247,14 @@ export default function MatchPage() {
                   {ours && <> · ours <span className="num">{pct(ours.prob.p)}%</span></>}</span>
               );
             })}
-            {v.market.over25 !== null && <span>Over 2.5: market <span className="num">{pct(v.market.over25)}%</span></span>}
-            {v.market.btts !== null && <span>Both teams score: market <span className="num">{pct(v.market.btts)}%</span></span>}
+            {([["Over 2.5", "OU", 2.5, "over", v.market.over25], ["Both teams score", "BTTS", null, "yes", v.market.btts]] as const).map(([label, market, line, sel, mk]) => {
+              if (mk === null) return null;
+              const ours = last.selections.find((x) => x.market === market && x.line === line && x.selection === sel);
+              return (
+                <span key={label}>{label}: market <span className="num">{pct(mk)}%</span>
+                  {ours && <> · ours <span className="num">{pct(ours.prob.p)}%</span></>}</span>
+              );
+            })}
           </div>
         </section>
       )}
@@ -263,7 +270,7 @@ export default function MatchPage() {
 
       {last ? (
         <section className="panel">
-          <h3>Markets <span className="dim">· {last.milestone} projection, posterior mean and 90% interval, @ fair decimal odds 1/p{inPlay && !h.result && " · pre-match, not updated in play"}{h.result && !v.trial && " · outlined: came in"}</span></h3>
+          <h3>Markets <span className="dim">· {last.milestone} projection, {last.selections.every((x) => x.prob.point) ? "point forecast" : "posterior mean and 90% interval"}, @ fair decimal odds 1/p{inPlay && !h.result && " · pre-match, not updated in play"}{h.result && !v.trial && " · outlined: came in"}</span></h3>
           {/* D111: what came in is not marked on a trial forecast */}
           <Markets m={last} odds result={v.trial ? null : h.result} />
           {last.selections.some((x) => !MAIN_MARKETS.includes(x.line == null ? x.market : `${x.market} ${x.line}`) && !HALF_MARKETS.includes(x.market)) && (

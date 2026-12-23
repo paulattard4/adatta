@@ -27,7 +27,9 @@ export default function PlayerPage() {
   }
   if (!p) return <p className="note">Loading…</p>;
   const r = p.rates;
-  const season = p.seasons.length ? p.seasons[0].season : null;
+  // the club's current season: a national team's competitions can carry a later year (an
+  // AFCON 2027 qualifier played in 2026), which would hide the club season behind them
+  const season = p.seasons.find((s) => s.team_id === p.team_id)?.season ?? p.seasons[0]?.season ?? null;
   const now = p.seasons.filter((s) => s.season === season);
   const sum = (k: "apps" | "starts" | "minutes" | "goals" | "assists") => now.reduce((a, s) => a + s[k], 0);
   return (

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { useJson } from "@/lib/fetch";
 import { dateLocal, kickoffLocal } from "@/lib/format";
@@ -7,6 +8,7 @@ import type { OpsTrend, OpsView } from "@/lib/types";
 /** P4-f (D86; spec §16.6, lean first version): champion status, score trends against the
  * floor, the alert feed and API quota. Read-only; every number comes from stored rows. */
 
+const STALE_DAYS = 9; // serve.STALE_AFTER, as the Settings page lists it
 const MIN_N = 50; // P4-d: an alert needs at least this many matches in the segment
 const METRIC: Record<string, string> = { "1X2:log_loss": "1X2 log loss", "1X2:rps": "1X2 RPS" };
 const signed = (v: number, d = 2) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(100 * v).toFixed(d)}%`;
@@ -59,7 +61,7 @@ export default function OpsPage() {
   if (!v) return <p className="note">{loading ? "Loading…" : ""}</p>;
 
   const failed = v.champions.filter((c) => c.refit_status !== "ok");
-  const stale = v.champions.filter((c) => (c.refit_age_days ?? 99) > 8);
+  const stale = v.champions.filter((c) => (c.refit_age_days ?? 99) > STALE_DAYS);
   const today = v.quota.at(-1);
   const peak = v.quota.reduce((m, q) => Math.max(m, q.share), 0);
   const group = (seg: string) => v.trends.find((t) => t.window === "cumulative" && t.segment_type === "group" &&
@@ -84,7 +86,7 @@ export default function OpsPage() {
           <span className="tile-label">Served refits</span>
           <span className="tile-value num">{v.champions.length - failed.length}/{v.champions.length}</span>
           <span className="small dim">{failed.length ? `${failed.length} failed their gates` : "all passed their gates"}
-            {stale.length ? `; ${stale.length} older than 8 days` : ""}</span>
+            {stale.length ? `; ${stale.length} older than ${STALE_DAYS} days` : ""}</span>
         </div>
         <div className="tile">
           <span className="tile-label">Open problems</span>
@@ -135,6 +137,41 @@ export default function OpsPage() {
           </table>
         </div>
       </section>
+
+      {(v.families ?? []).length > 0 && (
+        <section className="panel">
+          <h3>Baseline families <span className="dim">· Phase 1a point fits after C2, one refit per bundle</span></h3>
+          <div className="table-wrap">
+            <table className="scores">
+              <thead>
+                <tr><th>Family</th><th className="num">Champion leagues</th><th className="num" title="Champion leagues the live capture loads">Captured live</th>
+                  <th className="num" title="Bundles with a live refit, of the family's bundles">Refitted</th><th>Latest refit (as of)</th><th className="num">Oldest</th><th>State</th></tr>
+              </thead>
+              <tbody>
+                {(v.families ?? []).map((f) => {
+                  const state = f.failed ? ["s-missing", `${f.failed} failed`]
+                    : f.leagues === 0 ? ["s-not_modelled", "no champion"]
+                    : f.captured === 0 ? ["s-not_modelled", "capture not on"]
+                    : f.refitted < f.bundles ? ["s-limited", "waiting for Monday refits"]
+                    : (f.oldest_age_days ?? 0) > STALE_DAYS ? ["s-stale", "stale"] : ["s-ok", "pass"];
+                  return (
+                    <tr key={f.family}>
+                      <td>{f.name}</td>
+                      <td className="num">{f.leagues}</td>
+                      <td className="num">{f.captured}</td>
+                      <td className="num">{f.refitted}/{f.bundles}</td>
+                      <td>{f.latest_refit ? kickoffLocal(f.latest_refit) : "—"}</td>
+                      <td className="num">{f.oldest_age_days != null ? `${f.oldest_age_days.toFixed(1)} d` : "—"}</td>
+                      <td><span className={`tag ${state[0]}`}>{state[1]}</span></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="note">Per-league detail, and why a league has no forecast, is on the <Link href="/coverage" className="team-link">Coverage</Link> page.</p>
+        </section>
+      )}
 
       <section className="panel">
         <h3>Score trends against the floor</h3>

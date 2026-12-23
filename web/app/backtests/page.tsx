@@ -70,6 +70,9 @@ function Breakdown({ rows, by, names, refName }: { rows: BtSegment[]; by: string
   );
 }
 
+/** "20261126T191651Z" -> "20261126 19:16": reports of one day are told apart by their time. */
+const stampLabel = (st: string) => (/^\d{8}T\d{4}/.test(st) ? `${st.slice(0, 8)} ${st.slice(9, 11)}:${st.slice(11, 13)}` : st.slice(0, 8));
+
 export default function BacktestsPage() {
   const { data: list, error: listError } = useJson<BtList>("/api/backtests");
   const [stamp, setStamp] = useState<string>("");
@@ -134,7 +137,7 @@ export default function BacktestsPage() {
             {(["holdout", "dev"] as const).map((span) => (
               <optgroup key={span} label={span === "holdout" ? "Opened holdout (2024–25)" : "Development (2019–23)"}>
                 {list.reports.filter((r) => r.span === span).map((r) => (
-                  <option key={r.stamp} value={r.stamp}>{r.stamp.slice(0, 8)} · {r.run} · {r.models.filter((m) => m !== "dixon_coles").map(short).join(", ")}</option>
+                  <option key={r.stamp} value={r.stamp}>{stampLabel(r.stamp)} · {r.run} · {r.bundles.length === 5 && r.bundles.includes("england") ? "five" : r.bundles.length > 3 ? `${r.bundles.length} bundles` : r.bundles.join(", ")} · {r.models.filter((m) => m !== "dixon_coles").map(short).join(", ")}</option>
                 ))}
               </optgroup>
             ))}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CapCell, CovLegend } from "@/components/Coverage";
 import { useJson } from "@/lib/fetch";
-import { dateLocal } from "@/lib/format";
+import { countryName, dateLocal, listJoin } from "@/lib/format";
 import type { CoverageList, CoverageRow } from "@/lib/types";
 
 /** Competition coverage (spec §16.7, the §16.6 view; D92): every stored competition, grouped by
@@ -11,6 +11,12 @@ import type { CoverageList, CoverageRow } from "@/lib/types";
  * refit and its bridges to other leagues. Read-only. */
 
 const span = (ys: number[]) => (ys.length ? `${ys[0]}–${ys[ys.length - 1]}` : "—");
+
+/** The audit cell's hover: seasons audited with no stored matches are counted apart. */
+function auditTitle(r: CoverageRow) {
+  const extra = r.audited_seasons.filter((y) => !r.seasons.includes(y));
+  return `Stored seasons audited, of the stored ones${extra.length ? `; also audited with none stored: ${extra.join(", ")}` : ""}`;
+}
 
 function Refit({ r }: { r: CoverageRow }) {
   const c = r.champion;
@@ -31,7 +37,7 @@ export default function CoveragePage() {
   const groups = useMemo(() => {
     const out = new Map<string, CoverageRow[]>();
     for (const r of data?.rows ?? []) {
-      if (q && !`${r.name} ${r.country}`.toLowerCase().includes(q.toLowerCase())) continue;
+      if (q && !`${r.name} ${r.country} ${countryName(r.country)}`.toLowerCase().includes(q.toLowerCase())) continue;
       out.set(r.group, [...(out.get(r.group) ?? []), r]);
     }
     return [...out.entries()];
@@ -48,7 +54,7 @@ export default function CoveragePage() {
         <span className="note">{data.rows.length} competitions · <CovLegend /></span>
       </div>
       <p className="note">
-        Capabilities are the provider&apos;s, from the audit of the latest audited season (hover for the coverage ratio and date). The provider offers {data.never.join(", ")} nowhere.
+        Capabilities are the provider&apos;s, from the audit of the latest audited season (hover for the coverage ratio and date). No competition has {listJoin(data.never, "or")} from the provider.
         Bridges: matches the league&apos;s clubs played against clubs of other leagues in UEFA competitions over the last three seasons; Q_league (strength across leagues) is not in the production model: C1 has not passed its holdout, so its European forecasts are trials. The count is the data it learns from.
       </p>
       {groups.map(([g, rows]) => (
@@ -65,9 +71,9 @@ export default function CoveragePage() {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.competition_id}>
-                  <td><Link href={`/coverage/${r.competition_id}`} className="team-link">{r.name}</Link> <span className="dim small">{r.country}{r.tier ? ` · ${r.tier}` : ""}</span></td>
+                  <td><Link href={`/coverage/${r.competition_id}`} className="team-link">{r.name}</Link> <span className="dim small">{countryName(r.country)}{r.tier ? ` · ${r.tier}` : ""}</span></td>
                   <td className="num small">{span(r.seasons)} <span className="dim">({r.seasons.length})</span></td>
-                  <td className="num small">{r.audited_seasons.length}/{r.seasons.length}{r.last_audited && <span className="dim"> · {r.last_audited.slice(0, 10)}</span>}</td>
+                  <td className="num small" title={auditTitle(r)}>{r.audited_seasons.filter((y) => r.seasons.includes(y)).length}/{r.seasons.length}{r.last_audited && <span className="dim"> · {r.last_audited.slice(0, 10)}</span>}</td>
                   {r.latest.map((c) => <td key={c.capability} className="c"><CapCell c={c} /></td>)}
                   <td><Refit r={r} /></td>
                   <td className="num small">

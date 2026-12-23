@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useMemo, useState } from "react";
 import { useJson } from "@/lib/fetch";
-import { kickoffLocal } from "@/lib/format";
+import { countryName, kickoffLocal } from "@/lib/format";
 import type { CongestionFixture, CongestionHeavy, CongestionView } from "@/lib/types";
 
 /** Fixture congestion calendar (spec §16.13, the §16.14 view; D97): one served league's teams by
@@ -89,7 +89,11 @@ function Calendar() {
         <h2 style={{ margin: 0 }}>Fixture congestion</h2>
         <label>League
           <select value={v.competition_id ?? ""} onChange={(e) => router.push(`/congestion?competition_id=${e.target.value}`)}>
-            {v.leagues.map((l) => <option key={l.competition_id} value={l.competition_id}>{l.country} · {l.name} ({l.fixtures})</option>)}
+            {/* leagues with matches first; the rest grouped apart (most are off-season) */}
+            {v.leagues.filter((l) => l.fixtures > 0).map((l) => <option key={l.competition_id} value={l.competition_id}>{countryName(l.country)} · {l.name} ({l.fixtures})</option>)}
+            <optgroup label="No matches in the next 14 days">
+              {v.leagues.filter((l) => l.fixtures === 0).map((l) => <option key={l.competition_id} value={l.competition_id}>{countryName(l.country)} · {l.name}</option>)}
+            </optgroup>
           </select>
         </label>
       </div>
@@ -102,10 +106,10 @@ function Calendar() {
         <h3>Heavy weeks{league ? ` · ${league.name}` : ""}</h3>
         <HeavyList items={mine} />
         <details open={allOpen} onToggle={(e) => setAllOpen((e.target as HTMLDetailsElement).open)}>
-          <summary className="small">Every served league ({v.heavy.length} teams)</summary>
+          <summary className="small">Every served league ({v.heavy.length} teams with a heavy week)</summary>
           {byLeague.map(([l, hs]) => (
             <div key={l.competition_id}>
-              <h4>{l.country} · {l.name} ({hs.length})</h4>
+              <h4>{countryName(l.country)} · {l.name} ({hs.length})</h4>
               <HeavyList items={hs} />
             </div>
           ))}
@@ -113,7 +117,7 @@ function Calendar() {
       </section>
 
       <section className="panel">
-        <h3>Next 14 days{league ? ` · ${league.country} · ${league.name}` : ""}</h3>
+        <h3>Next 14 days{league ? ` · ${countryName(league.country)} · ${league.name}` : ""}</h3>
         <div className="cg-legend">
           {KINDS.map(([k, cls, letter]) => <span key={k} className={`cg-chip ${cls}`}>{letter} {k}</span>)}
           <span className="dim">v home · @ away · struck: postponed or cancelled, not counted</span>

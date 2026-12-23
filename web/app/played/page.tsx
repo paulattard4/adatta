@@ -450,8 +450,13 @@ export default function Played() {
       {loading && !data && <div className="panel dim">Loading played matches…</div>}
       {!loading && data && data.matches.length === 0 && (all.data?.matches.length ?? 0) > 0 && (
         <div className="panel dim">
-          No forecast match finished {from || to ? <>between {from || "the start"} and {to || "now"}</> : "in this selection"}.
-          {" "}Widen the dates, or clear them for every played match.
+          No forecast match finished {from && from === to ? <>on {from}</> : from || to ? <>between {from || "the start"} and {to || "now"}</> : "in this selection"}.
+          {" "}Widen the dates, or{" "}
+          <button type="button" className="linkish" onClick={() => {
+            const y = new Date(`${from || localDay(today)}T12:00:00`);
+            y.setDate(y.getDate() - 1);
+            setFrom(localDay(y)); setTo(localDay(y));
+          }}>show the day before</button>, or clear them for every played match.
         </div>
       )}
       {data && data.matches.length === 0 && all.data && all.data.matches.length === 0 && (

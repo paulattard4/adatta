@@ -129,6 +129,8 @@ NOT_SERVED = {
 }  # fmt: skip
 WAITING = ("{model} passed its holdout against base rates. Forecasts start when its live capture "
            "is switched on (docs/BEYOND_LEAGUES_PLAN.md).")  # fmt: skip
+LIVE_WAITING = ("{model} passed its holdout against base rates. Captured live; forecasts start "
+                "after its first Monday refit.")  # fmt: skip
 PLAY_OFFS = "Not forecast: play-offs, stored apart from the league the model covers."
 TIER2_FAILED = ("Not forecast: did not pass its own holdout as a second division (D152, "
                 "2026-12-23); one retest after 2028-07-01 (O47).")  # fmt: skip
@@ -318,10 +320,19 @@ def _gather(session: Session, cov: Coverage, now: datetime) -> dict[str, Any]:
         "members": members,
         "c2": c2.load_config().bundles,
         "tier2": tier2_leagues(),
+        "captured": captured_leagues(cov.root),
         "appearances": appearances,
         "bridges": br,
         "bridge_years": years,
     }
+
+
+def captured_leagues(root: Path = Path(".")) -> frozenset[str]:
+    """Provider league ids the live capture loads (the files of adatta.cli.CAPTURE_FILES)."""
+    from adatta.cli import CAPTURE_FILES
+
+    return frozenset(str(c.league_id) for f in CAPTURE_FILES if (root / f).exists()
+                     for c in load_competitions(root / f))  # fmt: skip
 
 
 def tier2_leagues() -> dict[int, bool]:
@@ -364,7 +375,8 @@ def _serving(c: Comp, group: str, d: dict[str, Any], bundles: dict[str, list[int
     if ref in d.get("waves", {}):
         b, ch = d["waves"][ref]
         if ch.refit_as_of is None:
-            return b, ch, WAITING.format(model=ch.model)
+            live = c.source_ref in (d.get("captured") or captured_leagues())
+            return b, ch, (LIVE_WAITING if live else WAITING).format(model=ch.model)
         return b, ch, (f"Phase 1a point fits ({ch.model}): passed its holdout against base "
                        "rates.")  # fmt: skip
     member = d.get("members", {}).get(ref)
@@ -385,8 +397,8 @@ def _serving(c: Comp, group: str, d: dict[str, Any], bundles: dict[str, list[int
         cup = tops.get(c.country)
         if cup:
             ch = d["champs"].get(("five", cup))
-            return cup, ch, (f"The {cup} champion, for ties between two of the bundle's teams; "
-                           "other ties are not forecast.")  # fmt: skip
+            return cup, ch, (f"The {cup.title()} champion, for ties between two of the bundle's "
+                             "teams; other ties are not forecast.")  # fmt: skip
     from adatta.features.playoff_apart import apart
 
     if ref in apart():  # D155: no model of its own; its league's fit forecasts trials
@@ -483,12 +495,17 @@ def detail(session: Session, cov: Coverage, now: datetime,
 
 def _checklist(r: sc.CoverageRow) -> list[sc.CoverageStep]:
     cfg = r.config or "no config file"
-    audit = (f"{len(r.audited_seasons)} of {len(r.seasons)} stored seasons audited, last on "
-             f"{r.last_audited:%Y-%m-%d}" if r.last_audited else "Never audited")  # fmt: skip
+    stored = set(r.seasons)
+    extra = len(set(r.audited_seasons) - stored)  # audited seasons with no stored matches
+    audit = (f"{len(stored & set(r.audited_seasons))} of {len(stored)} stored seasons audited"
+             + (f" (and {extra} more with none stored)" if extra else "")
+             + f", last on {r.last_audited:%Y-%m-%d}" if r.last_audited
+             else "Never audited")  # fmt: skip
     ch = r.champion if r.champion is not None and r.champion.model != "not served" else None
     refit = ch is not None and ch.refit_as_of is not None
     judged = r.league_id.isdigit() and int(r.league_id) in tier2_leagues()  # D152
     needed = r.group not in NO_MODEL or judged
+    live = r.league_id in captured_leagues()
     none = ("not needed: no model of its own" if not needed
             else "none: did not pass its holdout (D152)" if judged
             else "none: no model has passed")  # fmt: skip
@@ -507,6 +524,7 @@ def _checklist(r: sc.CoverageRow) -> list[sc.CoverageStep]:
                         how="set in the model's spec"),
         sc.CoverageStep(step="Refit tier", done=refit, needed=needed,
                         state="weekly (D11)" if refit
+                        else "waiting for its first Monday refit" if ch and live
                         else "waiting for its live capture" if ch else none,
                         how="config/evaluation.yml and the serve workflows"),
         sc.CoverageStep(step="Bundle", done=r.bundle is not None, state=r.bundle or "none",

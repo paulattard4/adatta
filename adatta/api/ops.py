@@ -98,6 +98,37 @@ def champions(session: Session, ctx: Context, now: datetime) -> list[sc.OpsChamp
     return out
 
 
+FAMILY_NAME = {
+    "p6a": "Phase 6 wave A", "p6b": "Phase 6 wave B", "wclub": "Women's club leagues",
+    "p6c": "Third tiers (wave C)", "youth": "Youth club leagues",
+    "p6d": "Wave D, the Americas", "p6e": "Wave D, second half", "tier2": "Second divisions",
+}  # fmt: skip
+
+
+def families(session: Session, now: datetime) -> list[sc.OpsFamily]:
+    """Every Phase 1a family after C2 (C2's bundles are rows of their own): its champion
+    leagues, how many the live capture loads, and its bundles' live refits."""
+    from adatta.api.coverage import captured_leagues
+    from adatta.sim import c2_serve
+
+    captured = captured_leagues()
+    out = []
+    for fam in c2_serve.families()[1:]:
+        _, bundle_of, _ = fam.served(session)
+        live = _latest_live(session, fam.component, fam.model)
+        bundles = sorted(set(bundle_of.values()))
+        runs = [r for b in bundles if (r := live.get(b)) is not None and r.as_of is not None]
+        ages = [_utc(r.as_of) for r in runs]
+        out.append(sc.OpsFamily(
+            family=fam.name, name=FAMILY_NAME.get(fam.name, fam.name), leagues=len(bundle_of),
+            bundles=len(bundles), captured=sum(str(lg) in captured for lg in bundle_of),
+            refitted=len(runs), failed=sum(r.status != "ok" for r in runs),
+            latest_refit=max((a for a in ages if a), default=None),
+            oldest_age_days=round((now - min(a for a in ages if a)) / timedelta(days=1), 1)
+            if any(ages) else None))  # fmt: skip
+    return out
+
+
 def trends(session: Session, ctx: Context, now: datetime) -> list[sc.OpsTrend]:
     from adatta.eval import c2
     from adatta.monitor import trend
@@ -163,7 +194,7 @@ def quota(session: Session, limit: int, now: datetime) -> list[sc.OpsQuota]:
 def ops_view(session: Session, ctx: Context, now: datetime, daily_limit: int) -> sc.OpsView:
     feed, current, monitor_at = alerts(session, now)
     return sc.OpsView(
-        generated_at=now, champions=champions(session, ctx, now),
+        generated_at=now, champions=champions(session, ctx, now), families=families(session, now),
         trends=trends(session, ctx, now), alerts=feed, open_problems=current,
         monitor_at=monitor_at, quota=quota(session, daily_limit, now),
         upgrade_trigger=UPGRADE_TRIGGER,

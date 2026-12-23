@@ -371,7 +371,7 @@ export default function BetsPage() {
           {data.goals_caution && bets.some((b) => b.goals_caution) && (
             <p className="note"><GoalsMark /> {GOALS_NOTE}</p>
           )}
-          {t.n === 0 ? <p className="dim">No bets match these filters.</p> : (
+          {t.n === 0 ? <p className="dim">No bets match these filters{from && from === to ? (from === localDay(new Date()) ? " today (a bet is listed once its match is played)" : ` on ${from}`) : ""}. Widen the dates or clear a filter to see more.</p> : (
             <>
               <div className="tiles">
                 <div className="tile"><span className="tile-label">Bets</span><span className="num tile-value">{t.n}</span>

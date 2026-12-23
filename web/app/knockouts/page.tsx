@@ -29,6 +29,14 @@ function Forecast({ l }: { l: KnockoutLeg }) {
   return <span className="small ko-fc">{cell("home", "Home")} {cell("draw", "Draw")} {cell("away", "Away")}{l.trial && <> <TrialBadge note={l.trial} /></>}</span>;
 }
 
+/** The legs already say why going through is not shown: the same reason, or not projected
+ * yet on both, so the card does not repeat it. */
+function saidByLegs(t: KnockoutTie) {
+  const why = t.going_through ?? "";
+  return t.legs.length > 0 && t.legs.every((l) => !l.forecast && (l.no_forecast === why
+    || (l.no_forecast?.startsWith("Not projected yet") && why.startsWith("Not projected yet"))));
+}
+
 function TieCard({ t, focus, shared }: { t: KnockoutTie; focus: boolean; shared: string | null }) {
   return (
     <div className={focus ? "ko-card ko-focus" : "ko-card"} id={`tie-${t.key}`}>
@@ -55,7 +63,7 @@ function TieCard({ t, focus, shared }: { t: KnockoutTie; focus: boolean; shared:
       {t.away_goals && <p className="note">Away goals: {t.a} {t.away_goals[0]}, {t.b} {t.away_goals[1]}.</p>}
       {t.qualify && t.qualify_sides ? (
         <div className="ko-qualify"><GoingThrough q={t.qualify} home={t.qualify_sides[0]} away={t.qualify_sides[1]} odds={false} /></div>
-      ) : t.going_through && t.going_through !== shared && <p className="note">Going through: {t.going_through}</p>}
+      ) : t.going_through && t.going_through !== shared && !saidByLegs(t) && <p className="note">Going through: {t.going_through}</p>}
     </div>
   );
 }

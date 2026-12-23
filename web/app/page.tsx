@@ -7,7 +7,7 @@ import { InPlay, LIVE_REFRESH_MS, type LiveOrder } from "@/components/Live";
 import { GROUP_KEYS, GROUPS, GroupCells, MarketSwitch } from "@/components/MarketGroup";
 import { ProbCell, TwoWayCell } from "@/components/Prob";
 import { useJson } from "@/lib/fetch";
-import { kickoffLocal, localDay, mktOf, pct, positiveGaps, tierLabel } from "@/lib/format";
+import { countryName, kickoffLocal, localDay, mktOf, pct, positiveGaps, tierLabel } from "@/lib/format";
 import { CompLabel } from "@/components/CompLabel";
 import type { CompetitionGroup, FixtureList, FixtureRow as Fixture, LiveList, TournamentList } from "@/lib/types";
 
@@ -87,7 +87,7 @@ export default function Browser() {
         <label>Competition
           <select value={comp} onChange={(e) => setComp(e.target.value)}>
             <option value="">All</option>
-            {comps.map((c) => <option key={c.competition_id} value={c.competition_id}>{c.country} · {c.name} ({tierLabel(c.tier)})</option>)}
+            {comps.map((c) => <option key={c.competition_id} value={c.competition_id}>{countryName(c.country)} · {c.name} ({tierLabel(c.tier)})</option>)}
           </select>
         </label>
         <label>From <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
@@ -116,7 +116,7 @@ export default function Browser() {
       )}
       {error && <div className="panel error">Could not load fixtures: {error}. Is the API running on 127.0.0.1:8000?</div>}
       {loading && !data && <div className="panel dim">Loading fixtures…</div>}
-      {data && data.competitions.length === 0 && <div className="panel dim">No projected-bundle fixtures in this range.</div>}
+      {data && data.competitions.length === 0 && <div className="panel dim">No fixtures in this range{comp || level ? " for these filters" : ""}. Widen the dates to see more.</div>}
       {order === "kickoff" && data && data.competitions.length > 0 && (
         <section className="panel comp">
           <div className="comp-head"><h2>All competitions <span className="dim">by start time</span></h2></div>
@@ -130,10 +130,11 @@ export default function Browser() {
       {order === "competition" && data && forecastFirst(data.competitions).map((g) => (
         <section key={g.competition_id} className="panel comp" data-competition={g.competition_id}>
           <div className="comp-head">
-            <h2>{g.name} <span className="dim">{g.country}</span> <span className="tier">{tierLabel(g.tier)}</span></h2>
-            {g.fixtures.some((f) => f.confidence.some((c) => c.key === "model" && c.value.startsWith("baseline"))) &&
+            <h2>{g.name} <span className="dim">{countryName(g.country)}</span> <span className="tier">{tierLabel(g.tier)}</span></h2>
+            {/* tagged by its forecasts: a league with none yet says why in each row */}
+            {g.fixtures.some((f) => f.headline && f.confidence.some((c) => c.key === "model" && c.value.startsWith("baseline"))) &&
               <span className="tag" style={{ ["--c" as string]: "var(--limited)" }}
-                title="Phase 1a, results-only Dixon-Coles: the full model was not proven better in this league (D54). Point forecasts, no interval.">baseline model</span>}
+                title="Phase 1a, results-only Dixon-Coles: point forecasts, no interval. The Model dot says why this league is served by it.">baseline model</span>}
             {g.fixtures[0]?.trial && <><TrialBadge note={g.fixtures[0].trial} /><span className="dim small">{g.fixtures[0].trial}</span></>}
             <FreshnessBadge f={g.freshness} />
             <CapabilityBadge caps={g.capabilities} />
@@ -142,20 +143,20 @@ export default function Browser() {
           {[...g.fixtures].sort(unforecastLast).map((f) => <FixtureRow key={f.match_id} f={f} group={group} />)}
         </section>
       ))}
-      <p className="note">
-        Probabilities are posterior means with 90% credible intervals (small numbers, and the band in each bar).
-        Leagues tagged baseline model show point forecasts, without an interval.
-        Competitions tagged Trial show a model that has not passed its test: no ▲ is marked, and they are in no bet, edge or record.
-        The @ figure is the fair decimal price 1/p, with no margin; hover for its interval.
-        Kickoffs in your local time. Each dot is one named confidence component; hover for its value.
-        Market is the bookmakers&apos; latest price with the margin removed: it is not a model input.
-        ▲ marks every selection we rate above the market (ours minus the market, in percentage points); in 1X2 that can be two.
-        Goals 2.5 and BTTS show the selection above the market; without a market price they show Over 2.5 and BTTS Yes.
-        In Correct score, Top gap is the score we rate furthest above the market, out of every score to 5–5;
-        it can be one of the three likeliest, and is missing when none is above the market or none is priced yet.
-        mkt @ is the bookmakers&apos; average decimal odds for that selection, margin included; hover for the best price.
-        It is a comparison, not a betting signal: our probabilities have not yet been checked for calibration against the market.
-      </p>
+      <ul className="note note-list">
+        <li>Probabilities are posterior means with 90% credible intervals (small numbers, and the band in each bar).
+          Leagues tagged baseline model show point forecasts, without an interval.</li>
+        <li>Competitions tagged Trial show a model that has not passed its test: no ▲ is marked, and they are in no bet, edge or record.</li>
+        <li>The @ figure is the fair decimal price 1/p, with no margin; hover for its interval. Kickoffs in your local time.</li>
+        <li>Each dot is one named confidence component; hover for its value.</li>
+        <li>Market is the bookmakers&apos; latest price with the margin removed: it is not a model input.
+          mkt @ is the bookmakers&apos; average decimal odds for that selection, margin included; hover for the best price.</li>
+        <li>▲ marks every selection we rate above the market (ours minus the market, in percentage points); in 1X2 that can be two.
+          Goals 2.5 and BTTS show the selection above the market; without a market price they show Over 2.5 and BTTS Yes.</li>
+        <li>In Correct score, Top gap is the score we rate furthest above the market, out of every score to 5–5;
+          it can be one of the three likeliest, and is missing when none is above the market or none is priced yet.</li>
+        <li>It is a comparison, not a betting signal: whether a gap is an edge is the edge test&apos;s question, and it has not passed (the Edge page).</li>
+      </ul>
     </div>
   );
 }
@@ -192,7 +193,8 @@ function FixtureRow({ f, group, comp }: { f: Fixture; group: string; comp?: Comp
       })() : (
         <span className="no-proj dim">{f.no_projection_reason}</span>
       )}
-      <ConfidenceBadge components={f.confidence} />
+      {/* the confidence components describe a forecast: none without one */}
+      {f.headline ? <ConfidenceBadge components={f.confidence} /> : <span />}
     </Link>
   );
 }

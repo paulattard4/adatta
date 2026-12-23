@@ -242,6 +242,29 @@ def test_the_match_view_shows_the_baseline_without_intervals(tmp_path: Path) -> 
     assert all(x is not None and x.lo is None and x.point for x in (h.over25, h.btts))
 
 
+def test_the_edge_entry_goes_once_the_edge_strip_is_shown(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from adatta.api import schemas as sc
+
+    w = World(tmp_path)
+    w.champion()
+    w.refit(a_fit())
+    m = w.fixture(K, 3, 6)
+    w.s.commit()
+    cs.run_projection(w.s, w.store, MANIFEST, now=K - timedelta(days=3))
+    w.s.commit()
+    ctx = v.Context(bundles={}, model_name="phase1b_strength_open_xg", max_goals=15,
+                    store=w.store)  # fmt: skip
+    view = v.match_view(w.s, ctx, m, K - timedelta(days=2))
+    assert view.edge is None  # no prices: the entry says when the strip comes
+    assert {u.panel: u.reason for u in view.unavailable}["Edge"] == v.NO_EDGE
+    strip = sc.EdgeStrip(milestone="initial", generated_at=K, rows=[])
+    monkeypatch.setattr(v, "edge_strip", lambda *a: strip)
+    view = v.match_view(w.s, ctx, m, K - timedelta(days=2))
+    assert view.edge is strip and "Edge" not in {u.panel for u in view.unavailable}
+
+
 def test_only_an_explicit_point_forecast_has_no_interval() -> None:
     from adatta.api import schemas as sc
 

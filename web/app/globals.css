@@ -35,6 +35,10 @@ h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: v
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .dim { color: var(--dim); }
 .note { color: var(--dim); font-size: 12px; }
+.note-list { margin: 12px 0 0; padding-left: 18px; line-height: 1.5; }
+.note-list li { margin: 2px 0; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer; }
+.linkish:hover { text-decoration: underline; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 .topbar { display: flex; align-items: baseline; gap: 16px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: #080a0d; }

@@ -860,9 +860,25 @@ class OpsQuota(BaseModel):
     share: float
 
 
+class OpsFamily(BaseModel):
+    """One Phase 1a family after C2 (waves, women's, youth, second divisions): how many of
+    its champion leagues have a live refit, and the oldest one's age."""
+
+    family: str
+    name: str
+    leagues: int  # champion leagues
+    bundles: int
+    captured: int  # champion leagues the live capture loads
+    refitted: int  # bundles with a live refit
+    failed: int  # of those, refits whose status is not ok
+    latest_refit: datetime | None
+    oldest_age_days: float | None
+
+
 class OpsView(BaseModel):
     generated_at: datetime
     champions: list[OpsChampion]
+    families: list[OpsFamily] = []
     trends: list[OpsTrend]
     alerts: list[OpsAlert]
     open_problems: list[str]  # the latest monitor run's

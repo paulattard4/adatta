@@ -42,6 +42,13 @@ const COUNTRY_CODE: Record<string, string> = {
 export const countryCode = (country: string | null | undefined) =>
   !country ? "" : COUNTRY_CODE[country] ?? country.replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase();
 
+/** A country as the provider spells it, for reading: "Northern-Ireland" is Northern Ireland. */
+export const countryName = (country: string | null | undefined) => (country ?? "").replace(/-/g, " ");
+
+/** "a", "a and b", "a, b and c" (or "or"). */
+export const listJoin = (xs: string[], and = "and") =>
+  xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${and} ${xs[xs.length - 1]}`;
+
 /** The match clock from the provider's live status: 63', 45+2', HT, Pens... */
 export function liveClock(status: string, elapsed: number | null, extra: number | null): string {
   const named: Record<string, string> = { HT: "HT", BT: "Break", P: "Pens", SUSP: "Susp.", INT: "Int." };

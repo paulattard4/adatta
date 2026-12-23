@@ -39,6 +39,8 @@ UNAVAILABLE = [
                    reason="The lineup offset failed on dev (D40); scorer forecasts (P3-e) are "
                           "not shown before their live verdict."),
 ]  # fmt: skip
+NO_EDGE = ("Shown once a forecast published before kickoff has bookmakers' prices to set it "
+           "against; odds never feed the model.")  # fmt: skip
 # D95: the override drawer (adatta/api/overrides.py) replaced the "Override" entry; D96
 # dropped "Knockout": cup ties are forecast (Stage A) and have their tie strip (D94)
 
@@ -891,6 +893,8 @@ def match_view(session: Session, ctx: Context, match_id: int, now: datetime) -> 
         view.market = _market_lines(session, {h.match_id: h.kickoff}, now).get(h.match_id)
         if view.trial is None:  # D111: a trial forecast is kept out of the edge analysis
             view.edge = edge_strip(session, view, now)
+    if view.edge is not None:  # the strip is shown: it is not "not available yet"
+        view.unavailable = [u for u in view.unavailable if u.panel != "Edge"]
     return view
 
 

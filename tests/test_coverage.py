@@ -140,9 +140,33 @@ def test_every_family_that_serves_a_league_earns_its_ticks() -> None:
 
 
 def test_a_champion_without_a_live_refit_waits() -> None:
+    # Serie C (138) is captured live: it waits for its first Monday refit
     row, s = _steps("138", _champion(None), {138: "italy_3"})
     assert s["Initial prior"].done and not s["Refit tier"].done
-    assert "waiting" in s["Refit tier"].state and "live capture" in row.serves
+    assert s["Refit tier"].state == "waiting for its first Monday refit"
+    assert row.serves == cv.LIVE_WAITING.format(model="phase1a_p6c_138")
+    # a league whose config the capture does not load yet waits for its live capture
+    ref = next(
+        r
+        for r in cv.configs()
+        if r not in cv.captured_leagues() and int(r) not in cv.tier2_leagues()
+    )
+    row, s = _steps(ref, _champion(None), {int(ref): "italy_3"})
+    assert s["Refit tier"].state == "waiting for its live capture"
+    assert row.serves == cv.WAITING.format(model="phase1a_p6c_138")
+
+
+def test_audited_seasons_with_nothing_stored_are_counted_apart() -> None:
+    row = sc.CoverageRow(
+        competition_id=1, league_id="143", name="Copa del Rey", country="Spain", tier="cup",
+        level="senior", is_national=False, group="Domestic cups", config="config/competitions.yml",
+        seasons=[2024, 2025], audited_seasons=[2023, 2024, 2025], last_audited=T0,
+        latest_audited_season=2025, latest=[], matches=0, finished=0, bundle="spain",
+        serves="", champion=None, bridge=None)  # fmt: skip
+    audit = next(s for s in cv._checklist(row) if s.step == "Capability audit")
+    assert audit.state == (
+        "2 of 2 stored seasons audited (and 1 more with none stored), last on 2025-09-01"
+    )
 
 
 def test_history_needs_no_model_and_a_failed_league_still_does() -> None:

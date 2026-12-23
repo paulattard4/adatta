@@ -6,6 +6,7 @@ players are shown like senior ones (D60). Read-only; 0 API-Football requests."""
 
 from __future__ import annotations
 
+import re
 import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -117,6 +118,16 @@ def _row(r: dict[str, Any], name: str, teams: dict[int, str],
                             line=LINE_NAME.get(r.get("line") or "") if has else None)  # fmt: skip
 
 
+def match_rank(name: str, q: str) -> int:
+    """How well a name matches the search: 0 the whole name or one of its words, 1 the start
+    of the name or of a word, 2 anywhere else ("Saka" ranks B. Saka before A. Wan-Bissaka)."""
+    n, q = name.lower(), q.lower().strip()
+    words = [w for w in re.split(r"[\s.\-']+", n) if w]
+    if n == q or q in words:
+        return 0
+    return 1 if n.startswith(q) or any(w.startswith(q) for w in words) else 2
+
+
 def search(session: Session, p: Players, q: str) -> sc.PlayerList:
     q = q.strip()
     if len(q) < 2:
@@ -134,10 +145,18 @@ def search(session: Session, p: Players, q: str) -> sc.PlayerList:
     epoch = datetime(1900, 1, 1, tzinfo=UTC)
     last = {i: by[i]["last"] if i in by else epoch for i in names}
     order = sorted(names, key=lambda i: (last[i], names[i]), reverse=True)  # latest first
+    order.sort(key=lambda i: match_rank(names[i], q))  # closest matches first, stable
     rows = [_row(by.get(i, {"player_id": i}), names[i], teams, comps) for i in order]
-    note = (f"{len(rows)} players match" if len(rows) <= SEARCH_LIMIT else
-            f"{len(rows)}{'+' if len(found) == 500 else ''} match; the {SEARCH_LIMIT} most "
-            "recently active are shown")  # fmt: skip
+    if not rows:
+        note = ("No player matches. Names are stored as the provider gives them, often an "
+                "initial and a surname (B. Saka): try the surname.")  # fmt: skip
+    elif len(rows) == 1:
+        note = "1 player matches"
+    elif len(rows) <= SEARCH_LIMIT:
+        note = f"{len(rows)} players match"
+    else:
+        note = (f"{len(rows)}{'+' if len(found) == 500 else ''} match; the first {SEARCH_LIMIT} "
+                "are shown: whole words first, then the most recently active")  # fmt: skip
     return sc.PlayerList(q=q, players=rows[:SEARCH_LIMIT], note=note)
 
 

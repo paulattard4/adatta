@@ -27,8 +27,7 @@ UNAVAILABLE = [
                    reason="Not served for these leagues yet (D54)."),
     sc.Unavailable(panel="Decomposition", reason="Not built for the baseline model."),
     sc.Unavailable(panel="Squad", reason="The baseline model uses results only."),
-    sc.Unavailable(panel="Edge",
-                   reason="Edge analytics is wave 2 (§16.4); odds never feed the model."),
+    sc.Unavailable(panel="Edge", reason=v.NO_EDGE),
     sc.Unavailable(panel="Override", reason=NOT_C1),
 ]  # fmt: skip
 

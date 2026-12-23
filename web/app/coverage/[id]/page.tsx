@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { CapCell, CovLegend } from "@/components/Coverage";
 import { useJson } from "@/lib/fetch";
-import { dateLocal } from "@/lib/format";
+import { countryName, dateLocal, tierLabel } from "@/lib/format";
 import type { CoverageDetail } from "@/lib/types";
 
 /** One competition's coverage (D92): the onboarding checklist, the capability grid by season
@@ -22,7 +22,7 @@ export default function CoverageOne() {
     <>
       <div className="filters" style={{ alignItems: "baseline" }}>
         <h2 style={{ margin: 0 }}>{r.name}</h2>
-        <span className="note">{r.country} · tier {r.tier} · {r.level} · {r.group} · <Link href="/coverage" className="team-link">all competitions</Link></span>
+        <span className="note">{countryName(r.country)} · {tierLabel(r.tier)} · {r.level} · {r.group} · <Link href="/coverage" className="team-link">all competitions</Link></span>
       </div>
 
       <div className="charts">

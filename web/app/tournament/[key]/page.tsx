@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { useJson } from "@/lib/fetch";
@@ -22,7 +23,7 @@ function Tournament() {
   const { key } = useParams<{ key: string }>();
   const shadow = useSearchParams().get("shadow") === "1";
   const { data: t, error } = useJson<TournamentView>(`/api/tournaments/${key}${shadow ? "?shadow=true" : ""}`);
-  if (error) return <div className="panel error">No served forecast for {key}: {error}</div>;
+  if (error) return <div className="panel error">No served forecast for {key}: {error}. <Link href="/knockouts" className="team-link">Knockouts and tournaments</Link></div>;
   if (!t) return <div className="panel dim">Loading tournament…</div>;
   const rounds = MAIN.filter((r) => t.rounds.includes(r));
   const size = Math.max(...t.groups.map((g) => g.teams.length));

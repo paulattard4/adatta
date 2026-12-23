@@ -72,3 +72,28 @@ def test_the_view_assembles_and_serves_over_http(tmp_path: Path) -> None:
     v = ops.ops_view(w.s, ctx(w), NOW, 7500)
     assert v.upgrade_trigger == ops.UPGRADE_TRIGGER and v.trends == [] and v.open_problems == []
     assert v.monitor_at is None and any(c.area == "five" for c in v.champions)
+
+
+def test_each_baseline_family_counts_its_leagues_capture_and_refits(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:  # fmt: skip
+    from types import SimpleNamespace
+
+    from adatta.api import coverage
+    from adatta.sim import c2_serve
+
+    w = World(tmp_path)
+    for bundle, status, days in (("a", "ok", 3), ("b", "failed", 1)):
+        w.s.add(models.ModelRun(
+            model_name="m", component="fam", status=status, created_at=NOW,
+            as_of=NOW - timedelta(days=days), window="live", git_commit="x", config_hash="c",
+            lockfile_hash="x", data_snapshot_hash="d", seed=1, manifest={"bundle": bundle},
+        ))  # fmt: skip
+    w.s.flush()
+    fam = SimpleNamespace(name="p6d", component="fam", model="m",
+                          served=lambda s: (None, {1: "a", 2: "b", 3: "c"}, {}))  # fmt: skip
+    monkeypatch.setattr(c2_serve, "families", lambda: [c2_serve.C2, fam])
+    monkeypatch.setattr(coverage, "captured_leagues", lambda: frozenset({"1", "3"}))
+    [row] = ops.families(w.s, NOW)
+    assert (row.name, row.leagues, row.bundles, row.captured) == ("Wave D, the Americas", 3, 3, 2)
+    assert (row.refitted, row.failed, row.oldest_age_days) == (2, 1, 3.0)
+    assert row.latest_refit == NOW - timedelta(days=1)

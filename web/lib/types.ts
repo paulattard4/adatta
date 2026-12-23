@@ -278,8 +278,14 @@ export interface OpsTrend {
 }
 export interface OpsAlert { at: string; source: string; scope: string; kind: string; text: string }
 export interface OpsQuota { day: string; requests: number; limit: number; share: number }
+/** One Phase 1a family after C2: its champion leagues, how many are captured live, and its
+ * bundles' live refits. */
+export interface OpsFamily {
+  family: string; name: string; leagues: number; bundles: number; captured: number;
+  refitted: number; failed: number; latest_refit: string | null; oldest_age_days: number | null;
+}
 export interface OpsView {
-  generated_at: string; champions: OpsChampion[]; trends: OpsTrend[]; alerts: OpsAlert[];
+  generated_at: string; champions: OpsChampion[]; families?: OpsFamily[]; trends: OpsTrend[]; alerts: OpsAlert[];
   open_problems: string[]; monitor_at: string | null; quota: OpsQuota[]; upgrade_trigger: number;
 }
 

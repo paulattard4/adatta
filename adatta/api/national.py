@@ -28,9 +28,7 @@ UNAVAILABLE = [
         panel="Squad", reason="Team-only model: call-ups and lineups are not used (Stage D v1)."
     ),  # fmt: skip
     sc.Unavailable(panel="Decomposition", reason="Not built for the national model yet."),
-    sc.Unavailable(
-        panel="Edge", reason="Edge analytics is wave 2 (§16.4); odds never feed the model."
-    ),  # fmt: skip
+    sc.Unavailable(panel="Edge", reason=v.NO_EDGE),
     sc.Unavailable(panel="Override", reason=NOT_C1),
 ]
 

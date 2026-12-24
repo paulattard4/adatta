@@ -16,25 +16,35 @@ const mktTitle = (m: Mkt) =>
   (m.price ? `; bookmakers' odds as quoted (margin included): ${odds2(m.price.mean)} on average, best ${odds2(m.price.best)}` : "") +
   `; ${m.books} bookmaker${m.books === 1 ? "" : "s"}`;
 
+/** D158: how far a market has been checked (adatta.sim.market_status). Checked markets, and
+ * rows from before D158, carry no mark. */
+const STATUS: Record<string, { tag: string; text: string }> = {
+  not_checked: { tag: "untested", text: "not checked: forecast on the simplest model, never tested for this market" },
+  failed: { tag: "failed", text: "failed its test: forecast all the same, and being improved" },
+};
+
 /** A probability with its 90% interval: the number, the range, and a bar showing both.
  * With `odds`, also the fair decimal odds 1/p and their interval (every team level, D60).
  * `gap` marks a selection we rate above the market; `mkt` adds the bookmakers' average odds
  * under ours ("mkt @"), with the best price and the margin-free market in the hover. */
-export function ProbCell({ prob, label, compact = false, odds = false, cameIn = false, gap, won = false, mkt }:
+export function ProbCell({ prob, label, compact = false, odds = false, cameIn = false, gap, won = false, mkt, status }:
   { prob: Prob; label?: string; compact?: boolean; odds?: boolean; cameIn?: boolean; gap?: Gap; won?: boolean;
-    mkt?: Mkt }) {
+    mkt?: Mkt; status?: string | null }) {
+  const st = status ? STATUS[status] : undefined;
   const point = prob.lo == null || prob.hi == null; // C2 baseline (D54): no interval
   const title = (point ? `${label ?? ""} point forecast, no interval` :
     `${label ?? ""} 90% interval ${interval(prob.lo, prob.hi)}%`) +
     (odds ? `; fair odds ${fairOdds(prob.p)}` + (point ? "" : ` (${oddsInterval(prob.lo, prob.hi)})`) : "") +
     (cameIn ? "; came in" : "") +
     (gap ? `; ${gapPts(gap.diff)} points above the market` : "") +
-    (mkt ? mktTitle(mkt) : "");
+    (mkt ? mktTitle(mkt) : "") +
+    (st ? `; ${st.text}` : "");
   const price = mkt?.price;
   return (
     <div className={(compact ? "prob prob-compact" : "prob") + (cameIn ? " came-in" : "") + (gap ? " has-gap" : "")} title={title}>
       {label && <span className="prob-label">{label}</span>}
-      <span className="num prob-value">{pct(prob.p)}<span className="unit">%</span></span>
+      <span className="num prob-value">{pct(prob.p)}<span className="unit">%</span>
+        {st && <sup className={`prob-status ${status}`} aria-label={st.text}>{st.tag}</sup>}</span>
       <span className="num prob-interval">{interval(prob.lo, prob.hi)}</span>
       {(odds || gap || price) && (
         <span className={gap || price ? "num prob-odds with-gap" : "num prob-odds"}>

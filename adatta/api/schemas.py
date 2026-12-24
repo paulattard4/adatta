@@ -47,6 +47,9 @@ class Selection(BaseModel):
     selection: str
     prob: Prob
     mkt: SelectionMarket | None = None  # the switcher's groups (D81), where quoted
+    # D158: checked / not_checked / failed when the row was written (adatta.sim.market_status);
+    # None on rows from before D158 (all checked markets) and on trials (`trial` says why)
+    status: str | None = None
 
 
 class Component(BaseModel):
@@ -482,6 +485,9 @@ class PlayedMarket(BaseModel):
     bookmakers: int  # quoting the whole 1X2
     prices: dict[str, MarketPrice] = {}  # home, draw, away, over, under, yes, no
     scores: PlayedScores
+    # Owner, 2026-12-24: set on `late_market` only: the provider's last pre-match update of
+    # prices fetched after kickoff (never scored, never in Edge or CLV)
+    late_published_at: datetime | None = None
 
 
 class PlayedClv(BaseModel):
@@ -554,6 +560,7 @@ class PlayedMatch(BaseModel):
     btts: Prob | None
     scores: PlayedScores
     market: PlayedMarket | None = None  # None without a pre-kickoff 1X2 price
+    late_market: PlayedMarket | None = None  # no pre-match price: one fetched after kickoff
     clv: PlayedClv | None = None  # None without an opening and a later closing market
     home_lineup: LineupScore | None = None  # how the projection as of kickoff - 24 h did
     away_lineup: LineupScore | None = None

@@ -7,6 +7,7 @@ export interface Prob { p: number; lo: number | null; hi: number | null; point?:
 
 export interface Selection { market: string; line: number | null; selection: string; prob: Prob
   mkt?: SelectionMarket | null; // D81: the bookmakers beside a switcher selection
+  status?: string | null; // D158: checked / not_checked / failed; null before D158
 }
 /** The bookmakers beside one selection (never a model input): margin-free p, quoted odds. */
 export interface SelectionMarket { p: number; mean: number; best: number; books: number }
@@ -166,6 +167,7 @@ export interface PlayedScores {
 export interface PlayedMarket {
   home: number; draw: number; away: number; over25: number | null; btts: number | null;
   bookmakers: number; prices: Record<string, MarketPrice>; scores: PlayedScores;
+  late_published_at?: string | null; // a late market: the provider's last pre-match update
 }
 
 /** Market-moved-our-way inputs (not CLV, D80): d = our first 1X2 − the market then, m = closing − that market. */
@@ -186,6 +188,7 @@ export interface PlayedMatch {
   home_goals_ht?: number | null; away_goals_ht?: number | null; // the half-time score, read with a group
   home_p: Prob; draw_p: Prob; away_p: Prob; over25: Prob | null; btts: Prob | null;
   scores: PlayedScores; market: PlayedMarket | null; clv: PlayedClv | null;
+  late_market?: PlayedMarket | null; // no pre-match price captured: one fetched after kickoff (never scored)
   home_lineup: LineupScore | null; away_lineup: LineupScore | null;
 }
 

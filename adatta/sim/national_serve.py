@@ -5,9 +5,10 @@ capture tick without the model dependency group, and never runs NUTS or reads od
 Served: 90' 1X2 (market_projection) for upcoming matches between two servable sides, at the
 club milestones, and, for a leg of a knockout tie with a written rule (Stage D v2,
 `adatta.sim.ties`), P(advance) and its path in the same projection run. The score matrix
-is recomputed from the same draws on demand. Over/Under and BTTS are withheld (not
-validated for national teams). A match whose week has no refit from it or the week before
-gets no forecast, with the reason, rather than a months-old one.
+is recomputed from the same draws on demand. Since D158 (2026-12-24) every market of the
+same draws is served too (adatta.sim.complete), Over/Under and BTTS labelled not checked
+rather than withheld (Stage D v1 tested 1X2). A match whose week has no refit from it or the
+week before gets no forecast, with the reason, rather than a months-old one.
 """
 
 from __future__ import annotations
@@ -25,13 +26,12 @@ from adatta.db import models
 from adatta.eval.harness import week_start
 from adatta.model import national as nt
 from adatta.model import national_live as nl
-from adatta.sim import serve
+from adatta.sim import complete, market_status, serve
 from adatta.sim import ties as tie
 from adatta.sim import tournament as tm
 
 LABEL = ("Team-only: results-based national model (Stage D v1), no squad or call-up "
          "information")  # fmt: skip
-WITHHELD = "Over/Under and BTTS are not validated for national teams (Stage D v1 tested 1X2)."
 NOT_COVERED = "Stage D covers senior men's national teams only."
 # Women's and youth internationals: shown without a forecast because no model for them has
 # passed its checks yet, not because they are out of scope (D60)
@@ -52,12 +52,12 @@ def _utc(t: datetime) -> datetime:
     return t if t.tzinfo else t.replace(tzinfo=UTC)
 
 
-def project(post: dict[str, Any], row: dict[str, Any], as_of: datetime,
-            months: int) -> dict[Selection, tuple[float, float, float]]:  # fmt: skip
+def project(post: dict[str, Any], row: dict[str, Any], as_of: datetime, months: int,
+            draws: Any = None) -> dict[Selection, tuple[float, float, float]]:  # fmt: skip
     """Selection -> (posterior-mean probability, 5th, 95th percentile) for one match (a
     TARGET_SCHEMA row). Each match starts the walk's random stream at the seed, so a
     forecast is rebuilt from (draws, match) alone and equals `national.predict` on it."""
-    p = nt.one_x_two(matrix_draws(post, row, as_of, months))
+    p = nt.one_x_two(matrix_draws(post, row, as_of, months) if draws is None else draws)
     out: dict[Selection, tuple[float, float, float]] = {}
     for j, s in enumerate(("home", "draw", "away")):
         lo, hi = np.quantile(p[:, j], serve.INTERVAL)
@@ -129,11 +129,17 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
     months = int(run.manifest["n_months"])
     as_of = _utc(run.as_of)  # type: ignore[arg-type]
     tie_of, confs = tie.serving_ties(session, store, [r["match_id"] for r in servable], now)
+    shares, pooled = complete.shares(session, sorted({int(r["league_id"]) for r in servable}), now)
     versions: dict[str, Any] = {
         BUNDLE: {
             "model_run_id": run.model_run_id,
             "model": nt.model_name(),
             "as_of": as_of.isoformat(),
+            "markets": "all (D158)",
+            complete.SHARES_KEY: {
+                str(lg): list(shares.get(lg, pooled))
+                for lg in sorted({int(r["league_id"]) for r in servable})
+            },
         }
     }
     if tie_of:
@@ -154,7 +160,10 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
     session.flush()
     out = []
     for r in servable:
-        proj = project(post, r, as_of, months)
+        md = matrix_draws(post, r, as_of, months)
+        # D158: every market of the same draws, the 1X2 as Stage D v1 serves it
+        share = shares.get(int(r["league_id"]), pooled)
+        proj = {**complete.summarise(md, share), **project(post, r, as_of, months, md)}
         t = tie_of.get(r["match_id"])
         if t is not None:
             proj = {**proj, **tie.project(post, t, r["match_id"], confs, as_of, months, now)}
@@ -166,6 +175,8 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
                     projection_run_id=pr.projection_run_id, match_id=r["match_id"],
                     milestone=ms, market_type=market, line=line, selection=sel, probability=p,
                     interval_lo=lo, interval_hi=hi,
+                    status=(None if market in (tie.QUALIFY, tie.PATH)
+                            else market_status.national(market, line)),
                 ))  # fmt: skip
     session.add_all(out)
     session.flush()

@@ -847,3 +847,36 @@ def test_a_league_between_editions_is_skipped_not_failed(tmp_path: Path) -> None
     with Session(h.engine) as s:
         got = s.scalars(select(L.outcome).where(L.job == "calendar").order_by(L.run_at)).all()
     assert got[-1] == "ok"
+
+
+def test_late_prices_are_recorded_apart_and_never_read_as_pre_match(tmp_path: Path) -> None:
+    """Owner, 2026-12-24 ("Record as late prices"): a match that kicked off with no pre-match
+    price gets the provider's last one, stored as late: the played page's labelled fallback,
+    never in the pre-match market (Edge, CLV, the market-moved check)."""
+    from adatta.api import market
+
+    only = COMP.model_copy(update={"results_only": True})  # its odds were never polled
+    h = Harness(tmp_path)
+    h.tick(T0, comps=[only])
+    later = K + timedelta(hours=3)
+    with Session(h.engine) as s:
+        mid = s.scalars(select(models.Match.match_id)).one()
+        h.now = later
+        http = httpx.Client(
+            base_url="https://example.test",
+            transport=httpx.MockTransport(lambda r: h.api.handler(r, h.now)),
+        )
+        client = ApiFootballClient(Settings(), LocalStore(tmp_path), QuotaPlanner(7500, 300),
+                                   http=http, clock=lambda: h.now)  # fmt: skip
+        early = jobs.capture_late(s, client, [mid], K - timedelta(minutes=5))
+        assert early == {mid: "refused: not kicked off"}
+        assert jobs.capture_late(s, client, [mid], later) == {mid: "captured"}
+        cap = s.scalars(select(models.OddsCapture)).one()
+        assert cap.snapshot_kind == jobs.LATE and cap.observed_at.replace(tzinfo=UTC) == later
+        assert cap.published_at is not None and s.scalar(
+            select(func.count()).select_from(models.OddsSummary)) == 0  # fmt: skip
+        assert market.price_rows(s, [mid]) == []  # never a pre-match price
+        assert market.market_view(s, {mid: later + timedelta(days=1)}) == {}
+        got = market.late_market(s, [mid])
+        assert set(got) == {mid} and got[mid][1] == cap.published_at.replace(tzinfo=UTC)
+        assert jobs.capture_late(s, client, [mid], later) == {mid: "refused: already recorded"}

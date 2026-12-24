@@ -31,7 +31,7 @@ function MarketBox({ k, sels, odds, result }: { k: string; sels: Selection[]; od
         {sels[0].line != null && <span className="num">{lineLabel(sels[0].market, sels[0].line)}</span>}</div>
       <div className="market-sels">
         {sels.map((s) => <ProbCell key={s.selection} prob={s.prob} label={SEL_LABEL[s.selection] ?? s.selection} odds={odds}
-                                cameIn={result !== null && cameIn(s, result.home_goals, result.away_goals)} />)}
+                                cameIn={result !== null && cameIn(s, result.home_goals, result.away_goals)} status={s.status} />)}
       </div>
     </div>
   );
@@ -74,11 +74,11 @@ function HalfTime({ m, odds }: { m: Milestone; odds: boolean }) {
     <div className="markets">
       <div className="market wide">
         <div className="market-name">{MARKET_LABEL.HT1X2}</div>
-        <div className="market-sels">{ht.map(([s, l]) => s && <ProbCell key={l} prob={s.prob} label={l} odds={odds} />)}</div>
+        <div className="market-sels">{ht.map(([s, l]) => s && <ProbCell key={l} prob={s.prob} label={l} odds={odds} status={s.status} />)}</div>
       </div>
       <div className="market">
         <div className="market-name">{MARKET_LABEL.HTOU}<span className="num"> 1.5</span></div>
-        <div className="market-sels">{ou.map(([s, l]) => s && <ProbCell key={l} prob={s.prob} label={l} odds={odds} />)}</div>
+        <div className="market-sels">{ou.map(([s, l]) => s && <ProbCell key={l} prob={s.prob} label={l} odds={odds} status={s.status} />)}</div>
       </div>
       <div className="market wide">
         <div className="market-name">{MARKET_LABEL.HTFT} <span className="dim">· rows half time, columns full time</span></div>

@@ -13,6 +13,7 @@ Probabilistic football forecasting platform. Reference spec: `docs/adatta_archit
 8. **Degrade gracefully:** missing capability for a competition/season (see capability table) falls back to the simpler layer, never to imputed fiction.
 9. **Schema is sport-agnostic** where cheap (team_level, is_national, parent_team_id, PlayerRegistration).
 10. Youth football: no restriction (owner, D60, 2026-11-27). Youth matches and players are captured, shown, forecast and priced like senior ones. Youth sides stay out of a senior model's training unless that model is built to include them (a modelling choice, not a policy).
+11. **Every competition is projected (owner, D158, 2026-12-24):** a competition with a fixture list is forecast for every market on the simplest model it has, each market labelled checked, not checked, or failed and blended with base rates. Gates decide which model replaces the served one, never whether a competition is shown.
 
 ## Conventions
 - Python 3.12, `uv` for env/deps, Polars for dataframes, PyMC + ArviZ for inference, SQLAlchemy + Alembic for the DB, FastAPI for the API.

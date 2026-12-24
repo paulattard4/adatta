@@ -1,8 +1,8 @@
 """National-team views (Stage D v1 serving; docs/BEYOND_LEAGUES_PLAN.md, "D v1 serving
 acceptance"): the fixture list's national groups and the national match view, from the
-national live refits and their published 1X2 milestones. Labelled team-only; Over/Under and
-BTTS withheld; a pairing outside the model (youth sides included, D60) shows why, with no
-probability."""
+national live refits and their published milestones. Labelled team-only; since D158 every
+market is served, each marked with how far it was checked; a pairing outside the model (youth
+sides included, D60) shows why, with no probability."""
 
 from __future__ import annotations
 
@@ -17,13 +17,12 @@ from adatta.api import views as v
 from adatta.db import models
 from adatta.model import national as nt
 from adatta.model import national_live as nl
+from adatta.sim import complete, market_status, serve, ties
 from adatta.sim import national_serve as ns
-from adatta.sim import serve, ties
 from adatta.sim.overrides import NOT_C1
 
 BUNDLE = ns.BUNDLE
 UNAVAILABLE = [
-    sc.Unavailable(panel="Over/Under and BTTS", reason=ns.WITHHELD),
     sc.Unavailable(
         panel="Squad", reason="Team-only model: call-ups and lineups are not used (Stage D v1)."
     ),  # fmt: skip
@@ -221,7 +220,7 @@ def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Heade
             projection_run_id=pr.projection_run_id, model_run_id=cv.get("model_run_id"),
             refit_as_of=datetime.fromisoformat(cv["as_of"]) if "as_of" in cv else None,
             selections=[sc.Selection(market=r.market_type, line=r.line, selection=r.selection,
-                                     prob=v._p(r)) for r in by_ms[ms]
+                                     prob=v._p(r), status=r.status) for r in by_ms[ms]
                         if r.market_type not in (ties.QUALIFY, ties.PATH)],  # in `qualify`
         ))  # fmt: skip
     run = None
@@ -232,6 +231,7 @@ def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Heade
     behind = run or serving
     post = ctx.national_draws(behind) if behind is not None else None
     matrix, coh, reason = None, None, None
+    half_coh: sc.Coherence | None = None
     row = _row_dict(session, ctx, m) if run is not None else None
     if run is not None and row is not None and post is not None and run.as_of is not None:
         last = milestones[-1]
@@ -243,6 +243,16 @@ def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Heade
                    for j, s in enumerate(("home", "draw", "away")))  # fmt: skip
         coh = sc.Coherence(milestone=last.milestone, coherent=diff <= v.COHERENCE_TOL,
                            max_abs_diff=diff)  # fmt: skip
+        pr = session.get(models.ProjectionRun, last.projection_run_id)
+        cv = (pr.component_versions or {}).get(ns.BUNDLE, {}) if pr is not None else {}
+        share = cv.get(complete.SHARES_KEY, {}).get(str(m.league_id))
+        halves = {(s.market, s.line, s.selection): s.prob.p for s in last.selections
+                  if s.market in market_status.HALF}  # fmt: skip
+        if share is not None and halves:  # D158: the half markets at the share the run used
+            got = complete.half(md, (float(share[0]), float(share[1])))
+            hdiff = max(abs(float(got[k].mean()) - p) for k, p in halves.items())
+            half_coh = sc.Coherence(milestone=last.milestone, coherent=hdiff <= v.COHERENCE_TOL,
+                                    max_abs_diff=hdiff)  # fmt: skip
         k = v.SHOWN_GOALS + 1
         cells = [[v._prob(md[:, i, j]) for j in range(k)] for i in range(k)]
         matrix = sc.ScoreMatrix(max_shown=v.SHOWN_GOALS, cells=cells,
@@ -258,4 +268,5 @@ def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Heade
         milestones=milestones, matrix=matrix if coh is None or coh.coherent else None,
         decomposition=[], coherence=coh, no_projection_reason=reason, squad=None,
         unavailable=UNAVAILABLE + ([q_why] if q_why else []), qualify=q,
+        half_coherence=half_coh,
     )  # fmt: skip

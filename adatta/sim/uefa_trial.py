@@ -31,7 +31,7 @@ from adatta.db import models
 from adatta.model import continental as ct
 from adatta.model import continental_live as cl
 from adatta.model import continental_v3 as v3
-from adatta.sim import derived, serve
+from adatta.sim import complete, derived, serve
 
 Arr = NDArray[np.float64]
 
@@ -237,7 +237,9 @@ def selections(m: Arr) -> list[list[Any]]:
     """[market, line, selection, mean, 5th, 95th]: 1X2, over/under, both teams to score and
     correct score (D111 choice 1 (a))."""
     got = dict(serve.market_draws(m))
-    got |= {k: np.asarray(x) for k, x in derived.probs(m).items() if k[0] == "SCORE"}
+    # D158: every derived market and the half-time ones (pooled share), not checked
+    got |= {k: np.asarray(x) for k, x in derived.probs(m).items()}
+    got |= complete.half(m, complete.DEFAULT)
     return [[k[0], k[1], k[2], *_stat(x)] for k, x in got.items()]
 
 

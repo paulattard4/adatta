@@ -17,8 +17,8 @@ from adatta.api import views
 from adatta.db import models
 from adatta.eval import tournament as ev
 from adatta.model import national as nt
+from adatta.sim import complete, ties
 from adatta.sim import national_serve as ns
-from adatta.sim import ties
 from adatta.sim import tournament as tm
 from adatta.sim import tournament_serve as ts
 
@@ -41,6 +41,10 @@ def tie_world(tmp_path: Path, round_: str = "Quarter-finals - League A") -> tupl
     return w, l1, l2
 
 
+# D158: every market of the draws beside the 1X2, keyed as `rows` keys them
+EVERY = {(k[0], k[2]) for k in complete.point(np.full((21, 21), 1 / 441), complete.DEFAULT)}
+
+
 def rows(w: World, mid: int, ms: str) -> dict[tuple[str, str], models.MarketProjection]:
     MP = models.MarketProjection
     got = w.s.scalars(select(MP).where(MP.match_id == mid, MP.milestone == ms)).all()
@@ -56,7 +60,7 @@ def test_tie_legs_get_p_advance_in_the_same_run_as_the_1x2(tmp_path: Path) -> No
     rep = w.tick(now)
     assert rep.written == {"initial": 2, "T-7d": 1, "ties": 2}  # leg 2 is inside T-7d
     a, b = rows(w, l1, "initial"), rows(w, l2, "initial")
-    assert len(a) == len(b) == 3 + 2 + 6
+    assert len(a) == len(b) == len(EVERY) + 2 + 6  # every market, P(advance), its path
     assert len({r.projection_run_id for r in a.values()}) == 1  # one run with D v1's 1X2
     pr = w.s.get(models.ProjectionRun, a[("1X2", "home")].projection_run_id)
     assert pr is not None and set(pr.component_versions) == {ns.BUNDLE, ties.QUALIFY}
@@ -108,7 +112,7 @@ def test_between_legs_uses_leg_1_once_final_and_not_before(tmp_path: Path) -> No
 def test_rounds_without_a_written_rule_get_the_90_minute_forecast_only(tmp_path: Path) -> None:
     w, l1, _ = tie_world(tmp_path, round_="Final")
     w.tick(MONDAY + timedelta(hours=6))
-    assert {k[0] for k in rows(w, l1, "initial")} == {"1X2"}
+    assert {k[0] for k in rows(w, l1, "initial")} == {k[0] for k in EVERY}  # no P(advance)
     ctx = views.Context(bundles={}, model_name="x", max_goals=10, store=w.store)
     mv = views.match_view(w.s, ctx, l1, MONDAY + timedelta(hours=6))
     assert mv.qualify is None
@@ -144,7 +148,8 @@ def test_match_view_shows_p_advance_with_its_path(tmp_path: Path) -> None:
     assert q is not None and q.stage == "before leg 1" and q.label == ties.LABEL
     assert abs(q.home.p + q.away.p - 1) < 1e-9 and len(q.path) == 6
     assert [x.match_id for x in q.legs] == [l1, l2] and q.round == "Quarter-finals - League A"
-    assert [s.market for s in mv.milestones[-1].selections] == ["1X2"] * 3  # 1X2 stays alone
+    sels = [s.market for s in mv.milestones[-1].selections]
+    assert sels[:3] == ["1X2"] * 3 and ties.QUALIFY not in sels  # P(advance) stays apart
     assert mv.unavailable == api_national.UNAVAILABLE  # no "going through" reason
     assert mv.coherence is not None and mv.coherence.coherent
 

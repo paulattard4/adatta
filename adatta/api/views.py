@@ -429,8 +429,8 @@ def group_selections(rows: list[models.MarketProjection], group: str,
         else:
             mine = sorted(mine, key=lambda r: r.line if r.line is not None else 0.0)
         out += mine
-    return [sc.Selection(market=r.market_type, line=r.line, selection=r.selection, prob=_any_p(r))
-            for r in out]  # fmt: skip
+    return [sc.Selection(market=r.market_type, line=r.line, selection=r.selection,
+                         prob=_any_p(r), status=r.status) for r in out]  # fmt: skip
 
 
 def add_market(sels: list[sc.Selection], quotes: dict[tuple[str, float | None, str], Any],
@@ -866,6 +866,17 @@ def _kickoff_market_lines(session: Session, kickoffs: dict[int, datetime]
     return {mid: line for mid in view if (line := upcoming_market(view[mid])) is not None}
 
 
+def _late(got: tuple[dict[str, Any], datetime] | None, hg: int, ag: int
+          ) -> sc.PlayedMarket | None:  # fmt: skip
+    """A played match's late market (prices fetched after kickoff), with their update time."""
+    from adatta.api.market import played_market
+
+    if got is None:
+        return None
+    pm = played_market(got[0], hg, ag)
+    return None if pm is None else pm.model_copy(update={"late_published_at": got[1]})
+
+
 def _kickoff_then(session: Session, m: MatchRow, at: datetime) -> datetime:
     """Kickoff as known when a projection was generated: `serve.project` used that one."""
     FS = models.FixtureSnapshot
@@ -985,7 +996,7 @@ def _match_view(session: Session, ctx: Context, match_id: int, now: datetime) ->
             model=LINEUP_MODEL if serve.LINEUP_KEY in cv else None,
             refit_as_of=datetime.fromisoformat(cv["as_of"]) if "as_of" in cv else None,
             selections=[sc.Selection(market=r.market_type, line=r.line, selection=r.selection,
-                                     prob=_p(r)) for r in by_ms[ms]],
+                                     prob=_p(r), status=r.status) for r in by_ms[ms]],
         ))  # fmt: skip
     # the refit that made the latest milestone; the current serving refit if none yet
     run = None
@@ -1546,6 +1557,11 @@ def _played_matches(
                    for mid, k in priced.items()}  # fmt: skip
         not_before = {mid: published[mid] - DECISION_BEFORE for mid in priced}
     market = market_view(session, cutoffs, prices, not_before) if with_market else {}
+    late: dict[int, Any] = {}
+    if with_market:  # owner, 2026-12-24: shown, labelled, where no pre-match price was captured
+        from adatta.api.market import late_market
+
+        late = late_market(session, [mid for mid in priced if mid not in market])
     quotes: dict[int, Any] = {}
     if group:  # the switcher's group: the bookmakers at the same moment as the main market
         from adatta.api.market import summary_quotes
@@ -1586,6 +1602,7 @@ def _played_matches(
             home_p=pp(x[0]), draw_p=pp(x[1]), away_p=pp(x[2]),
             over25=None if over is None else pp(over), btts=None if btts is None else pp(btts),
             scores=scores, market=played_market(market.get(r.match_id), hg, ag),
+            late_market=_late(late.get(r.match_id), hg, ag),
             clv=clv.get(r.match_id),
             extra=add_market(group_selections(prs, group, top=not every),
                              quotes.get(r.match_id, {}),

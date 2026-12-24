@@ -34,7 +34,7 @@ from adatta.adapters.normalize import SOURCE_ID
 from adatta.adapters.storage import RawStore
 from adatta.db import models
 from adatta.features.playoff_apart import apart, regular_leagues
-from adatta.sim import derived, serve
+from adatta.sim import complete, derived, serve
 
 Arr = NDArray[np.float64]
 
@@ -219,7 +219,9 @@ def selections(m: Arr, point: bool) -> list[list[Any]]:
     a point forecast, whose 5th and 95th are null): 1X2, over/under, both teams to score and
     correct score, as the European trial shows."""
     got = dict(serve.market_draws(m))
-    got |= {k: np.asarray(x) for k, x in derived.probs(m).items() if k[0] == "SCORE"}
+    # D158: every derived market and the half-time ones (pooled share), not checked
+    got |= {k: np.asarray(x) for k, x in derived.probs(m).items()}
+    got |= complete.half(m, complete.DEFAULT)
     return [[k[0], k[1], k[2], *_stat(x, point)] for k, x in got.items()]
 
 

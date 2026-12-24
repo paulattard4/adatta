@@ -102,7 +102,7 @@ export function GroupCells({ group, sels, result, pick, noGap = false }:
         const gap = gapOf(s);
         return (
           <div key={`${s.market}${s.line}${s.selection}`} className={hit ? "played-cell hit" : "played-cell"}>
-            <ProbCell prob={s.prob} label={cellLabel(s)} compact odds cameIn={hit} gap={gap} won={hit && !!gap} mkt={mktOf(s)} />
+            <ProbCell prob={s.prob} label={cellLabel(s)} compact odds cameIn={hit} gap={gap} won={hit && !!gap} mkt={mktOf(s)} status={s.status} />
           </div>
         );
       })}

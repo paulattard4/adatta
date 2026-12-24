@@ -654,6 +654,59 @@ def _record_capture(
             session.add_all(odds_summary.rows_for(odds, cap, match_id, kind, now))
 
 
+LATE = "late"  # a price fetched after kickoff (owner, 2026-12-24); never a capture milestone
+
+
+def capture_late(session: Session, client: ApiFootballClient, match_ids: Iterable[int],
+                 now: datetime) -> dict[int, str]:  # fmt: skip
+    """Owner, 2026-12-24 ("Record as late prices"): the provider's last pre-match prices of
+    matches that kicked off with no pre-match market captured, fetched now. Stored as LATE
+    (observed_at now, published_at the provider's update time): every reader that takes prices
+    at or before kickoff, Edge and CLV among them, never sees one, and they get no odds_summary
+    rows. Returns {match: "captured" | "no market" | "refused: why"}."""
+    out: dict[int, str] = {}
+    for mid in match_ids:
+        m = session.get(models.Match, mid)
+        if m is None or _utc(m.kickoff_time) > now or m.status in afc.NO_MATCH:
+            out[mid] = "refused: not kicked off"
+            continue
+        pre = session.scalars(select(models.OddsCapture.capture_id).where(
+            models.OddsCapture.match_id == mid, models.OddsCapture.status == "captured",
+            models.OddsCapture.observed_at < m.kickoff_time)).first()  # fmt: skip
+        if pre is not None:
+            out[mid] = "refused: a pre-match price was captured"
+            continue
+        if session.scalars(select(models.OddsCapture.capture_id).where(
+                models.OddsCapture.match_id == mid,
+                models.OddsCapture.snapshot_kind == LATE)).first() is not None:  # fmt: skip
+            out[mid] = "refused: already recorded"
+            continue
+        odds = client.odds(session, int(m.source_ref))
+        if odds is None or afc.n_bookmakers(odds) == 0:
+            out[mid] = "no market"
+            continue
+        published = afc.odds_published_at(odds)
+        cap = models.OddsCapture(
+            match_id=mid, source_id=SOURCE_ID, snapshot_kind=LATE, status="captured",
+            observed_at=now, published_at=published, storage_key=client.last_storage_key,
+            n_bookmakers=afc.n_bookmakers(odds),
+        )  # fmt: skip
+        session.add(cap)
+        session.flush()
+        session.add_all(
+            models.OddsSnapshot(
+                match_id=mid, source_id=SOURCE_ID, capture_id=cap.capture_id,
+                bookmaker=p.bookmaker, market=p.market, line=p.line, selection=p.selection,
+                decimal_odds=p.decimal_odds, snapshot_kind=LATE, observed_at=now,
+                published_at=published,
+            )
+            for p in afc.parse_odds(odds)
+        )  # fmt: skip
+        session.commit()
+        out[mid] = "captured"
+    return out
+
+
 def capture_odds(
     session: Session,
     client: ApiFootballClient,

@@ -158,14 +158,20 @@ def oriented(rows: list[Any], feeds: dict[int, str], at: tuple[int, int, int]) -
     return out
 
 
-def price_rows(session: Session, ids: list[int]) -> list[PriceRow]:
-    """Every usable price of these matches: (match, bookmaker, market, selection, price)."""
+LATE = "late"  # adatta.capture.jobs.LATE: fetched after kickoff, never a pre-match price
+
+
+def price_rows(session: Session, ids: list[int], late: bool = False) -> list[PriceRow]:
+    """Every usable price of these matches: (match, bookmaker, market, selection, price).
+    Late prices (fetched after kickoff, owner 2026-12-24) are left out, or with `late` are
+    the only ones read."""
     OS = models.OddsSnapshot
+    kind = OS.snapshot_kind == LATE if late else OS.snapshot_kind != LATE
     out = []
     for i in range(0, len(ids), 500):
         for mid, bk, mk, ln, sel, odds, obs in session.execute(
             select(OS.match_id, OS.bookmaker, OS.market, OS.line, OS.selection, OS.decimal_odds,
-                   OS.observed_at).where(OS.match_id.in_(ids[i : i + 500]))
+                   OS.observed_at).where(OS.match_id.in_(ids[i : i + 500]), kind)
         ):  # fmt: skip
             spec = MARKET_SELECTIONS.get(mk)
             if spec is None or ln != spec[0] or odds is None or odds <= 1:
@@ -235,6 +241,20 @@ def market_view(session: Session, cutoffs: dict[int, datetime],
     rows = [r for r in rows if r[0] in cutoffs
             and (not_before is None or r[4][0] >= _utc(not_before[r[0]]))]  # fmt: skip
     return _average(_pick(rows, cutoffs))
+
+
+def late_market(session: Session, ids: list[int]) -> dict[int, tuple[dict[str, Any], datetime]]:
+    """Per match with late prices: the market from them, and the provider's update time (the
+    played page's labelled fallback; never scored, never in Edge or CLV)."""
+    rows = price_rows(session, ids, late=True)
+    if not rows:
+        return {}
+    view = _average(_pick(rows, {mid: datetime.max.replace(tzinfo=UTC) for mid, *_ in rows}))
+    OC = models.OddsCapture
+    when = dict(session.execute(
+        select(OC.match_id, OC.published_at).where(OC.match_id.in_(list(view)),
+                                                   OC.snapshot_kind == LATE)).all())  # fmt: skip
+    return {mid: (v, _utc(t)) for mid, v in view.items() if (t := when.get(mid)) is not None}
 
 
 def played_market(view: dict[str, Any] | None, hg: int, ag: int) -> sc.PlayedMarket | None:

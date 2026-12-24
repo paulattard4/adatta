@@ -35,7 +35,7 @@ from adatta.eval import harness
 from adatta.model import half_split as hm
 from adatta.model import horizon as hz
 from adatta.model.team_strength import FitData, rates_from_draws
-from adatta.sim import derived
+from adatta.sim import derived, market_status
 from adatta.sim import half_serve as hsv
 
 Arr = NDArray[np.float64]
@@ -553,8 +553,9 @@ def run_projection(
     def markets(f: Fixture, m: Arr) -> dict[tuple[str, float | None, str],
                                             tuple[float, float, float]]:  # fmt: skip
         out = summarise(m)
-        if f.match_id in league_ids:  # D81: judged on league matches, never cup ties
-            out.update(derived.summarise(m, derived.served("bundles"), INTERVAL))
+        # D158: every derived market, league matches and cup ties alike (D81 judged league
+        # matches only; the markets it did not pass are labelled, not withheld)
+        out.update(derived.summarise(m, frozenset(derived.MARKETS), INTERVAL))
         if share is None or f.match_id not in half_ok:
             return out
         ph, pa = share.sides(f.league_id, f.home, f.away)
@@ -662,6 +663,8 @@ def run_projection(
                         projection_run_id=pr.projection_run_id, match_id=f.match_id,
                         milestone=ms, market_type=market, line=line, selection=sel,
                         probability=p, interval_lo=lo, interval_hi=hi,
+                        status=market_status.bundles(market, line,
+                                                     cup=f.match_id not in league_ids),
                     ))  # fmt: skip
         session.add_all(rows)
         session.flush()

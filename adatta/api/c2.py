@@ -16,10 +16,11 @@ from adatta.db import models
 from adatta.eval import c2, harness
 from adatta.model import c2_live
 from adatta.sim import c2_serve as cs
-from adatta.sim import derived, serve
+from adatta.sim import complete, derived, market_status, serve
 from adatta.sim import playoff_trial as pt
 from adatta.sim.overrides import NOT_C1
 
+HALF_REASON = "No half-time forecast at this milestone: it was written before D158 served them."
 NOT_YET = "Not projected yet: the next capture tick writes it."
 UNAVAILABLE = [
     sc.Unavailable(panel="Intervals", reason="The baseline model is a point fit: no interval."),
@@ -278,7 +279,7 @@ def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Heade
             projection_run_id=pr.projection_run_id, model_run_id=cv.get("model_run_id"),
             refit_as_of=datetime.fromisoformat(cv["as_of"]) if "as_of" in cv else None,
             selections=[sc.Selection(market=r.market_type, line=r.line, selection=r.selection,
-                                     prob=_p(r)) for r in by_ms[ms]],
+                                     prob=_p(r), status=r.status) for r in by_ms[ms]],
         ))  # fmt: skip
     run = None
     if milestones and milestones[-1].model_run_id is not None:
@@ -288,8 +289,11 @@ def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Heade
     fresh = v._freshness(bundle, run or serving, now)
     fit = _fit(ctx, run or serving, _FITS)
     matrix, coh, reason = None, None, None
+    half_coh: sc.Coherence | None = None
     if run is not None and fit is not None:
         last = milestones[-1]
+        last_pr = session.get(models.ProjectionRun, last.projection_run_id)
+        last_cv = (last_pr.component_versions or {}).get(bundle, {}) if last_pr is not None else {}
         cfg = c2_live.scoring_config()
         goals = (
             max(cfg.max_goals, conf.max_goals(bundle))
@@ -300,7 +304,14 @@ def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Heade
         served = {(s.market, s.line, s.selection): s.prob.p for s in last.selections}
         again = {k: float(x[0]) for k, x in serve.market_draws(mat[None]).items()}
         again.update(derived.probs(mat))  # D81's derived markets are served rows too
-        diff = max(abs(again[k] - p) for k, p in served.items())
+        share = last_cv.get(complete.SHARES_KEY, {}).get(str(m.league_id))
+        halves = {k: p for k, p in served.items() if k[0] in market_status.HALF}
+        if share is not None:  # D158: the half markets, at the share the run used
+            half = complete.half(mat[None], (float(share[0]), float(share[1])))
+            hdiff = max((abs(float(half[k][0]) - p) for k, p in halves.items()), default=0.0)
+            half_coh = sc.Coherence(milestone=last.milestone, coherent=hdiff <= v.COHERENCE_TOL,
+                                    max_abs_diff=hdiff) if halves else None  # fmt: skip
+        diff = max(abs(again[k] - p) for k, p in served.items() if k not in halves)
         coh = sc.Coherence(milestone=last.milestone, coherent=diff <= v.COHERENCE_TOL,
                            max_abs_diff=diff)  # fmt: skip
         k = v.SHOWN_GOALS + 1
@@ -323,5 +334,6 @@ def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Heade
                               fam.label, fam.name),
         milestones=milestones, matrix=matrix if coh is None or coh.coherent else None,
         decomposition=[], coherence=coh, no_projection_reason=reason, squad=None,
-        unavailable=UNAVAILABLE,
+        unavailable=UNAVAILABLE, half_coherence=half_coh,
+        half_reason=None if half_coh is not None else HALF_REASON,
     )  # fmt: skip

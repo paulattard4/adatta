@@ -56,11 +56,16 @@ function Side({ prob, hit, kind, m, name, ll }:
 
 /** The bookmakers' de-margined 1X2 before kickoff, beside ours (evaluation only). */
 function MarketLine({ m }: { m: PlayedMatch }) {
-  if (!m.market) return <span className="dim played-comp">Market: no price before kickoff</span>;
-  const k = m.market;
+  const late = !m.market && m.late_market ? m.late_market : null;
+  if (!m.market && !late) return <span className="dim played-comp">Market: no price before kickoff</span>;
+  const k = (m.market ?? late)!;
+  const upd = late?.late_published_at ? new Date(late.late_published_at).toISOString().slice(11, 16) : null;
+  const title = late
+    ? `fetched after kickoff: the bookmakers' last pre-match prices${upd ? `, updated ${upd} UTC` : ""}, margin removed, averaged over ${k.bookmakers} bookmakers; shown for comparison only, never scored or used for Edge or CLV`
+    : `last price before kickoff, margin removed, averaged over ${k.bookmakers} bookmakers; 1X2 log loss ${k.scores.log_loss_1x2.toFixed(3)}`;
   return (
-    <span className="dim played-comp" title={`last price before kickoff, margin removed, averaged over ${k.bookmakers} bookmakers; 1X2 log loss ${k.scores.log_loss_1x2.toFixed(3)}`}>
-      <span className="nw">Market: <span className="num">{pct(k.home)}% · {pct(k.draw)}% · {pct(k.away)}%</span></span>
+    <span className="dim played-comp" title={title}>
+      <span className="nw">{late ? <>Market <span className="prob-status">late{upd && ` · ${upd} UTC`}</span>: </> : "Market: "}<span className="num">{pct(k.home)}% · {pct(k.draw)}% · {pct(k.away)}%</span></span>
       {k.over25 !== null && <> · <span className="nw">over 2.5 <span className="num">{pct(k.over25)}%</span></span></>}
       {k.btts !== null && <> · <span className="nw">BTTS <span className="num">{pct(k.btts)}%</span></span></>}
     </span>

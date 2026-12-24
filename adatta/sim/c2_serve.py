@@ -26,7 +26,7 @@ from adatta.adapters.storage import RawStore
 from adatta.db import models
 from adatta.eval import c2
 from adatta.model import c2_live
-from adatta.sim import derived, serve
+from adatta.sim import complete, derived, market_status, serve
 
 LABEL = ("Baseline model (Phase 1a, results-only Dixon-Coles). The full model was not "
          "proven better in this league (C2 holdout, 2026-11-26), so the simpler one is "
@@ -219,6 +219,7 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
     fixtures = [f for f in fixtures if due[f.match_id]]
     fits: dict[str, tuple[models.ModelRun, c2_live.Fit]] = {}
     results: dict[int, dict[tuple[str, float | None, str], float]] = {}
+    shares, pooled = complete.shares(session, sorted(bundle_of), now)  # D158: half-time shares
     for f in fixtures:
         b = bundle_of[f.league_id]
         if b not in runs:
@@ -234,7 +235,13 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
             report.problems.append(f"{fam.name} serving: match {f.match_id} tail {tail:.1e} beyond "
                                    f"{cfg.max_goals} goals")  # fmt: skip
             continue
-        results[f.match_id] = probs
+        # D158: every market of the matrix the match page recomputes (the bundle's size), the
+        # family's own values kept where it has them
+        goals = cfg.max_goals
+        if hasattr(conf, "max_goals"):
+            goals = max(goals, conf.max_goals(b))
+        m, _ = fits[b][1].matrix(f.home, f.away, f.league_id, goals)
+        results[f.match_id] = {**complete.point(m, shares.get(f.league_id, pooled)), **probs}
     if not results:
         return report
     pr = models.ProjectionRun(
@@ -242,7 +249,10 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
         lockfile_hash=manifest["lockfile_hash"],
         config_hash=",".join(sorted({r.config_hash for r, _ in fits.values()})),
         component_versions={b: {"model_run_id": r.model_run_id, "model": fam.model,
-                                "as_of": fit.as_of.isoformat(), "baseline": True}
+                                "as_of": fit.as_of.isoformat(), "baseline": True,
+                                "markets": "all (D158)",
+                                complete.SHARES_KEY: {str(lg): list(shares.get(lg, pooled))
+                                                      for lg, bb in bundle_of.items() if bb == b}}
                             for b, (r, fit) in sorted(fits.items())},
         training_snapshot_hash=hashlib.sha256(
             "".join(f"{b}:{fit.training_hash}" for b, (_, fit) in sorted(fits.items())).encode()
@@ -262,6 +272,7 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
                     projection_run_id=pr.projection_run_id, match_id=f.match_id, milestone=ms,
                     market_type=market, line=line, selection=sel, probability=p,
                     interval_lo=None, interval_hi=None,
+                    status=market_status.family(fam.name, f.league_id, market, line),
                 ))  # fmt: skip
     session.add_all(rows)
     session.flush()
@@ -270,11 +281,12 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
 
 
 def sums_to_one(probs: dict[tuple[str, float | None, str], float]) -> float:
-    """Largest |1 - sum| over the served markets of one fixture ((d))."""
+    """Largest |1 - sum| over the served markets of one fixture ((d)); double chance's three
+    overlapping selections sum to 2."""
     groups: dict[tuple[str, float | None], float] = {}
     for (market, line, _), p in probs.items():
         groups[(market, line)] = groups.get((market, line), 0.0) + p
-    return max(abs(1.0 - s) for s in groups.values())
+    return max(abs((2.0 if k[0] == "DC" else 1.0) - s) for k, s in groups.items())
 
 
 def _top(conf: Any, bundle: str) -> list[int]:

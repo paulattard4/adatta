@@ -174,7 +174,7 @@ def test_served_1x2_has_each_clubs_european_offset_as_the_test_does(
 def test_the_four_markets_and_the_matrix_agree() -> None:
     m = ut.matrices(fake_post(), "spain", "italy", False, "knockout", fake_side(1), fake_side(2))
     sels = ut.selections(m)
-    assert {s[0] for s in sels} == {"1X2", "OU", "BTTS", "SCORE"}
+    assert {"1X2", "OU", "BTTS", "SCORE", "AH", "HT1X2", "HTFT"} <= {s[0] for s in sels}  # D158
     for s in sels:
         assert 0 <= s[4] <= s[5] <= 1  # an interval on every one
     x = ut.shown(m)
@@ -453,7 +453,8 @@ def test_the_fixture_list_marks_trials_and_gives_reasons(tmp_path: Path) -> None
     assert model.status == "limited" and "not proven" in model.value
 
 
-def test_the_market_switcher_gives_goal_lines_and_scores_only(tmp_path: Path) -> None:
+def test_the_market_switcher_gives_every_group(tmp_path: Path) -> None:
+    """D158: the trial serves every market, so every switcher group has rows."""
     w = World(tmp_path)
     w.fit()
     mid = w.match("2", ENG, FRA)
@@ -463,7 +464,7 @@ def test_the_market_switcher_gives_goal_lines_and_scores_only(tmp_path: Path) ->
     score = uefa.group_rows(w.s, [mid], "score")[mid]
     assert [s.prob.p for s in score] == sorted((s.prob.p for s in score), reverse=True)
     for g in ("half", "result", "team"):
-        assert uefa.group_rows(w.s, [mid], g)[mid] == []
+        assert uefa.group_rows(w.s, [mid], g)[mid] != []
 
 
 def test_the_match_page_shows_the_trial_without_an_edge(tmp_path: Path) -> None:

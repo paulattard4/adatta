@@ -21,7 +21,8 @@ from adatta.eval import c2
 from adatta.model import c2_live
 from adatta.model import dixon_coles as dc
 from adatta.sim import c2_serve as cs
-from adatta.sim import derived, serve
+from adatta.sim import complete, serve
+from adatta.sim import market_status as ms
 
 LEAGUES = [94, 95]
 AS_OF = datetime(2026, 11, 30, tzinfo=UTC)  # a Monday
@@ -120,18 +121,29 @@ def test_point_forecasts_equal_the_fit_and_carry_no_interval(tmp_path: Path) -> 
     m = w.fixture(K, 3, 6)
     w.tick(K - timedelta(days=3))
     rows = w.rows(m)
-    # D81: and the derived markets that passed on the C2 leagues
-    n_sel = 3 + 2 + 2 * len(serve.OU_LINES) + len(derived.keys(derived.served("c2")))
-    assert len(rows) == n_sel and {r.milestone for r in rows} == {"initial"}
+    # D158: every market of the matrix, the half-time ones at the stored share
+    mat, _ = a_fit().matrix(3, 6, 94, 20)
+    every = complete.point(mat, complete.DEFAULT)
+    assert len(rows) == len(every) and {r.milestone for r in rows} == {"initial"}
     assert all(r.interval_lo is None and r.interval_hi is None for r in rows)
     want, tail = cs.markets(a_fit(), serve.Fixture(m, K, 94, 3, 6), 20)
     got = {(r.market_type, r.line, r.selection): r.probability for r in rows}
-    assert got == pytest.approx(want, abs=1e-15) and tail < 1e-10
+    assert {k: got[k] for k in want} == pytest.approx(want, abs=1e-15) and tail < 1e-10
     assert cs.sums_to_one(got) < 1e-12
+    status = {(r.market_type, r.line): r.status for r in rows}
+    assert status[("1X2", None)] == status[("OU", 2.5)] == ms.CHECKED  # judged by C2's holdout
+    assert status[("HT1X2", None)] == status[("MARGIN", None)] == ms.NOT_CHECKED
     pr = w.s.scalars(select(models.ProjectionRun)).one()
-    assert pr.component_versions["portugal"] == {
+    cv = pr.component_versions["portugal"]
+    assert {k: cv[k] for k in ("model_run_id", "model", "as_of", "baseline", "markets")} == {
         "model_run_id": run_id, "model": c2_live.MODEL, "as_of": AS_OF.isoformat(),
-        "baseline": True}  # fmt: skip
+        "baseline": True, "markets": "all (D158)"}  # fmt: skip
+    share = cv[complete.SHARES_KEY]["94"]  # no half-time scores stored: the default share
+    assert share == pytest.approx(list(complete.DEFAULT))
+    half = complete.point(mat, (share[0], share[1]))
+    assert {k: got[k] for k in half if k[0] == "HTFT"} == pytest.approx(
+        {k: v for k, v in half.items() if k[0] == "HTFT"}, abs=1e-12
+    )
 
 
 def test_milestones_and_a_newer_refit_follow_serve(tmp_path: Path) -> None:

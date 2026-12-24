@@ -641,6 +641,24 @@ def monitor_replay(
     typer.echo(replay.markdown(r))
 
 
+MATCH_IDS = typer.Argument(..., help="match ids (match.match_id)")
+
+
+@app.command("odds-late")
+def odds_late(match_ids: list[int] = MATCH_IDS) -> None:
+    """Owner, 2026-12-24: the provider's last pre-match prices of matches that kicked off with
+    none captured, fetched now and stored as late (observed after kickoff; shown labelled on the
+    played page, never scored, never in Edge or CLV). One request a match."""
+    from adatta.capture import jobs
+
+    client = _client()
+    with get_session() as session:
+        got = jobs.capture_late(session, client, match_ids, datetime.now(UTC))
+    for mid, outcome in got.items():
+        typer.echo(f"{mid}: {outcome}")
+    typer.echo(f"requests {client.requests_made}")
+
+
 @app.command("quota-report")
 def quota_report(
     since: str = typer.Option(..., help="first day (UTC), YYYY-MM-DD"),

@@ -6702,6 +6702,11 @@ season for Paraguay's Clausura (252, filed apart from the Apertura, 250), and a 
 job is retried every tick. The calendar job now skips a league between editions (no current
 season and no stored fixture still to come) for the day; one with fixtures still to come is
 still an error (`tests/test_capture.py`).
+The champions' match-detail backfill ran on 2026-12-24 (after youth's had finished, 97 of 97
+jobs): the 195 jobs of the 19 champion ids (16 targets) were set back to the detail stage, the
+rejected tiers' 32 left done; `adatta backfill-run --config config/p6d_competitions.yml` finished
+195 of 195 with no failure, 45,890 detail rows (all finished matches; none left lacking) in 2,369
+requests (2,295 expected at 20 a request; the account's day reached about 3,929 of 7,500).
 
 ### Wave D, second half (Asia, Africa and Europe's four): acceptance (drafted 2026-12-20, owner: "Draft second half"; approved 2026-12-20: "Approve (a)")
 
@@ -9706,6 +9711,17 @@ divisions pass.** 31,441 warm matches in 2024-2025.
 - **Switched on 2026-12-23** (owner: "Switch them on"): `config/tier2_competitions.yml` is in `CAPTURE_FILES`, and serve.yml's c2 job has a "Second divisions Phase 1a refits (D152)" step after the women's (a results trigger is skipped: the divisions refit on Mondays only). The first refit is Monday 2026-12-28; until then the Coverage page says each passed division waits for it.
 - **The first refit failed, then fixed (2026-12-23):** the dispatched serve run 51315938155 failed in three steps (wave A, wave B, second divisions) on round labels not classed: the capture switch-on had loaded the current seasons, and Norway's 1. Division 2026 play-offs ("Quarter-finals - Promotion", "Semi-finals - Relegation", "Final-Relegation") and Finland's Ykkösliiga 2026 round robin ("Group Stage", 135 matches) carry new labels. Classed in `config/p6a_bundles.yml` and `config/p6b_bundles.yml` as with Malta (faeaf41): the play-offs excluded, Finland's "Group Stage" regular; a sweep of all 225 leagues in the bundle configs found three more, classed excluded (Iceland's relabelled 2026 promotion play-offs, Andorra's 2019/20 play-off, Ukraine's 2025/26 play-off final). Waves A and B read a second tier's new season only from 1 January, so their training rows do not change (their fit keys move). All 131 second-division and wave bundles load. Serie C and the women's refits had passed.
 - **Odds added (2026-12-24, owner: "no odds for aze birinci dasta?", then "Now, all 30"):** the results-only setting had kept odds off. A new `odds` setting (adatta/config.py) puts all 31 ids in the odds step at every timed milestone (T-7d, T-24h, T-60m, close) and the first market, for Edge/CLV evaluation only, never a model feature. Lineups, injuries, detail and squads stay off, so the missed-odds check expects no lineup-confirmed snapshot for them (tests/test_capture.py). Cost: about 10 requests a match (the last 7 days' average), 119 matches in the next 28 days over the winter break (about 45 a day), about 300 a day in season. Whether the provider prices each division shows in its first odds requests. Forecasts are unchanged, and the ids stay out of the sealed Edge test (D80).
+- **Late prices (2026-12-24, owner: "are we able to get any odds prices for these matches played
+  today", then "Record as late prices"):** the odds step went live at 10:57 UTC, after Birinci
+  Dasta's two 10:00 kickoffs; the first tick with it (11:22) reported their three milestones
+  missed, a false alarm (they closed before the step existed). The provider still returned their
+  last pre-match prices (7-8 bookmakers, updated 08:09 UTC). `adatta odds-late MATCH...`
+  (`jobs.capture_late`) stores such prices as kind `late`: observed_at the fetch time,
+  published_at the provider's update, no odds_summary rows; refused before kickoff, where a
+  pre-match price was captured, or twice. Every pre-match reader skips them (`market.price_rows`
+  leaves them out; Edge, CLV and the market-moved check read prices at or before kickoff); the
+  played page shows them as "Market late · 08:09 UTC", never scored. Recorded for matches 596668
+  and 596669 (2 requests).
 
 ### Serie C's play-offs as trials (D155, drafted 2026-12-22 before building; approved 2026-12-22: (1) (a), (2) (b))
 
@@ -9782,6 +9798,134 @@ tests `tests/test_playoffs_seriec.py`.
   0.209). Base rates fitted on the same matches favour themselves, and 94 matches are few, but a
   draw shortfall in two-legged and seeded ties is plausible (a level tie suits the better-placed
   side). Nothing is tuned on it: the live look reads 2026/27 once.
+
+### Every competition projected, every market (D158; drafted 2026-12-24 before building; approved 2026-12-24: "Approve D158", (1) (a), (2) (a), (3) (a), (4) (a))
+
+Owner, 2026-12-24: "i want to always have projections for all markets for all competitions. even
+all of the failed competitions ... I want them now and we improve them as we go along. our
+current approach makes no sense for initial projections, only makes sense when improving a
+current existing model for each competition". Owner choices already given (2026-12-24): failed
+leagues show the model blended with base rates; value bets and Discord value alerts on every
+competition and market; the whole plan drafted for approval before any of it is built.
+
+**What changes.** Until now a test decided whether a competition was forecast at all (D54, D103,
+D108, D120, D151, D152 and the rest): a league that failed its holdout, or was never tested,
+showed nothing, and a served league showed only the markets that passed (config/derived_markets.yml).
+Under D158 a test decides only which model replaces the served one. Every competition in the store
+with a fixture list is projected now, on the simplest model it has, for every market its score
+matrix gives, each projection labelled with how far it has been checked. The gates (D18, D59, the
+inference gates) are unchanged and govern improvements: a challenger replaces the served model
+for a competition only by passing them against it. This reverses the rule the families were built
+under, so CLAUDE.md gains a principle (text below) on approval.
+
+**Scope today (Coverage page, 2026-12-24):** 382 competitions, 187 projected, 195 not:
+- 78 domestic cups of the baseline countries (D151 failed on dev: calibration);
+- about 70 leagues that failed their own holdout: top flights of waves A, B and D (13), third
+  tiers (7), youth (5), women's clubs (4), and second tiers (about 45, D152);
+- 19 women's national-team competitions (no women's international form passed: D138, D147);
+- 13 second tiers loaded as history only, never tested alone;
+- 4 UEFA competitions on trial forecasts (D111, D136), 2 calendar-only cups, play-off ids.
+Among the 31 leagues projected in the next 10 days, 16 show only 1X2, totals and BTTS; 4 lack
+the derived and half-time markets; 8 lack only away clean sheet.
+
+**The labels.** Every (competition, market) carries one status, generated from the verdict files
+and shown beside each probability, each value pick and each alert:
+- *Checked*: the market passed its competition's test (today's served markets);
+- *Not checked*: projected on the simplest model, never tested for this market;
+- *Failed its test, blended with base rates*: the competition failed its holdout or dev test;
+  being improved.
+
+**The parts, in build order.**
+1. *Every market for every projected league.* The served score matrix already gives every
+   full-time market (adatta/sim/derived.py); every scope serves all of them, the untested ones
+   labelled. Half-time markets for the Phase 1a families come by binomial thinning (principle 6)
+   with each league's first-half goal share, home and away, from its fit window's half-time scores.
+2. *Failed leagues served, blended.* Each failed league's Phase 1a fit is refitted weekly like a
+   champion's (a new model_run status, `provisional`), and its score matrix is blended with the
+   league's base-rate matrix: P = w x M + (1 - w) x B, where B is the league's score frequencies
+   over the same fit window and weights, smoothed toward its league-only Poisson matrix. w is
+   fitted on dev seasons only, by the log loss of the observed score, so every market stays
+   coherent; holdouts already opened are never used or re-judged.
+3. *History-only second tiers and the failed second tiers captured.* Into CAPTURE_FILES as
+   results-only with odds (the 2026-12-24 setting), refitted with their family.
+4. *Wave D second half and its second tiers.* Switched on as part 2 (10 failed top flights) and
+   part 3; the 15 that passed go on as approved under D120's second half.
+5. *Cups.* D151's model (A1 with home advantage and strength gap) served for every tie, blended
+   with division base rates, w fitted on D151's dev ties; D151's holdout stays shut, kept as the
+   first clean check of an improvement. Sides outside every fit (amateur clubs, unloaded divisions)
+   start from a prior by division level, fitted on past ties between a fitted and an unfitted side.
+6. *Women's internationals.* D147's form as a point fit (no sampling, so no R-hat to pass),
+   blended with base rates by confederation and experience.
+7. *Value bets and alerts everywhere.* Edge picks and Discord value alerts cover every
+   competition and market, each with its label. The sealed tests are unchanged: D80's CLV test,
+   the Edge live gates and every opened window keep their competitions and dates, and nothing
+   added here enters them.
+8. *Labels in the API and dashboard*, and the Coverage page shows every competition as projected
+   with its status.
+
+**What does not change.** Odds are never model features. The temporal contract and the no-leakage
+checks. Holdouts are never tuned on; opened ones are never re-judged; live windows are fixed in
+advance and read once. The scheduled retests (O41 and the rest) keep their dates; they now decide
+only whether the full model replaces the blend, never whether a competition is shown.
+
+**Cost.** No money. Requests: about 2 a day for each newly captured calendar and about 10 for each
+match's odds: about 300 a day over the winter break, about 600-1,000 in season (wave D's second
+half, about 350-475, comes on top). The last six days logged 1,674-4,789 a day of the 7,500; the
+upgrade trigger is about 70% (5,250) sustained, and an upgrade is asked before it is bought.
+Building: parts 1-4 and 7-8 about two days; parts 5-6 about two more. One dev run for the blend
+weights (parts 2, 5, 6), about an hour, chained after the booked runs (one at a time, never on a
+Monday).
+
+**CLAUDE.md, on approval** (a new principle 11): "Every competition is projected (D158): a
+competition with a fixture list is forecast for every market on the simplest model it has, each
+market labelled checked, not checked, or failed and blended with base rates. Gates decide which
+model replaces the served one, never whether a competition is shown."
+
+**Owner choices (recommended first):**
+1. Blend weight: (a) per league, fitted on its own dev seasons and shrunk toward its family's
+   weight; (b) one weight per family.
+2. Half-time markets for the Phase 1a leagues: (a) now, by thinning with each league's half-time
+   share, labelled not checked; (b) full-time markets now, half-time after a check.
+3. Sides outside every fit (cups mostly): (a) a prior by division level, fitted on past ties;
+   (b) leave those ties unprojected.
+4. Odds capture for the new competitions: (a) every competition, results-only with odds, watching
+   the 70% trigger; (b) odds only for top flights and cup ties from the last 16, to save requests
+   (value picks then only where odds are captured).
+
+**Part 1 built (2026-12-24, not yet pushed): every market for every projected competition.**
+- `adatta/sim/complete.py` gives every market of a served score matrix: the 90-minute ones,
+  every derived market (`adatta/sim/derived.py`), and the half-time markets by binomial thinning.
+  Each league's first-half share of goals (home, away) is its own over matches final in the 365
+  days before `now`, read from current results ingested by then, shrunk toward the pooled share
+  of the leagues asked for by 200 goals (choice (2)(a)); a league with none takes the pool. The
+  shares used are stored in each projection run (`half_shares`), so the match page recomputes
+  the half markets exactly.
+- Writers: the nine Phase 1a families (one place, `c2_serve.run_projection`: the family's own
+  values kept, every other market added from the matrix the match page recomputes); the five
+  bundles (every derived market, cup ties too; their half markets unchanged); national teams
+  (every market of the same draws, Over/Under and BTTS no longer withheld); the UEFA and play-off
+  trials (every derived and half-time market, pooled share).
+- Labels: each forecast row stores its status when written (`market_projection.status`,
+  migration 0030, additive, applied 2026-12-24; null on earlier rows, all checked markets),
+  from `adatta/sim/market_status.py`: checked (1X2 and the goals markets a holdout judged;
+  the bundles' half markets and D81's passed derived markets), failed (a goals market a holdout
+  withheld), not checked (everything else). The API passes it on each selection; the dashboard
+  marks "untested" or "failed" beside the number, with the reason in the hover; checked markets
+  carry no mark.
+- Half-time markets show on Phase 1a and national match pages once recomputed equal to the
+  stored rows (the bundles' check, now for them too).
+- Checks on real fits (2026-12-24, nothing written): one upcoming fixture of each served family
+  gives 125 selections, every market summing to 1 (double chance to 2), the half-time markets
+  coherent with the 90-minute 1X2; shares 0.43-0.46 home, 0.41-0.46 away.
+- Storage: forecast rows were 39 MB (309,000 rows, about 67,000 a week) of the 1.37 GB database.
+  Every market multiplies the Phase 1a families' rows 15-40 times: about 25-35 MB a week, about
+  1.5 GB a year, before the competitions parts 2-6 add.
+
+**Build order for the rest (each its own step, one backtest-type run at a time):** part 2's blend
+weights need one dev run (failed leagues' dev seasons only); parts 3-4 are capture switches
+(about 300 requests a day now, 600-1,000 in season); part 5 (cups) and part 6 (women's
+internationals) need their own dev runs for w; part 7 opens value picks everywhere; part 8 shows
+every competition on the Coverage page with its status.
 
 ## Cross-cutting
 

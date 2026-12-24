@@ -65,7 +65,7 @@ function MarketLine({ m }: { m: PlayedMatch }) {
     : `last price before kickoff, margin removed, averaged over ${k.bookmakers} bookmakers; 1X2 log loss ${k.scores.log_loss_1x2.toFixed(3)}`;
   return (
     <span className="dim played-comp" title={title}>
-      <span className="nw">{late ? <>Market <span className="prob-status">late{upd && ` · ${upd} UTC`}</span>: </> : "Market: "}<span className="num">{pct(k.home)}% · {pct(k.draw)}% · {pct(k.away)}%</span></span>
+      <span className="nw">{late ? <>Market <span className="tier late-tag">late{upd && ` · ${upd} UTC`}</span> </> : "Market: "}<span className="num">{pct(k.home)}%</span> · <span className="num">{pct(k.draw)}%</span> · <span className="num">{pct(k.away)}%</span></span>
       {k.over25 !== null && <> · <span className="nw">over 2.5 <span className="num">{pct(k.over25)}%</span></span></>}
       {k.btts !== null && <> · <span className="nw">BTTS <span className="num">{pct(k.btts)}%</span></span></>}
     </span>

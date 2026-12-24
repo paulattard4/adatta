@@ -85,6 +85,7 @@ h4 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: v
 .prob-status { margin-left: 3px; font-size: 9px; font-weight: 500; letter-spacing: .03em; text-transform: uppercase;
   color: var(--dim); vertical-align: super; }
 .prob-status.failed { color: var(--warn, #b26b00); }
+.late-tag { margin: 0 4px 0 2px; } /* a played match's late market, beside the word Market */
 .prob-compact .prob-label { display: none; } /* the column header names it; shown when stacked */
 
 /* browser */

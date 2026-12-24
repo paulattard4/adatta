@@ -90,7 +90,8 @@ def test_each_baseline_family_counts_its_leagues_capture_and_refits(
         ))  # fmt: skip
     w.s.flush()
     fam = SimpleNamespace(name="p6d", component="fam", model="m",
-                          served=lambda s: (None, {1: "a", 2: "b", 3: "c"}, {}))  # fmt: skip
+                          served=lambda s: (None, {1: "a", 2: "b", 3: "c"}, {}),
+                          projected=lambda s: (None, {1: "a", 2: "b", 3: "c"}, {}))  # fmt: skip
     monkeypatch.setattr(c2_serve, "families", lambda: [c2_serve.C2, fam])
     monkeypatch.setattr(coverage, "captured_leagues", lambda: frozenset({"1", "3"}))
     [row] = ops.families(w.s, NOW)

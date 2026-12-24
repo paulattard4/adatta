@@ -306,3 +306,47 @@ def test_a_played_c2_match_is_scored_on_the_played_view(tmp_path: Path) -> None:
     got = out.matches[0]
     assert got.outcome == "draw" and got.home_p.point and got.home_p.lo is None
     assert out.summary[0].n == 1 and out.summary[1].segment == "L94"
+
+
+def test_a_failed_league_is_served_blended_with_its_base_matrix(tmp_path: Path) -> None:
+    """D158 part 2: a league with a provisional row (failed its holdout) is served as
+    w x model + (1 - w) x its base matrix, every market from the blend, labelled failed;
+    without the week's base matrix it waits."""
+    import dataclasses
+
+    from adatta.model import blend, p6b_live
+
+    w = World(tmp_path)
+    fam = dataclasses.replace(cs.C2, name="p6b")  # C2's rows, under a family the blend knows
+    run_id = w.refit(a_fit())
+    m = w.fixture(K, 3, 6)
+    w.s.add(models.ModelRun(
+        model_name=f"{p6b_live.MODEL}_94", component=p6b_live.COMPONENT,
+        status=blend.PROVISIONAL, created_at=AS_OF, as_of=None, window="dev", git_commit="x",
+        config_hash="g", lockfile_hash="x", data_snapshot_hash="r", seed=0,
+        manifest={"league_id": 94, "bundle": "portugal", "w": 0.6}))  # fmt: skip
+    w.s.flush()
+    rep = cs.run_projection(w.s, w.store, MANIFEST, now=K - timedelta(days=3), conf=CONF,
+                            family=fam)  # fmt: skip
+    assert rep.written == {} and rep.no_refit == 1  # no base matrix beside the refit yet
+    base = np.full((21, 21), 1 / 441)
+    key = blend.key("p6b", "portugal", AS_OF)
+    w.store.put(key, blend.encode({94: base}))
+    w.s.add(models.ModelRun(
+        model_name=blend.MODEL, component=blend.COMPONENT, status="ok", created_at=AS_OF,
+        as_of=AS_OF, window=blend.WINDOW, git_commit="x", config_hash="g", lockfile_hash="x",
+        data_snapshot_hash="t", seed=0, trace_path=key,
+        manifest={"family": "p6b", "bundle": "portugal", "refit": run_id, "leagues": [94],
+                  "goals": 20}))  # fmt: skip
+    w.s.flush()
+    rep = cs.run_projection(w.s, w.store, MANIFEST, now=K - timedelta(days=3), conf=CONF,
+                            family=fam)  # fmt: skip
+    assert rep.written == {"initial": 1}
+    mat, _ = a_fit().matrix(3, 6, 94, 20)
+    want = complete.point(blend.mix(mat, base, 0.6), complete.DEFAULT)
+    rows = w.rows(m)
+    got = {(r.market_type, r.line, r.selection): r.probability for r in rows}
+    assert got == pytest.approx(want, abs=1e-12) and cs.sums_to_one(got) < 1e-12
+    assert {r.status for r in rows} == {ms.FAILED}
+    pr = w.s.get(models.ProjectionRun, rows[0].projection_run_id)
+    assert pr is not None and pr.component_versions["portugal"][cs.BLEND_KEY]["94"]["w"] == 0.6

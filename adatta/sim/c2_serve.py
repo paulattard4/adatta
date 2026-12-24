@@ -25,12 +25,13 @@ from adatta.adapters.normalize import SOURCE_ID
 from adatta.adapters.storage import RawStore
 from adatta.db import models
 from adatta.eval import c2
-from adatta.model import c2_live
+from adatta.model import blend, c2_live
 from adatta.sim import complete, derived, market_status, serve
 
 LABEL = ("Baseline model (Phase 1a, results-only Dixon-Coles). The full model was not "
          "proven better in this league (C2 holdout, 2026-11-26), so the simpler one is "
          "served. A point forecast: no interval.")  # fmt: skip
+BLEND_KEY = "blend"  # D158 part 2: a bundle's blended leagues in component_versions
 NO_REFIT = "No passing baseline refit for this league yet."
 NOT_SERVED = "This league is not served yet."
 
@@ -57,12 +58,32 @@ class Family:
     targets: Any  # (conf, bundle) -> the bundle's served leagues
 
     def served(self, session: Session) -> tuple[Any, dict[int, str], dict[int, Any]]:
-        """(config, champion league -> bundle, champion rows)."""
+        """(config, champion league -> bundle, champion rows). Champions only: the tests that
+        take their scope from here (D153, D154, D157 and the rest) keep it."""
         conf = self.config()
         champs = self.champions(session)
         bundle_of = {lg: b for b in conf.bundles for lg in self.targets(conf, b)
                      if lg in champs}  # fmt: skip
         return conf, bundle_of, champs
+
+    def projected(self, session: Session) -> tuple[Any, dict[int, str], dict[int, Any]]:
+        """`served` with the leagues served blended (D158 part 2): (config, league -> bundle,
+        league -> its champion or provisional row). Serving and the pages read this."""
+        conf, bundle_of, champs = self.served(session)
+        rows = dict(champs)
+        for lg, row in self.blended(session).items():
+            if lg not in bundle_of:
+                bundle_of[lg] = row.manifest["bundle"]
+                rows[lg] = row
+        return conf, bundle_of, rows
+
+    def blended(self, session: Session) -> dict[int, models.ModelRun]:
+        """League -> its `provisional` row (D158 part 2: failed its holdout, served as
+        w x model + (1 - w) x base matrix, `adatta.model.blend`)."""
+        from adatta.model import blend
+
+        fam = blend.families().get(self.name)
+        return {} if fam is None else blend.provisional(session, fam, live=True)
 
 
 def _rows(session: Session, leagues: list[int], where: list[Any]) -> list[Any]:
@@ -196,7 +217,7 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
     now = now or datetime.now(UTC)
     cfg = c2_live.scoring_config()
     report = Report()
-    fconf, bundle_of, _ = fam.served(session)
+    fconf, bundle_of, _ = fam.projected(session)
     conf = conf or fconf
     if not bundle_of:
         return report
@@ -220,6 +241,10 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
     fits: dict[str, tuple[models.ModelRun, c2_live.Fit]] = {}
     results: dict[int, dict[tuple[str, float | None, str], float]] = {}
     shares, pooled = complete.shares(session, sorted(bundle_of), now)  # D158: half-time shares
+    prov = fam.blended(session)  # D158 part 2: failed leagues, blended with base rates
+    blends = blend.latest(session, now) if prov else {}
+    bases: dict[int, dict[int, Any]] = {}
+    used_blend: dict[str, dict[str, Any]] = {}
     for f in fixtures:
         b = bundle_of[f.league_id]
         if b not in runs:
@@ -230,6 +255,29 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
             if fit.as_of > now:
                 raise ValueError(f"refit {runs[b].model_run_id} is from the future")
             fits[b] = (runs[b], fit)
+        if f.league_id in prov:  # every market from P = w x M + (1 - w) x B
+            brow = blends.get(runs[b].model_run_id)
+            if brow is None:
+                report.no_refit += 1
+                continue
+            if brow.model_run_id not in bases:
+                bases[brow.model_run_id] = blend.decode(store.get(str(brow.trace_path)))
+            base = bases[brow.model_run_id].get(f.league_id)
+            if base is None:
+                report.no_refit += 1
+                continue
+            m, tail = fits[b][1].matrix(f.home, f.away, f.league_id, int(brow.manifest["goals"]))
+            if tail >= c2_live.TAIL_MAX:
+                report.problems.append(f"{fam.name} serving: match {f.match_id} tail {tail:.1e} "
+                                       "beyond its matrix")  # fmt: skip
+                continue
+            w = float(prov[f.league_id].manifest["w"])
+            results[f.match_id] = complete.point(blend.mix(m, base, w),
+                                                 shares.get(f.league_id, pooled))  # fmt: skip
+            used_blend.setdefault(b, {})[str(f.league_id)] = {
+                "w": w, "blend_run_id": brow.model_run_id,
+                "provisional_id": prov[f.league_id].model_run_id}  # fmt: skip
+            continue
         probs, tail = fam.markets(fits[b][1], f, cfg.max_goals)
         if tail >= c2_live.TAIL_MAX:  # acceptance (c): never served past the truncation limit
             report.problems.append(f"{fam.name} serving: match {f.match_id} tail {tail:.1e} beyond "
@@ -252,7 +300,8 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
                                 "as_of": fit.as_of.isoformat(), "baseline": True,
                                 "markets": "all (D158)",
                                 complete.SHARES_KEY: {str(lg): list(shares.get(lg, pooled))
-                                                      for lg, bb in bundle_of.items() if bb == b}}
+                                                      for lg, bb in bundle_of.items() if bb == b},
+                                **({BLEND_KEY: used_blend[b]} if b in used_blend else {})}
                             for b, (r, fit) in sorted(fits.items())},
         training_snapshot_hash=hashlib.sha256(
             "".join(f"{b}:{fit.training_hash}" for b, (_, fit) in sorted(fits.items())).encode()
@@ -272,7 +321,8 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
                     projection_run_id=pr.projection_run_id, match_id=f.match_id, milestone=ms,
                     market_type=market, line=line, selection=sel, probability=p,
                     interval_lo=None, interval_hi=None,
-                    status=market_status.family(fam.name, f.league_id, market, line),
+                    status=(market_status.FAILED if f.league_id in prov else
+                            market_status.family(fam.name, f.league_id, market, line)),
                 ))  # fmt: skip
     session.add_all(rows)
     session.flush()
@@ -396,7 +446,7 @@ def families() -> list[Family]:
 def family_of(session: Session, league: int) -> tuple[Family, str] | None:
     """The family and bundle serving a league, or None."""
     for fam in families():
-        _, bundle_of, _ = fam.served(session)
+        _, bundle_of, _ = fam.projected(session)
         if league in bundle_of:
             return fam, bundle_of[league]
     return None

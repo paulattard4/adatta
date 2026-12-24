@@ -114,7 +114,7 @@ def families(session: Session, now: datetime) -> list[sc.OpsFamily]:
     captured = captured_leagues()
     out = []
     for fam in c2_serve.families()[1:]:
-        _, bundle_of, _ = fam.served(session)
+        _, bundle_of, _ = fam.projected(session)  # D158 part 2: blended leagues counted
         live = _latest_live(session, fam.component, fam.model)
         bundles = sorted(set(bundle_of.values()))
         runs = [r for b in bundles if (r := live.get(b)) is not None and r.as_of is not None]

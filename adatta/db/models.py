@@ -611,7 +611,7 @@ class ModelRun(Base):
     __table_args__ = (
         CheckConstraint(
             "status IN ('running', 'ok', 'failed', 'challenger', 'champion', 'rejected', "
-            "'retired')",
+            "'retired', 'provisional')",  # provisional: D158 part 2 (migration 0031)
             name="ck_model_run_status",
         ),
     )

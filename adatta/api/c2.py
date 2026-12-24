@@ -140,7 +140,15 @@ def confidence(m: v.MatchRow, run: models.ModelRun | None, fit: c2_live.Fit | No
                             detail="The baseline model uses results only."))  # fmt: skip
     # cross_league left out: the baseline serves league matches only, both sides in the
     # match's own league (owner, 2026-12-16)
-    if champion is None:
+    if champion is not None and champion.status == "provisional":  # D158 part 2
+        out.append(sc.Component(
+            key="stability", label="Model stability", status="limited",
+            value=f"failed its holdout · blended, w {float(champion.manifest['w']):.2f}",
+            detail="Failed its own holdout: served as the model blended with the league's base "
+                   f"rates (model weight {float(champion.manifest['w']):.2f}, fitted on dev "
+                   "seasons, D158), every market labelled failed; being improved.",
+        ))  # fmt: skip
+    elif champion is None:
         out.append(sc.Component(key="stability", label="Model stability", status="missing",
                                 value="not served", detail=cs.NOT_SERVED))  # fmt: skip
     else:
@@ -206,7 +214,7 @@ def groups(
 def _groups(session: Session, ctx: v.Context, now: datetime, start: datetime, end: datetime,
             competition_id: int | None, team_level: str | None,
             fam: cs.Family) -> list[sc.CompetitionGroup]:  # fmt: skip
-    conf, tops, champs = fam.served(session)
+    conf, tops, champs = fam.projected(session)  # D158 part 2: blended leagues shown too
     if not champs:
         return []  # nothing is shown for these leagues before it is served
     M, C = models.Match, models.Competition
@@ -267,7 +275,7 @@ def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Heade
                now: datetime) -> sc.MatchView:  # fmt: skip
     fam, bundle = _family(session, m.league_id)
     conf = fam.config()
-    champ = fam.champions(session).get(m.league_id)
+    champ = fam.champions(session).get(m.league_id) or fam.blended(session).get(m.league_id)
     by_ms = v._projections(session, [m.match_id]).get(m.match_id, {})
     milestones: list[sc.Milestone] = []
     for ms in v._published_order(by_ms):
@@ -301,6 +309,16 @@ def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Heade
             else cfg.max_goals
         )  # the bundle's served matrix size (wave B's and D119's 30 goals)
         mat, tail = fit.matrix(m.home_id, m.away_id, m.league_id, goals)
+        mixed = last_cv.get(cs.BLEND_KEY, {}).get(str(m.league_id))
+        if mixed is not None:  # D158 part 2: the blended matrix the run served
+            from adatta.model import blend
+
+            brow = session.get(models.ModelRun, int(mixed["blend_run_id"]))
+            if brow is not None and brow.trace_path:
+                base = blend.decode(ctx.store.get(brow.trace_path)).get(m.league_id)
+                if base is not None:
+                    mat, tail = fit.matrix(m.home_id, m.away_id, m.league_id, base.shape[0] - 1)
+                    mat, goals = blend.mix(mat, base, float(mixed["w"])), base.shape[0] - 1
         served = {(s.market, s.line, s.selection): s.prob.p for s in last.selections}
         again = {k: float(x[0]) for k, x in serve.market_draws(mat[None]).items()}
         again.update(derived.probs(mat))  # D81's derived markets are served rows too

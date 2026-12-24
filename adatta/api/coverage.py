@@ -127,6 +127,9 @@ NOT_SERVED = {
                                 "country's model check follows it.",
     "Not in a config": "Not modelled, and no config file loads it now.",
 }  # fmt: skip
+BLENDED = ("Failed its holdout: Phase 1a blended with the league's base rates (model weight "
+           "{w:.2f}, fitted on dev seasons), every market labelled failed (D158); being "
+           "improved.")  # fmt: skip
 WAITING = ("{model} passed its holdout against base rates. Forecasts start when its live capture "
            "is switched on (docs/BEYOND_LEAGUES_PLAN.md).")  # fmt: skip
 LIVE_WAITING = ("{model} passed its holdout against base rates. Captured live; forecasts start "
@@ -289,14 +292,20 @@ def _gather(session: Session, cov: Coverage, now: datetime) -> dict[str, Any]:
     for c, y, cap, st, r, a in capability_rows(session):
         caps[(c, y)][cap] = (st, r, a)
     champs = {(r.area, r.bundle): r for r in ops.champions(session, cov.ctx, now)}
+    from adatta.model import blend
     from adatta.sim import c2_serve
 
     # every Phase 1a family after C2: league -> (bundle, champion row), and every league of
     # its bundles, history included, -> bundle
     waves: dict[int, tuple[str, sc.OpsChampion]] = {}
     members: dict[int, str] = {}
+    blended: dict[int, tuple[str, float]] = {}  # D158 part 2: league -> (bundle, model weight)
     for fam in c2_serve.families()[1:]:
         conf, bundle_of, champions = fam.served(session)
+        bf = blend.families().get(fam.name)  # every recorded weight, captured or not
+        for lg, prow in (blend.provisional(session, bf) if bf else {}).items():
+            if lg not in bundle_of:
+                blended[int(lg)] = (prow.manifest["bundle"], float(prow.manifest["w"]))
         live = ops._latest_live(session, fam.component, fam.model)
         for b, ids in conf.bundles.items():
             for lg in ids:
@@ -317,6 +326,7 @@ def _gather(session: Session, cov: Coverage, now: datetime) -> dict[str, Any]:
         "configs": configs(cov.root),
         "champs": champs,
         "waves": waves,
+        "blended": blended,
         "members": members,
         "c2": c2.load_config().bundles,
         "tier2": tier2_leagues(),
@@ -350,6 +360,12 @@ def _serving(c: Comp, group: str, d: dict[str, Any], bundles: dict[str, list[int
     from adatta.model import national
 
     ref = int(c.source_ref) if c.source_ref.isdigit() else -1
+    if ref in d.get("blended", {}):  # D158 part 2
+        b, w = d["blended"][ref]
+        live = c.source_ref in (d.get("captured") or captured_leagues())
+        return b, None, BLENDED.format(w=w) + (
+            " Forecast once its weekly refit runs." if live else
+            " Forecast once it is captured live (D158 parts 3-4).")  # fmt: skip
     for b, ids in bundles.items():
         if ref in ids:
             ch = d["champs"].get(("five", b))

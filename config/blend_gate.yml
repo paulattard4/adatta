@@ -1,0 +1,49 @@
+# D158 part 2: the leagues that failed their holdout, served blended with base rates.
+# Written 2026-12-24 before any score (owner: "Approve D158", then "Start part 2 now").
+# Never edited after the dev run's first score: a change is a new file and a new decision.
+#
+# Served: P = w * M + (1 - w) * B, per league, every market from P (so every market is coherent).
+#   M: the league's Phase 1a score matrix from its family's live weekly refit (the served fit).
+#   B: the league's base matrix as of the same refit: its weighted score counts C over the fit's
+#      own training window (same rows, same half-life weights; scores above the matrix size
+#      clipped to it), smoothed toward P0, the independent Poisson matrix at the league's
+#      weighted mean home and away goals in that window: B = (C + a * P0) / (N + a), N the
+#      weights' sum. A league with no match in the window takes the bundle's rates (N = 0).
+
+families:  # the failed leagues of each, read from its holdout verdict (never re-judged)
+  p6a: reports/p6a/holdout/local-20261206-p6a/verdict.json
+  p6b: reports/p6b/holdout/local-20261213-p6b/verdict.json
+  p6c: reports/p6c/holdout/local-p6c-20261219/verdict.json
+  p6d: reports/p6d/holdout/local-p6d-20261219/verdict.json
+  p6e: reports/p6e/holdout/local-p6e-20261220/verdict.json
+  wclub: reports/wclub/holdout/local-wclub-20261219/verdict.json
+  youth: reports/youth/holdout/local-youth-20261219/verdict.json
+  tier2: reports/tier2/holdout.json  # division ids under "failed"; every group of a division
+
+smoothing_a: 10  # pseudo-matches pulling B toward its Poisson matrix
+
+# The dev run: config/evaluation.yml's dev seasons (2019-2023) only; the holdout seasons are
+# never read. Each Monday with a dev match of a failed league, the family's live fit as of that
+# Monday (`fit_as_of`, the function the weekly refit serves) gives M for the week's matches and
+# B is built from the same training rows. Cold-start matches are kept (they are served too).
+weight:
+  # w per league: maximises the summed log probability of the observed score over its dev
+  # matches, w in [0, 1]. The family's w: the same, pooled over its failed leagues. Served:
+  # w = (n * w_league + k * w_family) / (n + k), n the league's dev matches (choice (1)(a)).
+  shrink_k: 300
+
+checks:  # on dev, in-sample (one weight per league): a sanity bar, not proof of skill
+  coherence_tol: 1.0e-9  # 1. every market of every blended matrix sums to 1 (double chance 2)
+  # 2. per family, pooled: the blend's 1X2 log loss minus the base matrix's, paired mean over
+  #    the family's dev matches, at or below 0. A family failing it is served at w = 0 (its
+  #    base matrix alone), still labelled failed and shown (principle 11).
+  # Reported, not gated: the blend against the model alone (M) on 1X2 log loss and RPS, and
+  # each family's weights.
+
+live:  # fixed now, read once after the end date; decides nothing about showing a league
+  start: "2027-01-01"
+  end: "2027-06-30"
+  read_after: "2027-07-07"
+  # Per family, pooled over its served blended leagues: the blend's 1X2 log loss and RPS
+  # against the base matrix alone and against the model alone, as served (the milestone
+  # forecast nearest kickoff). A blend worse than its base matrix is raised to the owner.

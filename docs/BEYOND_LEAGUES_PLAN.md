@@ -9927,6 +9927,55 @@ weights need one dev run (failed leagues' dev seasons only); parts 3-4 are captu
 internationals) need their own dev runs for w; part 7 opens value picks everywhere; part 8 shows
 every competition on the Coverage page with its status.
 
+**Part 2 built and run (2026-12-24, owner: "Start part 2 now"; not yet pushed): the leagues that
+failed their holdout, served blended.**
+- Acceptance stated before building, in `config/blend_gate.yml` (written before any score):
+  P = w x M + (1 - w) x B per league, every market from P. M the family's Phase 1a matrix from
+  its live weekly refit; B the league's weighted score counts over the same training rows,
+  smoothed toward its Poisson matrix by 10 pseudo-matches. w per league maximises the observed
+  score's log probability on dev seasons (2019-2023; holdout seasons never read, no opened
+  holdout re-judged), shrunk toward the family's by 300 matches (choice (1)(a)). Check 1: every
+  market of every blend sums to 1. Check 2: per family, the blend's 1X2 log loss no worse than
+  the base matrix's (a family failing it is served at w = 0). Both in-sample: a sanity bar, not
+  proof. Live: kickoffs 2027-01-01 to 2027-06-30, read once after 2027-07-07 (O53).
+- Code: `adatta/model/blend.py` (the base matrix, the weight, the families' own refit and fit
+  functions called, never edited; the weekly refit), `adatta/eval/blend.py` (the dev run and
+  the record). Migration 0031 (applied 2026-12-24) adds the model_run status `provisional`, one
+  value beyond spec section 14.6's list, as D158 names it.
+- Dev run 2026-12-24 (run 20261224T162159Z, gate 724569cd2eda2e5a, 4 workers, about 6 minutes):
+  74 failed leagues in 71 bundles, 80,549 dev matches (63 with no training row skipped). Check 1
+  pass (largest gap 9e-16). Check 2 pass in every family:
+
+  | family | dev matches | family w | league w | 1X2 log loss model / base / blend | blend - base [95%] |
+  |---|---|---|---|---|---|
+  | wave A (p6a) | 5,402 | 0.90 | 0.79-0.97 | 1.0426 / 1.0813 / 1.0423 | -0.039 [-0.046, -0.032] |
+  | wave B (p6b) | 5,238 | 0.95 | 0.90-0.99 | 0.9836 / 1.0720 / 0.9836 | -0.088 [-0.098, -0.079] |
+  | women's (wclub) | 1,809 | 0.97 | 0.87-0.99 | 0.8605 / 1.0359 / 0.8598 | -0.176 [-0.198, -0.154] |
+  | third tiers (p6c) | 4,989 | 0.75 | 0.72-0.77 | 1.0648 / 1.0797 / 1.0625 | -0.017 [-0.022, -0.012] |
+  | youth | 4,242 | 0.81 | 0.78-0.83 | 0.9643 / 1.0393 / 0.9600 | -0.079 [-0.090, -0.069] |
+  | wave D first half (p6d) | 3,495 | 0.94 | 0.86-0.98 | 1.0297 / 1.0749 / 1.0295 | -0.045 [-0.055, -0.036] |
+  | wave D second half (p6e) | 9,288 | 0.85 | 0.59-0.94 | 1.0216 / 1.0648 / 1.0206 | -0.044 [-0.049, -0.039] |
+  | second divisions (tier2) | 46,086 | 0.83 | 0.53-0.96 | 1.0173 / 1.0646 / 1.0174 | -0.047 [-0.049, -0.045] |
+
+  Reading: on dev the model beats base rates clearly in every family, so the weights are high
+  and the blends sit close to the model (against the model alone: -0.004 to +0.0001 nats). The
+  holdouts failed mostly by not proving the model better (intervals across zero), seldom by
+  losing; dev is where Phase 1a was tuned, so these weights may lean toward the model more than
+  2024-2025 would. The live read is the first clean check. One youth match (league 696, a 0-0)
+  had model probability exactly 0 (a Dixon-Coles cell clipped at zero); a blend never is.
+- Recorded: 74 `provisional` rows (`<model>_<league>`, each family's component, w in the
+  manifest). Weekly: `python -m adatta.model.blend refit` after the families' refits
+  (serve.yml), the captured leagues only (25 now: wave A 4, wave B 6, women's 4, third tiers 3,
+  youth 5, wave D first half 3; the 37 failed second divisions and wave D second half's 10 wait
+  for parts 3-4). Run 2026-12-24 as of 2026-12-21: 23 bundles blended, netherlands_u21 not ready
+  (its one missing 15 Dec result).
+- Serving: `c2_serve.Family.projected` (champions plus the blended leagues) feeds serving, the
+  match page, Fixtures, Ops and Coverage; `served` stays champions only, so the tests that take
+  their scope from it (D153, D154, D157) keep it. Every market of a blended league is labelled
+  failed; the match page recomputes the blend; Coverage says "failed its holdout, blended, model
+  weight w". Dry run on real data (rolled back): 61 blended forecasts (wave A 36, women's 12,
+  third tiers 11, wave B 2), every market summing to 1.
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16; done):** Phase 3 came next. Stage A finished the A1 run and A2,

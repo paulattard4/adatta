@@ -244,6 +244,15 @@ jobs:
         run: >-
           uv run --frozen --group model python -m adatta.model.tier2_live refit
           ${AS_OF:+--as-of "$AS_OF"}
+      - name: Failed leagues, blended with base rates (D158 part 2)
+        if: ${{ success() || failure() }}
+        # every captured league that failed its holdout: its family's refit (this Monday) and
+        # its base matrix beside it; served as w x model + (1 - w) x base; a trigger is skipped
+        env:
+          AS_OF: ${{ inputs.as_of }}
+        run: >-
+          uv run --frozen --group model python -m adatta.model.blend refit
+          ${AS_OF:+--as-of "$AS_OF"}
   alert:
     # P4-a (D86): any failed job above alerts through ALERT_WEBHOOK_URL with the run link
     needs: [refit, lineup_j, warm_twin, cards, share, c2]

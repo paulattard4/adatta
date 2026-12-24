@@ -71,6 +71,10 @@ class Competition(BaseModel):
     # divisions): the daily calendar and the results job, no odds, lineups, injuries, post-match
     # detail or squads, so about 2 requests a day.
     results_only: bool = False
+    # With results_only: odds captured too (owner, 2026-12-24, "Now, all 30"), at every timed
+    # milestone and the first market, for Edge/CLV evaluation only; still no lineups, so no
+    # lineup-confirmed snapshot is expected. About 10 requests a match.
+    odds: bool = False
 
 
 def load_competitions(path: Path | str = "config/competitions.yml") -> list[Competition]:

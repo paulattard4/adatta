@@ -8,35 +8,38 @@
 # Switched on 2026-12-23 (owner: "Switch them on"): in adatta/cli.py CAPTURE_FILES, with the
 # `tier2_live refit` step in serve.yml. The first calendar request of each loads its 2026/27 (or
 # 2026) fixtures and results to date; forecasts start after the first Monday refit.
+# Odds added 2026-12-24 (owner: "Now, all 30"; `odds: true`): every timed milestone and the first
+# market, for Edge/CLV evaluation only (never a model feature); still no lineups, injuries,
+# detail or squads. About 10 requests a match: ~45 a day over the winter break, ~300 in season.
 competitions:
-  - {name: "Eerste Divisie", country: Netherlands, league_id: 89, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # c2 netherlands
-  - {name: "Challenger Pro League", country: Belgium, league_id: 145, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # c2 belgium
-  - {name: "Austrian 2. Liga", country: Austria, league_id: 219, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # c2 austria
-  - {name: "Danish 1. Division", country: Denmark, league_id: 120, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # c2 denmark
-  - {name: "Challenge League", country: Switzerland, league_id: 208, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6a switzerland
-  - {name: "1. Division", country: Norway, league_id: 104, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6a norway
-  - {name: "Superettan", country: Sweden, league_id: 114, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6a sweden
-  - {name: "2. SNL", country: Slovenia, league_id: 374, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6a slovenia
-  - {name: "Prva Liga", country: Serbia, league_id: 287, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6a serbia
-  - {name: "Persha Liga", country: Ukraine, league_id: 334, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6b ukraine
-  - {name: "I Liga", country: Poland, league_id: 107, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6b poland
-  - {name: "First League", country: Armenia, league_id: 343, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6b armenia
-  - {name: "Second League", country: Bulgaria, league_id: 173, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6b bulgaria
-  - {name: "Ykkösliiga", country: Finland, league_id: 1087, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6b finland
-  - {name: "1st League - FBiH", country: Bosnia, league_id: 316, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6b bosnia
-  - {name: "1st League - RS", country: Bosnia, league_id: 317, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6b bosnia
-  - {name: "First Division", country: Ireland, league_id: 358, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6b ireland
-  - {name: "Liga Leumit", country: Israel, league_id: 382, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6b israel
-  - {name: "1. Deild", country: Iceland, league_id: 165, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6b iceland
-  - {name: "Birinci Dasta", country: Azerbaijan, league_id: 418, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6b azerbaijan
-  - {name: "Championship", country: Northern-Ireland, league_id: 407, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6b northern_ireland
-  - {name: "1. Division", country: Belarus, league_id: 117, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6b belarus
-  - {name: "Liga Pro Serie B", country: Ecuador, league_id: 243, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6d ecuador
-  - {name: "Segunda División", country: Venezuela, league_id: 300, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6d venezuela
-  - {name: "Liga de Ascenso", country: Costa-Rica, league_id: 163, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6d costa_rica
-  - {name: "J2 League", country: Japan, league_id: 99, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6e japan
-  - {name: "V.League 2", country: Vietnam, league_id: 637, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6e vietnam
-  - {name: "Liga 2", country: Indonesia, league_id: 275, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6e indonesia
-  - {name: "Ligue 2", country: Tunisia, league_id: 828, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6e tunisia
-  - {name: "Second League", country: Montenegro, league_id: 356, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # p6e montenegro
-  - {name: "Women's Championship", country: England, league_id: 699, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, gender: women}  # wclub england
+  - {name: "Eerste Divisie", country: Netherlands, league_id: 89, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # c2 netherlands
+  - {name: "Challenger Pro League", country: Belgium, league_id: 145, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # c2 belgium
+  - {name: "Austrian 2. Liga", country: Austria, league_id: 219, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # c2 austria
+  - {name: "Danish 1. Division", country: Denmark, league_id: 120, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # c2 denmark
+  - {name: "Challenge League", country: Switzerland, league_id: 208, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6a switzerland
+  - {name: "1. Division", country: Norway, league_id: 104, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6a norway
+  - {name: "Superettan", country: Sweden, league_id: 114, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6a sweden
+  - {name: "2. SNL", country: Slovenia, league_id: 374, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6a slovenia
+  - {name: "Prva Liga", country: Serbia, league_id: 287, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6a serbia
+  - {name: "Persha Liga", country: Ukraine, league_id: 334, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6b ukraine
+  - {name: "I Liga", country: Poland, league_id: 107, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6b poland
+  - {name: "First League", country: Armenia, league_id: 343, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6b armenia
+  - {name: "Second League", country: Bulgaria, league_id: 173, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6b bulgaria
+  - {name: "Ykkösliiga", country: Finland, league_id: 1087, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6b finland
+  - {name: "1st League - FBiH", country: Bosnia, league_id: 316, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6b bosnia
+  - {name: "1st League - RS", country: Bosnia, league_id: 317, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6b bosnia
+  - {name: "First Division", country: Ireland, league_id: 358, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6b ireland
+  - {name: "Liga Leumit", country: Israel, league_id: 382, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6b israel
+  - {name: "1. Deild", country: Iceland, league_id: 165, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6b iceland
+  - {name: "Birinci Dasta", country: Azerbaijan, league_id: 418, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6b azerbaijan
+  - {name: "Championship", country: Northern-Ireland, league_id: 407, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6b northern_ireland
+  - {name: "1. Division", country: Belarus, league_id: 117, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6b belarus
+  - {name: "Liga Pro Serie B", country: Ecuador, league_id: 243, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6d ecuador
+  - {name: "Segunda División", country: Venezuela, league_id: 300, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6d venezuela
+  - {name: "Liga de Ascenso", country: Costa-Rica, league_id: 163, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6d costa_rica
+  - {name: "J2 League", country: Japan, league_id: 99, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6e japan
+  - {name: "V.League 2", country: Vietnam, league_id: 637, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6e vietnam
+  - {name: "Liga 2", country: Indonesia, league_id: 275, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6e indonesia
+  - {name: "Ligue 2", country: Tunisia, league_id: 828, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6e tunisia
+  - {name: "Second League", country: Montenegro, league_id: 356, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true}  # p6e montenegro
+  - {name: "Women's Championship", country: England, league_id: 699, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true, odds: true, gender: women}  # wclub england

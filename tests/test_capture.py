@@ -798,12 +798,30 @@ def test_a_results_only_league_gets_its_calendar_and_results_alone(tmp_path: Pat
     assert [c for c in h.api.calls if "ids=" in c]
 
 
+def test_a_results_only_league_with_odds_gets_odds_but_no_lineups(tmp_path: Path) -> None:
+    """Owner, 2026-12-24: the second divisions' odds are captured at every milestone, still with
+    no lineups, injuries, detail or squads, and no lineup-confirmed snapshot is called missed."""
+    only = COMP.model_copy(update={"results_only": True, "odds": True})
+    h = Harness(tmp_path)
+    reports = [h.tick(t, comps=[only]) for t in full_timeline()]
+    assert all(r.ok for r in reports), [(r.missed, r.errors) for r in reports]
+    assert [c for c in h.api.calls if c.startswith("/odds")]
+    assert not [
+        c
+        for c in h.api.calls
+        if c.startswith(("/injuries", "/players/squads", "/fixtures/statistics"))
+    ]
+    got = h.captures()
+    assert {"initial", "T-7d", "T-24h", "T-60m", "close"} <= set(got)
+    assert "lineup" not in got and all(v == "captured" for v in got.values())
+
+
 def test_only_the_second_divisions_are_results_only() -> None:
     from adatta.model import tier2_live
 
     comps = load_competitions("config/tier2_competitions.yml")
     assert {c.league_id for c in comps} == set(tier2_live.passed_leagues())
-    assert all(c.results_only and not c.squads for c in comps)
+    assert all(c.results_only and c.odds and not c.squads for c in comps)  # odds: 2026-12-24
     assert "config/tier2_competitions.yml" in CAPTURE_FILES  # switched on 2026-12-23
     others = [c for path in CAPTURE_FILES if "tier2" not in path for c in load_competitions(path)]
     assert not any(c.results_only for c in others)

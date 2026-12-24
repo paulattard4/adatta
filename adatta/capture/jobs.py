@@ -707,10 +707,12 @@ def capture_odds(
     return counts
 
 
-def detect_missed(session: Session, now: datetime,
-                  leagues: Iterable[int] | None = None) -> list[str]:  # fmt: skip
+def detect_missed(session: Session, now: datetime, leagues: Iterable[int] | None = None,
+                  lineups: bool = True) -> list[str]:  # fmt: skip
     """Record and return milestones whose window passed without a capture row, in `leagues`
-    if given (the captured leagues: an uncaptured one is never polled, so never missed)."""
+    if given (the captured leagues: an uncaptured one is never polled, so never missed).
+    `lineups` False: those leagues' lineups are not polled (results-only leagues with odds),
+    so no lineup-confirmed snapshot was expected."""
     M, F = models.Match, models.FixtureSnapshot
     matches = session.scalars(
         _in_leagues(select(M).where(
@@ -739,6 +741,8 @@ def detect_missed(session: Session, now: datetime,
         kickoff = _utc(match.kickoff_time)
         done = done_by[match.match_id]
         for kind in snapshots.missed_kinds(kickoff, now, done, _utc(first_seen)):
+            if kind == "lineup" and not lineups:
+                continue
             if kind == "initial":
                 status = "no_market"  # no capture ever found a market before kickoff
             elif kind == "lineup":
@@ -814,16 +818,29 @@ def run_capture(
             return None
 
     try:
-        # only the captured leagues are polled; a results-only league (D152) for its results
+        # only the captured leagues are polled; a results-only league (D152) for its results,
+        # and for odds where marked (2026-12-24), never for lineups
         leagues = {c.league_id for c in comps if not c.results_only}
+        odds_only = {c.league_id for c in comps if c.results_only and c.odds}
         confirmed = step("lineups", "all",
                          lambda: capture_lineups(session, client, now, leagues)) or []  # fmt: skip
         odds = step(
-            "odds", "all", lambda: capture_odds(session, client, now, set(confirmed), leagues)
+            "odds",
+            "all",
+            lambda: capture_odds(session, client, now, set(confirmed), leagues | odds_only),
         )
         report.actions.update(odds or {})
         report.actions["lineups_confirmed"] += len(confirmed)
         report.missed = step("missed", "all", lambda: detect_missed(session, now, leagues)) or []
+        if odds_only:
+            report.missed += (
+                step(
+                    "missed",
+                    "odds_only",
+                    lambda: detect_missed(session, now, odds_only, lineups=False),
+                )
+                or []
+            )
         final = step("results", "all", lambda: capture_results(session, client, comps, now))
         report.actions["results_final"] += final or 0
         if refits_due is not None and dispatch is not None:

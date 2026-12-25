@@ -816,14 +816,24 @@ def test_a_results_only_league_with_odds_gets_odds_but_no_lineups(tmp_path: Path
     assert "lineup" not in got and all(v == "captured" for v in got.values())
 
 
-def test_only_the_second_divisions_are_results_only() -> None:
+def test_only_the_second_divisions_and_wave_d_second_half_are_results_only() -> None:
+    from adatta.eval import p6e
     from adatta.model import tier2_live
 
     comps = load_competitions("config/tier2_competitions.yml")
     assert {c.league_id for c in comps} == set(tier2_live.passed_leagues())
     assert all(c.results_only and c.odds and not c.squads for c in comps)  # odds: 2026-12-24
     assert "config/tier2_competitions.yml" in CAPTURE_FILES  # switched on 2026-12-23
-    others = [c for path in CAPTURE_FILES if "tier2" not in path for c in load_competitions(path)]
+    # D158, 2026-12-25: wave D second half's 25 top flights, results and odds only
+    second_half = load_competitions("config/p6e_capture.yml")
+    assert {c.league_id for c in second_half} == {
+        lg for b in p6e.load_config().bundles for lg in p6e.load_config().targets_of(b)
+    }
+    assert all(c.results_only and c.odds and not c.squads for c in second_half)
+    assert "config/p6e_capture.yml" in CAPTURE_FILES
+    lite = ("tier2", "p6e_capture")
+    others = [c for path in CAPTURE_FILES if not any(x in path for x in lite)
+              for c in load_competitions(path)]  # fmt: skip
     assert not any(c.results_only for c in others)
 
 

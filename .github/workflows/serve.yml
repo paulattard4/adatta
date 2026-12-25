@@ -226,6 +226,15 @@ jobs:
         run: >-
           uv run --frozen --group model python -m adatta.model.p6d_live refit
           ${AS_OF:+--as-of "$AS_OF"}
+      - name: Wave D second half Phase 1a refits (D120, D158)
+        if: ${{ success() || failure() }}
+        # the 15 champion tiers of Asia, Africa and Europe's four (switched on 2026-12-25,
+        # captured for results and odds only), this Monday 00:00 UTC; seconds each
+        env:
+          AS_OF: ${{ inputs.as_of }}
+        run: >-
+          uv run --frozen --group model python -m adatta.model.p6e_live refit
+          ${AS_OF:+--as-of "$AS_OF"}
       - name: Youth club leagues Phase 1a refits (D121)
         if: ${{ success() || failure() }}
         # the eight champions (switched on 2026-12-23) and the five retested leagues' shadow

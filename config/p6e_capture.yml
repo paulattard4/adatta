@@ -1,0 +1,35 @@
+# D158 (owner, 2026-12-25: "i want to get projections for these leagues now"): Phase 6 wave D
+# second half's 25 top flights (D120), captured for fixtures, results and odds only, as the
+# second divisions are (`results_only`, `odds`): the daily calendar and results job, odds at every
+# timed milestone and the first market (Edge/CLV only, never a model feature); no lineups,
+# injuries, detail or squads yet (full capture and the match-detail backfill wait for the
+# 26-28 December quota read). The 15 that passed their holdout are served on their champions'
+# weekly refit (`p6e_live refit` in serve.yml); the 10 that failed are served blended with base
+# rates (D158 part 2, `blend refit`). History stays in config/p6e_competitions.yml; the capture
+# tick takes each id's current season from /leagues, so `seasons` drives nothing here.
+competitions:
+  - {name: "J1 League", country: Japan, league_id: 98, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "K League 1", country: South-Korea, league_id: 292, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "Pro League", country: Saudi-Arabia, league_id: 307, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "Stars League", country: Qatar, league_id: 305, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "Pro League", country: United-Arab-Emirates, league_id: 301, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "Persian Gulf Pro League", country: Iran, league_id: 290, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "Super League", country: Uzbekistan, league_id: 369, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "A-League", country: Australia, league_id: 188, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "Thai League 1", country: Thailand, league_id: 296, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "V.League 1", country: Vietnam, league_id: 340, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "Super League", country: Malaysia, league_id: 278, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "Liga 1", country: Indonesia, league_id: 274, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "Indian Super League", country: India, league_id: 323, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "Premier League", country: Lebanon, league_id: 390, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "Premier League", country: Bangladesh, league_id: 398, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "Premier League", country: Egypt, league_id: 233, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "Botola Pro", country: Morocco, league_id: 200, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "Ligue 1", country: Algeria, league_id: 186, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "Ligue 1", country: Tunisia, league_id: 202, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "Premier Soccer League", country: South-Africa, league_id: 288, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "Premier League", country: Ghana, league_id: 570, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "Premier League", country: Russia, league_id: 235, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "National Division", country: Luxembourg, league_id: 261, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "First League", country: Montenegro, league_id: 355, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}
+  - {name: "Campionato", country: San-Marino, league_id: 404, level: senior, tier: 1, priority: 8, seasons: [2026], results_only: true, odds: true}

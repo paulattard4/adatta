@@ -509,6 +509,7 @@ CAPTURE_FILES = (
     "config/tier2_competitions.yml",  # D152: 30 second divisions, fixtures and results only
     "config/youth_competitions.yml",  # D121 step 3: 14 youth club leagues, from 2026-12-23
     "config/p6d_competitions.yml",  # D120 wave D first half: 19 Americas top flights, 2026-12-23
+    "config/p6e_capture.yml",  # D158: wave D second half's 25, results and odds only, 2026-12-25
 )
 
 

@@ -6901,6 +6901,18 @@ committed), judged by `config/p6e_gate.yml` unchanged. Verdict:
 their live capture), then serving for the 15, built and checked but switched on only after the
 first half's quota week.
 
+### Wave D, second half: switched on for forecasts (2026-12-25, owner: "i want to get projections for these leagues now")
+
+All 25 top flights in the capture tick as `config/p6e_capture.yml` (adatta/cli.py
+CAPTURE_FILES): results-only with odds, as the second divisions are (the daily calendar and
+results job, odds at every timed milestone and the first market; no lineups, injuries, detail or
+squads), about 2 requests a day each plus about 10 a priced match. The 15 that passed are served
+on `python -m adatta.model.p6e_live refit` (serve.yml, Mondays); the ten rejected are served
+blended with base rates (D158 part 2, the `blend refit` step, which takes captured leagues only).
+Full capture (lineups, injuries, detail) and the match-detail backfill wait for the 26-28 December
+quota read. The edge test keeps all 25 out (their ids have been in `exclude_leagues` since
+2026-12-20).
+
 ### Wave D, second half: the ten tiers' live retest (2026-12-20, owner: "Write the retest gate")
 
 `config/p6e_retest_gate.yml` (register O44), written after the verdict and before any shadow

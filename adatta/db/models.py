@@ -654,6 +654,9 @@ class MarketProjection(Base):
     # D158: checked / not_checked / failed when written (adatta.sim.market_status); null on
     # rows written before D158, all of them checked markets
     status: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    # D157 served: null for posterior draws' ranges, "drift" for a point fit's drift ranges
+    # (adatta.model.ranges_live; 1X2 only, checked on past seasons, live check July 2027)
+    interval_kind: Mapped[str | None] = mapped_column(String(16), nullable=True)
     __table_args__ = (
         CheckConstraint("probability >= 0 AND probability <= 1", name="ck_projection_prob"),
         Index("ix_projection_match", "match_id", "milestone"),

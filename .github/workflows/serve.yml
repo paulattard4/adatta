@@ -262,6 +262,16 @@ jobs:
         run: >-
           uv run --frozen --group model python -m adatta.model.blend refit
           ${AS_OF:+--as-of "$AS_OF"}
+      - name: Ranges beside the point fits' 1X2 (D157, shown 2026-12-25)
+        if: ${{ success() || failure() }}
+        # after every family's refit: each served refit of the leagues D157's dev check showed
+        # gets its curvature draws and lags in the store, for serving's drift ranges; a refit
+        # stored already is skipped; about four minutes
+        env:
+          AS_OF: ${{ inputs.as_of }}
+        run: >-
+          uv run --frozen --group model python -m adatta.model.ranges_live refit
+          ${AS_OF:+--as-of "$AS_OF"}
   alert:
     # P4-a (D86): any failed job above alerts through ALERT_WEBHOOK_URL with the run link
     needs: [refit, lineup_j, warm_twin, cards, share, c2]

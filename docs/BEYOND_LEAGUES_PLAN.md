@@ -10036,6 +10036,23 @@ failed their holdout, served blended.**
   `tests/test_edge_labels.py`, `tests/test_p6a_live.py` (the 280 ids and the dropped markets).
   Checked on real data: a Danish Superliga match's strip carries "failed" on all seven picks.
 
+**Part 8 built, and part 5's cup ties given their pages (2026-12-25, owner: "proceed with all"; not
+yet pushed).**
+- *Coverage, "Projected" column:* every competition row says what the site shows for its next 14
+  days' fixtures, read from the stored forecasts, never from a rule about what should be there: the
+  label their 1X2 was written with (checked, untested, or failed and blended with base rates; the
+  most common wins, a tie goes to the weaker) and how many of the fixtures have one; "not
+  projected" where fixtures have none (hover gives what serves it), "no fixtures" where there are
+  none. On 25 December: 56 competitions with fixtures, 37 checked, 9 failed and blended, 10 not
+  projected (mostly second tiers loaded as history, parts 3-4), 602 of 775 fixtures forecast.
+- *Cup ties (part 5):* a baseline country's cup tie now has its own match page
+  (`adatta/api/cups.py`): the stored markets as served, every one labelled failed, the score grid
+  from the served correct-score market (to 5-5, the rest pooled; not a recomputation, so no
+  coherence check is claimed), the tie class and model weight in the Model line. Fixtures lists the
+  cups' ties with their forecast, or why there is none (the blend not yet recorded, or not yet
+  written). Nothing shows until the cups' calendars are captured (after the quota read).
+- Tests: `tests/test_coverage.py` (the projected summary), `tests/test_cup_pages.py`.
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16; done):** Phase 3 came next. Stage A finished the A1 run and A2,

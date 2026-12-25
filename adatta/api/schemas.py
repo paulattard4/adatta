@@ -20,6 +20,9 @@ class Prob(BaseModel):
     lo: float | None = None  # 5th percentile of the per-draw probability
     hi: float | None = None  # 95th percentile
     point: bool = False
+    # D157 served: the range is a point fit's (its curvature plus drift), not posterior draws;
+    # 1X2 only, checked on past seasons, live check July 2027. Still the baseline model.
+    drift: bool = False
 
     @model_validator(mode="after")
     def _interval(self) -> Prob:
@@ -27,6 +30,8 @@ class Prob(BaseModel):
             self.hi is None
         ):
             raise ValueError("a probability carries its interval unless it is a point forecast")
+        if self.drift and self.point:
+            raise ValueError("a drift range is a range")
         return self
 
 
@@ -1274,6 +1279,16 @@ class CoverageBridge(BaseModel):
     q_league: str
 
 
+class CoverageProjection(BaseModel):
+    """D158 part 8: what the site shows for the competition's next fixtures, read from the
+    stored forecasts (their 1X2 label as written), never from a rule about what should."""
+
+    status: str  # checked / not_checked / failed / none (no forecast) / no_fixtures
+    fixtures: int  # not-started matches kicking off within the window
+    forecast: int  # of those, with a stored forecast
+    days: int  # the window
+
+
 class CoverageRow(BaseModel):
     competition_id: int
     league_id: str
@@ -1295,6 +1310,7 @@ class CoverageRow(BaseModel):
     serves: str
     champion: OpsChampion | None
     bridge: CoverageBridge | None
+    projection: CoverageProjection | None = None
 
 
 class CoverageGroup(BaseModel):

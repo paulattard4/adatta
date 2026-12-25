@@ -271,7 +271,7 @@ export default function MatchPage() {
 
       {last ? (
         <section className="panel">
-          <h3>Markets <span className="dim">· {last.milestone} projection, {last.selections.every((x) => x.prob.point) ? "point forecast" : "posterior mean and 90% interval"}, @ fair decimal odds 1/p{inPlay && !h.result && " · pre-match, not updated in play"}{h.result && !v.trial && " · outlined: came in"}</span></h3>
+          <h3>Markets <span className="dim">· {last.milestone} projection, {last.selections.every((x) => x.prob.point) ? "point forecast" : last.selections.some((x) => x.prob.drift) ? "point forecast; home, draw and away with a 90% range, checked on past seasons, live check July 2027" : "posterior mean and 90% interval"}, @ fair decimal odds 1/p{inPlay && !h.result && " · pre-match, not updated in play"}{h.result && !v.trial && " · outlined: came in"}</span></h3>
           {/* D111: what came in is not marked on a trial forecast */}
           <Markets m={last} odds result={v.trial ? null : h.result} />
           {last.selections.some((x) => !MAIN_MARKETS.includes(x.line == null ? x.market : `${x.market} ${x.line}`) && !HALF_MARKETS.includes(x.market)) && (

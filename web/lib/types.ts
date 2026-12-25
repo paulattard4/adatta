@@ -3,7 +3,9 @@
 
 export type Status = "ok" | "limited" | "stale" | "missing" | "not_modelled";
 
-export interface Prob { p: number; lo: number | null; hi: number | null; point?: boolean }
+// drift: D157's range on a point fit's home, draw and away (curvature plus drift), checked on
+// past seasons, live check July 2027; Bets and Edge still read the single number.
+export interface Prob { p: number; lo: number | null; hi: number | null; point?: boolean; drift?: boolean }
 
 export interface Selection { market: string; line: number | null; selection: string; prob: Prob
   mkt?: SelectionMarket | null; // D81: the bookmakers beside a switcher selection
@@ -385,7 +387,10 @@ export interface CoverageRow {
   group: string; config: string | null; seasons: number[]; audited_seasons: number[]; last_audited: string | null;
   latest_audited_season: number | null; latest: CoverageCap[]; matches: number; finished: number;
   bundle: string | null; serves: string; champion: CoverageChampion | null; bridge: CoverageBridge | null;
+  projection?: CoverageProjection | null;
 }
+/** D158 part 8: the next fixtures' stored forecasts, by the label their 1X2 was written with. */
+export interface CoverageProjection { status: string; fixtures: number; forecast: number; days: number }
 export interface CoverageList { generated_at: string; rows: CoverageRow[]; groups: { name: string; about: string }[]; capabilities: string[]; never: string[]; bridged_min: number }
 export interface CoverageSeason {
   year: number; cells: CoverageCap[]; matches: number; finished: number; results: number; team_stats: number;

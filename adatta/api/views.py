@@ -406,11 +406,26 @@ MARKET_GROUPS: dict[str, tuple[str, ...]] = {
 GROUP_TOP = {"SCORE": 3, "HTFT": 3}
 
 
+def _baseline(p: sc.Prob) -> bool:
+    """A baseline (point-fit) forecast: shown as one number, or with D157's drift range. Bets
+    and Edge class it as before the ranges were shown."""
+    return p.point or p.drift
+
+
+def _edge_interval(p: models.MarketProjection) -> tuple[float | None, float | None]:
+    """The range Edge reads: none for D157's drift ranges (Bets and Edge stay on the single
+    numbers, as before they were shown)."""
+    if p.interval_kind == "drift":
+        return None, None
+    return p.interval_lo, p.interval_hi
+
+
 def _any_p(r: models.MarketProjection) -> sc.Prob:
     """A stored probability with its interval, or as the point forecast it is (C2, D54)."""
     if r.interval_lo is None or r.interval_hi is None:
         return sc.Prob(p=r.probability, point=True)
-    return sc.Prob(p=r.probability, lo=r.interval_lo, hi=r.interval_hi)
+    return sc.Prob(p=r.probability, lo=r.interval_lo, hi=r.interval_hi,
+                   drift=r.interval_kind == "drift")  # D157 served  # fmt: skip
 
 
 def group_selections(rows: list[models.MarketProjection], group: str,
@@ -782,7 +797,7 @@ def fixture_list(session: Session, ctx: Context, now: datetime, start: datetime 
                                   _freshness(bundle, row_run, now), caps[r.season_id], champ,
                                   now, newer, lineups.get(r.match_id)),
         ))  # fmt: skip
-    from adatta.api import c2, national, playoffs, uefa
+    from adatta.api import c2, cups, national, playoffs, uefa
 
     trial_rows = playoffs.fixture_rows(session, ctx, playoff, now)  # D129
     for r in playoff:
@@ -802,7 +817,8 @@ def fixture_list(session: Session, ctx: Context, now: datetime, start: datetime 
                                                  team_level),
              *c2.groups(session, ctx, now, start, end, competition_id, team_level),
              *playoffs.apart_groups(session, ctx, now, start, end, competition_id, team_level),
-             *uefa.groups(session, ctx, now, start, end, competition_id, team_level)]  # fmt: skip
+             *uefa.groups(session, ctx, now, start, end, competition_id, team_level),
+             *cups.groups(session, ctx, now, start, end, competition_id, team_level)]  # fmt: skip
     order = sorted(every, key=lambda g: competition_order(g.country, g.tier, g.name))
     from adatta.sim import overrides as ov
 
@@ -934,6 +950,13 @@ def _match_view(session: Session, ctx: Context, match_id: int, now: datetime) ->
         rows = _matches(session, ctx, [models.Match.match_id == match_id],
                         leagues=list(apart()))  # fmt: skip
         is_apart = bool(rows)
+    is_cup = False
+    if not rows:  # D158 part 5: a baseline country's cup tie, blended (adatta.api.cups)
+        from adatta.api import cups
+
+        rows = _matches(session, ctx, [models.Match.match_id == match_id],
+                        leagues=list(cups.leagues(session)))  # fmt: skip
+        is_cup = bool(rows)
     is_national = not rows
     if is_national:  # Stage D v1: a national-team match (adatta.api.national)
         rows = _matches(session, ctx, [models.Match.match_id == match_id], national=True)
@@ -966,6 +989,10 @@ def _match_view(session: Session, ctx: Context, match_id: int, now: datetime) ->
         from adatta.api import national
 
         return national.match_view(session, ctx, m, header, now)
+    if is_cup:
+        from adatta.api import cups
+
+        return cups.match_view(session, ctx, m, header, now)
     if not is_uefa:  # D129: a play-off between two modelled sides, a trial forecast
         from adatta.api import playoffs
 
@@ -1651,7 +1678,7 @@ class PlayedFilter:
         if ((self.competitions and m.competition_id not in self.competitions)
                 or (self.countries and m.country not in self.countries)
                 or (self.level and m.team_level != self.level)
-                or (self.model and (self.model == "point") != m.home_p.point)):  # fmt: skip
+                or (self.model and (self.model == "point") != _baseline(m.home_p))):  # fmt: skip
             return False
         return not self.by_selection() or any(self.bet(b) for b in bet_rows(m, m.country))
 
@@ -1837,7 +1864,7 @@ def group_bets(m: sc.PlayedMatch, country: str) -> list[sc.Bet]:
             market_p=q.p, gap=s.prob.p - q.p, odds_mean=q.mean, odds_best=q.best,
             bookmakers=q.books,
             won=derived.came_in(s.market, s.line, s.selection, m.home_goals, m.away_goals, ht),
-            point=m.home_p.point, milestone=m.milestone,
+            point=_baseline(m.home_p), milestone=m.milestone,
         ))  # fmt: skip
     return out
 
@@ -1873,7 +1900,7 @@ def bet_rows(m: sc.PlayedMatch, country: str) -> list[sc.Bet]:
             team_level=m.team_level, home=m.home, away=m.away, home_goals=m.home_goals,
             away_goals=m.away_goals, market=market, selection=sel, ours=ours, market_p=mp,
             gap=ours - mp, odds_mean=price.mean, odds_best=price.best,
-            bookmakers=price.bookmakers, won=won, point=m.home_p.point, milestone=m.milestone,
+            bookmakers=price.bookmakers, won=won, point=_baseline(m.home_p), milestone=m.milestone,
         ))  # fmt: skip
     return out
 
@@ -1960,7 +1987,7 @@ def _group_forecast(prs: list[models.MarketProjection], group: str,
     for p in prs:
         if p.market_type not in MARKET_GROUPS[group] or p.selection == "other":
             continue
-        lo, hi = p.interval_lo, p.interval_hi
+        lo, hi = _edge_interval(p)
         width = None if lo is None or hi is None else float(hi - lo)
         name = derived.market_name(p.market_type, p.line)
         unname[name] = (p.market_type, p.line)
@@ -2026,13 +2053,13 @@ def edge_inputs(session: Session, ctx: Context, now: datetime,
     forecast_keys: set[tuple[str, str]] = set()
     for m in out:
         r = by_id[m.match_id]
-        model = ("baseline" if m.home_p.point else "team-only" if r.tier == "national"
+        model = ("baseline" if _baseline(m.home_p) else "team-only" if r.tier == "national"
                  else "cup" if r.tier == "cup" else "full")  # fmt: skip
         meta[m.match_id] = EdgeMeta(m.competition_id, m.competition, r.country or "", r.tier,
                                     m.team_level, model)  # fmt: skip
         forecasts = {
             ms: (gen, clv.forecast((p.market_type, p.line, p.selection, p.probability,
-                                    p.interval_lo, p.interval_hi) for p in prs))
+                                    *_edge_interval(p)) for p in prs))
             for ms, (gen, prs) in slots.get(m.match_id, {}).items() if ms in clv.MILESTONES
         }  # fmt: skip
         won = clv.outcomes(m.home_goals, m.away_goals)

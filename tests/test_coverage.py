@@ -209,3 +209,46 @@ def test_the_newest_finished_season_without_an_audit_is_picked() -> None:
     cap(s, 3, 30, "has_xg", "available", 1.0)
     s.flush()
     assert newest_unaudited(s, comps) == {39: 2025, 140: 2024}
+
+
+def _forecast(s: Session, mid: int, status: str | None) -> None:
+    pr = models.ProjectionRun(generated_at=T0, as_of=T0, git_commit="x", lockfile_hash="x",
+                              config_hash="x", component_versions={},
+                              training_snapshot_hash="x", source_snapshot_ids={},
+                              override_set_hash="x", seed=0)  # fmt: skip
+    s.add(pr)
+    s.flush()
+    for sel, p in (("home", 0.5), ("draw", 0.3), ("away", 0.2)):
+        s.add(models.MarketProjection(projection_run_id=pr.projection_run_id, match_id=mid,
+                                      milestone="initial", market_type="1X2", line=None,
+                                      selection=sel, probability=p, status=status))  # fmt: skip
+    s.flush()
+
+
+def test_projected_is_read_from_the_next_fixtures_stored_labels() -> None:
+    """D158 part 8: the label the next fixtures' 1X2 was written with, and how many have one;
+    a null label is a checked market from before D158; finished or far matches don't count."""
+    s = world()
+    now = T0 + timedelta(days=100)
+    ids = [match(s, 11, 1, 2, status="NS") for _ in range(3)]  # Premier League 2025
+    lg = [match(s, 21, 3, 4, status="NS") for _ in range(2)]  # La Liga 2025
+    one = match(s, 41, 5, 6, status="NS")  # League One 2025: a fixture, no forecast
+    s.flush()
+    for mid in [*ids, *lg, one]:
+        m = s.get(models.Match, mid)
+        assert m is not None
+        m.kickoff_time = now + timedelta(days=2)
+    late = match(s, 11, 2, 1, status="NS")
+    m = s.get(models.Match, late)
+    assert m is not None
+    m.kickoff_time = now + timedelta(days=30)  # beyond the window
+    _forecast(s, ids[0], None)
+    _forecast(s, ids[1], "checked")
+    _forecast(s, lg[0], "failed")
+    _forecast(s, lg[1], "not_checked")
+    _forecast(s, late, "failed")
+    got = cv.projections(s, now)
+    assert (got[1].status, got[1].fixtures, got[1].forecast) == ("checked", 3, 2)
+    assert (got[2].status, got[2].fixtures, got[2].forecast) == ("failed", 2, 2)  # tie: weaker
+    assert (got[4].status, got[4].fixtures, got[4].forecast) == ("none", 1, 0)
+    assert 3 not in got  # no fixture in the window

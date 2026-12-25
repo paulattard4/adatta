@@ -22,6 +22,11 @@ from adatta.sim.overrides import NOT_C1
 
 HALF_REASON = "No half-time forecast at this milestone: it was written before D158 served them."
 NOT_YET = "Not projected yet: the next capture tick writes it."
+RANGES = sc.Unavailable(
+    panel="Intervals",
+    reason="Only home, draw and away carry a range (D157: the fit's own curvature plus drift, "
+           "checked on past seasons, live check July 2027); every other market is one number.",
+)  # fmt: skip
 UNAVAILABLE = [
     sc.Unavailable(panel="Intervals", reason="The baseline model is a point fit: no interval."),
     sc.Unavailable(panel="Half-time markets",
@@ -70,7 +75,8 @@ def _family(session: Session, league: int) -> tuple[cs.Family, str]:
 
 
 def _p(r: models.MarketProjection) -> sc.Prob:
-    return sc.Prob(p=r.probability, lo=r.interval_lo, hi=r.interval_hi, point=r.interval_lo is None)
+    return sc.Prob(p=r.probability, lo=r.interval_lo, hi=r.interval_hi,
+                   point=r.interval_lo is None, drift=r.interval_kind == "drift")  # fmt: skip
 
 
 def _headline(ms: str, rows: list[models.MarketProjection]) -> sc.Headline:
@@ -352,6 +358,9 @@ def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Heade
                               fam.label, fam.name),
         milestones=milestones, matrix=matrix if coh is None or coh.coherent else None,
         decomposition=[], coherence=coh, no_projection_reason=reason, squad=None,
-        unavailable=UNAVAILABLE, half_coherence=half_coh,
+        unavailable=([RANGES, *UNAVAILABLE[1:]]
+                     if milestones and any(x.prob.drift for x in milestones[-1].selections)
+                     else UNAVAILABLE),
+        half_coherence=half_coh,
         half_reason=None if half_coh is not None else HALF_REASON,
     )  # fmt: skip

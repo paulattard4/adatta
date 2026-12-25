@@ -334,7 +334,51 @@ def _gather(session: Session, cov: Coverage, now: datetime) -> dict[str, Any]:
         "appearances": appearances,
         "bridges": br,
         "bridge_years": years,
+        "projections": projections(session, now),
     }
+
+
+PROJECTION_DAYS = 14
+NOT_STARTED = ("NS", "TBD")
+
+
+def projections(session: Session, now: datetime, days: int = PROJECTION_DAYS
+                ) -> dict[int, sc.CoverageProjection]:  # fmt: skip
+    """Per competition with a not-started match in the next `days`: how many have a stored
+    forecast, and the label their 1X2 rows were written with (a null label is a checked
+    market written before D158). The most common label wins; a tie goes to the weaker."""
+    from datetime import timedelta
+
+    M, S, MP = models.Match, models.Season, models.MarketProjection
+    end = now + timedelta(days=days)
+    fixtures: dict[int, set[int]] = defaultdict(set)
+    for cid, mid in session.execute(
+        select(S.competition_id, M.match_id).join(S, S.season_id == M.season_id)
+        .where(M.kickoff_time >= now, M.kickoff_time < end, M.status.in_(NOT_STARTED))
+    ):  # fmt: skip
+        fixtures[int(cid)].add(int(mid))
+    ids = [m for ms in fixtures.values() for m in ms]
+    label: dict[int, str] = {}
+    for i in range(0, len(ids), 1000):
+        for mid, st in session.execute(
+            select(MP.match_id, MP.status).distinct()
+            .where(MP.match_id.in_(ids[i : i + 1000]), MP.market_type == "1X2")
+        ):  # fmt: skip
+            st = st or "checked"
+            if WEAKER.index(st) > WEAKER.index(label.get(int(mid), "checked")):
+                label[int(mid)] = st
+            else:
+                label.setdefault(int(mid), st)
+    out: dict[int, sc.CoverageProjection] = {}
+    for cid, ms in fixtures.items():
+        tags = Counter(label[m] for m in ms if m in label)
+        top = max(tags.items(), key=lambda x: (x[1], WEAKER.index(x[0])))[0] if tags else "none"
+        out[cid] = sc.CoverageProjection(status=top, fixtures=len(ms),
+                                         forecast=sum(tags.values()), days=days)  # fmt: skip
+    return out
+
+
+WEAKER = ("checked", "not_checked", "failed")  # order: a weaker label wins a tie
 
 
 def captured_leagues(root: Path = Path(".")) -> frozenset[str]:
@@ -467,6 +511,8 @@ def _row(c: Comp, d: dict[str, Any], bundles: dict[str, list[int]]
         matches=sum(x.get("matches", 0) for x in st),
         finished=sum(x.get("finished", 0) for x in st),
         bundle=bundle, serves=serves, champion=ch, bridge=_bridge(c, d),
+        projection=d.get("projections", {}).get(c.competition_id) or sc.CoverageProjection(
+            status="no_fixtures", fixtures=0, forecast=0, days=PROJECTION_DAYS),
     )  # fmt: skip
 
 

@@ -2276,6 +2276,54 @@ minutes.
 it passes, the ranges go on the weekly refits and the match pages, labelled "checked on past
 seasons, live check July 2027".
 
+**Dev check run 2026-12-25 (owner moved it from Saturday: "proceed with all"; once, local, 4
+workers; verdict in the store as `ranges_drift/dev.json`): PASS.** The drift's yearly sd, fitted on
+2019-2021: men 0.209 [0.193, 0.227] (13,265 runs; the fit's own curvature alone gives r 3.67),
+women 0.311 [0.248, 0.377] (815 runs; curvature alone r 5.72). Checked on 2022-2023 with those
+taus (r = what was seen over what the range expects; 1 is right):
+
+| check | result |
+|---|---|
+| 1 pooled r in [0.75, 1.33], interval holds 1 | r 1.08 [0.92, 1.26], 11,572 runs: pass |
+| 2 no group outside [0.5, 2.0] with its interval excluding 1 | A 0.95 [0.67, 1.29]; B 1.25 [0.95, 1.60]; C 1.37 [0.96, 1.76]; D 1.01 [0.77, 1.27]; eight 0.59 [0.32, 0.83]; second 1.19 [0.98, 1.42]; women 1.12 [0.59, 1.79]; youth 1.14 [0.72, 1.52]: all pass |
+| 3 a 90% range holds made-up truth 86-94% of the time | 90.2%: pass |
+| 4 leakage | 0 of 50 refits: pass |
+
+Reading: the drift carries what D153's fixed multiple could not (curvature alone was 3.7 to 5.7
+times too narrow); pooled the ranges are about right. The eight C2 top flights' ranges are on the
+wide side (r 0.59, inside the gate but its interval excludes 1); B and C lean narrow. 2022-2023
+was seen by D153, so this pass is needed, not proof: the live check (kickoffs 2027-01-11 to
+2027-06-30, read once from 2027-07-08) decides, and a group that fails it loses its ranges.
+Nothing is shown yet: per the owner's choice (2) the ranges go on the 132 leagues' match pages
+labelled "checked on past seasons, live check July 2027", on the owner's word.
+
+**Shown, 2026-12-25 (owner: "Show the ranges").** `adatta/model/ranges_live.py`, a new last
+step of the Monday serve run (`refit`, after every family's refit): for each served refit of the
+leagues D157 showed (its failed groups none), the curvature draws (the sandwich at the refit's own
+training rows, 200 draws, the dev check's seed) and each side's lag go to the store
+(`ranges_drift/live/<model_run_id>.npz`). A refit whose training rows the dev check's loader
+cannot rebuild (the same sides, match count and matches per side) gets none that week. Serving
+(`c2_serve`) adds the drift walk on its own seeded stream, as the dev check did, and writes each
+home, draw and away number's 5% to 95% range, widened to hold the number, with
+`market_projection.interval_kind = 'drift'` (migration 0032) and the run's
+`component_versions[bundle].ranges` naming D157 and the label.
+- **Every probability exactly the served one** (a test compares with the same forecast served
+  without draws). Only 1X2 carries a range; every other market stays one number.
+- **No range** for a league D157 did not show, a blended league (D158 part 2), a side below the
+  warm-up count (as the check), or a week without draws.
+- **The match page** says "point forecast; home, draw and away with a 90% range, checked on past
+  seasons, live check July 2027", and its Intervals note says which markets carry one.
+- **Bets and Edge** stay on the single numbers: these forecasts are still the baseline model
+  there, and Edge's width table reads no range from them. The sealed tests read no range.
+- **The live read (O52)** refits on its own, so nothing served feeds it; a group that fails it
+  loses its ranges.
+- **This week** (refits of 2026-12-21): 117 bundles stored, 12.5 MB; 8 skipped (results came in
+  after the refit: England PL2, Indonesia 2, Italy Primavera 1, Japan 2, Poland U19, Russia
+  youth, Tunisia 2, Vietnam 2) and San Marino (no passing refit). Rehearsed on the next 7 days,
+  rolled back: 182 of 255 fixtures ranged (the rest blended), every number inside its range,
+  median width 30 points (10% to 90%: 11 to 39). A forecast already written gets its range at
+  its next milestone.
+
 ### 12. The goal level for the other Phase 1a leagues (D154, drafted 2026-12-22; approved 2026-12-22: "others are fine", the recommended choice in each)
 
 Owner, 2026-12-22: "proceed with all 3" (after the goals check found the served forecasts expect

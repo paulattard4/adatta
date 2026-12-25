@@ -31,6 +31,29 @@ function Refit({ r }: { r: CoverageRow }) {
   );
 }
 
+const PROJECTED: Record<string, { cls: string; tag: string; text: string }> = {
+  checked: { cls: "ok", tag: "checked", text: "forecast on a model that passed its test" },
+  not_checked: { cls: "limited", tag: "untested", text: "forecast on the simplest model, never tested here" },
+  failed: { cls: "stale", tag: "failed · blended", text: "failed its test: forecast blended with base rates, being improved" },
+  none: { cls: "missing", tag: "not projected", text: "fixtures with no forecast" },
+};
+
+/** D158 part 8: what the site shows for the next fixtures, read from the stored forecasts. */
+function Projected({ r }: { r: CoverageRow }) {
+  const p = r.projection;
+  if (!p || p.status === "no_fixtures") {
+    return <span className="dim small" title={`No fixture in the next ${p?.days ?? 14} days`}>no fixtures</span>;
+  }
+  const s = PROJECTED[p.status] ?? PROJECTED.none;
+  const why = p.status === "none" ? `; ${r.serves}` : "";
+  return (
+    <span className="small" title={`${s.text}${why} (next ${p.days} days)`}>
+      <span className={`tag s-${s.cls}`}>{s.tag}</span>{" "}
+      <span className="num dim">{p.forecast}/{p.fixtures}</span>
+    </span>
+  );
+}
+
 export default function CoveragePage() {
   const { data, error } = useJson<CoverageList>("/api/coverage");
   const [q, setQ] = useState("");
@@ -54,6 +77,7 @@ export default function CoveragePage() {
         <span className="note">{data.rows.length} competitions · <CovLegend /></span>
       </div>
       <p className="note">
+        Projected: every competition with a fixture list is forecast for every market (D158); the label is the one its next fixtures&apos; forecasts were written with (checked, untested, or failed and blended with base rates), and the count how many of the next 14 days&apos; fixtures have one.
         Capabilities are the provider&apos;s, from the audit of the latest audited season (hover for the coverage ratio and date). No competition has {listJoin(data.never, "or")} from the provider.
         Bridges: matches the league&apos;s clubs played against clubs of other leagues in UEFA competitions over the last three seasons; Q_league (strength across leagues) is not in the production model: C1 has not passed its holdout, so its European forecasts are trials. The count is the data it learns from.
       </p>
@@ -65,6 +89,7 @@ export default function CoveragePage() {
               <tr>
                 <th>Competition</th><th>Seasons</th><th title="Audited seasons of the stored ones, and the latest audit">Audit</th>
                 {data.capabilities.map((c) => <th key={c} className="c small">{c}</th>)}
+                <th title="The next 14 days' fixtures: the label their forecasts were written with, and how many have one">Projected</th>
                 <th>Serves it</th><th title="UEFA matches against clubs of another league, last three seasons">Bridges</th>
               </tr>
             </thead>
@@ -75,6 +100,7 @@ export default function CoveragePage() {
                   <td className="num small">{span(r.seasons)} <span className="dim">({r.seasons.length})</span></td>
                   <td className="num small" title={auditTitle(r)}>{r.audited_seasons.filter((y) => r.seasons.includes(y)).length}/{r.seasons.length}{r.last_audited && <span className="dim"> · {r.last_audited.slice(0, 10)}</span>}</td>
                   {r.latest.map((c) => <td key={c.capability} className="c"><CapCell c={c} /></td>)}
+                  <td><Projected r={r} /></td>
                   <td><Refit r={r} /></td>
                   <td className="num small">
                     {r.bridge ? (

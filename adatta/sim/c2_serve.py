@@ -22,10 +22,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from adatta.adapters.normalize import SOURCE_ID
-from adatta.adapters.storage import RawStore
+from adatta.adapters.storage import RawStore, try_get
 from adatta.db import models
 from adatta.eval import c2
-from adatta.model import blend, c2_live
+from adatta.model import blend, c2_live, ranges_live
 from adatta.sim import complete, derived, market_status, serve
 
 LABEL = ("Baseline model (Phase 1a, results-only Dixon-Coles). The full model was not "
@@ -245,6 +245,10 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
     blends = blend.latest(session, now) if prov else {}
     bases: dict[int, dict[int, Any]] = {}
     used_blend: dict[str, dict[str, Any]] = {}
+    shown = ranges_live.verdict(store) is not None  # D157 served: drift ranges on 1X2
+    drifts: dict[int, tuple[ranges_live.Stored, Any] | None] = {}
+    spans: dict[int, tuple[Any, Any]] = {}
+    used_ranges: set[str] = set()
     for f in fixtures:
         b = bundle_of[f.league_id]
         if b not in runs:
@@ -290,6 +294,20 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
             goals = max(goals, conf.max_goals(b))
         m, _ = fits[b][1].matrix(f.home, f.away, f.league_id, goals)
         results[f.match_id] = {**complete.point(m, shares.get(f.league_id, pooled)), **probs}
+        if shown:
+            rid = runs[b].model_run_id
+            if rid not in drifts:
+                raw = try_get(store, ranges_live.key(rid))
+                got = ranges_live.Stored.decode(raw) if raw is not None else None
+                drifts[rid] = (got, got.spread(fits[b][1])) if got is not None else None
+            dr = drifts[rid]
+            if dr is not None and f.league_id in dr[0].leagues:
+                point = [results[f.match_id][("1X2", None, k)] for k in serve.RESULTS]
+                span = ranges_live.interval(dr[0], dr[1], fits[b][1], f.home, f.away,
+                                            f.league_id, f.kickoff, point, goals)  # fmt: skip
+                if span is not None:
+                    spans[f.match_id] = span
+                    used_ranges.add(b)
     if not results:
         return report
     pr = models.ProjectionRun(
@@ -301,7 +319,11 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
                                 "markets": "all (D158)",
                                 complete.SHARES_KEY: {str(lg): list(shares.get(lg, pooled))
                                                       for lg, bb in bundle_of.items() if bb == b},
-                                **({BLEND_KEY: used_blend[b]} if b in used_blend else {})}
+                                **({BLEND_KEY: used_blend[b]} if b in used_blend else {}),
+                                **({ranges_live.KEY: {
+                                    "decision": "D157", "label": ranges_live.LABEL,
+                                    "draws": ranges_live.key(r.model_run_id)}}
+                                   if b in used_ranges else {})}
                             for b, (r, fit) in sorted(fits.items())},
         training_snapshot_hash=hashlib.sha256(
             "".join(f"{b}:{fit.training_hash}" for b, (_, fit) in sorted(fits.items())).encode()
@@ -316,11 +338,16 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
             continue
         for ms in due[f.match_id]:
             report.written[ms] = report.written.get(ms, 0) + 1
+            span = spans.get(f.match_id)
             for (market, line, sel), p in results[f.match_id].items():
+                lo = hi = kind = None
+                if span is not None and market == "1X2":
+                    i = serve.RESULTS.index(sel)
+                    lo, hi, kind = float(span[0][i]), float(span[1][i]), ranges_live.KIND
                 rows.append(models.MarketProjection(
                     projection_run_id=pr.projection_run_id, match_id=f.match_id, milestone=ms,
                     market_type=market, line=line, selection=sel, probability=p,
-                    interval_lo=None, interval_hi=None,
+                    interval_lo=lo, interval_hi=hi, interval_kind=kind,
                     status=(market_status.FAILED if f.league_id in prov else
                             market_status.family(fam.name, f.league_id, market, line)),
                 ))  # fmt: skip

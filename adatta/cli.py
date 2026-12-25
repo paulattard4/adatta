@@ -254,7 +254,7 @@ def _c2_projector(session: Session, settings: Any) -> Any:
     family's latest passing live refit, for the leagues recorded as champion. Numpy only."""
     from adatta.eval.baseline import _file_hash, _git_sha
     from adatta.model import c2_live
-    from adatta.sim import c2_serve
+    from adatta.sim import c2_serve, cup_serve
 
     store = make_store(settings)
     manifest = {"git_commit": _git_sha(), "lockfile_hash": _file_hash("uv.lock"),
@@ -270,6 +270,12 @@ def _c2_projector(session: Session, settings: Any) -> Any:
             out.no_refit += r.no_refit
             out.problems += r.problems
             out.projection_run_id = r.projection_run_id or out.projection_run_id
+        # D158 part 5: the baseline countries' cup ties, blended (nothing until recorded)
+        r = cup_serve.run_projection(session, store, manifest, now=now)
+        for k, n in r.written.items():
+            out.written[f"cups_{k}"] = out.written.get(f"cups_{k}", 0) + n
+        out.no_refit += r.no_refit
+        out.problems += r.problems
         return out
 
     return run

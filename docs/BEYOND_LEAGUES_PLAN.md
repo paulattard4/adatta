@@ -9976,6 +9976,35 @@ failed their holdout, served blended.**
   weight w". Dry run on real data (rolled back): 61 blended forecasts (wave A 36, women's 12,
   third tiers 11, wave B 2), every market summing to 1.
 
+**Part 5 built, not run (2026-12-25, owner: "next"): the baseline countries' cups, blended.**
+- Acceptance stated before building, in `config/cup_blend_gate.yml` (written before any score):
+  M is D151's A1 with its two shared terms (h on the home advantage, s on the gap) from the
+  bundle's weekly refit; a side outside the fit (no league match in its window) starts from the
+  bundle's lowest division's average side plus an attack and a defence offset, one pair per depth
+  (`below_1`: the bundle holds only a top flight; `below_2`: a second division too), the two terms
+  and four offsets fitted together on earlier ties (choice (3)(a), a prior by division level). B
+  is earlier ties' score frequencies by tie class (same division, home higher, away higher, home
+  outside, away outside, both outside), pooled over countries, smoothed toward the Poisson by 10
+  pseudo-ties. P = w x M + (1 - w) x B, w per class from the dev ties' observed scores, shrunk
+  toward the pooled w by 300 ties. Check 1: every market of every class's blend sums to 1. Check 2:
+  per class, the blend's 1X2 log loss on dev no worse than B's (a class failing it is served at
+  w = 0). In-sample: a sanity bar. Live: cup ties 2027-01-01 to 2027-06-30, read once after
+  2027-07-07 (O54). D151's holdout (seasons 2024, 2025) stays shut: never loaded, never fitted on;
+  the served terms, offsets and B use seasons up to 2023 only.
+- Code: `adatta/model/cup_blend.py` (the rates, offsets, base matrices, the served row),
+  `adatta/eval/cup_blend.py` (the dev run and the record; D151's tie loading, sides and fits
+  called, `adatta/eval/baseline_cups.py` not edited), `adatta/sim/cup_serve.py` (serving, called
+  from capture's baseline projector after the families). Every market, labelled failed. Tests:
+  `tests/test_cup_blend.py` (8, a cup tie served blended included).
+- Real data, before any score: Armenia's ties 2017-2023 collected as the dev run will (70 ties, 11
+  with a side outside every fit, leakage check clean); the 35 countries' ties are mostly between
+  two fitted sides (D151 scored 6,208), the provider listing few early rounds.
+- Not yet visible: the 78 cups are loaded for 2016-2025 only (last kickoff 2026-08-02), so no tie
+  is upcoming. Their calendars go into capture with parts 3-4, after the 26-28 December quota
+  read; a cup tie's match page and its place in Fixtures come with that switch-on.
+- Dev run booked for Sunday 2026-12-27 (`uv run python -m adatta.eval.cup_blend dev`, after
+  D154 on the 25th and D157 on the 26th), then `record` if checks 1 and the tail pass.
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16; done):** Phase 3 came next. Stage A finished the A1 run and A2,

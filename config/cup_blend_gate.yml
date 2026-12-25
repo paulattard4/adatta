@@ -1,0 +1,35 @@
+# D158 part 5 (docs/BEYOND_LEAGUES_PLAN.md "Every competition projected, every market", part 5):
+# the baseline countries' cups served on D151's model, blended with base rates by tie class.
+# Written 2026-12-25 before any tie is scored; never edited after the first score. Read by
+# adatta.model.cup_blend and adatta.eval.cup_blend.
+#
+# Model M: D151's A1 with its two shared terms (h on the home advantage, s on the gap between the
+# sides), from the bundle's Phase 1a fit of the tie's week. A side outside the fit (no league
+# match in its window: amateur clubs, unloaded divisions) starts from the bundle's lowest
+# division's average side plus an attack and a defence offset, one pair per depth: "below_1"
+# (the bundle holds only a top flight) and "below_2" (it holds a second division too). The two
+# terms and the four offsets are fitted together on earlier ties by the score likelihood.
+# B: earlier ties' score frequencies by tie class, pooled over the countries, smoothed toward
+# the independent Poisson at the class's mean goals with `smoothing_a` pseudo-ties.
+# P = w x M + (1 - w) x B, every market from P. w per class by the observed score's log
+# probability on the dev ties (each year's M and B fitted on ties observable before 1 January
+# of that year), shrunk toward the pooled w with `shrink_k` ties.
+# D151's holdout (seasons 2024, 2025) stays shut: never scored, never fitted on.
+cup_blend_gate:
+  base_gate: config/baseline_cups_gate.yml   # ties, seasons, leakage sample and max_tail
+  classes: [same, home_higher, away_higher, home_outside, away_outside, both_outside]
+  depths: [below_1, below_2]
+  offset_bounds: [-3.0, 3.0]
+  smoothing_a: 10
+  shrink_k: 300
+  serve_fit_seasons_to: 2023     # the served terms, offsets and B: ties of seasons <= 2023 only
+  checks:
+    coherence_tol: 1.0e-9        # check 1: every market of every class's blend sums to 1
+    # check 2: per class, the blend's 1X2 log loss on the dev ties no worse than B's (point
+    # estimate; the paired 95% interval reported). A class that fails is served at w = 0.
+    no_worse_than: base
+  # Served labelled "failed its test, blended with base rates" (D151 failed on dev).
+  live:
+    from: 2027-01-01
+    to: 2027-06-30
+    read_after: 2027-07-07       # read once (O54): per class, blend vs B on 1X2 log loss

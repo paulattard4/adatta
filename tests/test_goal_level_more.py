@@ -107,7 +107,16 @@ def test_gate_file() -> None:
     ):
         assert g[k] == d110[k], k  # D110's checks, unchanged
     assert [g["looks"][i]["interval"] for i in (1, 2)] == [0.975, 0.975]
-    assert g["chosen"] == {} and g["window_from"] is None  # filled after dev, before the window
+    # the live lines, filled 2026-12-25 from the dev check (A, D, youth passed), before the window
+    assert g["chosen"] == {
+        "A": {"days": 90, "k": 1000},
+        "D": {"days": 90, "k": 1000},
+        "youth": {"days": 365, "k": 1000},
+    }
+    assert g["window_from"] == "2026-12-28"
+    assert datetime.fromisoformat(g["window_from"]).weekday() == 0  # a Monday
+    pairs = {(w, k) for w in g["grid"]["days"] for k in g["grid"]["k"]}
+    assert {(c["days"], c["k"]) for c in g["chosen"].values()} <= pairs
 
 
 def test_refusals(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -138,3 +147,59 @@ def test_refusals(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     )
     with pytest.raises(ValueError, match="once"):
         ev.load_gate(str(bad))
+
+
+def test_live_read_refusals(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from adatta.adapters import storage
+
+    store = LocalStore(tmp_path)
+    monkeypatch.setattr(storage, "make_store", lambda _: store)
+    with pytest.raises(SystemExit, match="after 2027-06-15"):
+        ev.read(1, "r1", tmp_path / "o", now=datetime(2027, 6, 15, 12, tzinfo=UTC))
+    with pytest.raises(SystemExit, match="look 1 comes first"):
+        ev.read(2, "r2", tmp_path / "o", now=datetime(2027, 12, 16, tzinfo=UTC))
+    done = {"verdicts": {g: {"pass": True} for g in ("A", "D", "youth")}}
+    store.put(ev.LOOK.format(1), json.dumps(done).encode())
+    with pytest.raises(SystemExit, match="every group passed look 1"):
+        ev.read(2, "r2", tmp_path / "o", now=datetime(2027, 12, 16, tzinfo=UTC))
+    assert not (tmp_path / "o").exists()  # nothing opened, nothing written
+
+
+def test_live_rows_rebuild_the_served_forecast_and_skip_the_rest(
+    world: pl.DataFrame, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from adatta.sim import c2_serve, serve
+
+    cfg = config()
+    as_of = datetime(2020, 3, 2, tzinfo=UTC)
+    fit = c2_live.fit_as_of(world, list(C2L), cfg, as_of, "portugal")
+    monkeypatch.setattr(c2_live, "load", lambda store, run: fit)
+    gate = {**ev.load_gate(), "window_from": "2020-03-02"}
+    end = datetime(2020, 3, 30, tzinfo=UTC)
+    t = world.filter(
+        (pl.col("kickoff") >= as_of) & (pl.col("kickoff") < end) & (pl.col("league_id") == C2L[0])
+    )
+    refit = gle.from_fit(fit, cfg.max_goals)
+    ids = t["match_id"].to_list()
+    assert len(ids) >= 4
+
+    def probs(mid: int, bump: float = 0.0) -> dict[Any, float]:
+        m = refit.matrices(gle._fixtures(t.filter(pl.col("match_id") == mid)))[0]
+        d = serve.market_draws(m)
+        return {k: float(v.mean()) + bump for k, v in d.items() if k[0] == "1X2"}
+
+    cv = {"portugal": {"model_run_id": 1}}
+    blended = {"portugal": {"model_run_id": 1, c2_serve.BLEND_KEY: {str(C2L[0]): {}}}}
+    served = {ids[0]: (cv, probs(ids[0])), ids[1]: (blended, probs(ids[1]))}
+    served |= {i: (cv, probs(i)) for i in ids[3:]}  # ids[2]: no forecast at the milestone
+    monkeypatch.setattr(gle, "served_rows", lambda s, i, m: served)
+    session = SimpleNamespace(get=lambda model, rid: SimpleNamespace(model_run_id=rid))
+    out = gle.Scored()
+    count = ev.live_rows(session, None, ITEM, (90, 1000), gate, end, out)
+    assert count["finished"] == len(ids)
+    assert count["no_forecast"] == 1 and count["blended"] == 1
+    assert len(out.ids) + count["cold"] == len(ids) - 2
+    assert ids[1] not in out.ids and ids[2] not in out.ids
+    served[ids[0]] = (cv, probs(ids[0], 1e-6))  # a stored row the refit does not give
+    with pytest.raises(SystemExit, match="differs from its served rows"):
+        ev.live_rows(session, None, ITEM, (90, 1000), gate, end, gle.Scored())

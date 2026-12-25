@@ -42,8 +42,14 @@ goal_level_more_gate:
   market_scope: c2
   leakage_refits: 100
   milestone: "T-24h"
-  window_from: null  # the first Monday after the dev pass and this file's live lines
+  # Live lines filled 2026-12-25 (owner: "Fill and build"), after the dev check of 2026-12-25
+  # (goal_level_more/dev.json: A, D and youth pass; B, C and women's fail and close) and before
+  # the window opens: `chosen` as that check chose, window_from the first Monday after.
+  window_from: "2026-12-28"
   looks:
     1: {to: "2027-06-15", opens_after: "2027-06-15", interval: 0.975}
     2: {to: "2027-12-15", opens_after: "2027-12-15", interval: 0.975}
-  chosen: {}  # group -> {days: W, k: K}, from the dev check
+  chosen:  # group -> {days: W, k: K}, from the dev check of 2026-12-25
+    A: {days: 90, k: 1000}
+    D: {days: 90, k: 1000}
+    youth: {days: 365, k: 1000}

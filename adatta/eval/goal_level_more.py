@@ -2,6 +2,7 @@
 section 12; gate config/goal_level_more_gate.yml; register O49).
 
     python -m adatta.eval.goal_level_more dev     # local, once, never on a Monday
+    python -m adatta.eval.goal_level_more read --look 1 --run-id <id>   # once per look
 
 Every served league of the families in the gate's groups (`c2_serve.families`: waves A to D,
 the women's and youth leagues), refitted weekly as served (`adatta.model.ranges.fit_as_of`,
@@ -34,6 +35,7 @@ from adatta.sim import goal_level as gl
 
 GATE_FILE = "config/goal_level_more_gate.yml"
 VERDICT = "goal_level_more/dev.json"  # the dev verdict in the store (metrics only)
+LOOK = "goal_level_more/look{}.json"  # a live look's verdict in the store (metrics only)
 OUT = "reports/goal_level_more/dev"
 WORKERS = 4
 
@@ -180,6 +182,108 @@ def lines(res: dict[str, Any]) -> list[str]:
     return out
 
 
+# --------------------------------------------------------------------------- the live looks
+
+
+def live_rows(session: Any, store: Any, item: Bundle, pair: gle.Pair, gate: dict[str, Any],
+              end: datetime, out: gle.Scored) -> dict[str, int]:  # fmt: skip
+    """One bundle's window to `end`: every warm finished match of its served leagues with a
+    forecast served at the milestone from the champion's refit (a league served blended,
+    D158 part 2, is not this test's), rebuilt from that refit and checked against the stored
+    rows, added to `out`."""
+    from adatta.db import models
+    from adatta.model import backtest as bt
+    from adatta.model import c2_live
+    from adatta.sim import c2_serve, serve
+
+    _, lgs, cfg = rg.scope(item.family, item.bundle)
+    lag = float(cfg.result_available_after_hours)
+    df = bt._load(lgs)
+    start = gle._date(gate["window_from"])
+    t = df.filter((pl.col("kickoff") >= start) & (pl.col("kickoff") < end)
+                  & pl.col("league_id").is_in(list(item.leagues)))  # fmt: skip
+    if "target" in t.columns:
+        t = t.filter(pl.col("target"))
+    served = gle.served_rows(session, t["match_id"].to_list(), gate["milestone"])
+    count = {"finished": 0, "no_forecast": 0, "blended": 0, "cold": 0}
+    refits: dict[int, gle.Refit] = {}
+    for r in t.iter_rows(named=True):
+        count["finished"] += 1
+        cv, probs = served.get(int(r["match_id"]), ({}, {}))
+        if item.bundle not in cv:
+            count["no_forecast"] += 1
+            continue
+        if str(r["league_id"]) in (cv[item.bundle].get(c2_serve.BLEND_KEY) or {}):
+            count["blended"] += 1
+            continue
+        rid = int(cv[item.bundle]["model_run_id"])
+        if rid not in refits:
+            run = session.get(models.ModelRun, rid)
+            if run is None:
+                raise SystemExit(f"model_run {rid} is missing")
+            refits[rid] = gle.from_fit(c2_live.load(store, run), cfg.max_goals)
+        refit = refits[rid]
+        if min(refit.n_prior(int(r["home"])), refit.n_prior(int(r["away"]))) < (
+            cfg.min_warmup_matches
+        ):
+            count["cold"] += 1
+            continue
+        m = refit.matrices(gle._fixtures(t.filter(pl.col("match_id") == r["match_id"])))[0]
+        mine = serve.market_draws(m)
+        if max(abs(float(mine[k].mean()) - p) for k, p in probs.items()) > 1e-9:
+            raise SystemExit(f"{item.bundle}: match {r['match_id']} differs from its served rows")
+        f = gle.levels(refit, df, int(r["league_id"]), [pair], lag)[pair]
+        out.add(r, m, f)
+    return count
+
+
+def read(look: int, run_id: str, out: Path, now: datetime | None = None) -> dict[str, Any]:
+    """One look, once: the passing groups in the gate file, less any that passed look 1."""
+    from adatta.adapters.storage import make_store, try_get
+    from adatta.config import get_settings
+    from adatta.db.session import get_session
+    from adatta.eval import holdout as ho
+    from adatta.eval.baseline import _git_sha
+
+    gate = load_gate()
+    g = gate["looks"][look]
+    if (now or datetime.now(UTC)).date() <= gle._date(g["opens_after"]).date():
+        raise SystemExit(f"D154's look {look} is read once, after {g['opens_after']}")
+    groups = dict(gate["chosen"])
+    if not groups or not gate.get("window_from"):
+        raise SystemExit("D154's live lines are not filled: nothing to read")
+    store = make_store(get_settings())
+    if look > 1:
+        raw = try_get(store, LOOK.format(1))
+        if raw is None:
+            raise SystemExit("D154's look 1 comes first")
+        done = {k for k, v in json.loads(raw)["verdicts"].items() if v["pass"]}
+        groups = {k: v for k, v in groups.items() if k not in done}
+        if not groups:
+            raise SystemExit("every group passed look 1: nothing to read")
+    ho.claim(store, run_id, "goal_level_more", _git_sha(), opening=f"goal_level_more_{look}")
+    verdicts: dict[str, Any] = {}
+    out.mkdir(parents=True, exist_ok=True)
+    with get_session() as session:
+        items = [i for i in bundles(session, gate) if i.group in groups]
+        for group, p in sorted(groups.items()):
+            s, counts = gle.Scored(), {"finished": 0, "no_forecast": 0, "blended": 0, "cold": 0}
+            for item in (i for i in items if i.group == group):
+                c = live_rows(session, store, item, (int(p["days"]), int(p["k"])), gate,
+                              gle._date(g["to"]), s)  # fmt: skip
+                counts = {k: counts[k] + c[k] for k in counts}
+            v = gle.judge(s, gate["market_scope"], gate, g["interval"], live=True)
+            verdicts[group] = {**v, "counts": counts}
+            (out / group).mkdir(exist_ok=True)
+            s.frame().write_parquet(out / group / "predictions.parquet")  # local only
+        session.rollback()
+    res = {"decision": gate["decision"], "look": look, "run_id": run_id, "verdicts": verdicts}
+    text = json.dumps(res, indent=1, default=str)
+    (out / "verdict.json").write_text(text)
+    store.put(LOOK.format(look), text.encode())
+    return res
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     from adatta.adapters.storage import make_store, try_get
     from adatta.config import get_settings
@@ -189,7 +293,15 @@ def main(argv: Sequence[str] | None = None) -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     d = sub.add_parser("dev", help="the dev check, once (local, never on a Monday)")
     d.add_argument("--out", default=OUT)
+    r = sub.add_parser("read", help="one live look, once, after its date")
+    r.add_argument("--look", type=int, choices=(1, 2), required=True)
+    r.add_argument("--run-id", required=True)
+    r.add_argument("--out", default="reports/goal_level_more/read")
     args = ap.parse_args(argv)
+    if args.cmd == "read":
+        res = read(args.look, args.run_id, Path(args.out) / f"look{args.look}_{args.run_id}")
+        print(json.dumps(res, indent=1, default=str))
+        return
     if datetime.now(UTC).weekday() == 0:
         raise SystemExit("no backtest on a Monday (the live refits run): try again tomorrow")
     store, gate = make_store(get_settings()), load_gate()

@@ -2344,6 +2344,44 @@ bundle, D 34 in 31, women 20, youth 8). Timed on real fixtures, refits only: abo
 bundle-season, so the dev run should take under half an hour with four workers. The live judge
 is built with the gate's live lines, after dev.
 
+**Dev check run 2026-12-25 (booked by the owner 2026-12-22, "Book it Friday"; once, local, 4
+workers; verdict stored as `goal_level_more/dev.json`): A, D and youth pass; B, C and women's
+fail and close.** W and K chosen on 2019-2021 by the likelihood of observed total goals, before
+2022-2023 was scored; the holdout seasons were never read; nothing was tuned. Relative change,
+adjusted against served, on the 2022-2023 warm matches (negative is better):
+
+| group | W, K | scored | 1 total CRPS [95%] | 1 O/U 2.5 log loss [95%] | 2 1X2 | 3 BTTS log loss | 4 worst league row | 5 worst derived | 6 leakage | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A (wave A) | 90 d, 1000 | 4,991 | -0.056% [-0.108, -0.003] | -0.050% [-0.105, +0.004] | equal | -0.075% | +0.14% (of 27) | +0.014% | 0 of 100 | **pass** |
+| B (wave B) | 90 d, 300 | 7,223 | -0.020% [-0.112, +0.071] | -0.024% [-0.120, +0.072] | equal | +0.117% | +0.39% (of 57) | +0.065% | 0 of 100 | fail (3) |
+| C (third tiers) | 90 d, 1000 | 2,154 | -0.004% [-0.066, +0.059] | -0.005% [-0.074, +0.063] | equal | +0.011% | +0.05% (of 9) | +0.034% | 0 of 100 | fail (3) |
+| D (wave D, both halves) | 90 d, 1000 | 16,057 | -0.040% [-0.069, -0.011] | -0.022% [-0.053, +0.009] | equal | -0.010% | +0.20% (of 102) | +0.010% | 0 of 100 | **pass** |
+| women's | 365 d, 300 | 4,938 | +0.015% [-0.093, +0.124] | +0.014% [-0.093, +0.122] | equal | +0.005% | +0.97% (of 60) | +0.075% | 0 of 100 | fail (1, 3) |
+| youth | 365 d, 1000 | 3,754 | -0.006% [-0.061, +0.048] | -0.038% [-0.097, +0.021] | equal | -0.004% | +0.10% (of 24) | +0.041% | 0 of 100 | **pass** |
+
+Check 1 needs both point estimates lower and each upper bound under +0.10%; check 3 the BTTS point
+estimate no worse; check 4 no league worse than 1.0%; check 5 no served derived market worse than
+1.0%. Reading: the gains are small (the passing groups' totals CRPS -0.04% to -0.06%); B and C
+miss only on BTTS's point estimate, women's on the totals too. A pass here opens only the live
+window (O49): nothing is served from dev.
+
+**Live lines filled and live judge built 2026-12-25** (owner: "Fill and build"), before the
+window opened: `chosen` A {W 90 d, K 1000}, D {90 d, 1000}, youth {365 d, 1000}, as the dev check
+chose; `window_from` 2026-12-28, the first Monday after. The judge is
+`python -m adatta.eval.goal_level_more read --look N --run-id <id>` (D110's read, per bundle of
+each passing group): every warm finished match of a served league kicking off in
+[window_from, look's `to`) with a T-24h forecast from the champion's refit, rebuilt from that
+refit and checked against the stored rows to 1e-9 (a mismatch stops the read), its level from
+the chosen W and K; matches served blended (D158 part 2) or without a forecast are counted and
+left out. Checks 1-5 at 97.5% (`judge(..., live=True)`, which adds D85's calibration on over 2.5
+and BTTS). Each look claims its opening once (`goal_level_more_{look}`), refuses before its
+`opens_after` date, and look 2 reads only the groups that did not pass look 1. Tests:
+`tests/test_goal_level_more.py` (the rebuild, the skips, the mismatch stop, the refusals).
+Nothing is served from this: the adjustment reaches the site only after a live pass and the
+owner's word.
+
+*Next:* look 1 after 2027-06-15, then look 2 after 2027-12-15 for any group not yet passed.
+
 ## Out of scope for 1b (spec places them later)
 Global cross-league layer / Q_league (§10.1; needs continental bridging data), neutral and host
 flags (needed with play-offs and cups), attendance modifier (`has_attendance_data` is absent),

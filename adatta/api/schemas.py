@@ -816,6 +816,7 @@ class EdgeStripRow(BaseModel):
     close_p: float | None = None  # after kickoff
     clv: float | None = None
     won: bool | None = None
+    status: str | None = None  # D158: the market's label (checked, not_checked, failed)
 
 
 class EdgeStrip(BaseModel):

@@ -1296,8 +1296,10 @@ def edge_verdict() -> None:
         inp = views.edge_inputs(session, ctx, now, refresh=True)
         excluded = views.edge_excluded(session, inp, g.exclude_leagues)
         session.rollback()
-    # the 2026-12-06 amendment: the leagues first served after registration are left out
-    sels, fc = gate.population(inp.sels, inp.fc.get(g.milestone, []), excluded)
+    # the 2026-12-06 amendment: the leagues first served after registration are left out;
+    # D158's (2026-12-25): the markets first served after registration, by tier
+    sels, fc = gate.population(inp.sels, inp.fc.get(g.milestone, []), excluded,
+                               views.edge_dropped(inp, g.exclude_markets))  # fmt: skip
     v = gate.read_once(ctx.store, sels, fc, inp.kickoffs, g, now)
     typer.echo(json.dumps(v, indent=1))
     typer.echo(f"edge test: {'PASS' if v['passed'] else 'FAIL'}")

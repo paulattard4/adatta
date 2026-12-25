@@ -18,7 +18,7 @@ const mktTitle = (m: Mkt) =>
 
 /** D158: how far a market has been checked (adatta.sim.market_status). Checked markets, and
  * rows from before D158, carry no mark. */
-const STATUS: Record<string, { tag: string; text: string }> = {
+export const STATUS: Record<string, { tag: string; text: string }> = {
   not_checked: { tag: "untested", text: "not checked: forecast on the simplest model, never tested for this market" },
   failed: { tag: "failed", text: "failed its test: forecast all the same, and being improved" },
 };

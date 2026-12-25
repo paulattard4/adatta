@@ -3,6 +3,7 @@ wave A's availability rules, and only champion leagues count."""
 
 from __future__ import annotations
 
+import dataclasses
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -115,9 +116,15 @@ def test_the_edge_test_leaves_wave_a_out() -> None:
 
     second = {lg for x in tier2_live.load_config().division_of.values() for lg in x.second}
     assert len(second) == 70  # D152, 2026-12-23: every judged division, every group
-    assert (set(g.exclude_leagues)
-            == wave_a | wave_b | women | wave_c | young | wave_d | wave_e | second)  # fmt: skip
-    assert len(g.exclude_leagues) == 202
+    from adatta.config import load_competitions
+
+    cups = {c.league_id for c in load_competitions("config/baseline_cups.yml")}  # D158 part 5
+    assert len(cups) == 78
+    every = wave_a | wave_b | women | wave_c | young | wave_d | wave_e | second | cups
+    assert set(g.exclude_leagues) == every
+    assert len(g.exclude_leagues) == 280
+    # D158, 2026-12-25: the internationals' over/under and BTTS, served since 2026-12-24
+    assert dict(g.exclude_markets) == {"national": ("OU2.5", "BTTS")}
     k = g.window_from + td(days=1)
     sels = [clv.Selection(match_id=m, kickoff=k, milestone=g.milestone, generated_at=k,
                           source=g.close, market="1X2", selection="home", ours=0.5,
@@ -127,6 +134,17 @@ def test_the_edge_test_leaves_wave_a_out() -> None:
     keep, keep_fc = gate.population(sels, fc, {2})
     assert [x.match_id for x in keep] == [1, 3] and [r[0] for r in keep_fc] == [1, 3]
     assert gate.progress(keep, g, k)["matches"] == 2
+    ou = [dataclasses.replace(x, market="OU2.5", selection="over") for x in sels]
+    fc_ou = [(m, "OU2.5", "over", 0.5, True) for m in (1, 2, 3)]
+    keep, keep_fc = gate.population(sels + ou, fc + fc_ou, set(), frozenset({(3, "OU2.5")}))
+    assert sorted((x.match_id, x.market) for x in keep) == [
+        (1, "1X2"),
+        (1, "OU2.5"),
+        (2, "1X2"),
+        (2, "OU2.5"),
+        (3, "1X2"),
+    ]
+    assert (3, "OU2.5", "over", 0.5, True) not in keep_fc and len(keep_fc) == 5
 
 
 def _shadow_week(n: int = 2) -> tuple[pl.DataFrame, harness.EvalConfig, list[datetime]]:

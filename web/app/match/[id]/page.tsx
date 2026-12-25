@@ -7,7 +7,7 @@ import { LIVE_REFRESH_MS, score } from "@/components/Live";
 import { MatchNav } from "@/components/MatchNav";
 import { OverrideDrawer } from "@/components/Overrides";
 import { GoingThrough } from "@/components/GoingThrough";
-import { ProbCell } from "@/components/Prob";
+import { ProbCell, STATUS } from "@/components/Prob";
 import { SquadPanel } from "@/components/Squad";
 import { Waterfall } from "@/components/Waterfall";
 import { useJson, useNow } from "@/lib/fetch";
@@ -158,7 +158,8 @@ function EdgePanel({ e }: { e: EdgeStrip }) {
           <tbody>
             {e.rows.map((r) => (
               <tr key={`${r.market}-${r.selection}`}>
-                <td className={r.won ? "won-cell" : ""}>{EDGE_SEL[r.selection] ?? r.selection}{r.won && " ✓"}</td>
+                <td className={r.won ? "won-cell" : ""}>{EDGE_SEL[r.selection] ?? r.selection}{r.won && " ✓"}
+                  {r.status && STATUS[r.status] && <sup className={`prob-status ${r.status}`} title={STATUS[r.status].text}>{STATUS[r.status].tag}</sup>}</td>
                 <td className="num">{pct(r.ours)}% · {pct(r.market_p)}%</td>
                 <td className="num" title={`${r.books} bookmaker${r.books === 1 ? "" : "s"}`}>{r.odds.toFixed(2)}</td>
                 <td className={`num ${r.ev > 0 ? "better" : ""}`}>{signed(r.ev)}</td>

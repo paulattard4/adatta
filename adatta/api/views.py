@@ -2140,12 +2140,20 @@ def edge_excluded(session: Session, inp: EdgeInputs, leagues: tuple[int, ...]) -
     return {mid for mid, m in inp.meta.items() if m.competition_id in comps}
 
 
+def edge_dropped(inp: EdgeInputs, markets: tuple[tuple[str, tuple[str, ...]], ...]
+                 ) -> frozenset[tuple[int, str]]:  # fmt: skip
+    """The (match, market) pairs the edge test leaves out by tier (D158, 2026-12-25)."""
+    by_tier = dict(markets)
+    return frozenset((mid, mk) for mid, m in inp.meta.items() for mk in by_tier.get(m.tier, ()))
+
+
 def _edge_test(inp: EdgeInputs, store: Any, now: datetime,
                excluded: set[int] | None = None) -> sc.EdgeTest:  # fmt: skip
     from adatta.edge import gate
 
     g = gate.load()
-    sels, _ = gate.population(inp.sels, [], excluded or set())
+    sels, _ = gate.population(inp.sels, [], excluded or set(),
+                              edge_dropped(inp, g.exclude_markets))  # fmt: skip
     pr = gate.progress(sels, g, now)
     v = gate.stored(store) if store is not None else None
     status = ("passed" if v and v.get("passed") else "failed" if v else
@@ -2365,10 +2373,15 @@ def edge_strip(session: Session, view: sc.MatchView, now: datetime) -> sc.EdgeSt
                           every=True, closed=closed)  # fmt: skip
     if not sels:
         return None
+    # D158 part 7: each pick carries its market's label (a two-way market's label is its stored
+    # side's, the other side being its complement)
+    label = {clv.FEED[s.market]: s.status for s in last.selections
+             if s.market in clv.FEED and s.line == clv.MARKETS[clv.FEED[s.market]][1]}  # fmt: skip
     return sc.EdgeStrip(milestone=last.milestone, generated_at=_utc(last.generated_at), rows=[
         sc.EdgeStripRow(market=x.market, selection=x.selection, ours=x.ours,
                         market_p=x.decision_p, odds=x.odds, books=x.books, ev=x.ev,
-                        edge=x.edge, close_p=x.close_p, clv=x.clv, won=x.won)
+                        edge=x.edge, close_p=x.close_p, clv=x.clv, won=x.won,
+                        status=label.get(x.market))
         for x in sels
     ])  # fmt: skip
 

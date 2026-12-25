@@ -59,6 +59,9 @@ class Gate:
     seed: int
     digest: str
     exclude_leagues: tuple[int, ...] = ()  # provider ids left out (2026-12-06 amendment)
+    # tier -> shown market names left out (D158, 2026-12-25: markets first served after
+    # registration in competitions already in the population)
+    exclude_markets: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
 
 def load(path: Path = GATE_FILE) -> Gate:
@@ -73,6 +76,8 @@ def load(path: Path = GATE_FILE) -> Gate:
         ece_quantile=float(g["ece_quantile"]), boot=int(g["boot"]),
         seed=int(g["seed"]), digest=hashlib.sha256(raw).hexdigest(),
         exclude_leagues=tuple(int(x) for x in g.get("exclude_leagues", [])),
+        exclude_markets=tuple((str(t), tuple(FEED[m] for m in ms))
+                              for t, ms in (g.get("exclude_markets") or {}).items()),
     )  # fmt: skip
 
 
@@ -81,12 +86,15 @@ def in_window(x: Selection, g: Gate) -> bool:
             and g.window_from <= x.kickoff < g.window_to)  # fmt: skip
 
 
-def population(sels: Sequence[Selection], fc: Sequence[stats.FcRow],
-               excluded: set[int]) -> tuple[list[Selection], list[stats.FcRow]]:  # fmt: skip
+def population(sels: Sequence[Selection], fc: Sequence[stats.FcRow], excluded: set[int],
+               dropped: frozenset[tuple[int, str]] = frozenset(),
+               ) -> tuple[list[Selection], list[stats.FcRow]]:  # fmt: skip
     """The test's population: selections and forecast rows of matches not in `excluded` (the
-    matches of `Gate.exclude_leagues`, resolved by the caller)."""
-    return ([x for x in sels if x.match_id not in excluded],
-            [r for r in fc if r[0] not in excluded])  # fmt: skip
+    matches of `Gate.exclude_leagues`, resolved by the caller), less the (match, market) pairs
+    in `dropped` (`Gate.exclude_markets`, resolved by the caller from each match's tier)."""
+    return ([x for x in sels if x.match_id not in excluded
+             and (x.match_id, x.market) not in dropped],
+            [r for r in fc if r[0] not in excluded and (r[0], r[1]) not in dropped])  # fmt: skip
 
 
 def progress(sels: Sequence[Selection], g: Gate, now: datetime) -> dict[str, Any]:

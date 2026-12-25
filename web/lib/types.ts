@@ -266,7 +266,7 @@ export interface EdgeView {
 }
 export interface EdgeStripRow {
   market: string; selection: string; ours: number; market_p: number; odds: number; books: number; ev: number; edge: number;
-  close_p: number | null; clv: number | null; won: boolean | null;
+  close_p: number | null; clv: number | null; won: boolean | null; status?: string | null;
 }
 export interface EdgeStrip { milestone: string; generated_at: string; rows: EdgeStripRow[] }
 

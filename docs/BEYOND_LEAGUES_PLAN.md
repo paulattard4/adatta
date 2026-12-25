@@ -10005,6 +10005,25 @@ failed their holdout, served blended.**
 - Dev run booked for Sunday 2026-12-27 (`uv run python -m adatta.eval.cup_blend dev`, after
   D154 on the 25th and D157 on the 26th), then `record` if checks 1 and the tail pass.
 
+**Part 7 built (2026-12-25, owner: "Build part 7"): value picks and alerts everywhere, labelled.**
+- Found: nothing filtered picks or alerts by label. The Edge page, the match page's edge strip
+  and the Discord odds alerts (D124) already read every stored forecast, so every competition
+  and market served since part 1 was already in them, unlabelled.
+- Labels: the match page's edge strip shows each pick's market label (untested, failed; checked
+  carries none), and each Discord alert marks a market's block "(untested)" or "(failed)" under
+  its fair prices, with the footer saying what they mean. Value stays starred whatever the label.
+- The sealed tests: D80's edge test took every match outside its excluded leagues, so the
+  internationals' over/under and BTTS that part 1 first served on 2026-12-24 had entered it.
+  Amended 2026-12-25 (`config/edge_live_gate.yml`, before the window closes and before any CLV
+  figure was read, under D158's "nothing added here enters them"): `exclude_markets` leaves
+  the national tier's OU2.5 and BTTS out by (match, market), and the 78 baseline cups (part 5) are
+  added to `exclude_leagues` before any is served (280 ids). The Edge page's analytics keep
+  every competition; only the test's population is held to its registration.
+- Code: `adatta/edge/gate.py`, `adatta/api/views.py` (`edge_dropped`, the strip's labels),
+  `adatta/cli.py` (`edge-verdict`), `adatta/capture/odds_alert.py`, the match page. Tests:
+  `tests/test_edge_labels.py`, `tests/test_p6a_live.py` (the 280 ids and the dropped markets).
+  Checked on real data: a Danish Superliga match's strip carries "failed" on all seven picks.
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16; done):** Phase 3 came next. Stage A finished the A1 run and A2,

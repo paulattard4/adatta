@@ -34,6 +34,8 @@ from adatta.config import Settings
 from adatta.db import models
 
 JOB = "odds_alert"
+Probs = dict[tuple[str, float | None, str], float]  # (market, line, selection) -> probability
+Labels = dict[tuple[str, float | None], str]  # (market, line) -> its label
 # Odds found longer ago than this are not posted (a failed post is retried for a few ticks only)
 LOOKBACK = timedelta(hours=1)
 # (market, line, header, ((odds_snapshot selection, forecast selection, column), ...))
@@ -48,7 +50,10 @@ EMBEDS, CHARS, FIELDS = 10, 6000, 25
 SHORT = {"Marathonbet": "Marath", "BetVictor": "BetVic", "Betfair": "Bfair",
          "William Hill": "WHill", "Pinnacle": "Pinn", "Dafabet": "Dafa", "Unibet": "Unibet",
          "Bwin": "Bwin", "10Bet": "10Bet", "888Sport": "888"}  # fmt: skip
-FOOTER = "* best price above our fair price · fair = 1 / our probability"
+FOOTER = ("* best price above our fair price · fair = 1 / our probability · untested: never "
+          "tested for that market · failed: failed its test, forecast all the same")  # fmt: skip
+# D158 part 7: a market's label (adatta.sim.market_status) as the alert shows it; checked: none
+TAGS = {"not_checked": "untested", "failed": "failed"}
 
 # API-Football's country names -> flag; the home nations and the regions by name
 _TAG = {"England": "eng", "Scotland": "sct", "Wales": "wls"}
@@ -149,10 +154,11 @@ def _first_empty_try(session: Session, ids: list[int]) -> dict[int, datetime]:
     return out
 
 
-def _forecasts(session: Session, ids: list[int]) -> dict[int, dict[tuple[str, float | None, str],
-                                                                   float]]:  # fmt: skip
+def _forecasts(session: Session, ids: list[int], labels: dict[int, Labels] | None = None
+               ) -> dict[int, dict[tuple[str, float | None, str], float]]:  # fmt: skip
     """Each market's latest published probabilities per match (the projection run that wrote
-    it last, as the dashboard shows it)."""
+    it last, as the dashboard shows it); with `labels`, each market's label is filled in too
+    (D158 part 7)."""
     MP = models.MarketProjection
     rows: dict[int, list[models.MarketProjection]] = defaultdict(list)
     for part in normalize.chunks(ids):
@@ -167,6 +173,9 @@ def _forecasts(session: Session, ids: list[int]) -> dict[int, dict[tuple[str, fl
         }  # each market's latest run
         out[mid] = {(r.market_type, r.line, r.selection): r.probability
                     for r in rs if r.projection_run_id == last[r.market_type]}  # fmt: skip
+        if labels is not None:
+            labels[mid] = {(r.market_type, r.line): r.status for r in rs
+                           if r.projection_run_id == last[r.market_type] and r.status}  # fmt: skip
     return out
 
 
@@ -185,9 +194,11 @@ def _row(label: str, cells: Iterable[str]) -> str:
 
 
 def table(prices: list[models.OddsSnapshot],
-          probs: dict[tuple[str, float | None, str], float]) -> str:  # fmt: skip
+          probs: dict[tuple[str, float | None, str], float],
+          labels: Labels | None = None) -> str:  # fmt: skip
     """One match's markets, monospaced: per market a header, the best price (starred when above
-    our fair price), its bookmaker, and our fair price where we serve the market."""
+    our fair price), its bookmaker, and our fair price where we serve the market, marked
+    untested or failed where the market has not passed its test (D158 part 7)."""
     lines: list[str] = []
     for market, line, header, sels in MARKETS:
         best: list[tuple[float, str] | None] = []
@@ -209,6 +220,9 @@ def table(prices: list[models.OddsSnapshot],
                                  for b in best]))  # fmt: skip
         if fair:
             lines.append(_row("fair", [f"{1 / q:.2f} " for q in ours if q is not None]))
+            tag = TAGS.get((labels or {}).get((market, line), ""))
+            if tag:
+                lines.append(f"      ({tag})")
     return "\n".join(lines)
 
 
@@ -224,14 +238,12 @@ class Match:
     kickoff: datetime
 
 
-Probs = dict[tuple[str, float | None, str], float]  # (market, line, selection) -> probability
-
-
 def _field(m: Match, prices: list[models.OddsSnapshot], probs: Probs,
-           zone: ZoneInfo) -> dict[str, Any]:  # fmt: skip
+           zone: ZoneInfo, labels: Labels | None = None) -> dict[str, Any]:  # fmt: skip
     books = len({p.bookmaker for p in prices})
     when = m.kickoff.astimezone(zone).strftime("%a %d %b · %H:%M")
-    value = f"🕒 {when} · {books} bookmaker{'s' * (books != 1)}\n```\n{table(prices, probs)}\n```"
+    body = table(prices, probs, labels)
+    value = f"🕒 {when} · {books} bookmaker{'s' * (books != 1)}\n```\n{body}\n```"
     return {"name": f"{m.home} v {m.away}"[:256], "value": value[:1024], "inline": False}
 
 
@@ -307,9 +319,11 @@ def messages(session: Session, todo: list[tuple[int, int]], tz: str
             info[int(mid)] = Match(int(mid), country or "World", comp, tier or "", level or "",
                                    home, away, _utc(k))  # fmt: skip
     zone = ZoneInfo(tz or "UTC")
-    probs = _forecasts(session, ids)
+    labels: dict[int, Labels] = {}
+    probs = _forecasts(session, ids, labels)
     prices = _prices(session, [c for _, c in todo])
-    fields = {mid: _field(info[mid], prices.get(cap, []), probs.get(mid, {}), zone)
+    fields = {mid: _field(info[mid], prices.get(cap, []), probs.get(mid, {}), zone,
+                          labels.get(mid))
               for mid, cap in todo if mid in info}  # fmt: skip
     return payloads(embeds([info[m] for m in fields], fields))
 

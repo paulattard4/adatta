@@ -71,6 +71,14 @@ edge_live_gate:
   # The second divisions judged as their own leagues (D152), served or rejected, every regional
   # group and the renamed divisions' new ids, added 2026-12-23 before any is served: the 67 of
   # config/tier2.yml (70 ids)
+  # D158 (owner, 2026-12-24, "Approve D158": every competition projected, the sealed tests
+  # unchanged and nothing added by D158 entering them), amended 2026-12-25 before the window
+  # closes and before any CLV figure was read: the baseline countries' 78 cups of
+  # config/baseline_cups.yml (part 5), added before any is served; and the markets D158 part 1
+  # first served on 2026-12-24 for competitions already in the population, left out by tier
+  # (`exclude_markets`): the senior men's internationals' over/under and BTTS (Stage D v1
+  # served 1X2 only when the test was registered).
+  exclude_markets: {national: ["OU", "BTTS"]}
   exclude_leagues: [41, 42, 393, 392, 207, 197, 318, 103, 113, 210, 373, 283, 286,
                     333, 106, 342, 172, 332, 271, 244, 315, 389, 357, 383, 365, 164, 419,
                     758, 394, 408, 110, 664, 371, 362, 327, 310, 116, 312,
@@ -86,4 +94,10 @@ edge_live_gate:
                     284, 287, 334, 107, 343, 173, 506, 272, 1087, 316, 317, 388, 358, 382, 364,
                     165, 418, 395, 407, 111, 372, 361, 326, 311, 117, 129, 72, 266, 240, 243,
                     251, 282, 269, 300, 263, 163, 99, 293, 308, 303, 291, 297, 637, 275, 324,
-                    887, 888, 889, 201, 187, 828, 289, 236, 356, 699]
+                    887, 888, 889, 201, 187, 828, 289, 236, 356, 699,
+                    707, 708, 655, 809, 654, 709, 220, 420, 486, 812, 519, 147, 314, 1221, 174,
+                    656, 212, 1021, 321, 852, 347, 121, 246, 899, 530, 672, 837, 1042, 199, 273,
+                    167, 168, 639, 359, 360, 546, 384, 385, 659, 498, 818, 665, 819, 658, 1176,
+                    661, 839, 756, 821, 1050, 674, 90, 543, 559, 757, 1019, 557, 105, 108, 727,
+                    96, 550, 97, 555, 285, 185, 181, 732, 680, 375, 115, 209, 206, 551, 335,
+                    678, 112, 738]

@@ -84,3 +84,27 @@ def test_warming_builds_each_view_once_and_closes_its_sessions() -> None:
     w.warm({"a": lambda _: 1, "b": lambda _: 2}).join(timeout=5)
     assert w.get("a", lambda _: 9) == 1 and w.get("b", lambda _: 9) == 2
     assert FakeSession.closed - before == 2
+
+
+def test_kept_views_are_rebuilt_every_interval_with_no_call() -> None:
+    """2026-12-26: the bets page's default was first opened hours after its last build and
+    served that old; with `every`, each kept view (warmed or since opened) is rebuilt anyway."""
+    w = _warm([T0])
+    built = {"a": 0, "b": 0}
+
+    def make(k: str) -> Any:
+        def f(_: Any) -> int:
+            built[k] += 1
+            return built[k]
+
+        return f
+
+    t = w.warm({"a": make("a")}, every=timedelta(milliseconds=20))
+    w.get("b", make("b"))  # opened later: kept and rebuilt too
+    deadline = datetime.now(UTC) + timedelta(seconds=5)
+    while (built["a"] < 3 or built["b"] < 3) and datetime.now(UTC) < deadline:
+        threading.Event().wait(0.01)
+    w.stop.set()
+    t.join(timeout=5)
+    assert built["a"] >= 3 and built["b"] >= 3
+    assert w.get("a", lambda _: 0) >= 3  # served from the latest build

@@ -49,7 +49,7 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
     `keep_warm`: the slow default views are kept and rebuilt in the background
     (`adatta.api.warm`), and built once at start-up: fixtures, played and bets; the edge page
     unfiltered; ops, coverage, teams and knockouts. The digest is not kept: it is posted."""
-    from adatta.api.warm import Warm
+    from adatta.api.warm import TTL, Warm
 
     app = FastAPI(title="adatta dashboard API", docs_url=None, redoc_url=None)
     kept = Warm(sessions, clock) if keep_warm else None
@@ -434,7 +434,8 @@ def create_app(sessions: Callable[[], Session], ctx: views.Context,
                    ("edge", "T-24h", "consensus"): edge_at("T-24h", "consensus"),
                    "ops": ops_now, "coverage": all_coverage, "knockouts": all_knockouts,
                    "teams": lambda s: tm.listing(s, team_cache),
-                   "backtests": lambda _: bt.listing(explorer)})  # fmt: skip
+                   "backtests": lambda _: bt.listing(explorer)},
+                  every=TTL)  # fmt: skip
     return app
 
 

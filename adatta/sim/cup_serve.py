@@ -116,7 +116,8 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
             fits[b] = (runs[fam.name][b], fit)
         fit = fits[b][1]
         conf = fam.config()
-        goals = max(20, conf.max_goals(b)) if hasattr(conf, "max_goals") else 20
+        goals = (max(cb.MAX_GOALS, conf.max_goals(b)) if hasattr(conf, "max_goals")
+                 else cb.MAX_GOALS)  # fmt: skip
         low, depth = cb.lowest(list(country.leagues), tier)
         teams = {t for m, _, _ in todo for t in (m.home_team_id, m.away_team_id)}
         side = _sides(session, country.leagues, teams, {y for _, _, y in todo}, tier)

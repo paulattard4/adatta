@@ -10039,6 +10039,49 @@ adjustments and sides outside the fitted divisions are scored as average. The ch
 that M, but it is not the gate's model. Raised to the owner; nothing changed or rerun. The
 report's commit carries "-dirty" (an uncommitted docs note; no code).
 
+**Part 5's dev rerun, 2026-12-26 (owner: "Fix and rerun"; 9b1a11b; weights not recorded).** The
+draw mass floored (9b1a11b), the same 19,917 dev ties, the first report kept as
+reports/cup_blend/dev_first.json. The cup terms now fit: h falls from 0.51 (2019) to 0.20 (2024),
+s 1.01-1.09, sides two or more divisions below attack -0.29 to -0.34 and defence -0.66 to -0.71
+(serving fit: h 0.214, s 1.053, -0.294, -0.713; no tie needs the one-below offsets). Leakage 70
+checked, none changed. Check 1 passes (worst 4.4e-16); check 2 passes in every class:
+
+| class | ties | model | base | blend | w (served) |
+|---|---|---|---|---|---|
+| same | 2,988 | 1.0166 | 1.0793 | 1.0159 | 0.788 |
+| home_higher | 883 | 0.7836 | 0.7877 | 0.7589 | 0.560 |
+| away_higher | 1,311 | 0.9130 | 0.9168 | 0.8920 | 0.582 |
+| home_outside | 3,182 | 0.7684 | 0.7838 | 0.7581 | 0.466 |
+| away_outside | 1,270 | 0.7657 | 0.7912 | 0.7591 | 0.615 |
+| both_outside | 7,338 | 1.0527 | 1.0525 | 1.0423 | 0.274 |
+
+Pooled w 0.436. **The tail check fails:** the worst tie leaves 0.0034 of its mass beyond the score
+grid against max_tail 0.001 (config/baseline_cups_gate.yml). Two ties exceed it, both Welsh cup ties
+of a top side against a side outside the fitted divisions (away_outside, 2023 and 2024); the next
+worst is 0.00018. So the weights are not recorded and the cups are not served. Raised to the owner;
+nothing changed or rerun.
+
+**Part 5's third dev run, 2026-12-26 (owner: "Widen the grid, rerun"; weights recorded, model_run
+810, provisional).** Cup ties' score grid widened from 20 to 30 goals a side (`cup_blend.MAX_GOALS`,
+used by the dev run and cup_serve; no gate value changed). Run on 9b1a11b plus that uncommitted
+change (the report says "-dirty"; the commit was not allowed in the session); the second report
+kept as reports/cup_blend/dev_second.json. Terms as the second run (serving h 0.214, s 1.053,
+-0.294, -0.713). Check 1 passes (worst 4.4e-16), the tail check passes (worst 3.3e-7 < 0.001),
+leakage 70 checked, none changed; check 2 passes in every class, so none is served at w = 0. 1X2 log
+loss, the blend minus base rates [95% interval], and the served w:
+
+| class | ties | blend minus base | w (served) |
+|---|---|---|---|
+| same | 2,988 | -0.0634 [-0.0742, -0.0525] | 0.788 |
+| home_higher | 883 | -0.0289 [-0.0469, -0.0109] | 0.560 |
+| away_higher | 1,311 | -0.0248 [-0.0384, -0.0113] | 0.582 |
+| home_outside | 3,182 | -0.0257 [-0.0315, -0.0198] | 0.465 |
+| away_outside | 1,270 | -0.0321 [-0.0428, -0.0214] | 0.615 |
+| both_outside | 7,338 | -0.0102 [-0.0125, -0.0079] | 0.274 |
+
+Pooled w 0.435. In-sample on dev: a sanity bar, not proof; the live read (O54) decides after
+2027-07-07. Cup ties are served from the next capture tick, blended, labelled failed.
+
 **Part 7 built (2026-12-25, owner: "Build part 7"): value picks and alerts everywhere, labelled.**
 - Found: nothing filtered picks or alerts by label. The Edge page, the match page's edge strip
   and the Discord odds alerts (D124) already read every stored forecast, so every competition
@@ -10184,6 +10227,29 @@ League in Europe from 2 March, friendlies).
 - *Order:* commit; the dev fit once, locally, not on a Monday and not beside another run; then
   the holdout workflow on GitHub (about 2 to 3 hours); the Monday refits then serve from the
   week before 26 February.
+
+**D159's dev fit, 2026-12-26 (once, locally, 9b1a11b; weights recorded, model_run 809,
+provisional).** 1,151 dev matches (2023-2024) from D118's 55 stored v2 refits; nothing refitted.
+Check 1 passes (worst |sum - 1|: matrix 5.6e-16, 1X2 6.7e-16, OU 2.5 4.4e-16, BTTS 6.7e-16), check 2
+passes (each class of 100+ no worse than B_c), leakage 0 of 1,151. Weights (raw, shrunk to the
+pooled 0.956 with 300 matches) and score log loss, blend / B_c:
+
+| class | matches | w (raw) | blend | B_c |
+|---|---|---|---|---|
+| new-new | 9 | 0.949 (0.698) | 3.357 | 3.427 |
+| new-developing | 21 | 0.927 (0.506) | 3.683 | 6.289 |
+| new-established | 5 | 0.940 (0.000) | 4.064 | 3.713 |
+| developing-new | 29 | 0.921 (0.563) | 3.497 | 3.752 |
+| developing-developing | 228 | 0.975 (1.000) | 3.020 | 3.421 |
+| developing-established | 106 | 0.968 (1.000) | 2.858 | 3.689 |
+| established-new | 10 | 0.948 (0.704) | 3.358 | 3.540 |
+| established-developing | 127 | 0.901 (0.773) | 2.934 | 3.245 |
+| established-established | 616 | 0.986 (1.000) | 2.887 | 3.446 |
+
+Reported, 1X2 (negative is better): the blend minus B_elo, log loss -0.1028 [-0.1281, -0.0774]
+(-11.2%), RPS -0.0326 [-0.0407, -0.0246] (-16.5%); v2 minus B_elo -10.8% and -15.9%; the blend
+minus v2, log loss -0.0044 [-0.0071, -0.0016], RPS -0.0011 [-0.0016, -0.0006]. In-sample: a
+sanity bar, not proof. The holdout dispatched once on GitHub (run 51930867721).
 
 **Men's youth internationals, served blended: drafted and approved (D160, 2026-12-26, owner:
 "draft the youth internationals blend", then "Approve D160": each band its own side; the holdout

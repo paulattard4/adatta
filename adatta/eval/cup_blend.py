@@ -112,7 +112,8 @@ def collect(job: tuple[bc.Country, tuple[int, ...], int]) -> tuple[pl.DataFrame,
                 div_a = tier.get(low, 1) + 1
             rows.append({"match_id": r["match_id"], "as_of": at, **p,
                          "cls": cb.tie_class(p["out_h"], p["out_a"], div_h, div_a)})  # fmt: skip
-    goals = max(20, conf.max_goals(country.bundle)) if hasattr(conf, "max_goals") else 20
+    goals = (max(cb.MAX_GOALS, conf.max_goals(country.bundle)) if hasattr(conf, "max_goals")
+             else cb.MAX_GOALS)  # fmt: skip
     schema: dict[str, Any] = {"match_id": pl.Int64, "as_of": pl.Datetime("us", "UTC"),
               **dict.fromkeys(cb.SIDE, pl.Float64), "out_h": pl.Boolean, "out_a": pl.Boolean,
               "cls": pl.String}  # fmt: skip

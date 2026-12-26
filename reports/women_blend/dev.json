@@ -1,0 +1,356 @@
+{
+ "decision": "D159",
+ "period": "dev",
+ "at": "2026-12-26T09:52:07+00:00",
+ "line": "women",
+ "gate_hash": "a9253d29c912856cb6d0dbef7665f0424bebacace2e1a98fd8ee3e27802f4ab9",
+ "data_hash": "152c4032b5f678a8b3ad57e3bcb41f529158d1aaacaea8cdb5f1e98cc141117c",
+ "matches": 1151,
+ "refits": 55,
+ "weights": {
+  "w": {
+   "new-new": 0.9485213011426907,
+   "new-developing": 0.9265776388972513,
+   "new-established": 0.9403578915234826,
+   "developing-new": 0.9214032440891162,
+   "developing-developing": 0.9750173426414058,
+   "developing-established": 0.9675102387060646,
+   "established-new": 0.9479152033714568,
+   "established-developing": 0.9014821570058597,
+   "established-established": 0.9855995162823824
+  },
+  "raw": {
+   "new-new": 0.6982139042699156,
+   "new-developing": 0.5058221510169273,
+   "new-established": 0.0,
+   "developing-new": 0.5631900134709324,
+   "developing-developing": 1.0,
+   "developing-established": 1.0,
+   "established-new": 0.7044556130489432,
+   "established-developing": 0.7726277490302351,
+   "established-established": 1.0
+  },
+  "n": {
+   "new-new": 9,
+   "new-developing": 21,
+   "new-established": 5,
+   "developing-new": 29,
+   "developing-developing": 228,
+   "developing-established": 106,
+   "established-new": 10,
+   "established-developing": 127,
+   "established-established": 616
+  },
+  "pooled": 0.956030523048874,
+  "shrink_k": 300.0
+ },
+ "zeroed": [],
+ "classes": {
+  "new-new": {
+   "n": 9,
+   "blend": 3.356829461821068,
+   "base": 3.4271874330418712,
+   "checked": false,
+   "passed": true,
+   "w": 0.9485213011426907,
+   "raw": 0.6982139042699156,
+   "margins_blend": {
+    "n": 9,
+    "observed": 0.2222222222222222,
+    "predicted": 0.43107216555775807,
+    "lo": 0.1665142042782875,
+    "hi": 0.6956301268372287,
+    "inside": true
+   },
+   "margins_model": {
+    "n": 9,
+    "observed": 0.2222222222222222,
+    "predicted": 0.43728251397376666,
+    "lo": 0.17304066926591605,
+    "hi": 0.7015243586816173,
+    "inside": true
+   }
+  },
+  "new-developing": {
+   "n": 21,
+   "blend": 3.683301815551299,
+   "base": 6.288954270810722,
+   "checked": false,
+   "passed": true,
+   "w": 0.9265776388972513,
+   "raw": 0.5058221510169273,
+   "margins_blend": {
+    "n": 21,
+    "observed": 0.19047619047619047,
+    "predicted": 0.42176848040572196,
+    "lo": 0.26620367921253585,
+    "hi": 0.5773332815989081,
+    "inside": false
+   },
+   "margins_model": {
+    "n": 21,
+    "observed": 0.19047619047619047,
+    "predicted": 0.4282125774269871,
+    "lo": 0.27619222987513375,
+    "hi": 0.5802329249788405,
+    "inside": false
+   }
+  },
+  "new-established": {
+   "n": 5,
+   "blend": 4.064359286190472,
+   "base": 3.713198988676786,
+   "checked": false,
+   "passed": false,
+   "w": 0.9403578915234826,
+   "raw": 0.0,
+   "margins_blend": {
+    "n": 5,
+    "observed": 0.2,
+    "predicted": 0.4063829761121781,
+    "lo": 0.06624520752584973,
+    "hi": 0.7465207446985065,
+    "inside": true
+   },
+   "margins_model": {
+    "n": 5,
+    "observed": 0.2,
+    "predicted": 0.4104621908793926,
+    "lo": 0.07251484437093847,
+    "hi": 0.7484095373878468,
+    "inside": true
+   }
+  },
+  "developing-new": {
+   "n": 29,
+   "blend": 3.497224348681997,
+   "base": 3.751951247896162,
+   "checked": false,
+   "passed": true,
+   "w": 0.9214032440891162,
+   "raw": 0.5631900134709324,
+   "margins_blend": {
+    "n": 29,
+    "observed": 0.3103448275862069,
+    "predicted": 0.372948241570173,
+    "lo": 0.23179040064476583,
+    "hi": 0.5141060824955801,
+    "inside": true
+   },
+   "margins_model": {
+    "n": 29,
+    "observed": 0.3103448275862069,
+    "predicted": 0.3770585379895158,
+    "lo": 0.23677871928645405,
+    "hi": 0.5173383566925776,
+    "inside": true
+   }
+  },
+  "developing-developing": {
+   "n": 228,
+   "blend": 3.0203559291154853,
+   "base": 3.4207820926737664,
+   "checked": true,
+   "passed": true,
+   "w": 0.9750173426414058,
+   "raw": 1.0,
+   "margins_blend": {
+    "n": 228,
+    "observed": 0.17543859649122806,
+    "predicted": 0.20642529651423802,
+    "lo": 0.1660553167851762,
+    "hi": 0.24679527624329983,
+    "inside": true
+   },
+   "margins_model": {
+    "n": 228,
+    "observed": 0.17543859649122806,
+    "predicted": 0.20532388290724712,
+    "lo": 0.16525230180973255,
+    "hi": 0.2453954640047617,
+    "inside": true
+   }
+  },
+  "developing-established": {
+   "n": 106,
+   "blend": 2.858294597672772,
+   "base": 3.6894049357522576,
+   "checked": true,
+   "passed": true,
+   "w": 0.9675102387060646,
+   "raw": 1.0,
+   "margins_blend": {
+    "n": 106,
+    "observed": 0.19811320754716982,
+    "predicted": 0.1944560700611536,
+    "lo": 0.1364913641631283,
+    "hi": 0.2524207759591789,
+    "inside": true
+   },
+   "margins_model": {
+    "n": 106,
+    "observed": 0.19811320754716982,
+    "predicted": 0.19117372945650296,
+    "lo": 0.1340223146706308,
+    "hi": 0.24832514424237512,
+    "inside": true
+   }
+  },
+  "established-new": {
+   "n": 10,
+   "blend": 3.35788944382845,
+   "base": 3.5398187069994216,
+   "checked": false,
+   "passed": true,
+   "w": 0.9479152033714568,
+   "raw": 0.7044556130489432,
+   "margins_blend": {
+    "n": 10,
+    "observed": 0.3,
+    "predicted": 0.3403696322427621,
+    "lo": 0.1068016470209684,
+    "hi": 0.5739376174645558,
+    "inside": true
+   },
+   "margins_model": {
+    "n": 10,
+    "observed": 0.3,
+    "predicted": 0.33883962079205543,
+    "lo": 0.10702259490720581,
+    "hi": 0.5706566466769051,
+    "inside": true
+   }
+  },
+  "established-developing": {
+   "n": 127,
+   "blend": 2.934385963707221,
+   "base": 3.244966493092799,
+   "checked": true,
+   "passed": true,
+   "w": 0.9014821570058597,
+   "raw": 0.7726277490302351,
+   "margins_blend": {
+    "n": 127,
+    "observed": 0.2677165354330709,
+    "predicted": 0.2775701337927365,
+    "lo": 0.21909015197828804,
+    "hi": 0.3360501156071849,
+    "inside": true
+   },
+   "margins_model": {
+    "n": 127,
+    "observed": 0.2677165354330709,
+    "predicted": 0.27339058860446996,
+    "lo": 0.21698540270890346,
+    "hi": 0.3297957745000365,
+    "inside": true
+   }
+  },
+  "established-established": {
+   "n": 616,
+   "blend": 2.8869760018940775,
+   "base": 3.4460578687970673,
+   "checked": true,
+   "passed": true,
+   "w": 0.9855995162823824,
+   "raw": 1.0,
+   "margins_blend": {
+    "n": 616,
+    "observed": 0.18019480519480519,
+    "predicted": 0.18636853056868727,
+    "lo": 0.16308564797774547,
+    "hi": 0.20965141315962907,
+    "inside": true
+   },
+   "margins_model": {
+    "n": 616,
+    "observed": 0.18019480519480519,
+    "predicted": 0.18652573411115028,
+    "lo": 0.1633121818503961,
+    "hi": 0.20973928637190448,
+    "inside": true
+   }
+  }
+ },
+ "coherence": {
+  "matrix": 5.551115123125783e-16,
+  "1X2": 6.661338147750939e-16,
+  "OU 2.5": 4.440892098500626e-16,
+  "BTTS": 6.661338147750939e-16
+ },
+ "checks": {
+  "1 every blend matrix and market sums to 1": true,
+  "2 per class of 100+ dev matches, blend score log loss no worse than B_c (a fail serves the class at w = 0)": true,
+  "leakage: every refit's training ended before it, at or before the match": true
+ },
+ "passed": true,
+ "reported": {
+  "blend vs B_elo": {
+   "log loss": {
+    "n": 1151,
+    "mean": -0.10275316730043783,
+    "lo": -0.12806391692960978,
+    "hi": -0.07744241767126588,
+    "rel": -0.11225237755965758
+   },
+   "RPS": {
+    "n": 1151,
+    "mean": -0.03264152068844452,
+    "lo": -0.04071463355869469,
+    "hi": -0.024568407818194346,
+    "rel": -0.16509434717168117
+   }
+  },
+  "v2 vs B_elo": {
+   "log loss": {
+    "n": 1151,
+    "mean": -0.09837749482238266,
+    "lo": -0.1250477234867308,
+    "hi": -0.07170726615803451,
+    "rel": -0.10747218779044199
+   },
+   "RPS": {
+    "n": 1151,
+    "mean": -0.031507435691822815,
+    "lo": -0.03976201182763225,
+    "hi": -0.023252859556013382,
+    "rel": -0.15935836985795446
+   }
+  },
+  "blend vs v2": {
+   "log loss": {
+    "n": 1151,
+    "mean": -0.004375672478055182,
+    "lo": -0.007111440270602508,
+    "hi": -0.0016399046855078555,
+    "rel": -0.005355788025676964
+   },
+   "RPS": {
+    "n": 1151,
+    "mean": -0.0011340849966217082,
+    "lo": -0.0016360488189238822,
+    "hi": -0.0006321211743195341,
+    "rel": -0.006823332449949566
+   }
+  }
+ },
+ "margins": {
+  "blend": {
+   "n": 1151,
+   "observed": 0.19548218940052128,
+   "predicted": 0.21435241584776799,
+   "lo": 0.1964461053358746,
+   "hi": 0.23225872635966138,
+   "inside": false
+  },
+  "v2": {
+   "n": 1151,
+   "observed": 0.19548218940052128,
+   "predicted": 0.21372904353277325,
+   "lo": 0.19599615940165824,
+   "hi": 0.23146192766388826,
+   "inside": false
+  }
+ },
+ "bands": {}
+}

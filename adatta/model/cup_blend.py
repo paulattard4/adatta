@@ -120,6 +120,10 @@ def _nll(x: Arr, scored: pl.DataFrame, level: pl.DataFrame) -> float:
     return -total if np.isfinite(total) else BIG
 
 
+# goals per side in a cup tie's score grid (owner, 2026-12-26: "Widen the grid, rerun"): 20 left
+# 0.34% of two Welsh mismatches' mass beyond it (a top side against a club outside the fitted
+# divisions, about 11 goals expected); at 30 that mass is under 1e-5
+MAX_GOALS = 30
 DRAW_FLOOR = 1e-300
 BIG = 1e300  # a non-finite likelihood at a trial point: rejected by the line search
 

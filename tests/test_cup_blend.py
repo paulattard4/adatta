@@ -189,3 +189,12 @@ def test_the_dev_run_never_loads_the_holdout() -> None:
     assert int(g["serve_fit_seasons_to"]) < min(int(y) for y in base["holdout_seasons"])
     assert max(int(y) for y in base["dev_seasons"]) < min(int(y) for y in base["holdout_seasons"])
     assert datetime(2027, 1, 1, tzinfo=UTC).date() == g["live"]["from"]
+
+
+def test_the_cup_grid_holds_a_mismatch_within_the_tail_limit() -> None:
+    """2026-12-26: a top side against a club outside the fitted divisions, about 11 goals
+    expected, left 0.34% beyond a 20-goal grid; the cup grid keeps it under max_tail."""
+    limit = float(bc.gate()["max_tail"])
+    _, tail20 = dc.score_matrix(11.5, 0.4, -0.05, 20)
+    _, tail = dc.score_matrix(11.5, 0.4, -0.05, cb.MAX_GOALS)
+    assert tail20 > limit > tail

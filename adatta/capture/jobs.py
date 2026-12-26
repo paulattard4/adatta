@@ -64,6 +64,12 @@ MISSED_LOOKBACK = timedelta(days=2)
 DAILY_BUDGET_S = 480.0  # no new competition's daily jobs after this much of a run (timeout 14 min)
 RESULT_WAIT = timedelta(hours=2)  # a result is first asked for this long after kickoff
 RESULT_WINDOW = timedelta(days=3)  # and asked for again each tick until final, this long
+# The 5-minute results run (owner, 2026-12-26: "aim is faster results"): results.yml asks from
+# FAST_RESULT_WAIT, as a typical match ends 1h52-1h55 after kickoff; the 15-minute tick's own
+# results step stays the backstop. One advisory lock keeps the two from writing the same
+# match's result at once (Postgres only; a test database needs none).
+FAST_RESULT_WAIT = timedelta(minutes=110)
+RESULTS_LOCK = 72017334
 DISPATCH_EVERY = timedelta(hours=1)  # a due refit is dispatched again after this long
 # A national-team competition is captured from this long before its current season's start
 # to this long after its end; outside that, only the daily /leagues check is made (D35).
@@ -497,13 +503,29 @@ def capture_detail(session: Session, client: ApiFootballClient, comp: Competitio
 # --------------------------------------------------------------------------- per-match jobs
 
 
+def results_lock(session: Session, wait: bool) -> bool:
+    """Take the results lock for this transaction (released at commit); `wait=False` gives up
+    at once and says so. Only on Postgres."""
+    from sqlalchemy import text
+
+    if session.get_bind().dialect.name != "postgresql":
+        return True
+    if wait:
+        session.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": RESULTS_LOCK})
+        return True
+    got = session.scalar(text("SELECT pg_try_advisory_xact_lock(:k)"), {"k": RESULTS_LOCK})
+    return bool(got)
+
+
 def capture_results(
-    session: Session, client: ApiFootballClient, comps: list[Competition], now: datetime
+    session: Session, client: ApiFootballClient, comps: list[Competition], now: datetime,
+    wait: timedelta = RESULT_WAIT,
 ) -> int:  # fmt: skip
     """Every tick: the final score and detail (team stats incl. xG, coaches) of matches that
     kicked off RESULT_WAIT to RESULT_WINDOW ago and aren't final yet, 20 per /fixtures?ids
     request, so a results-triggered refit (D33) has them within the hour. The daily calendar
-    refresh stays the backstop. Returns the number of matches that are now final."""
+    refresh stays the backstop. Returns the number of matches that are now final. `wait`:
+    the 5-minute results run asks from FAST_RESULT_WAIT."""
     M, S, C, D = models.Match, models.Season, models.Competition, models.MatchDetail
     country = {str(c.league_id): c.country for c in comps}
     rows = session.execute(
@@ -511,7 +533,7 @@ def capture_results(
         .join(S, S.season_id == M.season_id)
         .join(C, C.competition_id == S.competition_id)
         .where(C.source_id == SOURCE_ID, C.source_ref.in_(list(country)),
-               M.kickoff_time <= now - RESULT_WAIT, M.kickoff_time >= now - RESULT_WINDOW)
+               M.kickoff_time <= now - wait, M.kickoff_time >= now - RESULT_WINDOW)
     ).all()  # fmt: skip
     open_ = {int(m.source_ref): (m, season, ref) for m, season, ref in rows
              if m.status not in normalize.FINISHED and m.status not in afc.NO_MATCH}  # fmt: skip
@@ -894,7 +916,8 @@ def run_capture(
                 )
                 or []
             )
-        final = step("results", "all", lambda: capture_results(session, client, comps, now))
+        final = step("results", "all", lambda: results_lock(session, True)
+                     and capture_results(session, client, comps, now))  # fmt: skip
         report.actions["results_final"] += final or 0
         if refits_due is not None and dispatch is not None:
             step("refits", "all", lambda: dispatch_refits(session, now, refits_due, dispatch))
@@ -1008,3 +1031,29 @@ def run_capture(
         pass
     report.requests = client.requests_made - start_requests
     return report
+
+
+def run_results(
+    session: Session, client: ApiFootballClient, comps: list[Competition],
+    now: datetime | None = None,
+) -> tuple[str, int]:  # fmt: skip
+    """The 5-minute results run (results.yml): only the results step, from FAST_RESULT_WAIT,
+    logged as `results_fast`. Skips when the full tick holds the lock. Returns (what it did,
+    requests); raises on quota or a job error, so the workflow fails visibly."""
+    now = now or datetime.now(UTC)
+    before = client.requests_made
+    try:
+        if not results_lock(session, wait=False):
+            session.rollback()
+            return "busy: the full tick is writing results", 0
+        final = capture_results(session, client, comps, now, wait=FAST_RESULT_WAIT)
+        _log(session, "results_fast", "all", now, "ok", client.requests_made - before,
+             str(final))  # fmt: skip
+        session.commit()
+    except Exception as exc:
+        session.rollback()
+        _log(session, "results_fast", "all", now, "error", client.requests_made - before,
+             str(exc))  # fmt: skip
+        session.commit()
+        raise
+    return f"{final} final", client.requests_made - before

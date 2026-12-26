@@ -281,3 +281,50 @@ def test_a_due_refit_is_dispatched_at_most_hourly(tmp_path: Path) -> None:
     due["items"] = []
     tick(t + timedelta(hours=3))
     assert len(sent) == 2
+
+
+def test_the_five_minute_run_stores_a_result_from_1h50(tmp_path: Path) -> None:
+    """2026-12-26 (owner: "aim is faster results"): results.yml asks from FAST_RESULT_WAIT,
+    every five minutes, and logs `results_fast`; a final match is not asked again."""
+    import httpx
+    from sqlalchemy import select
+    from sqlalchemy.orm import Session
+    from test_capture import COMP
+
+    from adatta.adapters.api_football import ApiFootballClient
+    from adatta.adapters.quota import QuotaPlanner
+    from adatta.capture import jobs
+    from adatta.config import Settings
+
+    h = Harness(tmp_path)
+    final = {"on": False}
+    base = h.api.fixture
+
+    def fixture(fid: int, kickoff: datetime) -> dict[str, Any]:
+        f = base(fid, kickoff)
+        if final["on"]:
+            f["fixture"]["status"] = {"short": "FT"}
+            f["goals"] = {"home": 2, "away": 1}
+            f["score"] = {"halftime": {"home": 1, "away": 0}, "fulltime": {"home": 2, "away": 1}}
+        return f
+
+    def fast(now: datetime) -> tuple[str, int]:
+        h.now = now
+        mock = httpx.MockTransport(lambda r: h.api.handler(r, h.now))
+        http = httpx.Client(base_url="https://example.test", transport=mock)
+        client = ApiFootballClient(Settings(), LocalStore(tmp_path), QuotaPlanner(7500, 300),
+                                   http=http, clock=lambda: h.now)  # fmt: skip
+        with Session(h.engine) as s:
+            return jobs.run_results(s, client, [COMP], now=now)
+
+    h.api.fixture = fixture  # type: ignore[method-assign]
+    h.tick(CK - timedelta(days=2))  # calendar: the match row exists
+    assert fast(CK + timedelta(minutes=105)) == ("0 final", 0)  # too early to ask
+    assert fast(CK + timedelta(minutes=110)) == ("0 final", 1)  # asked, not final yet
+    final["on"] = True
+    assert fast(CK + timedelta(minutes=115)) == ("1 final", 1)
+    assert h.count(models.MatchResult) == 1 and h.count(models.MatchDetail) == 1
+    assert fast(CK + timedelta(minutes=120)) == ("0 final", 0)  # final: not asked again
+    with Session(h.engine) as s:
+        logged = s.scalars(select(models.CaptureLog.job)).all()
+    assert logged.count("results_fast") == 4

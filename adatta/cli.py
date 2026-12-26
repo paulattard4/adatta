@@ -572,6 +572,20 @@ def capture() -> None:
         raise typer.Exit(code=1)
 
 
+@app.command("capture-results")
+def capture_results_cmd() -> None:
+    """The 5-minute results run (results.yml; owner, 2026-12-26): only the results step, from
+    capture.jobs.FAST_RESULT_WAIT after kickoff, for every captured league. Exits non-zero on
+    an error, so the run fails visibly; the 15-minute capture tick stays the backstop."""
+    from adatta.capture.jobs import run_results
+
+    client = _client()
+    with get_session() as session:
+        comps = [c for path in CAPTURE_FILES for c in load_competitions(path)]
+        what, requests = run_results(session, client, comps)
+    typer.echo(f"results: {what}; {requests} requests")
+
+
 @app.command("alert-run")
 def alert_run(
     workflow: str,

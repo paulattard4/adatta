@@ -523,6 +523,8 @@ CAPTURE_FILES = (
     "config/youth_competitions.yml",  # D121 step 3: 14 youth club leagues, from 2026-12-23
     "config/p6d_competitions.yml",  # D120 wave D first half: 19 Americas top flights, 2026-12-23
     "config/p6e_capture.yml",  # D158: wave D second half's 25, results and odds only, 2026-12-25
+    "config/cups_capture.yml",  # D158 part 5: the 78 baseline cups, results and odds, 2026-12-26
+    "config/youth_national_competitions.yml",  # D160: 28 youth competitions, results and odds
 )
 
 

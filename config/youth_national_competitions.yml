@@ -4,34 +4,35 @@
 # club competition, left out). `level` is the band's age (U17 = U15-U18, U20 = U19-U20, U23 =
 # U21-U23 and the Olympics); `type` finals or qualifier, the model's competition type (the youth
 # friendlies between two youth sides, league 10, train it too). Fixtures, results and odds
-# (D160 (3) (a)): no match detail, lineups or squads. Not in the capture tick until
-# D160's load step, after the 26-28 December quota read.
+# (D160 (3) (a); `results_only`, `odds`): no match detail, lineups or squads. Captured from
+# 2026-12-26 (owner: "Both now"), each around its season's window as the senior competitions
+# are; history loaded with `adatta backfill-run --config config/youth_national_competitions.yml`.
 competitions:
-  - {name: "UEFA U21 Championship", country: World, league_id: 38, level: u21, tier: national, priority: 5, national: true, detail: false, type: finals, seasons: [2017, 2021, 2023, 2025, 2027]}
-  - {name: "Olympics Men", country: World, league_id: 480, level: u23, tier: national, priority: 5, national: true, detail: false, type: finals, seasons: [2016, 2020, 2024]}
-  - {name: "World Cup - U20", country: World, league_id: 490, level: u20, tier: national, priority: 5, national: true, detail: false, type: finals, seasons: [2017, 2019, 2023, 2025]}
-  - {name: "UEFA U19 Championship", country: World, league_id: 493, level: u19, tier: national, priority: 5, national: true, detail: false, type: finals, seasons: [2018, 2019, 2020, 2021, 2023, 2024, 2025, 2026]}
-  - {name: "AFC U23 Asian Cup", country: World, league_id: 532, level: u23, tier: national, priority: 5, national: true, detail: false, type: finals, seasons: [2020, 2022, 2024, 2025]}
-  - {name: "CONCACAF U20", country: World, league_id: 537, level: u20, tier: national, priority: 5, national: true, detail: false, type: finals, seasons: [2018, 2020, 2022, 2023, 2026]}
-  - {name: "Africa Cup of Nations U20", country: World, league_id: 538, level: u20, tier: national, priority: 5, national: true, detail: false, type: finals, seasons: [2020, 2021, 2023, 2025, 2026]}
-  - {name: "World Cup - U17", country: World, league_id: 587, level: u17, tier: national, priority: 5, national: true, detail: false, type: finals, seasons: [2019, 2023, 2025, 2026]}
-  - {name: "Sudamericano U20", country: World, league_id: 773, level: u20, tier: national, priority: 5, national: true, detail: false, type: finals, seasons: [2019, 2023, 2025]}
-  - {name: "UEFA U21 Championship - Qualification", country: World, league_id: 850, level: u21, tier: national, priority: 5, national: true, detail: false, type: qualifier, seasons: [2023, 2025, 2027]}
-  - {name: "Olympics Men - Qualification Concacaf", country: World, league_id: 881, level: u23, tier: national, priority: 5, national: true, detail: false, type: qualifier, seasons: [2020]}
-  - {name: "UEFA U17 Championship - Qualification", country: World, league_id: 886, level: u17, tier: national, priority: 5, national: true, detail: false, type: qualifier, seasons: [2022, 2023, 2024, 2025, 2026, 2027]}
-  - {name: "UEFA U19 Championship - Qualification", country: World, league_id: 893, level: u19, tier: national, priority: 5, national: true, detail: false, type: qualifier, seasons: [2022, 2023, 2024, 2025, 2026, 2027]}
-  - {name: "ASEAN Championship U23", country: World, league_id: 908, level: u23, tier: national, priority: 5, national: true, detail: false, type: finals, seasons: [2022, 2023, 2025]}
-  - {name: "UEFA U17 Championship", country: World, league_id: 921, level: u17, tier: national, priority: 5, national: true, detail: false, type: finals, seasons: [2022, 2023, 2024, 2025, 2026]}
-  - {name: "AFC U23 Asian Cup - Qualification", country: World, league_id: 952, level: u23, tier: national, priority: 5, national: true, detail: false, type: qualifier, seasons: [2022, 2024, 2026]}
-  - {name: "Africa U23 Cup of Nations - Qualification", country: World, league_id: 953, level: u23, tier: national, priority: 5, national: true, detail: false, type: qualifier, seasons: [2022]}
-  - {name: "CONCACAF U17", country: World, league_id: 963, level: u17, tier: national, priority: 5, national: true, detail: false, type: finals, seasons: [2023, 2025]}
-  - {name: "AFC U20 Asian Cup", country: World, league_id: 965, level: u20, tier: national, priority: 5, national: true, detail: false, type: finals, seasons: [2023, 2025, 2026]}
-  - {name: "CONMEBOL - U17", country: World, league_id: 970, level: u17, tier: national, priority: 5, national: true, detail: false, type: finals, seasons: [2023, 2025, 2026]}
-  - {name: "CAF Cup of Nations - U17", country: World, league_id: 973, level: u17, tier: national, priority: 5, national: true, detail: false, type: finals, seasons: [2023, 2025, 2026]}
-  - {name: "AFC U17 Asian Cup", country: World, league_id: 1012, level: u17, tier: national, priority: 5, national: true, detail: false, type: finals, seasons: [2023, 2025, 2026, 2027]}
-  - {name: "CAF U23 Cup of Nations", country: World, league_id: 1015, level: u23, tier: national, priority: 5, national: true, detail: false, type: finals, seasons: [2023, 2027]}
-  - {name: "CONCACAF U20 - Qualification", country: World, league_id: 1066, level: u20, tier: national, priority: 5, national: true, detail: false, type: qualifier, seasons: [2024, 2025]}
-  - {name: "Olympics - Intercontinental Play-offs", country: World, league_id: 1105, level: u23, tier: national, priority: 5, national: true, detail: false, type: qualifier, seasons: [2024]}
-  - {name: "OFC U19 Championship", country: World, league_id: 1122, level: u19, tier: national, priority: 5, national: true, detail: false, type: finals, seasons: [2024]}
-  - {name: "AFC U20 Asian Cup - Qualification", country: World, league_id: 1153, level: u20, tier: national, priority: 5, national: true, detail: false, type: qualifier, seasons: [2024]}
-  - {name: "AFC U17 Asian Cup - Qualification", country: World, league_id: 1161, level: u17, tier: national, priority: 5, national: true, detail: false, type: qualifier, seasons: [2024]}
+  - {name: "UEFA U21 Championship", country: World, league_id: 38, level: u21, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: finals, seasons: [2017, 2021, 2023, 2025, 2027]}
+  - {name: "Olympics Men", country: World, league_id: 480, level: u23, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: finals, seasons: [2016, 2020, 2024]}
+  - {name: "World Cup - U20", country: World, league_id: 490, level: u20, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: finals, seasons: [2017, 2019, 2023, 2025]}
+  - {name: "UEFA U19 Championship", country: World, league_id: 493, level: u19, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: finals, seasons: [2018, 2019, 2020, 2021, 2023, 2024, 2025, 2026]}
+  - {name: "AFC U23 Asian Cup", country: World, league_id: 532, level: u23, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: finals, seasons: [2020, 2022, 2024, 2025]}
+  - {name: "CONCACAF U20", country: World, league_id: 537, level: u20, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: finals, seasons: [2018, 2020, 2022, 2023, 2026]}
+  - {name: "Africa Cup of Nations U20", country: World, league_id: 538, level: u20, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: finals, seasons: [2020, 2021, 2023, 2025, 2026]}
+  - {name: "World Cup - U17", country: World, league_id: 587, level: u17, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: finals, seasons: [2019, 2023, 2025, 2026]}
+  - {name: "Sudamericano U20", country: World, league_id: 773, level: u20, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: finals, seasons: [2019, 2023, 2025]}
+  - {name: "UEFA U21 Championship - Qualification", country: World, league_id: 850, level: u21, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: qualifier, seasons: [2023, 2025, 2027]}
+  - {name: "Olympics Men - Qualification Concacaf", country: World, league_id: 881, level: u23, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: qualifier, seasons: [2020]}
+  - {name: "UEFA U17 Championship - Qualification", country: World, league_id: 886, level: u17, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: qualifier, seasons: [2022, 2023, 2024, 2025, 2026, 2027]}
+  - {name: "UEFA U19 Championship - Qualification", country: World, league_id: 893, level: u19, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: qualifier, seasons: [2022, 2023, 2024, 2025, 2026, 2027]}
+  - {name: "ASEAN Championship U23", country: World, league_id: 908, level: u23, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: finals, seasons: [2022, 2023, 2025]}
+  - {name: "UEFA U17 Championship", country: World, league_id: 921, level: u17, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: finals, seasons: [2022, 2023, 2024, 2025, 2026]}
+  - {name: "AFC U23 Asian Cup - Qualification", country: World, league_id: 952, level: u23, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: qualifier, seasons: [2022, 2024, 2026]}
+  - {name: "Africa U23 Cup of Nations - Qualification", country: World, league_id: 953, level: u23, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: qualifier, seasons: [2022]}
+  - {name: "CONCACAF U17", country: World, league_id: 963, level: u17, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: finals, seasons: [2023, 2025]}
+  - {name: "AFC U20 Asian Cup", country: World, league_id: 965, level: u20, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: finals, seasons: [2023, 2025, 2026]}
+  - {name: "CONMEBOL - U17", country: World, league_id: 970, level: u17, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: finals, seasons: [2023, 2025, 2026]}
+  - {name: "CAF Cup of Nations - U17", country: World, league_id: 973, level: u17, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: finals, seasons: [2023, 2025, 2026]}
+  - {name: "AFC U17 Asian Cup", country: World, league_id: 1012, level: u17, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: finals, seasons: [2023, 2025, 2026, 2027]}
+  - {name: "CAF U23 Cup of Nations", country: World, league_id: 1015, level: u23, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: finals, seasons: [2023, 2027]}
+  - {name: "CONCACAF U20 - Qualification", country: World, league_id: 1066, level: u20, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: qualifier, seasons: [2024, 2025]}
+  - {name: "Olympics - Intercontinental Play-offs", country: World, league_id: 1105, level: u23, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: qualifier, seasons: [2024]}
+  - {name: "OFC U19 Championship", country: World, league_id: 1122, level: u19, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: finals, seasons: [2024]}
+  - {name: "AFC U20 Asian Cup - Qualification", country: World, league_id: 1153, level: u20, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: qualifier, seasons: [2024]}
+  - {name: "AFC U17 Asian Cup - Qualification", country: World, league_id: 1161, level: u17, tier: national, priority: 5, national: true, detail: false, results_only: true, odds: true, type: qualifier, seasons: [2024]}

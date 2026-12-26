@@ -831,7 +831,13 @@ def test_only_the_second_divisions_and_wave_d_second_half_are_results_only() -> 
     }
     assert all(c.results_only and c.odds and not c.squads for c in second_half)
     assert "config/p6e_capture.yml" in CAPTURE_FILES
-    lite = ("tier2", "p6e_capture")
+    # 2026-12-26: the 78 baseline cups and D160's youth internationals, the same way
+    for path in ("config/cups_capture.yml", "config/youth_national_competitions.yml"):
+        assert path in CAPTURE_FILES
+        assert all(c.results_only and c.odds and not c.squads for c in load_competitions(path))
+    cups = {c.league_id for c in load_competitions("config/cups_capture.yml")}
+    assert cups == {c.league_id for c in load_competitions("config/baseline_cups.yml")}
+    lite = ("tier2", "p6e_capture", "cups_capture", "youth_national")
     others = [c for path in CAPTURE_FILES if not any(x in path for x in lite)
               for c in load_competitions(path)]  # fmt: skip
     assert not any(c.results_only for c in others)

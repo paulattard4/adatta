@@ -1,0 +1,87 @@
+# D158 part 5 (owner, 2026-12-26: "Both now"): the 78 cups of config/baseline_cups.yml,
+# captured for fixtures, results and odds only (`results_only`, `odds`), as the second divisions
+# and wave D second half are: the daily calendar and results job, odds at every timed milestone
+# and the first market (Edge/CLV only, never a model feature); no lineups, injuries, detail or
+# squads. Ties are served by adatta.sim.cup_serve (D151's model blended with base rates by tie
+# class, labelled failed) once config/cup_blend_gate.yml's weights are recorded. History stays in
+# config/baseline_cups.yml (unchanged: D151's and the cup blend's data); the capture tick takes
+# each id's current season from /leagues, so `seasons` drives nothing here.
+competitions:
+  - {name: "Albania Cup", country: Albania, league_id: 707, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Albania Super Cup", country: Albania, league_id: 708, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Copa Constitució", country: Andorra, league_id: 655, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Andorra Super Cup", country: Andorra, league_id: 809, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Armenia Super Cup", country: Armenia, league_id: 654, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Armenia Cup", country: Armenia, league_id: 709, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Austria Cup", country: Austria, league_id: 220, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Azerbaijan Cup", country: Azerbaijan, league_id: 420, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Belarus Coppa", country: Belarus, league_id: 486, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Belarus Super Cup", country: Belarus, league_id: 812, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Belgium Super Cup", country: Belgium, league_id: 519, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Belgium Cup", country: Belgium, league_id: 147, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Bosnia Cup", country: Bosnia, league_id: 314, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Bosnia Super Cup", country: Bosnia, league_id: 1221, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Bulgaria Cup", country: Bulgaria, league_id: 174, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Bulgaria Super Cup", country: Bulgaria, league_id: 656, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Croatia Cup", country: Croatia, league_id: 212, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Croatia Super Cup", country: Croatia, league_id: 1021, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Cyprus Cup", country: Cyprus, league_id: 321, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Cyprus Super Cup", country: Cyprus, league_id: 852, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Czech-Republic Cup", country: Czech-Republic, league_id: 347, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "DBU Pokalen", country: Denmark, league_id: 121, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Suomen Cup", country: Finland, league_id: 246, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Finland League Cup", country: Finland, league_id: 899, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Georgia Super Cup", country: Georgia, league_id: 530, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "David Kipiani Cup", country: Georgia, league_id: 672, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Rock Cup", country: Gibraltar, league_id: 837, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Gibraltar Super Cup", country: Gibraltar, league_id: 1042, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Greece Cup", country: Greece, league_id: 199, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Magyar Kupa", country: Hungary, league_id: 273, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Iceland Cup", country: Iceland, league_id: 167, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Iceland League Cup", country: Iceland, league_id: 168, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Iceland Super Cup", country: Iceland, league_id: 639, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "FAI Cup", country: Ireland, league_id: 359, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Ireland League Cup", country: Ireland, league_id: 360, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "FAI President's Cup", country: Ireland, league_id: 546, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "State Cup", country: Israel, league_id: 384, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Toto Cup Ligat Al", country: Israel, league_id: 385, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Israel Super Cup", country: Israel, league_id: 659, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Kazakhstan Cup", country: Kazakhstan, league_id: 498, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Kazakhstan Super Cup", country: Kazakhstan, league_id: 818, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Kosovo Cup", country: Kosovo, league_id: 665, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Kosovo Super Cup", country: Kosovo, league_id: 819, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Latvia Cup", country: Latvia, league_id: 658, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Latvia Super Cup", country: Latvia, league_id: 1176, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Lithuania Cup", country: Lithuania, league_id: 661, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Lithuania Super Cup", country: Lithuania, league_id: 839, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Macedonia Cup", country: Macedonia, league_id: 756, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "FA Trophy", country: Malta, league_id: 821, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Malta Super Cup", country: Malta, league_id: 1050, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Moldova Cupa", country: Moldova, league_id: 674, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "KNVB Beker", country: Netherlands, league_id: 90, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Netherlands Super Cup", country: Netherlands, league_id: 543, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Northern-Ireland League Cup", country: Northern-Ireland, league_id: 559, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Irish Cup", country: Northern-Ireland, league_id: 757, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Charity Shield", country: Northern-Ireland, league_id: 1019, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Norway Super Cup", country: Norway, league_id: 557, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "NM Cupen", country: Norway, league_id: 105, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Poland Cup", country: Poland, league_id: 108, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Poland Super Cup", country: Poland, league_id: 727, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Taça de Portugal", country: Portugal, league_id: 96, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Portugal Super Cup", country: Portugal, league_id: 550, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Taça da Liga", country: Portugal, league_id: 97, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Supercupa", country: Romania, league_id: 555, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Cupa României", country: Romania, league_id: 285, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Scotland League Cup", country: Scotland, league_id: 185, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "FA Cup", country: Scotland, league_id: 181, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Serbia Cup", country: Serbia, league_id: 732, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Slovakia Cup", country: Slovakia, league_id: 680, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Slovenia Cup", country: Slovenia, league_id: 375, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Svenska Cupen", country: Sweden, league_id: 115, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Schweizer Cup", country: Switzerland, league_id: 209, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Türkiye Kupası", country: Turkey, league_id: 206, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Turkey Super Cup", country: Turkey, league_id: 551, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Ukraine Cup", country: Ukraine, league_id: 335, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Ukraine Super Cup", country: Ukraine, league_id: 678, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Welsh Cup", country: Wales, league_id: 112, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}
+  - {name: "Wales League Cup", country: Wales, league_id: 738, level: senior, tier: cup, priority: 9, seasons: [2026], results_only: true, odds: true}

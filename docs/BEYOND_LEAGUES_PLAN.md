@@ -10252,8 +10252,16 @@ March 2027 window.
   dashboard tests pass unchanged. On real data (counts only): 409 youth teams in 315 band sides;
   154 youth friendlies before 2025, so the load comes first.
 
-*Order from here:* the load (92 seasons, about 100 requests, plus capture: the CAPTURE_FILES
-line), after the quota read; then `youth_blend.yml` stage dev on GitHub; the dev fit locally,
+**Switched on 2026-12-26 (owner: "Both now", after an early quota read: 25 December, the first
+full day with the second divisions' odds and wave D second half, used 3,066 of 7,500; the busiest
+day since 20 December 4,789).** The 28 youth competitions are in the capture tick
+(`config/youth_national_competitions.yml`, results and odds only, each in its season's window),
+with the 78 baseline cups beside them (`config/cups_capture.yml`, D158 part 5, results and odds
+only). The history load runs once: `adatta backfill-run --config
+config/youth_national_competitions.yml`. Parts 3-4 (600-1,000 a day in season) wait for the first
+January league weekend's read.
+
+*Order from here:* the load (92 seasons, about 100 requests); then `youth_blend.yml` stage dev on GitHub; the dev fit locally,
 once; stage holdout, once; serving follows by itself. Each a backtest-type run, alone, never on a
 Monday.
 ## Cross-cutting

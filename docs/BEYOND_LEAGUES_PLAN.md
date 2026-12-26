@@ -10017,6 +10017,28 @@ failed their holdout, served blended.**
 - Dev run booked for Sunday 2026-12-27 (`uv run python -m adatta.eval.cup_blend dev`, after
   D154 on the 25th and D157 on the 26th), then `record` if checks 1 and the tail pass.
 
+**Part 5's dev run, 2026-12-26 (once; weights not recorded).** 19,917 dev ties (2019-2023 kickoffs,
+each year's M and B fitted on ties before 1 January), 70 leakage checks, none changed. Check 1
+(every market sums to 1, worst 4.4e-16) and the tail check (worst 2.0e-5) pass; check 2 passes in
+every class. 1X2 log loss, model / base rates / blend, and the served w:
+
+| class | ties | model | base | blend | w (served) |
+|---|---|---|---|---|---|
+| same | 2,988 | 1.0144 | 1.0793 | 1.0152 | 0.812 |
+| home_higher | 883 | 0.7616 | 0.7877 | 0.7525 | 0.596 |
+| away_higher | 1,311 | 0.9425 | 0.9168 | 0.9009 | 0.485 |
+| home_outside | 3,182 | 1.0622 | 0.7838 | 0.7790 | 0.155 |
+| away_outside | 1,270 | 0.8777 | 0.7912 | 0.7731 | 0.274 |
+| both_outside | 7,338 | 1.0872 | 1.0525 | 1.0431 | 0.222 |
+
+Pooled w 0.283. *A technical fault, so the weights are not recorded:* the cup terms (h, s and the
+four offsets for sides outside the fitted divisions) stayed at their starting values (1, 1, 0, 0,
+0, 0) in every year and in the serving fit: the optimiser stopped at its start, with an infinite
+likelihood term warned in its finite differences, so M is D151's model without its cup
+adjustments and sides outside the fitted divisions are scored as average. The checks passed on
+that M, but it is not the gate's model. Raised to the owner; nothing changed or rerun. The
+report's commit carries "-dirty" (an uncommitted docs note; no code).
+
 **Part 7 built (2026-12-25, owner: "Build part 7"): value picks and alerts everywhere, labelled.**
 - Found: nothing filtered picks or alerts by label. The Edge page, the match page's edge strip
   and the Discord odds alerts (D124) already read every stored forecast, so every competition
@@ -10261,7 +10283,11 @@ only). The history load runs once: `adatta backfill-run --config
 config/youth_national_competitions.yml`. Parts 3-4 (600-1,000 a day in season) wait for the first
 January league weekend's read.
 
-*Order from here:* the load (92 seasons, about 100 requests); then `youth_blend.yml` stage dev on GitHub; the dev fit locally,
+**History loaded 2026-12-26:** 92 of 92 seasons, 92 requests, no failures. Youth targets to the
+end of 2024: 3,819 (1,704 on dev: u20 599, u17 577, u23 522, 5 across bands), 70 dev refit
+Mondays. Counts only; no score read.
+
+*Order from here:* the load (done); then `youth_blend.yml` stage dev on GitHub; the dev fit locally,
 once; stage holdout, once; serving follows by itself. Each a backtest-type run, alone, never on a
 Monday.
 ## Cross-cutting

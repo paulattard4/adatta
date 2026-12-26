@@ -62,6 +62,29 @@ def test_the_offsets_are_recovered_on_made_up_ties() -> None:
     assert x == pytest.approx(truth, abs=0.15)
 
 
+def test_level_ties_cannot_stall_the_fit_at_its_start() -> None:
+    """2026-12-26: a trial step drove a level tie's draw mass to 0, the likelihood went
+    infinite and the fit stopped at START in every year. Floored, it is finite there and the
+    offsets are recovered with ties known only to be level among them."""
+    n = 6000
+    rng = np.random.default_rng(7)
+    out_h = rng.random(n) < 0.3
+    out_a = ~out_h & (rng.random(n) < 0.4)
+    d = frame(n, out_h, out_a, seed=8)
+    truth = np.array([0.5, 1.0, 0.0, 0.0, -0.4, -0.7])
+    lam, mu = cb.rates(d, truth)
+    hg, ag = rng.poisson(lam), rng.poisson(mu)
+    level = (hg == ag) & (rng.random(n) < 0.4)  # decided on penalties: only "level" is known
+    d = d.with_columns(hg=pl.Series(hg), ag=pl.Series(ag), level=pl.Series(level),
+                       rho=pl.lit(0.0))  # fmt: skip
+    sc, lv = d.filter(~pl.col("level")), d.filter(pl.col("level"))
+    far = np.array([2.0, 2.0, 3.0, 3.0, 3.0, -3.0])
+    assert np.isfinite(cb._nll(far * 40, sc, lv))  # out of range, still finite
+    x = cb.fit_params(d)
+    assert not np.allclose(x, cb.START)
+    assert x[[0, 1, 4, 5]] == pytest.approx(truth[[0, 1, 4, 5]], abs=0.15)
+
+
 def test_a_base_matrix_sums_to_one_and_is_poisson_with_no_ties() -> None:
     st = {"n": 0, "lam": 1.4, "mu": 1.0, "counts": []}
     b = cb.base_at(st, 20)

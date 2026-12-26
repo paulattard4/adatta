@@ -113,8 +113,15 @@ def _nll(x: Arr, scored: pl.DataFrame, level: pl.DataFrame) -> float:
     total = float(ll.sum())
     if level.height:
         lam, mu = rates(level, x)
-        total += float(np.log(dc.draw_mass(lam, mu, level["rho"].to_numpy())).sum())
-    return -total
+        # floored as tau is: a trial step of the optimiser can drive a draw's mass to 0, and an
+        # infinite likelihood stopped the 2026-12-26 dev run's fit at its start (plan, part 5)
+        dm = np.maximum(dc.draw_mass(lam, mu, level["rho"].to_numpy()), DRAW_FLOOR)
+        total += float(np.log(dm).sum())
+    return -total if np.isfinite(total) else BIG
+
+
+DRAW_FLOOR = 1e-300
+BIG = 1e300  # a non-finite likelihood at a trial point: rejected by the line search
 
 
 def fit_params(train: pl.DataFrame) -> Arr:

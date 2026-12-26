@@ -92,7 +92,7 @@ def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Heade
             projection_run_id=by_ms[ms][0].projection_run_id, model_run_id=rid,
             refit_as_of=v._utc(run.as_of) if run is not None and run.as_of else None,
             selections=[sc.Selection(market=r.market_type, line=r.line, selection=r.selection,
-                                     prob=v._p(r), status=r.status) for r in by_ms[ms]],
+                                     prob=v._any_p(r), status=r.status) for r in by_ms[ms]],
         ))  # fmt: skip
     caps = v._capabilities(session, {m.season_id})[m.season_id]
     last = by_ms[milestones[-1].milestone] if milestones else []
@@ -150,7 +150,8 @@ def groups(
         g.fixtures.append(sc.FixtureRow(
             match_id=r.match_id, kickoff=r.kickoff, round=r.round, home=r.home, away=r.away,
             team_level=r.team_level,
-            headline=v._headline(ms := v._latest_milestone(by_ms), by_ms[ms]) if by_ms else None,
+            headline=(v._headline(ms := v._latest_milestone(by_ms), by_ms[ms], v._any_p)
+                      if by_ms else None),  # point forecasts: no range
             no_projection_reason=why, confidence=[_model({})],
         ))  # fmt: skip
     return list(out.values())

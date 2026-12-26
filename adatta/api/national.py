@@ -202,7 +202,8 @@ def groups(
         g.fixtures.append(sc.FixtureRow(
             match_id=r.match_id, kickoff=r.kickoff, round=r.round, home=r.home, away=r.away,
             team_level=r.team_level,
-            headline=v._headline(ms := v._latest_milestone(by_ms), by_ms[ms]) if by_ms else None,
+            headline=(v._headline(ms := v._latest_milestone(by_ms), by_ms[ms], v._any_p)
+                      if by_ms else None),
             no_projection_reason=None if by_ms else why.get(r.match_id, ns.NOT_COVERED),
             confidence=([women.model_component({}), v.capability_component(caps[r.season_id])]
                         if women.is_women(r)

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { GROUPS, GroupCells } from "@/components/MarketGroup";
 import { ProbCell, TwoWayCell } from "@/components/Prob";
-import { liveClock, mktOf, pct, positiveGaps, timeLocal } from "@/lib/format";
+import { liveClock, mktOf, pct, positiveGaps, timeLocal, twoWaySide } from "@/lib/format";
 import type { LiveList, LiveMatch } from "@/lib/types";
 import { CompLabel } from "@/components/CompLabel";
 
@@ -18,15 +18,39 @@ export const minutesPlayed = (m: LiveMatch) => {
 export const score = (m: LiveMatch) =>
   m.home_goals == null || m.away_goals == null ? "–" : `${m.home_goals}–${m.away_goals}`;
 
+/** The biggest gap (ours minus the market at kickoff, margin removed) among the selections a
+ * row shows for `group`: the main markets' 1X2, over/under 2.5 and BTTS, or the group's own
+ * selections. null when none is above the market. Display only (principle 1). */
+export function bestGap(m: LiveMatch, group: string): number | null {
+  const f = m.forecast;
+  if (!f) return null;
+  const gaps: number[] = [];
+  if (group === "main") {
+    const g = positiveGaps({ home: f.home.p, draw: f.draw.p, away: f.away.p }, m.market);
+    for (const x of Object.values(g)) if (x) gaps.push(x.diff);
+    if (f.over25) { const s = twoWaySide("ou", f.over25, m.market); if (s.gap) gaps.push(s.gap.diff); }
+    if (f.btts) { const s = twoWaySide("btts", f.btts, m.market); if (s.gap) gaps.push(s.gap.diff); }
+  } else {
+    for (const s of f.extra ?? []) if (s.mkt && s.prob.p - s.mkt.p > 0) gaps.push(s.prob.p - s.mkt.p);
+  }
+  return gaps.length ? Math.max(...gaps) : null;
+}
+
 /** "In play" at the top of the fixture browser: live score beside the pre-match projection
  * and its fair odds, both labelled pre-match: neither is updated in play. Only matches with
  * a pre-match projection are listed; the others are counted (owner, 2026-12-22). */
-export function InPlay({ live, group = "main", order = "kickoff", onOrder }: {
+export function InPlay({ live, group = "main", order = "kickoff", onOrder, gapMin = null, onGapMin }: {
   live: LiveList; group?: string; order?: LiveOrder; onOrder?: (o: LiveOrder) => void;
+  // above the market only (owner, 2026-12-26): null shows every match; 0 any ▲; else at least
+  // that many percentage points
+  gapMin?: number | null; onGapMin?: (g: number | null) => void;
 }) {
-  const shown = live.matches.filter((m) => m.forecast);
-  const without = live.matches.length - shown.length;
-  if (shown.length === 0 && !live.note) return null;
+  const projected = live.matches.filter((m) => m.forecast);
+  const without = live.matches.length - projected.length;
+  if (projected.length === 0 && !live.note) return null;
+  const shown = gapMin == null ? projected
+    : projected.filter((m) => { const g = bestGap(m, group); return g != null && g >= gapMin / 100; });
+  const hidden = projected.length - shown.length;
   const byKickoff = (a: LiveMatch, b: LiveMatch) => a.kickoff.localeCompare(b.kickoff) || a.match_id - b.match_id;
   const matches = [...shown].sort(order === "played"
     ? (a, b) => minutesPlayed(b) - minutesPlayed(a) || byKickoff(a, b) : byKickoff);
@@ -40,6 +64,21 @@ export function InPlay({ live, group = "main", order = "kickoff", onOrder }: {
           {without > 0 && <> <span className="num">{without}</span> more in play without a pre-match projection, not listed.</>}
         </span>
         {live.note && <span className="live-note">{live.note}</span>}
+        {onGapMin && projected.length > 0 && (
+          <span className="seg seg-inline" role="group" aria-label="Matches with a selection above the market">
+            <button type="button" aria-pressed={gapMin == null} onClick={() => onGapMin(null)}>All</button>
+            <button type="button" aria-pressed={gapMin != null} onClick={() => onGapMin(gapMin ?? 0)}
+                    title="Only matches with a selection we rated above the market at kickoff">▲ Above market</button>
+            {gapMin != null && (
+              <label className="nw" title="Our probability minus the market's at kickoff (margin removed), in percentage points">
+                {" "}min pts <input type="number" inputMode="decimal" min={0} step={0.5} className="gap-min"
+                  value={gapMin || ""} placeholder="any"
+                  onChange={(e) => { const v = parseFloat(e.target.value); onGapMin(Number.isFinite(v) && v > 0 ? v : 0); }} />
+              </label>
+            )}
+          </span>
+        )}
+        {gapMin != null && hidden > 0 && <span className="dim small"><span className="num">{hidden}</span> more in play with no selection above the market{gapMin > 0 && <> by <span className="num">{gapMin}</span> pts</>}, not listed.</span>}
         {onOrder && shown.length > 1 && (
           <span className="seg seg-inline" role="group" aria-label="Order of the matches in play">
             <button type="button" aria-pressed={order === "kickoff"} onClick={() => onOrder("kickoff")}>By start time</button>

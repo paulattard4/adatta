@@ -404,6 +404,8 @@ table.scores th { color: var(--dim); font-weight: 500; font-size: 11px; }
 }
 .filters .range input { width: 70px; }
 .seg.seg-inline { margin-bottom: 0; }
+.seg .gap-min { width: 64px; margin-left: 4px; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; font: 12px var(--mono); color-scheme: dark; }
+.seg label.nw { display: inline-flex; align-items: center; font-size: 12px; color: var(--dim); margin-left: 6px; }
 .filters .reset, .more { background: transparent; color: var(--accent); border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px; font: 12px var(--sans); cursor: pointer; }
 .filters .reset:focus-visible, .more:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .filters .refresh { display: flex; align-items: center; gap: 10px; margin-left: auto; }

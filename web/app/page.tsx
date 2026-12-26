@@ -35,6 +35,7 @@ export default function Browser() {
   // by time played; both kept in the page address
   const [order, setOrder] = useState<Order>("competition");
   const [liveOrder, setLiveOrder] = useState<LiveOrder>("kickoff");
+  const [liveGap, setLiveGap] = useState<number | null>(null);
   const [comp, setComp] = useState("");
   const [level, setLevel] = useState("");
   // D81 Part 2: the market switcher, kept in the page address
@@ -51,6 +52,8 @@ export default function Browser() {
     if (c && /^\d+$/.test(c)) setComp(c);
     if (sp.get("order") === "kickoff") setOrder("kickoff");
     if (sp.get("live_order") === "played") setLiveOrder("played");
+    const lg = parseFloat(sp.get("live_gap") ?? "");
+    if (Number.isFinite(lg) && lg >= 0) setLiveGap(lg);
   }, []);
   const keep = (k: string, v: string | null) => {
     const q = new URLSearchParams(window.location.search);
@@ -60,6 +63,7 @@ export default function Browser() {
   };
   const pickOrder = (o: Order) => { setOrder(o); keep("order", o === "kickoff" ? o : null); };
   const pickLiveOrder = (o: LiveOrder) => { setLiveOrder(o); keep("live_order", o === "played" ? o : null); };
+  const pickLiveGap = (g: number | null) => { setLiveGap(g); keep("live_gap", g == null ? null : String(g)); };
   const pickGroup = (g: string) => {
     setGroup(g);
     const q = new URLSearchParams(window.location.search);
@@ -106,7 +110,8 @@ export default function Browser() {
           </span>
         </label>
       </div>
-      {live.data && <InPlay live={live.data} group={group} order={liveOrder} onOrder={pickLiveOrder} />}
+      {live.data && <InPlay live={live.data} group={group} order={liveOrder} onOrder={pickLiveOrder}
+                                   gapMin={liveGap} onGapMin={pickLiveGap} />}
       {tours.data && tours.data.tournaments.length > 0 && (
         <div className="panel">
           Tournaments: {tours.data.tournaments.map((x, i) => (

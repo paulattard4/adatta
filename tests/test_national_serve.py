@@ -211,7 +211,10 @@ def test_only_servable_pairings_are_projected_and_others_say_why(tmp_path: Path)
                         is_national=True, gender="women"))  # fmt: skip
     w.s.flush()
     women = w.match(KICK, 7, 3, lg="10")
-    assert ns.reason(w.s, w.store, [women], MONDAY)[women] == ns.WOMEN  # D147: no model yet
+    # D159: women's internationals are served blended; this side has no men's side to map to
+    from adatta.sim import women_serve as ws
+
+    assert ns.reason(w.s, w.store, [women], MONDAY)[women] == ws.NOT_SERVABLE
     assert w.tick(MONDAY + timedelta(hours=7)).written == {}  # idempotent
 
 

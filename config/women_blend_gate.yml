@@ -1,0 +1,69 @@
+# D159 (D158 part 6; docs/BEYOND_LEAGUES_PLAN.md "Every competition projected, every market",
+# "Part 6 drafted and approved"): women's internationals served blended with base rates by
+# experience class. Written 2026-12-26 before any score; never edited after the first score.
+# Read by adatta.model.women_blend, adatta.eval.women_blend, adatta.model.women_live and
+# adatta.sim.women_serve. Register O55.
+#
+# M: D118's v2 (adatta.model.national_women, unchanged in form, priors and sampler): on dev the
+# 55 stored refits, on the holdout its 57 weekly walk-forward refits, live one refit a week.
+# Each match's M is the mean of its 400 kept draws' score matrices, each match's walk stream
+# started at the seed (adatta.sim.national_serve's way).
+# Experience: a side's matches in the women's targets before the reference time (a training
+# row: its own kickoff; a forecast: the refit's training rows), new below `cuts[0]`,
+# developing below `cuts[1]`, established from it. The class is the (home, away) pair: 9.
+# B_c: the refit's training rows of class c, their score counts smoothed toward the pooled
+# matrix with `smoothing_a` pseudo-matches; the pooled matrix is the counts of every training
+# row smoothed toward the independent Poisson at their mean goals with `smoothing_a` too.
+# P = w_c x M + (1 - w_c) x B_c, every market from P.
+# w_c: per class, maximising the observed score's log probability over the dev matches of the
+# class, shrunk toward the pooled w with `shrink_k` matches; fixed after the dev run.
+women_blend_gate:
+  model: women_v2
+  cuts: [3, 20]                  # new 0-2, developing 3-19, established 20 or more
+  classes: [new-new, new-developing, new-established, developing-new, developing-developing,
+            developing-established, established-new, established-developing,
+            established-established]
+  smoothing_a: 10
+  shrink_k: 300
+  max_goals: 20                  # national.MAX_GOALS: the matrix is 21 x 21
+  dev:
+    from: 2023-01-01
+    to: 2025-01-01               # D117's dev window; the 55 refits are D118's dev run's
+    checks:
+      coherence_tol: 1.0e-9      # check 1: every blend matrix, its 1X2, Over/Under and BTTS sum to 1
+      min_class: 100             # check 2, per class with this many dev matches or more:
+      no_worse_than: base        #   the blend's score log loss no worse than B_c's (point
+                                 #   estimate); a class failing it is served at w = 0
+    # Reported, never judged: the blend, v2 alone and B_elo on 1X2 log loss and RPS; the share
+    # of wins by 4 or more, predicted against observed, by class.
+  holdout:
+    from: 2025-01-01
+    to: 2026-12-08               # D117's holdout, unopened until this test's claim
+    opening: women               # claimed once, for women_blend and women_v2 (its refits);
+                                 # no other test of women's internationals can open it
+    checks:
+      # H1: the blend beats B_elo on 1X2 log loss and RPS, all holdout matches, paired 95%
+      #     intervals below 0 (D117's check 1, scored as D117 scored it)
+      beats: b_elo
+      # H2: no segment of `min_segment` matches or more (each confederation, between
+      #     confederations, competitive, friendlies) worse than B_elo by more than `segment_max`
+      min_segment: 100
+      segment_max: 0.010
+      # H3: competitive 1X2 ECE within its noise floor (continental.calibration)
+      calibration: competitive
+      # H4: the observed share of wins by 4 or more inside the blend's 90% band: the mean of
+      #     the matches' predicted probabilities, +- 1.645 x the sd of the share from the
+      #     per-match Bernoulli variances
+      margin: 4
+      band_z: 1.645
+    labels:
+      # A pass (H1 to H4): 1X2 checked; Over/Under 2.5 and BTTS checked where the blend beats
+      # B_c on their holdout log loss (paired 95% interval below 0); every other market not
+      # checked. A fail: every market failed. Before the holdout is read: every market not
+      # checked. Served either way (principle 11).
+      goals_markets: [[OU, 2.5], [BTTS, null]]
+  live:
+    from: 2027-01-01
+    to: 2027-06-30
+    read_after: 2027-07-07       # read once (O55): the milestone forecast nearest kickoff,
+                                 # H1 to H4 as on the holdout, the weights unchanged

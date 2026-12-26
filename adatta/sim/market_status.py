@@ -79,3 +79,20 @@ def family(name: str, league: int, market: str, line: float | None) -> str:
 def national(market: str, line: float | None) -> str:
     """Senior men's internationals (Stage D v1): the 1X2 was tested, nothing else."""
     return CHECKED if market == "1X2" else NOT_CHECKED
+
+
+def women(market: str, line: float | None, verdict: dict[str, object] | None) -> str:
+    """D159, women's internationals served blended: not checked until the holdout is read;
+    then a fail labels every market failed, a pass labels the 1X2 checked and Over/Under 2.5
+    and BTTS as the verdict's `labels` give them, the rest not checked."""
+    if verdict is None:
+        return NOT_CHECKED
+    if not verdict.get("passed"):
+        return FAILED
+    labels = verdict.get("labels") or {}
+    assert isinstance(labels, dict)
+    k = _key(market, line)
+    name = "1X2" if market == "1X2" else "OU 2.5" if k == ("OU", 2.5) else \
+        "BTTS" if market == "BTTS" else None  # fmt: skip
+    got = labels.get(name) if name else None
+    return {"checked": CHECKED, "failed": FAILED}.get(str(got), NOT_CHECKED)

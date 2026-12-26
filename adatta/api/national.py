@@ -180,6 +180,8 @@ def groups(
             and (team_level is None or r.team_level == team_level)]  # fmt: skip
     if not rows:
         return []
+    from adatta.api import women
+
     proj = v._projections(session, [r.match_id for r in rows], v.HEADLINE_MARKETS)
     why = ns.reason(session, ctx.store, [r.match_id for r in rows if r.match_id not in proj], now)
     caps = v._capabilities(session, {r.season_id for r in rows})
@@ -202,13 +204,19 @@ def groups(
             team_level=r.team_level,
             headline=v._headline(ms := v._latest_milestone(by_ms), by_ms[ms]) if by_ms else None,
             no_projection_reason=None if by_ms else why.get(r.match_id, ns.NOT_COVERED),
-            confidence=confidence(r, run, post, fresh, champ, now, caps[r.season_id]),
+            confidence=([women.model_component({}), v.capability_component(caps[r.season_id])]
+                        if women.is_women(r)
+                        else confidence(r, run, post, fresh, champ, now, caps[r.season_id])),
         ))  # fmt: skip
     return list(out.values())
 
 
 def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Header,
                now: datetime) -> sc.MatchView:  # fmt: skip
+    from adatta.api import women
+
+    if women.is_women(m):  # D159: women's internationals, blended
+        return women.match_view(session, ctx, m, header, now)
     by_ms = v._projections(session, [m.match_id]).get(m.match_id, {})
     milestones: list[sc.Milestone] = []
     for ms in v._published_order(by_ms):

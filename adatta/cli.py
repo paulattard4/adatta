@@ -233,7 +233,7 @@ def _national_projector(session: Session, settings: Any) -> Any:
     knockout ties in the same runs and its tournament forecasts (numpy only)."""
     from adatta.eval.baseline import _file_hash, _git_sha
     from adatta.model import national as nt
-    from adatta.sim import national_serve, tournament_serve
+    from adatta.sim import national_serve, tournament_serve, women_serve
 
     store = make_store(settings)
     manifest = {"git_commit": _git_sha(), "lockfile_hash": _file_hash("uv.lock"), "seed": nt.SEED}
@@ -244,6 +244,12 @@ def _national_projector(session: Session, settings: Any) -> Any:
         if counts["written"]:
             report.written["tournaments"] = counts["written"]
         report.problems += problems
+        # D159: women's internationals, blended (nothing until the weights and a refit exist)
+        w = women_serve.run_projection(session, store, manifest, now=now)
+        for k, n in w.written.items():
+            report.written[f"women_{k}"] = report.written.get(f"women_{k}", 0) + n
+        report.no_refit += w.no_refit
+        report.problems += w.problems
         return report
 
     return run

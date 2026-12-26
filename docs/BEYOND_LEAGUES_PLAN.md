@@ -10053,6 +10053,116 @@ yet pushed).**
   written). Nothing shows until the cups' calendars are captured (after the quota read).
 - Tests: `tests/test_coverage.py` (the projected summary), `tests/test_cup_pages.py`.
 
+**Part 6 drafted and approved (D159, 2026-12-26, owner: "Draft part 6's acceptance test now", then "Approve D159", the recommended choice in each: v2 sampled; the holdout judged once now):
+women's internationals, served blended.** Seen so far: D117's and D118's dev results (register
+rows 75 and 76), D138's and D147's exploratory fits, and the GitHub timings of D118's dev run. No
+new score was read. The women's holdout (2025 to 7 December 2026) is unopened.
+
+*What the record already says.* D118's v2 (in the repo: `adatta/model/national_women.py`, the men's
+national model with D118's levelling gap and asymmetry) beat B_elo on dev 2023-2024 by 10.42% on
+1X2 log loss and 15.63% on RPS, passed segments, calibration, prior sensitivity and leakage, and
+sampled cleanly in all 55 dev refits. It failed one check: in 20 of 55 refits it gives too few wins
+by 4 or more (D118 check 4). D147's activity term, which the D158 plan named for this part, is not
+in the repo and moved that check by 0.005; a point fit of these hierarchical models also tends to
+pull the spread terms to 0, which would need its own checks. So the draft serves v2 as sampled, and
+lets the blend carry the blowouts the model under-states: sides with little history lose by 4 or
+more about half the time (D147's table), and their base rates hold that.
+
+*The served forecast.* P = w_c x M + (1 - w_c) x B_c for every match, every market from P:
+- M: v2's score matrix from its weekly refit (sampled at the dev run's settings, 3,000 draws,
+  refitted once at 6,000 on a sampler fail; a refit that still fails is not served, and the last
+  passing one stays).
+- c: the match's experience class, the pair (home side, away side), each side new (0-2 earlier
+  matches in our data), developing (3-19) or established (20 or more), counted at the refit as
+  D147 counts them: 9 classes. Confederation is left out of the classes (54 would leave most under
+  30 dev matches); the model already carries it.
+- B_c: the class's weighted score counts over the refit's training rows, smoothed toward the
+  pooled women's matrix by 10 pseudo-matches (part 2's rule).
+- w_c: per class, maximising the observed score's log probability over dev 2023-2024, from the 55
+  stored dev refits (recomputed from their stored draws, nothing refitted), shrunk toward the
+  pooled w by 300 matches (part 2's rule). Fixed after the dev run; never refitted on later years.
+- Half-time markets from the pooled women's internationals' first-half goal share (part 1's way).
+  1X2 carries a 90% range from M's draws, mixed with B_c at the same weight.
+
+*Dev checks (written before any score; in-sample, a sanity bar, not proof):*
+1. Every market of every blend sums to 1.
+2. Per class with 100 or more dev matches, the blend's score log loss is no worse than B_c alone.
+   A class failing it is served at w = 0.
+3. Reported, not judged: the blend, v2 alone and B_elo on dev 1X2 log loss and RPS; the share of
+   wins by 4 or more, predicted against observed, by class.
+
+*Holdout, judged once (D117's checks 1 to 3, unchanged, plus the margin check as a forecast):*
+kickoffs 2025-01-01 to 2026-12-07, weekly walk-forward refits of v2 as in D117 (57), w_c and the
+classes as fixed on dev. Opened by a new marker for this test only (D118's own claim stays refused,
+its dev having failed).
+- H1: the blend beats B_elo on all holdout matches, 1X2 log loss and RPS, paired 95% intervals
+  below 0 (as D117's check 1 is scored).
+- H2: no segment of 100 or more matches (each confederation, between confederations,
+  competitive, friendlies) worse than B_elo by more than 1.0%.
+- H3: 1X2 ECE within its noise floor, competitive.
+- H4: the observed share of wins by 4 or more inside the blend's 90% predictive band (the sum of
+  each match's predicted probability, its spread from the per-match Bernoulli variance).
+- Detectable gain: scaling D118's dev interval (half-width 0.026 log loss on 1,151 matches) to
+  about 1,350, an observed gain of about 0.024 (2.6% of B_elo's log loss) is the smallest whose
+  interval clears 0; the dev gain was 0.095 (10.4%).
+- **Pass:** 1X2 labelled checked; Over/Under 2.5 and BTTS labelled checked where the blend beats
+  B_c on holdout log loss (paired 95% interval below 0), the rest untested. **Fail:** served all
+  the same, every market labelled failed (D158: a test decides the label, never whether it shows).
+
+*Live:* kickoffs 2027-01-01 to 2027-06-30, read once after 2027-07-07, as O53 (a new register row
+at approval). About 200 to 300 matches (Olympic qualifiers in Africa from 27 February, the Nations
+League in Europe from 2 March, friendlies).
+
+*Cost:* no API requests (the fixtures are already captured) and no money.
+- Dev blend fit: local, minutes, from stored refits; Tuesday 29 December at the earliest (not a
+  Monday; after Saturday's cup blend run).
+- Holdout: 57 sampled refits on GitHub in 14 parts, about 2 to 3 hours (D118's dev parts took 50
+  to 130 minutes each), then the judge.
+- Serving: one sampled refit a week in the Monday serve run, about 30 to 45 minutes; the women's
+  sides' forecasts then follow each refit, as the men's national ones do.
+- Build: about a day (the blend, the classes, the judge, the serving step, tests).
+
+**Owner choices (D159):**
+1. **Model:**
+   - (a) D118's v2 as sampled, the form in the repo with its dev record **(recommended)**;
+   - (b) D147's form as a point fit, as the D158 plan named: rebuilt from the plan's description,
+     with its own checks on the point fit's spread terms; about a week later.
+2. **Holdout:**
+   - (a) judge the blend once on the unopened holdout now, so its label is checked or failed
+     within about a week, and live in July 2027 confirms it **(recommended)**. A later women's
+     form would then be judged on live periods only;
+   - (b) keep the holdout locked; serve labelled untested and judge only on the live window, read
+     in July 2027.
+
+**Part 6 built, not run (2026-12-26, owner: "Approve D159"; not yet pushed).**
+- *Gate,* written before any score: `config/women_blend_gate.yml` (register O55).
+- *The blend:* `adatta/model/women_blend.py` (experience, the classes, B_c, the weights and their
+  serving record, a model_run row component women_blend, status provisional).
+- *Dev fit and holdout judge:* `adatta/eval/women_blend.py`. `dev` reads D118's 55 stored dev
+  refits (refits nothing; under a minute locally), fits w per class, runs checks 1 and 2 and
+  records the weights only if check 1 and the leakage check pass. `claim` opens the women's
+  holdout once (the existing `women` opening, for women_blend and women_v2), only after that
+  pass; even a passing D118 dev run could not open it after. `holdout` reads the 57 refits that
+  workflow `women_blend.yml` fits (D118's v2 walk-forward, unchanged), judges H1 to H4 once, and
+  stores the labels.
+- *Live refit:* `adatta/model/women_live.py`, a job of the Monday `national_serve` workflow: v2
+  on every finished women's international, in weeks with a women's fixture within 14 days, once
+  the weights are recorded and the holdout claimed (live training reads past dev only after the
+  claim); B_c and each side's experience stored beside the draws.
+- *Serving:* `adatta/sim/women_serve.py` in the capture tick (numpy only): every market of P's
+  draws, 1X2 with its 90% range, labels by `market_status.women` (not checked until the holdout
+  is read). The match page (`adatta/api/women.py`) shows the stored rows, the score grid from the
+  served correct-score market, the class and weight in the Model line; Fixtures say why a match
+  has no forecast (no weights, no refit, no current refit).
+- *Tests:* `tests/test_women_blend.py` (14, made-up data only), and the national serving test's
+  women's reason updated. On real data, read without a score: two dev refits give 9 matches in 5
+  classes, every matrix sums to 1 within 2e-16, no leakage. 183 women's fixtures are listed to
+  June 2027, the first on 26 February (intercontinental play-offs under the European
+  qualifiers' id, and the CAF Olympic qualifiers).
+- *Order:* commit; the dev fit once, locally, not on a Monday and not beside another run; then
+  the holdout workflow on GitHub (about 2 to 3 hours); the Monday refits then serve from the
+  week before 26 February.
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16; done):** Phase 3 came next. Stage A finished the A1 run and A2,

@@ -114,3 +114,26 @@ jobs:
         env:
           ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
         run: uv run --frozen adatta alert-run national_serve --status failure
+  # D159 (D158 part 6): women's internationals' live refit, D118's v2 each Monday in weeks with a
+  # women's fixture within the horizon, once the blend's weights are recorded (other weeks exit
+  # at once); draws and base matrices to R2 (serving/women/), a model_run row (component women).
+  # The capture tick serves from it, blended. Its own job: a men's refit failing never stops it.
+  women:
+    if: ${{ (inputs.stage || 'refit') == 'refit' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: women's refit (metrics only)
+        env:
+          AS_OF: ${{ inputs.as_of }}
+        run: uv run --frozen --group model python -m adatta.model.women_live refit ${AS_OF:+--as-of "$AS_OF"}
+      - name: alert on failure
+        if: ${{ failure() }}
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: uv run --frozen adatta alert-run national_serve --status failure

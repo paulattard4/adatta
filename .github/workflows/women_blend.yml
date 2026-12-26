@@ -1,0 +1,68 @@
+# D159 (D158 part 6; docs/BEYOND_LEAGUES_PLAN.md "Part 6 drafted and approved"; register O55):
+# women's internationals served blended, judged once on the women's holdout (2025-01-01 to
+# 2026-12-07), by dispatch only. The claim opens the holdout once, for the blend and D118's v2
+# refits, only after the dev fit (run locally, `adatta.eval.women_blend dev`) passed; no other
+# test of women's internationals can open it after. The refits are D118's v2 walk-forward,
+# unchanged (adatta.model.national_women refits); the judge reads them and refits nothing.
+# The repo is public: logs carry metrics only; draws go to R2 (women/...).
+# One backtest-type run at a time, never on a Monday.
+name: women_blend
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: women
+  cancel-in-progress: false
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  STORAGE_BACKEND: r2
+jobs:
+  claim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: >-
+          uv run --frozen python -m adatta.eval.women_blend claim
+          --run ${{ github.run_id }} --commit ${{ github.sha }}
+  refits:
+    needs: [claim]
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 14  # leaves the capture poller its slots
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - run: >-
+          uv run --frozen --group model python -m adatta.model.national_women refits
+          --part ${{ matrix.part }}/14 --upload ${{ github.run_id }}
+          --holdout ${{ github.run_id }}
+  judge:
+    needs: [refits]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - run: >-
+          uv run --frozen --group model python -m adatta.eval.women_blend holdout
+          --run ${{ github.run_id }} | tee -a "$GITHUB_STEP_SUMMARY"

@@ -204,7 +204,12 @@ def reason(session: Session, store: RawStore, match_ids: list[int], now: datetim
         if m.home_team_id not in side or m.away_team_id not in side:
             pair = [kind.get(t, (False, "men", "senior")) for t in (m.home_team_id, m.away_team_id)]
             if any(n and g == "women" for n, g, _ in pair):
-                out[m.match_id] = WOMEN
+                from adatta.sim import women_serve  # D159: served blended once ready
+
+                senior = all(lv == "senior" for _, _, lv in pair)
+                out[m.match_id] = (women_serve.reason(session, store, m.match_id,
+                                                      _utc(m.kickoff_time), now)
+                                   if senior else WOMEN)  # fmt: skip
             elif any(n and lv != "senior" for n, _, lv in pair):
                 out[m.match_id] = YOUTH
             else:

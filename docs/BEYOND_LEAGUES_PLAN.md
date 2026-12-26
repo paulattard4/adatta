@@ -10251,6 +10251,22 @@ Reported, 1X2 (negative is better): the blend minus B_elo, log loss -0.1028 [-0.
 minus v2, log loss -0.0044 [-0.0071, -0.0016], RPS -0.0011 [-0.0016, -0.0006]. In-sample: a
 sanity bar, not proof. The holdout dispatched once on GitHub (run 51930867721).
 
+**D159's holdout, 2026-12-26 (judged once, GitHub run 51930867721 on 9b1a11b: claim, 14 refit
+parts, judge, all succeeded; the women's holdout is now opened and never re-judged): PASS.**
+1,352 matches (730 competitive), 2025-01-01 to 2026-12-08 (exclusive), from 54 v2 refits, the
+weights as fixed on dev. The blend minus B_elo, 1X2 (negative is better):
+- H1: log loss -0.0924 [-0.1144, -0.0705] (-10.9%), RPS -0.0284 [-0.0352, -0.0216] (-15.7%): pass.
+- H2, log loss by segment (checked from 100 matches): UEFA 486 -9.1%, CONCACAF 110 -21.7%, CAF 227
+  -5.4%, AFC 188 -20.7%, between confederations 219 -10.4%, competitive 730 -13.3%, friendlies 622
+  -8.5%; under 100, reported only: CONMEBOL 82 -5.7%, OFC 40 -8.7%. None worse: pass.
+- H3, competitive calibration (ECE / limit): home 0.035 / 0.049, draw 0.009 / 0.031, away
+  0.034 / 0.047: pass.
+- H4, wins by 4 or more: observed 0.231, the blend 0.227 [0.211, 0.243]: inside, pass.
+- Reported: goals markets, the blend minus B_c, OU 2.5 -0.0377 [-0.0518, -0.0235] (-5.6%), BTTS
+  -0.0227 [-0.0341, -0.0113] (-3.4%); leakage 0 of 1,352.
+- Labels: 1X2, OU 2.5 and BTTS checked; every other market not checked. Served from the 22 February
+  refit with the first fixtures; O55 stays open for the live read after 2027-07-07.
+
 **Men's youth internationals, served blended: drafted and approved (D160, 2026-12-26, owner:
 "draft the youth internationals blend", then "Approve D160": each band its own side; the holdout
 judged once; captured with odds).** The last line D158 leaves unforecast. Seen so far: D121's

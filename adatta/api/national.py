@@ -217,6 +217,10 @@ def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Heade
 
     if women.is_women(m):  # D159: women's internationals, blended
         return women.match_view(session, ctx, m, header, now)
+    if women.youth_served(session, m):  # D160: men's youth internationals, blended
+        from adatta.model import women_blend as wb
+
+        return women.match_view(session, ctx, m, header, now, wb.YOUTH)
     by_ms = v._projections(session, [m.match_id]).get(m.match_id, {})
     milestones: list[sc.Milestone] = []
     for ms in v._published_order(by_ms):

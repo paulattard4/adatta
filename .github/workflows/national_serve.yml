@@ -137,3 +137,26 @@ jobs:
         env:
           ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
         run: uv run --frozen adatta alert-run national_serve --status failure
+  # D160: men's youth internationals' live refit, the same as the women's on youth results
+  # (adatta.model.national_youth), in weeks with a youth international within the horizon, once
+  # D160's weights are recorded and its holdout claimed (other weeks exit at once); draws to R2
+  # (serving/youth_int/), a model_run row (component youth_int). Its own job.
+  youth:
+    if: ${{ (inputs.stage || 'refit') == 'refit' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: youth internationals' refit (metrics only)
+        env:
+          AS_OF: ${{ inputs.as_of }}
+        run: uv run --frozen --group model python -m adatta.model.women_live --line youth refit ${AS_OF:+--as-of "$AS_OF"}
+      - name: alert on failure
+        if: ${{ failure() }}
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: uv run --frozen adatta alert-run national_serve --status failure

@@ -65,6 +65,11 @@ GROUPS: tuple[tuple[str, str, str], ...] = (
         "women's national-team competitions",
     ),
     (
+        "config/youth_national_competitions.yml",
+        "Youth national teams",
+        "28 men's youth national-team competitions (D160)",
+    ),
+    (
         "config/wclub_competitions.yml",
         "Women's club leagues",
         "24 women's top flights (D119)",

@@ -1,0 +1,78 @@
+# D160 (docs/BEYOND_LEAGUES_PLAN.md "Men's youth internationals, served blended"; register O56):
+# men's youth internationals served blended, D159's route. By dispatch only, in two stages:
+#   stage dev:     the 2023-2024 walk-forward refits (adatta.model.national_youth refits); then
+#                  the weight fit runs locally, once (`adatta.eval.women_blend --line youth dev`)
+#   stage holdout: the claim (once, only after that dev fit passed; no other test of youth
+#                  internationals can open the holdout after), the 2025-01-01 to 2026-12-09
+#                  refits, and the judge, read once (it refits nothing)
+# The repo is public: logs carry metrics only; draws go to R2 (youth_int/...).
+# One backtest-type run at a time, never on a Monday.
+name: youth_blend
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: "dev or holdout"
+        required: true
+        type: choice
+        options: [dev, holdout]
+permissions:
+  contents: read
+concurrency:
+  group: youth_int
+  cancel-in-progress: false
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  STORAGE_BACKEND: r2
+jobs:
+  claim:
+    if: inputs.stage == 'holdout'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: >-
+          uv run --frozen python -m adatta.eval.women_blend --line youth claim
+          --run ${{ github.run_id }} --commit ${{ github.sha }}
+  refits:
+    needs: [claim]
+    if: always() && (inputs.stage == 'dev' || needs.claim.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 14  # leaves the capture poller its slots
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - run: >-
+          uv run --frozen --group model python -m adatta.model.national_youth refits
+          --part ${{ matrix.part }}/14 --upload ${{ github.run_id }}
+          ${{ inputs.stage == 'holdout' && format('--holdout {0}', github.run_id) || '' }}
+  judge:
+    needs: [refits]
+    if: inputs.stage == 'holdout'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - run: >-
+          uv run --frozen --group model python -m adatta.eval.women_blend --line youth holdout
+          --run ${{ github.run_id }} | tee -a "$GITHUB_STEP_SUMMARY"

@@ -7,6 +7,9 @@ latest passing live refit of its week or the week before (`adatta.model.women_li
 recorded weights (`adatta.model.women_blend.provisional`), P's draws = w_c x M's draws +
 (1 - w_c) x B_c, and every market from them, 1X2 with its 90% range. Labels: not checked
 until the holdout is read, then as its verdict gives them (`market_status.women`).
+
+D160's men's youth internationals are served by the same code with `line=wb.YOUTH`: their own
+refits (component youth_int), weights, verdict and component_versions key.
 """
 
 from __future__ import annotations
@@ -36,24 +39,43 @@ NOT_YET = ns.NOT_YET
 NOT_SERVABLE = "No forecast: a side outside the women's model (no servable men's side)."
 CURRENT = timedelta(days=7)
 HOLDOUT_KEY = f"{wb.PREFIX}/holdout.json"
+YOUTH_KEY = "youth_int"
+DECISION = {"women": "D159", "youth": "D160"}
+MESSAGES = {
+    "women": (NO_WEIGHTS, NO_REFIT, NO_CURRENT, NOT_SERVABLE),
+    "youth": (
+        "No forecast yet: the youth internationals' blend weights are not recorded (D160's dev "
+        "fit).",
+        "No forecast yet: no passing youth internationals' refit (D160).",
+        "No current youth internationals' refit: none from this match's week or the week before.",
+        "No forecast: a side outside the youth internationals' model (not a youth band of a "
+        "servable men's side).",
+    ),
+}
+
+
+def key(line: wb.Line = wb.WOMEN) -> str:
+    return KEY if line is wb.WOMEN else YOUTH_KEY
 
 
 def _utc(t: datetime) -> datetime:
     return t if t.tzinfo else t.replace(tzinfo=UTC)
 
 
-def latest(session: Session, now: datetime) -> tuple[models.ModelRun | None, list[str]]:
+def latest(session: Session, now: datetime, line: wb.Line = wb.WOMEN
+           ) -> tuple[models.ModelRun | None, list[str]]:  # fmt: skip
     MR = models.ModelRun
     rows = session.scalars(
-        select(MR).where(MR.component == wl.COMPONENT, MR.window == wl.WINDOW,
-                         MR.model_name == nw.model_name(), MR.as_of <= now)
+        select(MR).where(MR.component == line.live_component, MR.window == wl.WINDOW,
+                         MR.model_name == line.mod().model_name(), MR.as_of <= now)
         .order_by(MR.as_of, MR.model_run_id)
     ).all()  # fmt: skip
     if not rows:
         return None, []
     problems = []
     if rows[-1].status != "ok":
-        problems.append(f"serving women: refit as of {_utc(rows[-1].as_of):%Y-%m-%d} "  # type: ignore[arg-type]
+        last = _utc(rows[-1].as_of)  # type: ignore[arg-type]
+        problems.append(f"serving {line.live_component}: refit as of {last:%Y-%m-%d} "
                         f"{rows[-1].status}")  # fmt: skip
     passing = [r for r in rows if r.status == "ok"]
     return (passing[-1] if passing else None), problems
@@ -64,10 +86,10 @@ def current(run: models.ModelRun | None, kickoff: datetime) -> bool:
         _utc(run.as_of) >= week_start(kickoff) - CURRENT  # fmt: skip
 
 
-def verdict(store: RawStore) -> dict[str, Any] | None:
+def verdict(store: RawStore, line: wb.Line = wb.WOMEN) -> dict[str, Any] | None:
     import json
 
-    raw = try_get(store, HOLDOUT_KEY)
+    raw = try_get(store, f"{line.component}/holdout.json")
     return None if raw is None else json.loads(raw)
 
 
@@ -78,22 +100,25 @@ def blend_draws(
     as_of: datetime,
     months: int,
     w: dict[str, float],
+    line: wb.Line = wb.WOMEN,
 ) -> tuple[Any, str, float]:
     """(P's per-draw matrices, the class, its w) for one TARGET_SCHEMA row."""
     md = ns.matrix_draws(post, row, as_of, months)
     seen = extra["seen"]
-    cls = wb.class_of(int(seen.get(int(row["home"]), 0)), int(seen.get(int(row["away"]), 0)))
+    cls = wb.class_of(int(seen.get(int(row["home"]), 0)), int(seen.get(int(row["away"]), 0)),
+                      line)  # fmt: skip
     wc = float(w[cls])
     return wc * md + (1.0 - wc) * extra["base"][cls][None], cls, wc
 
 
 def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
-                   now: datetime | None = None) -> serve.ProjectReport:  # fmt: skip
-    """Write the due milestone projections for every upcoming servable women's international.
-    Idempotent: a (match, milestone) already written is never written again."""
+                   now: datetime | None = None, line: wb.Line = wb.WOMEN
+                   ) -> serve.ProjectReport:  # fmt: skip
+    """Write the due milestone projections for every upcoming servable international of the
+    line. Idempotent: a (match, milestone) already written is never written again."""
     now = now or datetime.now(UTC)
     report = serve.ProjectReport()
-    fx = wl.upcoming(session, store, now)
+    fx = wl.upcoming(session, store, now, line=line)
     if fx.is_empty():
         return report
     done = serve._done(session, fx["match_id"].to_list())
@@ -101,8 +126,8 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
            for r in fx.iter_rows(named=True)}  # fmt: skip
     if not any(due.values()):
         return report
-    weights = wb.provisional(session)
-    run, problems = latest(session, now)
+    weights = wb.provisional(session, line)
+    run, problems = latest(session, now, line)
     report.problems = problems
     rows = [r for r in fx.iter_rows(named=True) if due[r["match_id"]]]
     servable = [r for r in rows if weights is not None and current(run, r["kickoff"])]
@@ -112,10 +137,10 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
     as_of = _utc(run.as_of)  # type: ignore[arg-type]
     if as_of > now:
         raise ValueError(f"refit {run.model_run_id} is from the future")
-    post, extra = wl.load(store, run)
+    post, extra = wl.load(store, run, line)
     months = int(run.manifest["n_months"])
     w = {k: float(v) for k, v in weights.manifest["w"].items()}
-    vd = verdict(store)
+    vd = verdict(store, line)
     leagues = sorted({int(r["league_id"]) for r in servable if str(r["league_id"]).isdigit()})
     shares, pooled = complete.shares(session, leagues, now)
     used: dict[str, Any] = {}
@@ -130,22 +155,23 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
     session.flush()
     out = []
     for r in servable:
-        pd_, cls, wc = blend_draws(post, extra, r, as_of, months, w)
+        pd_, cls, wc = blend_draws(post, extra, r, as_of, months, w, line)
         lg = int(r["league_id"]) if str(r["league_id"]).isdigit() else None
         share = shares.get(lg, pooled) if lg is not None else pooled
         proj = {**complete.summarise(pd_, share), **ns.project(post, r, as_of, months, pd_)}
         used[str(r["match_id"])] = {"cls": cls, "w": wc}
         for ms in due[r["match_id"]]:
             report.written[ms] = report.written.get(ms, 0) + 1
-            for (market, line, sel), (p, lo, hi) in proj.items():
+            for (market, ln, sel), (p, lo, hi) in proj.items():
                 out.append(models.MarketProjection(
                     projection_run_id=pr.projection_run_id, match_id=r["match_id"],
-                    milestone=ms, market_type=market, line=line, selection=sel, probability=p,
+                    milestone=ms, market_type=market, line=ln, selection=sel, probability=p,
                     interval_lo=lo, interval_hi=hi,
-                    status=market_status.women(market, line, vd),
+                    status=market_status.women(market, ln, vd),
                 ))  # fmt: skip
-    pr.component_versions = {KEY: {
-        "decision": "D159", "model_run_id": run.model_run_id, "model": nw.model_name(),
+    pr.component_versions = {key(line): {
+        "decision": DECISION[line.name], "model_run_id": run.model_run_id,
+        "model": line.mod().model_name(),
         "as_of": as_of.isoformat(), "blend_run_id": weights.model_run_id,
         "holdout": None if vd is None else ("passed" if vd.get("passed") else "failed"),
         "markets": "all (D158)", "matches": used,
@@ -158,17 +184,18 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
 
 
 def reason(session: Session, store: RawStore, match_id: int, kickoff: datetime,
-           now: datetime) -> str:  # fmt: skip
-    """Why a women's international has no forecast."""
-    conf, _ = nw.sides(session, store)
+           now: datetime, line: wb.Line = wb.WOMEN) -> str:  # fmt: skip
+    """Why an international of the line has no forecast."""
+    no_weights, no_refit, no_current, not_servable = MESSAGES[line.name]
+    conf, _ = nw.sides(session, store) if line is wb.WOMEN else line.mod().sides(session, store)
     m = session.get(models.Match, match_id)
     if m is None or m.home_team_id not in conf or m.away_team_id not in conf:
-        return NOT_SERVABLE
-    if wb.provisional(session) is None:
-        return NO_WEIGHTS
-    run, _ = latest(session, now)
+        return not_servable
+    if wb.provisional(session, line) is None:
+        return no_weights
+    run, _ = latest(session, now, line)
     if run is None:
-        return NO_REFIT
+        return no_refit
     if not current(run, kickoff):
-        return NO_CURRENT
+        return no_current
     return NOT_YET

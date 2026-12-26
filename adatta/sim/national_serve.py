@@ -37,6 +37,7 @@ NOT_COVERED = "Stage D covers senior men's national teams only."
 # passed its checks yet, not because they are out of scope (D60)
 WOMEN = ("No forecast: no women's internationals model has passed its checks yet (D117, D118, "
          "D138, D147).")  # fmt: skip
+YOUTH_LEVELS = ("u15", "u16", "u17", "u18", "u19", "u20", "u21", "u22", "u23")  # D160
 YOUTH = ("No forecast: the youth internationals model waits for a form that passes its checks "
          "(D121, D147).")  # fmt: skip
 NO_REFIT = "No passing national refit yet."
@@ -210,6 +211,13 @@ def reason(session: Session, store: RawStore, match_ids: list[int], now: datetim
                 out[m.match_id] = (women_serve.reason(session, store, m.match_id,
                                                       _utc(m.kickoff_time), now)
                                    if senior else WOMEN)  # fmt: skip
+            elif all(n and g == "men" and lv in YOUTH_LEVELS for n, g, lv in pair):
+                from adatta.model import women_blend as wb
+                from adatta.sim import women_serve  # D160: youth served blended once ready
+
+                out[m.match_id] = women_serve.reason(
+                    session, store, m.match_id, _utc(m.kickoff_time), now, wb.YOUTH
+                )
             elif any(n and lv != "senior" for n, _, lv in pair):
                 out[m.match_id] = YOUTH
             else:

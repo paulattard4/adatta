@@ -233,6 +233,7 @@ def _national_projector(session: Session, settings: Any) -> Any:
     knockout ties in the same runs and its tournament forecasts (numpy only)."""
     from adatta.eval.baseline import _file_hash, _git_sha
     from adatta.model import national as nt
+    from adatta.model import women_blend as wb
     from adatta.sim import national_serve, tournament_serve, women_serve
 
     store = make_store(settings)
@@ -250,6 +251,12 @@ def _national_projector(session: Session, settings: Any) -> Any:
             report.written[f"women_{k}"] = report.written.get(f"women_{k}", 0) + n
         report.no_refit += w.no_refit
         report.problems += w.problems
+        # D160: men's youth internationals, blended, the same way
+        y = women_serve.run_projection(session, store, manifest, now=now, line=wb.YOUTH)
+        for k, n in y.written.items():
+            report.written[f"youth_int_{k}"] = report.written.get(f"youth_int_{k}", 0) + n
+        report.no_refit += y.no_refit
+        report.problems += y.problems
         return report
 
     return run

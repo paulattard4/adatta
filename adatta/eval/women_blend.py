@@ -1,9 +1,14 @@
 """D159's dev fit and its holdout judge (docs/BEYOND_LEAGUES_PLAN.md "Part 6 drafted and
-approved"; `config/women_blend_gate.yml`; register O55).
+approved"; `config/women_blend_gate.yml`; register O55), and D160's for men's youth
+internationals (`--line youth`, `config/youth_blend_gate.yml`, O56): the same code, its own
+gate, refits, records and holdout.
 
-    python -m adatta.eval.women_blend dev                    # once, locally: the weights
-    python -m adatta.eval.women_blend claim --run R --commit SHA   # opens the women's holdout
-    python -m adatta.eval.women_blend holdout --run R        # once, after its refits
+    python -m adatta.eval.women_blend [--line youth] dev           # once, locally: the weights
+    python -m adatta.eval.women_blend [--line youth] claim --run R --commit SHA  # the holdout
+    python -m adatta.eval.women_blend [--line youth] holdout --run R  # once, after its refits
+
+D160's dev refits are not stored before its own run: `--line youth dev` reads them from
+`youth_blend.yml`'s dev job (`adatta.model.national_youth refits`), never refits.
 
 dev reads D118's 55 stored dev refits (nothing is refitted), fits w per class, runs checks 1
 and 2 and records the weights for serving. The holdout's refits are D118's v2 walk-forward
@@ -30,28 +35,41 @@ from adatta.config import get_settings
 from adatta.eval.harness import HoldoutKey, HoldoutLocked
 from adatta.model import continental as ct
 from adatta.model import national as nt
-from adatta.model import national_women as nw
 from adatta.model import women_blend as wb
 from adatta.sim import national_serve as ns
 
 Arr = np.ndarray[Any, np.dtype[np.float64]]
-REPORTS = Path("reports/women_blend")
+REPORTS = Path("reports/women_blend")  # the women's line (D159); a line's own: reports()
 DEV_KEY = f"{wb.PREFIX}/dev.json"
 HOLDOUT_KEY = f"{wb.PREFIX}/holdout.json"
+
+
+def reports(line: wb.Line = wb.WOMEN) -> Path:
+    return Path("reports") / line.component
+
+
+def dev_key(line: wb.Line = wb.WOMEN) -> str:
+    return f"{line.component}/dev.json"
+
+
+def holdout_key(line: wb.Line = wb.WOMEN) -> str:
+    return f"{line.component}/holdout.json"
+
+
 OUTCOMES = ("home", "draw", "away")
 # per match, under M and under B_c: the observed score's probability, 1X2, Over/Under 2.5,
 # BTTS, a margin of 4 or more, and the matrix's sum
 PARTS = ("obs", "home", "draw", "away", "over", "under", "btts_yes", "btts_no", "big", "sum")
 
 
-def gate_hash() -> str:
-    return hashlib.sha256((wb.ROOT / wb.GATE).read_bytes()).hexdigest()
+def gate_hash(line: wb.Line = wb.WOMEN) -> str:
+    return hashlib.sha256((wb.ROOT / line.gate).read_bytes()).hexdigest()
 
 
-def summary(m: Arr, hg: int, ag: int) -> dict[str, float]:
+def summary(m: Arr, hg: int, ag: int, line: wb.Line = wb.WOMEN) -> dict[str, float]:
     g = m.shape[-1] - 1
     i, j = np.indices(m.shape)
-    big = int(gate()["holdout"]["checks"]["margin"])
+    big = int(gate(line)["holdout"]["checks"]["margin"])
     return {
         "obs": float(m[min(hg, g), min(ag, g)]),
         "home": float(m[i > j].sum()), "draw": float(np.trace(m)), "away": float(m[i < j].sum()),
@@ -61,16 +79,17 @@ def summary(m: Arr, hg: int, ag: int) -> dict[str, float]:
     }  # fmt: skip
 
 
-def gate() -> dict[str, Any]:
-    return wb.gate()
+def gate(line: wb.Line = wb.WOMEN) -> dict[str, Any]:
+    return wb.gate(line=line)
 
 
-def collect(store: RawStore, tg: pl.DataFrame, window: nt.Window) -> pl.DataFrame:
+def collect(store: RawStore, tg: pl.DataFrame, window: nt.Window, line: wb.Line = wb.WOMEN
+            ) -> pl.DataFrame:  # fmt: skip
     """Every target of the window from its week's stored v2 refit: M and B_c's summaries, the
     class and the leakage facts. A refit missing from the store stops it (never refitted)."""
     out = []
     for t in nt.refit_times(tg, *window):
-        key = nw.refit_key(t)
+        key = line.mod().refit_key(t)
         raw, rawd = try_get(store, key), try_get(store, key + ".json")
         if raw is None or rawd is None:
             raise SystemExit(f"refit {t:%Y-%m-%d} is not stored ({key}); nothing is refitted here")
@@ -79,20 +98,22 @@ def collect(store: RawStore, tg: pl.DataFrame, window: nt.Window) -> pl.DataFram
         diag = json.loads(rawd)
         months = int(diag["n_months"])
         train = nt.training(tg, t)
-        bs = wb.base(train)
+        bs = wb.base(train, line=line)
         seen = wb.side_counts(train)
         end: datetime | None = train["kickoff"].max()  # type: ignore[assignment]
         tgt = tg.filter((pl.col("monday") == t) & nt.in_window(window))
         for r in tgt.iter_rows(named=True):
             m = ns.matrix_draws(post, r, t, months).mean(axis=0)
             nh, na = seen.get(int(r["home"]), 0), seen.get(int(r["away"]), 0)
-            cls = wb.class_of(nh, na)
-            sm, sb = summary(m, r["hg"], r["ag"]), summary(bs[cls], r["hg"], r["ag"])
+            cls = wb.class_of(nh, na, line)
+            sm = summary(m, r["hg"], r["ag"], line)
+            sb = summary(bs[cls], r["hg"], r["ag"], line)
             out.append({
                 "match_id": r["match_id"], "kickoff": r["kickoff"], "monday": r["monday"],
                 "refit": t, "type": r["type"], "conf_home": r["conf_home"],
                 "conf_away": r["conf_away"], "hg": r["hg"], "ag": r["ag"], "cls": cls,
                 "n_home": nh, "n_away": na,
+                "band_home": r.get("band_home", ""), "band_away": r.get("band_away", ""),
                 "leak_ok": bool(end is not None and end + nt.LAG <= t <= r["kickoff"]),
                 **{f"m_{k}": v for k, v in sm.items()}, **{f"b_{k}": v for k, v in sb.items()},
             })  # fmt: skip
@@ -138,14 +159,14 @@ def _scores(p: Arr, q: Arr, y: Any) -> dict[str, dict[str, float]]:
             "RPS": ct.paired(ct.rps(p, y), ct.rps(q, y))}  # fmt: skip
 
 
-def margins(rows: pl.DataFrame, who: str) -> dict[str, Any]:
+def margins(rows: pl.DataFrame, who: str, line: wb.Line = wb.WOMEN) -> dict[str, Any]:
     """The share of wins by 4 or more: observed, predicted, and the 90% band of the share."""
     p = rows[f"{who}_big"].to_numpy()
     obs = (np.abs(rows["hg"].to_numpy() - rows["ag"].to_numpy())
-           >= int(gate()["holdout"]["checks"]["margin"]))  # fmt: skip
+           >= int(gate(line)["holdout"]["checks"]["margin"]))  # fmt: skip
     n = max(len(p), 1)
     sd = float(np.sqrt((p * (1 - p)).sum()) / n)
-    z = float(gate()["holdout"]["checks"]["band_z"])
+    z = float(gate(line)["holdout"]["checks"]["band_z"])
     mean = float(p.mean()) if len(p) else 0.0
     share = float(obs.mean()) if len(p) else 0.0
     return {"n": len(p), "observed": share, "predicted": mean, "lo": mean - z * sd,
@@ -153,22 +174,44 @@ def margins(rows: pl.DataFrame, who: str) -> dict[str, Any]:
             "inside": bool(mean - z * sd <= share <= mean + z * sd)}  # fmt: skip
 
 
+DECISION = {"women": "D159", "youth": "D160"}
+REGISTER = {"women": "O55", "youth": "O56"}
+TITLE = {"women": "Women's internationals", "youth": "Men's youth internationals"}
+BANDS = ("u17", "u20", "u23")
+
+
+def _bands(out: pl.DataFrame, p: Arr, pe: Arr, y: Any) -> dict[str, dict[str, Any]]:
+    """Per age band (both sides in it), the blend minus B_elo on 1X2 log loss: reported for a
+    line with bands (youth), empty otherwise."""
+    if "band_home" not in out.columns or not (out["band_home"] != "").any():
+        return {}
+    ll, lle = ct.log_loss(p, y), ct.log_loss(pe, y)
+    res: dict[str, dict[str, Any]] = {}
+    for b in BANDS:
+        s = ((out["band_home"] == b) & (out["band_away"] == b)).to_numpy()
+        if s.sum() > 1:
+            res[b] = ct.paired(ll[s], lle[s])
+    return res
+
+
 # ------------------------------------------------------------------------------------ dev
 
 
-def dev(session: Any, store: RawStore, now: datetime) -> tuple[str, dict[str, Any]]:
-    """The weights from the 55 stored dev refits, checks 1 and 2, the reported comparisons."""
-    tg = nw.targets(session, store)
+def dev(session: Any, store: RawStore, now: datetime, line: wb.Line = wb.WOMEN
+        ) -> tuple[str, dict[str, Any]]:  # fmt: skip
+    """The weights from the stored dev refits, checks 1 and 2, the reported comparisons."""
+    mod = line.mod()
+    tg = mod.targets(session, store)
     session.rollback()
-    rows = collect(store, tg, nw.DEV)
+    rows = collect(store, tg, mod.DEV, line)
     fit = wb.weights(rows["m_obs"].to_numpy(), rows["b_obs"].to_numpy(),
-                     rows["cls"].to_numpy())  # fmt: skip
-    cks = gate()["dev"]["checks"]
+                     rows["cls"].to_numpy(), line=line)  # fmt: skip
+    cks = gate(line)["dev"]["checks"]
     out = blended(rows, fit["w"])
     # check 2: per class from min_class dev matches, the blend's score log loss vs B_c's
     per: dict[str, dict[str, Any]] = {}
     zeroed = []
-    for c in wb.classes():
+    for c in wb.classes(line):
         own = out.filter(pl.col("cls") == c)
         if own.is_empty():
             per[c] = {"n": 0}
@@ -179,11 +222,11 @@ def dev(session: Any, store: RawStore, now: datetime) -> tuple[str, dict[str, An
         ok = llp <= llb
         per[c] = {"n": own.height, "blend": llp, "base": llb, "checked": checked, "passed": ok,
                   "w": fit["w"][c], "raw": fit["raw"][c],
-                  "margins_blend": margins(own, "p"),
-                  "margins_model": margins(own, "m")}  # fmt: skip
+                  "margins_blend": margins(own, "p", line),
+                  "margins_model": margins(own, "m", line)}  # fmt: skip
         if checked and not ok:
             zeroed.append(c)
-    w = {c: (0.0 if c in zeroed else float(fit["w"][c])) for c in wb.classes()}
+    w = {c: (0.0 if c in zeroed else float(fit["w"][c])) for c in wb.classes(line)}
     out = blended(rows, w)
     worst = coherence(out)
     leak = int((~rows["leak_ok"]).sum())
@@ -202,16 +245,20 @@ def dev(session: Any, store: RawStore, now: datetime) -> tuple[str, dict[str, An
         "blend vs v2": _scores(one_x_two(out, "p"), one_x_two(out, "m"), y),
     }
     data_hash = hashlib.sha256(rows.select("match_id", "hg", "ag").write_csv().encode()).hexdigest()
+    bands = _bands(out, one_x_two(out, "p"), pe, y)
     result = {
-        "decision": "D159", "period": "dev", "at": now.isoformat(timespec="seconds"),
-        "gate_hash": gate_hash(), "data_hash": data_hash, "matches": out.height,
+        "decision": DECISION[line.name], "period": "dev",
+        "at": now.isoformat(timespec="seconds"), "line": line.name,
+        "gate_hash": gate_hash(line), "data_hash": data_hash, "matches": out.height,
         "refits": len(set(out["refit"].to_list())),
         "weights": {**fit, "w": w}, "zeroed": zeroed, "classes": per, "coherence": worst,
         "checks": checks, "passed": bool(checks[next(iter(checks))]) and leak == 0,
-        "reported": rep, "margins": {"blend": margins(out, "p"), "v2": margins(out, "m")},
+        "reported": rep,
+        "margins": {"blend": margins(out, "p", line), "v2": margins(out, "m", line)},
+        "bands": bands,
     }  # fmt: skip
     lines = [
-        "# Women's internationals served blended: the dev fit (D159, D158 part 6)", "",
+        f"# {TITLE[line.name]} served blended: the dev fit ({DECISION[line.name]})", "",
         f"{out.height} dev matches (2023-2024) from {result['refits']} stored v2 refits. "
         "Weights in-sample: a sanity bar, not proof.", "",
         "| class | dev matches | w (raw) | blend score log loss | B_c's | 4+ share observed / "
@@ -225,7 +272,10 @@ def dev(session: Any, store: RawStore, now: datetime) -> tuple[str, dict[str, An
         "Reported, 1X2 (negative is better): " + "; ".join(
             f"{k}: log loss {_show(v['log loss'])}, RPS {_show(v['RPS'])}" for k, v in rep.items()),
         "Coherence, worst |sum - 1|: " + ", ".join(f"{k} {v:.1e}" for k, v in worst.items()),
-        f"Leakage: {leak} of {rows.height} matches fail.", "",
+        f"Leakage: {leak} of {rows.height} matches fail.",
+        *([("By age band, 1X2 log loss, the blend minus B_elo: " + "; ".join(
+            f"{b} {_show(v)}" for b, v in bands.items()))] if bands else []),
+        "",
         "Checks: " + "; ".join(f"{k}: {'pass' if v else 'FAIL'}" for k, v in checks.items()),
         f"**The dev fit {'PASSES' if result['passed'] else 'FAILS'} check 1"
         + (f"; classes served at w = 0: {', '.join(zeroed)}" if zeroed else "") + ".**",
@@ -236,28 +286,29 @@ def dev(session: Any, store: RawStore, now: datetime) -> tuple[str, dict[str, An
 # -------------------------------------------------------------------------------- holdout
 
 
-def claim(store: RawStore, run: str, commit: str) -> dict[str, Any]:
-    """Open the women's holdout for `run`, once, for the blend and v2's refits; only after
-    the dev fit passed check 1. No other test of women's internationals can open it after."""
+def claim(store: RawStore, run: str, commit: str, line: wb.Line = wb.WOMEN) -> dict[str, Any]:
+    """Open the line's holdout for `run`, once, for the blend and v2's refits; only after
+    the dev fit passed check 1. No other test of the line can open it after."""
     from adatta.eval import holdout as ho
 
-    raw = try_get(store, DEV_KEY)
+    raw = try_get(store, dev_key(line))
     if raw is None or not json.loads(raw).get("passed"):
-        raise HoldoutLocked("D159's dev fit has not passed: the women's holdout stays closed")
-    return ho.claim(store, run, wb.MODEL, commit, str(gate()["holdout"]["opening"]),
-                    models=[wb.MODEL, nw.model_name()])  # fmt: skip
+        raise HoldoutLocked(f"{DECISION[line.name]}'s dev fit has not passed: the "
+                            f"{line.label} holdout stays closed")  # fmt: skip
+    return ho.claim(store, run, line.component, commit, str(gate(line)["holdout"]["opening"]),
+                    models=[line.component, line.mod().model_name()])  # fmt: skip
 
 
-def unlock(store: RawStore, run: str) -> HoldoutKey:
+def unlock(store: RawStore, run: str, line: wb.Line = wb.WOMEN) -> HoldoutKey:
     from adatta.eval import holdout as ho
 
-    return ho.unlock(store, run, wb.MODEL, str(gate()["holdout"]["opening"]))
+    return ho.unlock(store, run, line.component, str(gate(line)["holdout"]["opening"]))
 
 
-def judge(tg: pl.DataFrame, rows: pl.DataFrame, w: dict[str, float], now: datetime
-          ) -> tuple[str, dict[str, Any]]:  # fmt: skip
+def judge(tg: pl.DataFrame, rows: pl.DataFrame, w: dict[str, float], now: datetime,
+          line: wb.Line = wb.WOMEN) -> tuple[str, dict[str, Any]]:  # fmt: skip
     """H1 to H4 on the holdout, and the labels they give."""
-    cks = gate()["holdout"]["checks"]
+    cks = gate(line)["holdout"]["checks"]
     out = blended(rows, w)
     y = ct.outcome(out["hg"].to_numpy(), out["ag"].to_numpy())
     p, pe = one_x_two(out, "p"), _b_elo(tg, out)
@@ -272,10 +323,13 @@ def judge(tg: pl.DataFrame, rows: pl.DataFrame, w: dict[str, float], now: dateti
     segs = {**{c: part((h == c) & (a == c)) for c in nt.CONFS},
             "between confederations": part(h != a), "competitive": part(comp),
             "friendlies": part(~comp)}  # fmt: skip
+    if line.name == "youth":  # D160: each age band, both sides in it
+        for b in BANDS:
+            segs[f"band {b}"] = part((out["band_home"] == b) & (out["band_away"] == b))
     checked = [v for v in segs.values() if v["n"] >= int(cks["min_segment"])]
     c = comp.to_numpy()
     cal = ct.calibration(p[c], y[c])
-    mg = margins(out, "p")
+    mg = margins(out, "p", line)
     checks = {
         "H1 beats B_elo on 1X2 log loss and RPS, intervals below 0":
             all(v["hi"] < 0 for v in scores.values()),
@@ -303,15 +357,18 @@ def judge(tg: pl.DataFrame, rows: pl.DataFrame, w: dict[str, float], now: dateti
     for k, v in goals.items():
         labels[k] = ("checked" if v["hi"] < 0 else "not_checked") if passed else "failed"
     result = {
-        "decision": "D159", "period": "holdout", "at": now.isoformat(timespec="seconds"),
-        "gate_hash": gate_hash(), "matches": out.height,
+        "decision": DECISION[line.name], "period": "holdout", "line": line.name,
+        "at": now.isoformat(timespec="seconds"), "gate_hash": gate_hash(line),
+        "matches": out.height,
         "refits": len(set(out["refit"].to_list())), "w": w, "scores": scores,
         "segments": segs, "calibration": cal, "margins": mg, "goals_vs_base": goals,
         "leakage_failures": leak, "checks": checks, "passed": passed, "labels": labels,
     }  # fmt: skip
     lines = [
-        "# Women's internationals served blended: the holdout (D159, O55)", "",
-        f"{out.height} matches ({int(c.sum())} competitive), 2025-01-01 to 2026-12-07, from "
+        f"# {TITLE[line.name]} served blended: the holdout ({DECISION[line.name]}, "
+        f"{REGISTER[line.name]})", "",
+        f"{out.height} matches ({int(c.sum())} competitive), {gate(line)['holdout']['from']} "
+        f"to {gate(line)['holdout']['to']} (exclusive), from "
         f"{result['refits']} v2 refits; the weights as fixed on dev. The blend minus B_elo, "
         "negative is better:",
         *[f"- {k}: {_show(v)}" for k, v in scores.items()],
@@ -327,26 +384,28 @@ def judge(tg: pl.DataFrame, rows: pl.DataFrame, w: dict[str, float], now: dateti
         "Checks: " + "; ".join(f"{k}: {'pass' if v else 'FAIL'}" for k, v in checks.items()),
         "Labels: " + ", ".join(f"{k} {v}" for k, v in labels.items())
         + "; every other market " + ("not checked" if passed else "failed") + ".",
-        f"**The blend {'PASSES' if passed else 'FAILS'} the women's holdout.**",
+        f"**The blend {'PASSES' if passed else 'FAILS'} the {line.label} holdout.**",
     ]  # fmt: skip
     return "\n".join(lines) + "\n", result
 
 
-def verdict(store: RawStore) -> dict[str, Any] | None:
+def verdict(store: RawStore, line: wb.Line = wb.WOMEN) -> dict[str, Any] | None:
     """The holdout verdict once read (serving's labels), else None."""
-    raw = try_get(store, HOLDOUT_KEY)
+    raw = try_get(store, holdout_key(line))
     return None if raw is None else json.loads(raw)
 
 
 # ----------------------------------------------------------------------------------- CLI
 
 
-def _write(name: str, text: str, result: dict[str, Any], store: RawStore, key: str) -> None:
+def _write(name: str, text: str, result: dict[str, Any], store: RawStore, key: str,
+           line: wb.Line = wb.WOMEN) -> None:  # fmt: skip
     body = json.dumps(result, indent=1, default=str).encode()
     store.put(key, body)
-    REPORTS.mkdir(parents=True, exist_ok=True)
-    (REPORTS / f"{name}.json").write_bytes(body)
-    (REPORTS / f"{name}.md").write_text(text)
+    out = reports(line)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"{name}.json").write_bytes(body)
+    (out / f"{name}.md").write_text(text)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -354,6 +413,7 @@ def main(argv: list[str] | None = None) -> None:
     from adatta.eval.baseline import _git_sha
 
     ap = argparse.ArgumentParser(prog="adatta.eval.women_blend")
+    ap.add_argument("--line", choices=[x.name for x in wb.LINES], default="women")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("dev")
     c = sub.add_parser("claim")
@@ -362,40 +422,42 @@ def main(argv: list[str] | None = None) -> None:
     h = sub.add_parser("holdout")
     h.add_argument("--run", required=True)
     args = ap.parse_args(argv)
+    line = next(x for x in wb.LINES if x.name == args.line)
+    mod = line.mod()
     store = make_store(get_settings())
     now = datetime.now(UTC)
     if args.cmd == "claim":
-        m = claim(store, args.run, args.commit)
-        print(f"women's holdout opened by run {m['run_id']} at {m['opened_at']} for "
+        m = claim(store, args.run, args.commit, line)
+        print(f"{line.label} holdout opened by run {m['run_id']} at {m['opened_at']} for "
               f"{', '.join(m['models'])}")  # fmt: skip
         return
     if now.weekday() == 0:
         raise SystemExit("never on a Monday (the weekly refits run)")
     if args.cmd == "dev":
-        if try_get(store, DEV_KEY) is not None:
-            raise SystemExit(f"{DEV_KEY} exists: the dev fit is run once")
+        if try_get(store, dev_key(line)) is not None:
+            raise SystemExit(f"{dev_key(line)} exists: the dev fit is run once")
         with get_session() as s:
-            text, result = dev(s, store, now)
-            _write("dev", text, result, store, DEV_KEY)
+            text, result = dev(s, store, now, line)
+            _write("dev", text, result, store, dev_key(line), line)
             if result["passed"]:
-                row = wb.record(s, result, _git_sha(), now)
+                row = wb.record(s, result, _git_sha(), now, line)
                 s.commit()
                 text += f"\nWeights recorded: model_run {row.model_run_id} ({row.status}).\n"
         print(text)
         return
-    if try_get(store, HOLDOUT_KEY) is not None:
-        raise SystemExit(f"{HOLDOUT_KEY} exists: the holdout is read once")
-    raw = try_get(store, DEV_KEY)
+    if try_get(store, holdout_key(line)) is not None:
+        raise SystemExit(f"{holdout_key(line)} exists: the holdout is read once")
+    raw = try_get(store, dev_key(line))
     if raw is None:
         raise SystemExit("no dev fit: run dev first")
     w = {k: float(v) for k, v in json.loads(raw)["weights"]["w"].items()}
-    key = unlock(store, args.run)
+    key = unlock(store, args.run, line)
     with get_session() as s:
-        tg = nw.targets(s, store, nw.HOLDOUT[1], key)
+        tg = mod.targets(s, store, mod.HOLDOUT[1], key)
         s.rollback()
-    rows = collect(store, tg, nw.HOLDOUT)
-    text, result = judge(tg, rows, w, now)
-    _write("holdout", text, {**result, "run": args.run}, store, HOLDOUT_KEY)
+    rows = collect(store, tg, mod.HOLDOUT, line)
+    text, result = judge(tg, rows, w, now, line)
+    _write("holdout", text, {**result, "run": args.run}, store, holdout_key(line), line)
     print(text)
 
 

@@ -2,7 +2,8 @@
 the stored markets as served (D118's v2 blended with the experience class's base rates), the
 score grid from the served correct-score market (to 5-5, the rest pooled), not a
 recomputation, so no coherence check is claimed. Fixtures show the served headline or why
-there is none (national.groups).
+there is none (national.groups). D160's men's youth internationals use the same page
+(`line=wb.YOUTH`) once they have a served forecast.
 """
 
 from __future__ import annotations
@@ -17,12 +18,18 @@ from adatta.api import cups
 from adatta.api import schemas as sc
 from adatta.api import views as v
 from adatta.db import models
+from adatta.model import women_blend as wb
 from adatta.model import women_live as wl
 from adatta.sim import women_serve as ws
 
 MODEL = (
     "D118's women's model blended with base rates by how much history each side has (D159, "
     "D158 part 6). Labels: not checked until its one holdout read, then checked or failed."
+)
+MODEL_YOUTH = (
+    "D118's model form fitted to youth results (one side per country and age band), blended "
+    "with base rates by how much history each side has (D160). Labels: not checked until its "
+    "one holdout read, then checked or failed."
 )
 UNAVAILABLE = [
     sc.Unavailable(panel="Decomposition", reason="The women's blend has no layer decomposition."),
@@ -41,14 +48,25 @@ def is_women(m: v.MatchRow) -> bool:
     return int(m.league_id) in leagues()
 
 
-def _used(pr: models.ProjectionRun | None, match_id: int) -> dict[str, Any]:
-    cv = (pr.component_versions or {}).get(ws.KEY, {}) if pr is not None else {}
+def youth_served(session: Session, m: v.MatchRow) -> bool:
+    """A men's youth international with a forecast served by D160's blend."""
+    by_ms = v._projections(session, [m.match_id]).get(m.match_id, {})
+    for rows in by_ms.values():
+        pr = session.get(models.ProjectionRun, rows[0].projection_run_id)
+        if pr is not None and ws.YOUTH_KEY in (pr.component_versions or {}):
+            return True
+    return False
+
+
+def _used(pr: models.ProjectionRun | None, match_id: int, line: wb.Line = wb.WOMEN
+          ) -> dict[str, Any]:  # fmt: skip
+    cv = (pr.component_versions or {}).get(ws.key(line), {}) if pr is not None else {}
     got = (cv.get("matches") or {}).get(str(match_id))
     return {} if got is None else {**got, "model_run_id": cv.get("model_run_id"),
                                    "holdout": cv.get("holdout")}  # fmt: skip
 
 
-def model_component(used: dict[str, Any]) -> sc.Component:
+def model_component(used: dict[str, Any], line: wb.Line = wb.WOMEN) -> sc.Component:
     what = (f"experience class {used['cls']}, model weight {float(used['w']):.2f}"
             if used else "none yet")  # fmt: skip
     state = {"passed": "passed its holdout", "failed": "failed its holdout"}.get(
@@ -58,20 +76,20 @@ def model_component(used: dict[str, Any]) -> sc.Component:
         key="model",
         label="Model",
         status="limited",
-        value=f"women's blend ({state})",
-        detail=f"{MODEL} This match: {what}.",
+        value=f"{'women' if line is wb.WOMEN else 'youth'}'s blend ({state})",
+        detail=f"{MODEL if line is wb.WOMEN else MODEL_YOUTH} This match: {what}.",
     )
 
 
 def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Header,
-               now: datetime) -> sc.MatchView:  # fmt: skip
+               now: datetime, line: wb.Line = wb.WOMEN) -> sc.MatchView:  # fmt: skip
     by_ms = v._projections(session, [m.match_id]).get(m.match_id, {})
     milestones: list[sc.Milestone] = []
     used: dict[str, Any] = {}
     run: models.ModelRun | None = None
     for ms in v._published_order(by_ms):
         pr = session.get(models.ProjectionRun, by_ms[ms][0].projection_run_id)
-        u = _used(pr, m.match_id)
+        u = _used(pr, m.match_id, line)
         used = u or used
         rid = u.get("model_run_id")
         run = session.get(models.ModelRun, int(rid)) if rid is not None else run
@@ -86,13 +104,13 @@ def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Heade
     last = by_ms[milestones[-1].milestone] if milestones else []
     why = None
     if not milestones:
-        why = (ws.reason(session, ctx.store, m.match_id, m.kickoff, now) if m.kickoff > now
+        why = (ws.reason(session, ctx.store, m.match_id, m.kickoff, now, line)
+               if m.kickoff > now
                else "This match was not forecast.")  # fmt: skip
     return sc.MatchView(
-        generated_at=now, header=header, freshness=v._freshness(ws.KEY, run, now),
-        confidence=[model_component(used), v.capability_component(caps)],
+        generated_at=now, header=header, freshness=v._freshness(ws.key(line), run, now),
+        confidence=[model_component(used, line), v.capability_component(caps)],
         milestones=milestones, matrix=cups._matrix(last), decomposition=[], coherence=None,
         no_projection_reason=why, squad=None, unavailable=UNAVAILABLE, half_coherence=None,
-        half_reason="The women's blend's half markets are in the market list, from the served "
-                    "rows.",
+        half_reason="The blend's half markets are in the market list, from the served rows.",
     )  # fmt: skip

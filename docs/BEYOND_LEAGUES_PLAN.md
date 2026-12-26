@@ -10163,6 +10163,99 @@ League in Europe from 2 March, friendlies).
   the holdout workflow on GitHub (about 2 to 3 hours); the Monday refits then serve from the
   week before 26 February.
 
+**Men's youth internationals, served blended: drafted and approved (D160, 2026-12-26, owner:
+"draft the youth internationals blend", then "Approve D160": each band its own side; the holdout
+judged once; captured with odds).** The last line D158 leaves unforecast. Seen so far: D121's
+counts (fixture lists of 28 youth international competitions stored 2026-12-09, 208 requests; no
+score read), the database today, and D159's build. No youth international score has ever been
+scored; the holdout (2025-01-01 to 2026-12-09) has been locked since 2026-12-09.
+
+*Where it stands.* The 28 competitions (the U17, U19/U20 and U21/U23 championships of every
+confederation, their qualifiers, the U17 and U20 World Cups, the Olympics) were never loaded: no
+config file captures them, and the only youth internationals stored are 1,040 friendlies between
+youth sides (league 10, 2023 to 2026), none upcoming. D121 approved a model with a country strength
+shared by its age bands; it was never built, waiting for a form that passes the four-goal check.
+
+*The proposal: D159's route, unchanged, on youth results.*
+1. **Load** the 28 competitions' fixtures and results from 2016 (`config/youth_national_competitions.yml`,
+   ids from the stored 2026-12-09 lists; about 210 requests once), and capture them as the senior
+   internationals are, around each season's window: fixtures, results and odds, about 50 to 150
+   requests a day in international windows, near 0 between them. Not before the 26-28 December quota
+   read, one change at a time.
+2. **Sides:** one side per country and age band (D121's bands: U17 = U15-U18, U20 = U19-U20,
+   U23 = U21-U23), each taking its country's men's confederation; the same country's teams in one band
+   are one side. The 28 competitions and the youth friendlies between two youth sides train it. Youth
+   sides stay out of the senior model (rule 10).
+3. **M:** D118's v2 form (the one D159 serves), fitted to youth results alone, unchanged in priors and
+   sampler. D121's shared country strength is not built here: it becomes the first challenger, and
+   replaces the served blend only by passing the gates against it (principle 11).
+4. **The blend, as D159's:** the 9 experience pairs (new 0-2, developing 3-19, established 20 or more
+   earlier matches of the band side), B_c smoothed toward the pooled youth matrix with 10
+   pseudo-matches, w_c fitted on dev and shrunk toward the pooled w with 300 matches. Every market from
+   P; 1X2 with its 90% range from M's draws.
+5. **Dev, 2023-2024** (about 1,750 matches): weekly walk-forward refits of v2 on GitHub (about 70,
+   sampled at D117's settings), then the weight fit locally; D159's dev checks (every market sums to 1;
+   per class of 100+, the blend no worse than B_c, else that class at w = 0). Reported: the blend, v2
+   alone and B_elo; the 4+ share by class; by age band too. A refit failing its sampler gates after the
+   rerun is left out of the weight fit and counted.
+6. **Holdout, judged once** (2025-01-01 to 2026-12-09, about 2,800 matches with the friendlies):
+   D159's H1 to H4 against B_elo, with age band added to H2's segments. **Pass:** 1X2 checked,
+   Over/Under 2.5 and BTTS checked where each beats B_c, the rest not checked. **Fail:** every market
+   failed. Served either way.
+7. **Live:** kickoffs 2027-01-01 to 2027-06-30, read once after 2027-07-07, as O55.
+
+*Cost.* No money. About 210 requests once, then 50-150 a day in windows. GitHub: about 70 dev and 90
+holdout refits, several hours each window across 14 parts (a youth fit has about 600 sides, against
+about 190 for women's; an estimate until the first refit is timed). Build about a day: the loader and
+band sides, then D159's modules taking the line (women or youth) as a parameter.
+
+*Order:* build, load (after the quota read), dev refits, dev fit, holdout, serving; one backtest-type
+run at a time, never on a Monday. Upcoming: U17 and U19 European qualifiers and U21 qualifiers in the
+March 2027 window.
+
+**Owner choices (D160):**
+1. **Sides:**
+   - (a) each country and age band its own side, on D159's code with no new model term
+     **(recommended)**: the simplest model there is, served now;
+   - (b) build D121's approved shared country strength first: a new term in the model, with its own
+     checks; about a week later.
+2. **Holdout:** no longer a choice (owner, 2026-12-26: "not a fan of waiting for so long"): the
+   blend is judged once on the locked youth holdout as soon as its refits are done, so its labels
+   settle in days. The July 2027 live read only confirms them; it never holds back a forecast.
+3. **Capture:**
+   - (a) fixtures, results and odds, after the 26-28 December quota read **(recommended)**;
+   - (b) fixtures and results only (no odds): fewer requests, no edge for these matches.
+
+
+**D160 built, not run (2026-12-26).** Nothing loaded, fitted, scored or committed.
+- `config/youth_national_competitions.yml`: the 28 competitions (ids, names and seasons from the
+  provider's World league list stored 2026-12-08; the UEFA Youth League, a club cup, left out;
+  92 seasons from 2016). Each with its age band and its type in the model (finals or qualifier);
+  no match detail, lineups or squads. Not in the capture tick (`adatta/cli.py` CAPTURE_FILES):
+  that line and the history load wait for the 26-28 December quota read.
+- `config/youth_blend_gate.yml`: D159's gate with youth's windows (holdout to 2026-12-10, its own
+  opening `youth_int`), age band added to H2's segments, the live read O56. Written before any
+  youth score.
+- `adatta/model/national_youth.py`: one side per country and age band (a country's teams in a
+  band share the lowest id), each taking its country's men's confederation; targets from the 28
+  and the youth friendlies (league 10) between two youth sides; past dev only with the
+  `youth_int` key; its dev and holdout refits (D118's v2 form, `nw.FORM`).
+- D159's modules take a line (`wb.WOMEN`, `wb.YOUTH`): `adatta.model.women_blend`,
+  `adatta.eval.women_blend --line youth` (dev, claim, holdout; reports/youth_blend/),
+  `adatta.model.women_live --line youth` (component youth_int, serving/youth_int/),
+  `adatta.sim.women_serve` (component_versions key youth_int), the match page
+  (`adatta.api.women`), Coverage ("Youth national teams") and the no-forecast reasons. The
+  women's line is unchanged, its config hash included.
+- Workflows: `youth_blend.yml` (dispatch, stage dev or holdout: the claim, 14 refit parts, the
+  judge) and a `youth` job in `national_serve.yml` (the weekly live refit).
+- Tests: tests/test_youth_blend.py (7, made-up data); the women's, national, coverage and
+  dashboard tests pass unchanged. On real data (counts only): 409 youth teams in 315 band sides;
+  154 youth friendlies before 2025, so the load comes first.
+
+*Order from here:* the load (92 seasons, about 100 requests, plus capture: the CAPTURE_FILES
+line), after the quota read; then `youth_blend.yml` stage dev on GitHub; the dev fit locally,
+once; stage holdout, once; serving follows by itself. Each a backtest-type run, alone, never on a
+Monday.
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16; done):** Phase 3 came next. Stage A finished the A1 run and A2,

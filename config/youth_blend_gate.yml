@@ -1,0 +1,62 @@
+# D160 (docs/BEYOND_LEAGUES_PLAN.md "Men's youth internationals, served blended"): men's youth
+# internationals served blended with base rates by experience class, D159's route unchanged.
+# Written 2026-12-26 before any youth score; never edited after the first score. Read by
+# adatta.model.women_blend (line YOUTH), adatta.eval.women_blend --line youth,
+# adatta.model.women_live --line youth and adatta.sim.women_serve. Register O56.
+#
+# M: D118's v2 form (adatta.model.national_youth: one side per country and age band, D160
+# (1) (a)), fitted to youth results alone: on dev and the holdout its weekly walk-forward
+# refits (workflow youth_blend.yml), live one refit a week. Everything else as D159's gate
+# (config/women_blend_gate.yml): experience by the band side's earlier matches, the 9 pairs,
+# B_c, the weights, the checks and the labels; age band added to H2's segments.
+youth_blend_gate:
+  model: youth_int_v2
+  cuts: [3, 20]                  # new 0-2, developing 3-19, established 20 or more
+  classes: [new-new, new-developing, new-established, developing-new, developing-developing,
+            developing-established, established-new, established-developing,
+            established-established]
+  smoothing_a: 10
+  shrink_k: 300
+  max_goals: 20                  # national.MAX_GOALS: the matrix is 21 x 21
+  dev:
+    from: 2023-01-01
+    to: 2025-01-01               # the dev window; its refits are D160's dev run's (youth_blend.yml)
+    checks:
+      coherence_tol: 1.0e-9      # check 1: every blend matrix, its 1X2, Over/Under and BTTS sum to 1
+      min_class: 100             # check 2, per class with this many dev matches or more:
+      no_worse_than: base        #   the blend's score log loss no worse than B_c's (point
+                                 #   estimate); a class failing it is served at w = 0
+    # Reported, never judged: the blend, v2 alone and B_elo on 1X2 log loss and RPS; the share
+    # of wins by 4 or more, predicted against observed, by class.
+  holdout:
+    from: 2025-01-01
+    to: 2026-12-10               # 9 December inclusive; locked since 2026-12-09 (D121)
+    opening: youth_int           # claimed once, for youth_blend and youth_int_v2 (its refits);
+                                 # no other test of youth internationals can open it
+    checks:
+      # H1: the blend beats B_elo on 1X2 log loss and RPS, all holdout matches, paired 95%
+      #     intervals below 0 (D117's check 1, scored as D117 scored it)
+      beats: b_elo
+      # H2: no segment of `min_segment` matches or more (each confederation, between
+      #     confederations, competitive, friendlies, and each age band: u17, u20, u23) worse
+      #     than B_elo by more than `segment_max`
+      min_segment: 100
+      segment_max: 0.010
+      # H3: competitive 1X2 ECE within its noise floor (continental.calibration)
+      calibration: competitive
+      # H4: the observed share of wins by 4 or more inside the blend's 90% band: the mean of
+      #     the matches' predicted probabilities, +- 1.645 x the sd of the share from the
+      #     per-match Bernoulli variances
+      margin: 4
+      band_z: 1.645
+    labels:
+      # A pass (H1 to H4): 1X2 checked; Over/Under 2.5 and BTTS checked where the blend beats
+      # B_c on their holdout log loss (paired 95% interval below 0); every other market not
+      # checked. A fail: every market failed. Before the holdout is read: every market not
+      # checked. Served either way (principle 11).
+      goals_markets: [[OU, 2.5], [BTTS, null]]
+  live:
+    from: 2027-01-01
+    to: 2027-06-30
+    read_after: 2027-07-07       # read once (O56): the milestone forecast nearest kickoff,
+                                 # H1 to H4 as on the holdout, the weights unchanged

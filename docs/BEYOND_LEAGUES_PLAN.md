@@ -10540,6 +10540,32 @@ countries' cups), a `cup5 refit` step in `serve.yml`, the holdout opening `cups_
   Monday), then `record`, then the holdout once (`holdout`), each recorded here, in D162 and
   the register.
 
+**Dev run 2026-12-27, once (commit ce390c0, local, about three minutes; metrics only): passes.**
+5,902 ties scored (2019-2023 seasons; England 4,314, France 820, Spain 490, Germany 176, Italy
+102; 14 FA Cup ties without a score left out), 355 weekly pyramid fits, each repeated on the
+rows observable then: 0 changed, 0 ties before their fit.
+- w pooled 0.642; per class (n, w, all served as fitted: check 2 passes in every class): same
+  196, 0.630; home_higher 306, 0.593; away_higher 531, 0.654; home_outside 686, 0.643;
+  away_outside 193, 0.747; both_outside 3,990, 0.626.
+- Blend minus B: 1X2 log loss -0.0121 [-0.0160, -0.0081] (-1.18%), RPS -1.17%. Blend minus the
+  class rates: -0.0100 [-0.0133, -0.0067] (-0.98%), RPS -1.12%. Per cup against the class
+  rates: FA Cup -0.78% (4,013), EFL Cup -0.72% (301), Coupe de France -1.12% (820), DFB Pokal
+  -4.75% (176), Copa del Rey -1.98% (490), Coppa Italia +1.85% (102). Per class -0.54%
+  (both_outside) to -2.79% (home_outside). In-sample for w: a sanity check, not a gain.
+- Check 1 pass (worst 4.4e-16); tail pass (worst 3.3e-12); leakage pass.
+- Served terms (ties of seasons to 2023, 7,166): h 0.705, s 1.038, offsets below_2 attack
+  -0.280, defence -0.605.
+- *Detectable gain on the holdout* (stated before it is claimed): 2,414 ties (England 1,782,
+  France 351, Spain 205, Germany 65, Italy 11), dev paired SD 0.128: 0.0073 log loss (0.71%)
+  at 80% power. H2 judges each cup on its own; the Coppa Italia has 11 holdout ties, so its
+  point estimate is noisy (the gate is fixed after this score).
+- Recorded: model_run 896 (provisional). This week's pyramid refits ran the same day
+  (as of 2026-12-21, model_runs 897-901), so the capture tick forecasts the outside ties from
+  now, labelled not checked (a dry run: 22 ties due, every class). Report:
+  `reports/cup5/dev.json`. The 13:07 capture wrote the 22; the fixture list now forecasts every
+  FA Cup (24), Coupe de France (11) and Copa del Rey (8) tie due, and the match page shows
+  the outside ties as point forecasts (`views._any_p`, as the fixture list).
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16; done):** Phase 3 came next. Stage A finished the A1 run and A2,

@@ -1025,7 +1025,7 @@ def _match_view(session: Session, ctx: Context, match_id: int, now: datetime) ->
             model=LINEUP_MODEL if serve.LINEUP_KEY in cv else None,
             refit_as_of=datetime.fromisoformat(cv["as_of"]) if "as_of" in cv else None,
             selections=[sc.Selection(market=r.market_type, line=r.line, selection=r.selection,
-                                     prob=_p(r), status=r.status) for r in by_ms[ms]],
+                                     prob=_any_p(r), status=r.status) for r in by_ms[ms]],
         ))  # fmt: skip
     # the refit that made the latest milestone; the current serving refit if none yet
     run = None

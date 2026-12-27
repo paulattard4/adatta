@@ -483,6 +483,25 @@ def show_holdout(res: dict[str, Any]) -> list[str]:
     return out
 
 
+def relabel(store: Any, out: Path = OUT) -> dict[str, str]:
+    """D163: write the per-cup labels once, from the stored verdict; the verdict is unchanged."""
+    if cup5.labels(store) is not None or (out / "labels_d163.json").exists():
+        raise SystemExit("D163's labels are recorded once: they exist")
+    vd = cup5.verdict(store)
+    if vd is None:
+        raise SystemExit("no cup5 holdout verdict to label from")
+    got = cup5.cup_labels(vd, float(cup5.gate()["holdout"]["max_segment_rel_worse"]))
+    body = json.dumps({"decision": "D163", "from_run": vd.get("run"), "min_ties": cup5.MIN_TIES,
+                       "labels": got,
+                       "n": {k: int(v["n"]) for k, v in vd["per_cup_v_rates"].items()},
+                       "written_at": datetime.now(UTC).isoformat()}, indent=2)  # fmt: skip
+    store.put(cup5.LABELS_KEY, body.encode())
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "labels_d163.json").write_text(body + "\n")
+    print(body)
+    return got
+
+
 def main(argv: Iterable[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="python -m adatta.eval.cup5")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -492,6 +511,7 @@ def main(argv: Iterable[str] | None = None) -> None:
     sub.add_parser("record", help="the provisional row, from reports/cup5/dev.json")
     hv = sub.add_parser("holdout", help="the holdout, judged once (opening cups_outside)")
     hv.add_argument("--workers", type=int, default=WORKERS)
+    sub.add_parser("relabel", help="D163: per-cup labels from the stored verdict (once)")
     args = ap.parse_args(None if argv is None else list(argv))
     g = cup5.gate()
     if args.cmd == "counts":
@@ -519,6 +539,9 @@ def main(argv: Iterable[str] | None = None) -> None:
         return
     from adatta.model import backtest as bt
 
+    if args.cmd == "relabel":
+        relabel(bt._store("data/cache"))
+        return
     with get_session() as s:
         if cup5.provisional(s) is None:
             raise SystemExit("record the dev weights first")

@@ -501,3 +501,15 @@ baseline=True)` and `check_1x2(..., baseline=True)` in `adatta/eval/calibration.
 off, with tests in `tests/test_calibration.py` (a slope and a bias as far off as a mis-spread
 baseline pass without the flag and fail with it; calibrated forecasts and small windows still
 pass). No gate file and no register row changed: O13, O35 and O37 keep their checks.
+
+## D163: segment checks need a minimum size (owner, 2026-12-27)
+
+A segment check ("no segment worse than X%") judges each segment on its own, so a tiny segment
+can fail a whole gate on noise: D162's holdout failed on the Coppa Italia's 11 ties. From now
+on every gate's segment check states, before any score, a minimum segment size (by default the
+size at which the test could tell a 5% log loss difference at 80% power, from the dev paired
+SD); a segment below it is labelled not checked, never failed. Where a gate serves segments
+separately (cups, regions), its labels are given per segment: a segment that fails its own
+check is failed, the rest take the gate's verdict on its other checks. Gates already scored are
+not changed; D163 relabelled D162's cups once, openly, after its score.
+

@@ -48,6 +48,8 @@ WINDOW = "live"
 PROVISIONAL = "provisional"
 PREFIX = "serving/cup5_phase1a"
 VERDICT_KEY = f"{COMPONENT}/holdout.json"  # the holdout verdict, read by serving's labels
+LABELS_KEY = f"{COMPONENT}/labels_d163.json"  # D163: per-cup labels from that verdict
+MIN_TIES = 50  # D163: a cup with fewer holdout ties is labelled not checked, whatever its result
 SEED = c2_live.SEED
 CODE = ("adatta/model/cup5.py", *c2_live.CODE)
 NotReady = c2_live.NotReady
@@ -185,6 +187,40 @@ def provisional(session: Session) -> models.ModelRun | None:
 def verdict(store: RawStore) -> dict[str, Any] | None:
     raw = try_get(store, VERDICT_KEY)
     return None if raw is None else json.loads(raw)
+
+
+def cup_labels(vd: dict[str, Any], max_worse: float, min_ties: int = MIN_TIES) -> dict[str, str]:
+    """D163 (owner, 2026-12-27): each cup labelled on its own from the holdout's per-cup results.
+    The checks that are not per cup (H1, H3, leakage, tail) must pass, or every cup fails. Then
+    a cup with fewer than `min_ties` holdout ties is not checked (too few to show either way),
+    one worse than the class rates by more than `max_worse` fails, the rest are checked."""
+    others = [ok for name, ok in vd["checks"].items() if not name.startswith("H2 ")]
+    out: dict[str, str] = {}
+    for cup, v in vd["per_cup_v_rates"].items():
+        if not all(others):
+            out[str(cup)] = "failed"
+        elif int(v["n"]) < min_ties:
+            out[str(cup)] = "not_checked"
+        else:
+            out[str(cup)] = "failed" if float(v["1X2:log_loss"]["rel"]) > max_worse else "checked"
+    return out
+
+
+def labels(store: RawStore) -> dict[str, str] | None:
+    raw = try_get(store, LABELS_KEY)
+    return None if raw is None else dict(json.loads(raw)["labels"])
+
+
+def cup_verdict(vd: dict[str, Any] | None, by_cup: dict[str, str] | None,
+                cup: int) -> dict[str, Any] | None:  # fmt: skip
+    """The verdict `market_status.women` reads for one cup's ties: D163's label where recorded
+    (not checked as no verdict), else the holdout's own."""
+    if by_cup is None or str(cup) not in by_cup:
+        return vd
+    got = by_cup[str(cup)]
+    if got == "not_checked":
+        return None
+    return {"passed": got == "checked", "labels": {"1X2": got}}
 
 
 # ------------------------------------------------------------------------ weekly refits

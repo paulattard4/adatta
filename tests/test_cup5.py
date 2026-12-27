@@ -172,3 +172,26 @@ def test_the_weekly_refit_and_the_capture_tick_run_it() -> None:
     serve = Path(".github/workflows/serve.yml").read_text()
     assert "python -m adatta.model.cup5 refit" in serve
     assert "cup5_serve.run_projection" in Path("adatta/cli.py").read_text()
+
+
+def test_d163_labels_each_cup_on_its_own() -> None:
+    """D163: a cup under 50 holdout ties is not checked, one worse than 1% fails, the rest
+    are checked; a failed check that is not per cup fails every cup."""
+    from adatta.model import cup5
+    from adatta.sim import market_status
+
+    def cup(n: int, rel: float) -> dict[str, Any]:
+        return {"n": n, "1X2:log_loss": {"rel": rel}}
+
+    vd: dict[str, Any] = {
+        "checks": {"H1 x": True, "H2 y": False, "H3 z": True, "leakage none": True},
+        "per_cup_v_rates": {"45": cup(1660, -0.004), "137": cup(11, 0.016), "81": cup(65, 0.02)},
+    }
+    got = cup5.cup_labels(vd, 0.010)
+    assert got == {"45": "checked", "137": "not_checked", "81": "failed"}
+    vd["checks"]["H3 z"] = False
+    assert set(cup5.cup_labels(vd, 0.010).values()) == {"failed"}
+    status = {c: market_status.women("1X2", None, cup5.cup_verdict({"passed": False}, got, c))
+              for c in (45, 137, 81, 48)}  # fmt: skip
+    assert status == {45: market_status.CHECKED, 137: market_status.NOT_CHECKED,
+                      81: market_status.FAILED, 48: market_status.FAILED}  # fmt: skip

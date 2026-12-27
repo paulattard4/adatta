@@ -3,7 +3,8 @@
 Every upcoming tie of the six cups that Stage A does not forecast (a side outside the
 country's Phase 1b bundle that season): the country's latest passing pyramid refit, D151's A1
 with the recorded terms and offsets, blended with the tie class's base matrix. Every market;
-labelled not checked until the holdout is read, then by its verdict (`market_status.women`).
+labelled not checked until the holdout is read, then by its verdict (`market_status.women`),
+per cup once D163's labels are recorded (`cup5.cup_verdict`).
 Idempotent, as `serve.run_projection`; nothing is written until the dev weights are recorded
 and a pyramid refit exists.
 """
@@ -65,11 +66,13 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
         return report
     runs = cup5.latest(session, now)
     vd = cup5.verdict(store)
+    by_cup = cup5.labels(store)
     goals = int(cup5.gate()["max_goals"])
     results: dict[int, dict[tuple[str, float | None, str], float]] = {}
     used: dict[str, dict[str, Any]] = {}
     fits: dict[str, tuple[models.ModelRun, c2_live.Fit]] = {}
     by_country: dict[str, list[Any]] = {}
+    cup_of = {m.match_id: int(ref) for m, ref, _ in rows}
     for m, ref, y in rows:
         by_country.setdefault(country_of[int(ref)], []).append((m, int(ref), int(y)))
     classes: Counter[str] = Counter()
@@ -121,7 +124,8 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
         lockfile_hash=manifest["lockfile_hash"], config_hash=row.config_hash,
         component_versions={KEY: {"model_run_id": row.model_run_id, "decision": "D162",
                                   "markets": "all (D158)", "countries": used,
-                                  "verdict": None if vd is None else vd.get("run")}},
+                                  "verdict": None if vd is None else vd.get("run"),
+                                  "labels": None if by_cup is None else "D163"}},
         training_snapshot_hash=hashlib.sha256(
             "".join(f"{n}:{fit.training_hash}" for n, (_, fit) in sorted(fits.items())).encode()
         ).hexdigest(),
@@ -133,6 +137,7 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
     for m, _, _ in rows:
         if m.match_id not in results:
             continue
+        cvd = cup5.cup_verdict(vd, by_cup, cup_of[m.match_id])
         for ms in due[m.match_id]:
             report.written[ms] = report.written.get(ms, 0) + 1
             for (market, line, sel), pv in results[m.match_id].items():
@@ -140,7 +145,7 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
                     projection_run_id=pr.projection_run_id, match_id=m.match_id, milestone=ms,
                     market_type=market, line=line, selection=sel, probability=pv,
                     interval_lo=None, interval_hi=None,
-                    status=market_status.women(market, line, vd)))  # fmt: skip
+                    status=market_status.women(market, line, cvd)))  # fmt: skip
     session.add_all(out)
     session.flush()
     report.projection_run_id = pr.projection_run_id

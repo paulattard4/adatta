@@ -10566,6 +10566,35 @@ rows observable then: 0 changed, 0 ties before their fit.
   FA Cup (24), Coupe de France (11) and Copa del Rey (8) tie due, and the match page shows
   the outside ties as point forecasts (`views._any_p`, as the fixture list).
 
+**Holdout 2026-12-27, judged once (commit e3d70fe, local, run cup5-20261227T155612Z; metrics
+only): fails H2, so every market is labelled failed; served either way (D158).** 2,408 ties
+(2024-2025; 6 fewer than counted, ties without a score), the dev w fixed, 446 weekly fits
+(444 repeated on the rows observable then): 0 changed, 0 ties before their fit.
+- H1 pass: blend minus the class rates, 1X2 log loss -0.0092 [-0.0131, -0.0053] (-0.91%),
+  RPS -0.0024 [-0.0035, -0.0013] (-1.09%); blend minus B -1.06%. Above the stated detectable
+  gain of 0.71%.
+- H2 FAIL: the Coppa Italia, 11 ties, +1.64% (interval -0.123 to +0.153: noise either way).
+  Every other cup is better: FA Cup -0.37% (1,660), EFL Cup -3.36% (117), Coupe de France
+  -1.44% (351), DFB Pokal -6.55% (65), Copa del Rey -1.90% (204). Per class -0.10%
+  (both_outside, 1,681) to -4.92% (home_higher, 104); by season 2024 -0.71%, 2025 -1.1%.
+- H3 pass: 1X2 ECE home 0.0098 (limit 0.0272), draw 0.0069 (0.0190), away 0.0063 (0.0276).
+- Tail pass (worst 2.1e-12); leakage pass.
+- Labels {1X2: failed}; the stored verdict is read by serving from the next capture run.
+  The gate's H2 has no minimum size, so one cup of 11 ties decided it; any change is a new
+  gate for the live read, never a re-judging of this one. O57 stays open for the live read
+  (2027-01-01 to 06-30, read after 2027-07-07). Report: `reports/cup5/holdout.json` and `.md`.
+
+**D163, labels per cup (owner, 2026-12-27: "Yes, record D163 and relabel").** One cup of 11
+ties should not fail six, and 11 ties cannot show a cup is worse (they could tell only about a
+10% difference). Decided after the score and recorded as such: the verdict above stands and is
+never re-judged; the labels are worked out per cup from its per-cup results. H1, H3, leakage
+and tail passed, so: a cup under 50 holdout ties is not checked, one more than 1.0% worse than
+the class rates fails, the rest are checked. FA Cup (1,660), EFL Cup (117), Coupe de France
+(351), DFB Pokal (65), Copa del Rey (204): 1X2 checked; Coppa Italia (11): not checked; other
+markets not checked. Written once to `cup5/labels_d163.json` (also `reports/cup5/
+labels_d163.json`); serving labels each new milestone from it (a dry run: Copa del Rey and
+Coupe de France ties written checked). Rows published before keep their label.
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16; done):** Phase 3 came next. Stage A finished the A1 run and A2,

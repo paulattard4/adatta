@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { GROUPS, GroupCells } from "@/components/MarketGroup";
 import { ProbCell, TwoWayCell } from "@/components/Prob";
-import { liveClock, mktOf, pct, positiveGaps, timeLocal, twoWaySide } from "@/lib/format";
+import { liveClock, mktOf, pct, positiveGaps, timeLocal } from "@/lib/format";
 import type { LiveList, LiveMatch } from "@/lib/types";
 import { CompLabel } from "@/components/CompLabel";
+import { MultiSelect } from "@/components/MultiSelect";
 
 export const LIVE_REFRESH_MS = 60_000; // the API asks the provider at most once a minute anyway
 
@@ -18,38 +19,55 @@ export const minutesPlayed = (m: LiveMatch) => {
 export const score = (m: LiveMatch) =>
   m.home_goals == null || m.away_goals == null ? "–" : `${m.home_goals}–${m.away_goals}`;
 
-/** The biggest gap (ours minus the market at kickoff, margin removed) among the selections a
- * row shows for `group`: the main markets' 1X2, over/under 2.5 and BTTS, or the group's own
- * selections. null when none is above the market. Display only (principle 1). */
-export function bestGap(m: LiveMatch, group: string): number | null {
-  const f = m.forecast;
-  if (!f) return null;
-  const gaps: number[] = [];
-  if (group === "main") {
-    const g = positiveGaps({ home: f.home.p, draw: f.draw.p, away: f.away.p }, m.market);
-    for (const x of Object.values(g)) if (x) gaps.push(x.diff);
-    if (f.over25) { const s = twoWaySide("ou", f.over25, m.market); if (s.gap) gaps.push(s.gap.diff); }
-    if (f.btts) { const s = twoWaySide("btts", f.btts, m.market); if (s.gap) gaps.push(s.gap.diff); }
-  } else {
-    for (const s of f.extra ?? []) if (s.mkt && s.prob.p - s.mkt.p > 0) gaps.push(s.prob.p - s.mkt.p);
-  }
-  return gaps.length ? Math.max(...gaps) : null;
+/** The in-play "above the market" filter (owner, 2026-12-26): off shows every match; on keeps
+ * matches with a chosen selection (none chosen: any) above the market at kickoff by a gap, in
+ * percentage points, within min and max (blank: any). Display only (principle 1). */
+export type LiveGapFilter = { on: boolean; sels: string[]; min: string; max: string };
+export const NO_GAP_FILTER: LiveGapFilter = { on: false, sels: [], min: "", max: "" };
+
+/** The main markets' selections, as the bets page names them. */
+export const LIVE_SELECTIONS: [string, string, string][] = [
+  ["home", "Home", "1X2"], ["draw", "Draw", "1X2"], ["away", "Away", "1X2"],
+  ["over", "Over 2.5", "Goals 2.5"], ["under", "Under 2.5", "Goals 2.5"],
+  ["yes", "BTTS Yes", "Both teams score"], ["no", "BTTS No", "Both teams score"],
+];
+
+/** Every selection a row shows for `group` with its gap (ours minus the market at kickoff,
+ * margin removed), above the market or not: keyed by LIVE_SELECTIONS on Main, else the
+ * group's own selections under "". */
+export function liveGaps(m: LiveMatch, group: string): [string, number][] {
+  const f = m.forecast, k = m.market;
+  if (!f) return [];
+  if (group !== "main") return (f.extra ?? []).flatMap((s) => (s.mkt ? [["", s.prob.p - s.mkt.p] as [string, number]] : []));
+  if (!k) return [];
+  const out: [string, number][] = [["home", f.home.p - k.home], ["draw", f.draw.p - k.draw], ["away", f.away.p - k.away]];
+  if (f.over25 && k.over25 != null) out.push(["over", f.over25.p - k.over25], ["under", k.over25 - f.over25.p]);
+  if (f.btts && k.btts != null) out.push(["yes", f.btts.p - k.btts], ["no", k.btts - f.btts.p]);
+  return out;
+}
+
+const num = (x: string) => { const v = parseFloat(x); return Number.isFinite(v) ? v : null; };
+
+/** Whether a match passes the filter. */
+export function passes(m: LiveMatch, group: string, f: LiveGapFilter): boolean {
+  if (!f.on) return true;
+  const lo = num(f.min), hi = num(f.max);
+  const sels = group === "main" ? f.sels : [];
+  return liveGaps(m, group).some(([key, d]) => d > 0 && (!sels.length || sels.includes(key))
+    && (lo == null || 100 * d >= lo) && (hi == null || 100 * d <= hi));
 }
 
 /** "In play" at the top of the fixture browser: live score beside the pre-match projection
  * and its fair odds, both labelled pre-match: neither is updated in play. Only matches with
  * a pre-match projection are listed; the others are counted (owner, 2026-12-22). */
-export function InPlay({ live, group = "main", order = "kickoff", onOrder, gapMin = null, onGapMin }: {
+export function InPlay({ live, group = "main", order = "kickoff", onOrder, filter = NO_GAP_FILTER, onFilter }: {
   live: LiveList; group?: string; order?: LiveOrder; onOrder?: (o: LiveOrder) => void;
-  // above the market only (owner, 2026-12-26): null shows every match; 0 any ▲; else at least
-  // that many percentage points
-  gapMin?: number | null; onGapMin?: (g: number | null) => void;
+  filter?: LiveGapFilter; onFilter?: (f: LiveGapFilter) => void;
 }) {
   const projected = live.matches.filter((m) => m.forecast);
   const without = live.matches.length - projected.length;
   if (projected.length === 0 && !live.note) return null;
-  const shown = gapMin == null ? projected
-    : projected.filter((m) => { const g = bestGap(m, group); return g != null && g >= gapMin / 100; });
+  const shown = projected.filter((m) => passes(m, group, filter));
   const hidden = projected.length - shown.length;
   const byKickoff = (a: LiveMatch, b: LiveMatch) => a.kickoff.localeCompare(b.kickoff) || a.match_id - b.match_id;
   const matches = [...shown].sort(order === "played"
@@ -64,21 +82,7 @@ export function InPlay({ live, group = "main", order = "kickoff", onOrder, gapMi
           {without > 0 && <> <span className="num">{without}</span> more in play without a pre-match projection, not listed.</>}
         </span>
         {live.note && <span className="live-note">{live.note}</span>}
-        {onGapMin && projected.length > 0 && (
-          <span className="seg seg-inline" role="group" aria-label="Matches with a selection above the market">
-            <button type="button" aria-pressed={gapMin == null} onClick={() => onGapMin(null)}>All</button>
-            <button type="button" aria-pressed={gapMin != null} onClick={() => onGapMin(gapMin ?? 0)}
-                    title="Only matches with a selection we rated above the market at kickoff">▲ Above market</button>
-            {gapMin != null && (
-              <label className="nw" title="Our probability minus the market's at kickoff (margin removed), in percentage points">
-                {" "}min pts <input type="number" inputMode="decimal" min={0} step={0.5} className="gap-min"
-                  value={gapMin || ""} placeholder="any"
-                  onChange={(e) => { const v = parseFloat(e.target.value); onGapMin(Number.isFinite(v) && v > 0 ? v : 0); }} />
-              </label>
-            )}
-          </span>
-        )}
-        {gapMin != null && hidden > 0 && <span className="dim small"><span className="num">{hidden}</span> more in play with no selection above the market{gapMin > 0 && <> by <span className="num">{gapMin}</span> pts</>}, not listed.</span>}
+        {filter.on && hidden > 0 && <span className="dim small"><span className="num">{hidden}</span> more in play not matching the filter, not listed.</span>}
         {onOrder && shown.length > 1 && (
           <span className="seg seg-inline" role="group" aria-label="Order of the matches in play">
             <button type="button" aria-pressed={order === "kickoff"} onClick={() => onOrder("kickoff")}>By start time</button>
@@ -87,6 +91,7 @@ export function InPlay({ live, group = "main", order = "kickoff", onOrder, gapMi
           </span>
         )}
       </div>
+      {onFilter && projected.length > 0 && <GapFilter group={group} filter={filter} onFilter={onFilter} />}
       {shown.length > 0 && (
         <div className="fx-head fx-wide">
           <span>Minute</span><span>Match</span>
@@ -120,6 +125,36 @@ export function InPlay({ live, group = "main", order = "kickoff", onOrder, gapMi
         </Link>
       ))}
     </section>
+  );
+}
+
+/** The filter row: above the market or every match; then which selections and the gap range. */
+function GapFilter({ group, filter, onFilter }: { group: string; filter: LiveGapFilter; onFilter: (f: LiveGapFilter) => void }) {
+  const set = (x: Partial<LiveGapFilter>) => onFilter({ ...filter, ...x });
+  return (
+    <div className="filters live-filters">
+      <label>Above market
+        <span className="seg seg-inline" role="group" aria-label="Matches with a selection above the market">
+          <button type="button" aria-pressed={!filter.on} onClick={() => set({ on: false })}>All matches</button>
+          <button type="button" aria-pressed={filter.on} onClick={() => set({ on: true })}
+                  title="Only matches with a selection we rated above the market at kickoff">▲ Only</button>
+        </span>
+      </label>
+      {filter.on && group === "main" && (
+        <MultiSelect label="Selection" value={filter.sels} onChange={(sels) => set({ sels })}
+          title="Nothing ticked: any selection"
+          options={LIVE_SELECTIONS.map(([value, label, g]) => ({ value, label, group: g }))} />
+      )}
+      {filter.on && (
+        <label title="Our probability minus the market's at kickoff (margin removed), in percentage points">Gap pts
+          <span className="range">
+            <input type="number" inputMode="decimal" min={0} step={0.5} placeholder="min" value={filter.min} onChange={(e) => set({ min: e.target.value })} />
+            <input type="number" inputMode="decimal" min={0} step={0.5} placeholder="max" value={filter.max} onChange={(e) => set({ max: e.target.value })} />
+          </span>
+        </label>
+      )}
+      {filter.on && group !== "main" && <span className="filter-note">Any selection of this market group</span>}
+    </div>
   );
 }
 

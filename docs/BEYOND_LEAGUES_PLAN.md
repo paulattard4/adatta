@@ -10372,6 +10372,28 @@ Mondays. Counts only; no score read.
 *Order from here:* the load (done); then `youth_blend.yml` stage dev on GitHub; the dev fit locally,
 once; stage holdout, once; serving follows by itself. Each a backtest-type run, alone, never on a
 Monday.
+
+**Dev refits and dev fit 2026-12-26 (metrics only).** `youth_blend.yml` stage dev (run
+51963005007, on 0408a0d): 14 of 14 parts succeeded, 4 h 57 min; 70 refits stored, 69 pass the
+sampler gates, one (2023-06-05, 10 targets) fails R-hat after its rerun (1.011), which stands under
+the rerun rule; no divergences; fits 1,108-3,643 s, rising with the training rows (2,115 to 3,646).
+The dev fit (`python -m adatta.eval.women_blend --line youth dev`, once, locally, on d208dde):
+1,704 dev matches; pooled w 0.968; every class of 100+ dev matches w 0.90-0.99 (new-new 0.901,
+developing-new 0.930, established-established 0.959, the rest 0.97-0.99). Check 1 passes (worst
+|sum - 1| 6.7e-16), check 2 passes in every class of 100+, leakage 0 of 1,704. Reported, in-sample:
+blend minus B_elo 1X2 log loss -0.0394 [-0.0533, -0.0255] (-4.3%), RPS -5.9%; blend minus v2 log
+loss -0.0010 [-0.0024, +0.0004], RPS -0.0004 [-0.0007, -0.0001]; by age band, blend minus B_elo
+log loss u17 -5.1%, u20 -6.7%, u23 -0.7% [-0.0293, +0.0166]. 4+ share observed / blend: 0.224 /
+0.208 (new-new), 0.129 / 0.152 (developing-developing), 0.123 / 0.139 (established-established).
+Weights recorded: model_run 811 (provisional). Report: `reports/youth_blend/dev.json` and `dev.md`.
+
+*The holdout is not dispatched yet.* Its window (2025-01-01 to 2026-12-09) holds about 3,640
+finished youth matches in 97 weeks against dev's 2,359 in 86 (counts only, no score read), and its
+refits train on 3,700-6,300 rows. On dev's times that puts a part of 14 at about 6-7 hours, past
+the job's 350-minute limit (GitHub's ceiling is 6 hours); a part that times out after the claim
+leaves the judge skipped and the opened holdout unjudged. The fix, approved by the owner on 2026-12-27
+("Split and dispatch") before the claim: 28 parts at 14 at a time (the workflow's matrix only; the
+gate, model and refits unchanged).
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16; done):** Phase 3 came next. Stage A finished the A1 run and A2,

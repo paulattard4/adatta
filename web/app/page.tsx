@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { CapabilityBadge, FreshnessBadge, TrialBadge } from "@/components/Badges";
 import { ConfidenceBadge } from "@/components/Confidence";
-import { InPlay, LIVE_REFRESH_MS, type LiveOrder } from "@/components/Live";
+import { InPlay, LIVE_REFRESH_MS, LIVE_SELECTIONS, NO_GAP_FILTER, type LiveGapFilter, type LiveOrder } from "@/components/Live";
 import { GROUP_KEYS, GROUPS, GroupCells, MarketSwitch } from "@/components/MarketGroup";
 import { ProbCell, TwoWayCell } from "@/components/Prob";
 import { useJson } from "@/lib/fetch";
@@ -35,7 +35,7 @@ export default function Browser() {
   // by time played; both kept in the page address
   const [order, setOrder] = useState<Order>("competition");
   const [liveOrder, setLiveOrder] = useState<LiveOrder>("kickoff");
-  const [liveGap, setLiveGap] = useState<number | null>(null);
+  const [liveGap, setLiveGap] = useState<LiveGapFilter>(NO_GAP_FILTER);
   const [comp, setComp] = useState("");
   const [level, setLevel] = useState("");
   // D81 Part 2: the market switcher, kept in the page address
@@ -52,8 +52,12 @@ export default function Browser() {
     if (c && /^\d+$/.test(c)) setComp(c);
     if (sp.get("order") === "kickoff") setOrder("kickoff");
     if (sp.get("live_order") === "played") setLiveOrder("played");
-    const lg = parseFloat(sp.get("live_gap") ?? "");
-    if (Number.isFinite(lg) && lg >= 0) setLiveGap(lg);
+    if (sp.has("live_gap")) {
+      const keys = LIVE_SELECTIONS.map(([k]) => k);
+      const n = (k: string) => { const v = sp.get(k) ?? ""; return /^\d+(\.\d+)?$/.test(v) ? v : ""; };
+      setLiveGap({ on: true, sels: (sp.get("live_sel") ?? "").split(",").filter((x) => keys.includes(x)),
+                   min: n("live_min"), max: n("live_max") });
+    }
   }, []);
   const keep = (k: string, v: string | null) => {
     const q = new URLSearchParams(window.location.search);
@@ -63,7 +67,13 @@ export default function Browser() {
   };
   const pickOrder = (o: Order) => { setOrder(o); keep("order", o === "kickoff" ? o : null); };
   const pickLiveOrder = (o: LiveOrder) => { setLiveOrder(o); keep("live_order", o === "played" ? o : null); };
-  const pickLiveGap = (g: number | null) => { setLiveGap(g); keep("live_gap", g == null ? null : String(g)); };
+  const pickLiveGap = (g: LiveGapFilter) => {
+    setLiveGap(g);
+    keep("live_gap", g.on ? "1" : null);
+    keep("live_sel", g.on && g.sels.length ? g.sels.join(",") : null);
+    keep("live_min", g.on && g.min ? g.min : null);
+    keep("live_max", g.on && g.max ? g.max : null);
+  };
   const pickGroup = (g: string) => {
     setGroup(g);
     const q = new URLSearchParams(window.location.search);
@@ -111,7 +121,7 @@ export default function Browser() {
         </label>
       </div>
       {live.data && <InPlay live={live.data} group={group} order={liveOrder} onOrder={pickLiveOrder}
-                                   gapMin={liveGap} onGapMin={pickLiveGap} />}
+                                   filter={liveGap} onFilter={pickLiveGap} />}
       {tours.data && tours.data.tournaments.length > 0 && (
         <div className="panel">
           Tournaments: {tours.data.tournaments.map((x, i) => (

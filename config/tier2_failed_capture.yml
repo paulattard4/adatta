@@ -1,0 +1,47 @@
+# D158 parts 3-4 (owner, 2026-12-27: "Fix all five"): the 39 second divisions (37 divisions; Egypt's
+# three groups) that failed their own holdout on 2026-12-23 (D152), captured for fixtures and
+# results only (`results_only`, no odds yet: the daily calendar and the results job, about 2
+# requests a day each), so each is served blended with base rates (D158 part 2, `blend refit`,
+# weights from reports/blend/dev.json) and labelled failed. Odds, as the 30 that passed have,
+# wait for the first January league weekend's quota read. History stays in each family's history
+# config; the capture tick takes each id's current season from /leagues.
+competitions:
+  - {name: "Serie B", country: Brazil, league_id: 72, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 brazil_2 (p6d_history.yml)
+  - {name: "Liga Portugal 2", country: Portugal, league_id: 95, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 portugal_2 (c2_history.yml)
+  - {name: "FAW Championship", country: Wales, league_id: 111, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 wales_2 (p6b_history.yml)
+  - {name: "Primera Nacional", country: Argentina, league_id: 129, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 argentina_2 (p6d_history.yml)
+  - {name: "Scottish Championship", country: Scotland, league_id: 180, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 scotland_2 (c2_history.yml)
+  - {name: "Ligue 2", country: Algeria, league_id: 187, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 algeria_2 (p6e_history.yml)
+  - {name: "Botola 2", country: Morocco, league_id: 201, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 morocco_2 (p6e_history.yml)
+  - {name: "Turkish 1. Lig", country: Turkey, league_id: 204, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 turkey_2 (c2_history.yml)
+  - {name: "First NL", country: Croatia, league_id: 211, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 croatia_2 (p6a_history.yml)
+  - {name: "First League", country: Russia, league_id: 236, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 russia_2 (p6e_history.yml)
+  - {name: "Primera B", country: Colombia, league_id: 240, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 colombia_2 (p6d_history.yml)
+  - {name: "Division Intermedia", country: Paraguay, league_id: 251, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 paraguay_2 (p6d_history.yml)
+  - {name: "Liga de Expansión MX", country: Mexico, league_id: 263, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 mexico_2 (p6d_history.yml)
+  - {name: "Primera B", country: Chile, league_id: 266, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 chile_2 (p6d_history.yml)
+  - {name: "Segunda División", country: Uruguay, league_id: 269, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 uruguay_2 (p6d_history.yml)
+  - {name: "NB II", country: Hungary, league_id: 272, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 hungary_2 (p6b_history.yml)
+  - {name: "Segunda División", country: Peru, league_id: 282, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 peru_2 (p6d_history.yml)
+  - {name: "Liga II", country: Romania, league_id: 284, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 romania_2 (p6a_history.yml)
+  - {name: "1st Division", country: South-Africa, league_id: 289, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 south_africa_2 (p6e_history.yml)
+  - {name: "Azadegan League", country: Iran, league_id: 291, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 iran_2 (p6e_history.yml)
+  - {name: "K League 2", country: South-Korea, league_id: 293, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 south_korea_2 (p6e_history.yml)
+  - {name: "Thai League 2", country: Thailand, league_id: 297, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 thailand_2 (p6e_history.yml)
+  - {name: "Division 1", country: United-Arab-Emirates, league_id: 303, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 uae_2 (p6e_history.yml)
+  - {name: "Division 1", country: Saudi-Arabia, league_id: 308, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 saudi_arabia_2 (p6e_history.yml)
+  - {name: "1st Division", country: Albania, league_id: 311, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 albania_2 (p6b_history.yml)
+  - {name: "2. Division", country: Cyprus, league_id: 319, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 cyprus_2 (p6a_history.yml)
+  - {name: "I-League", country: India, league_id: 324, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 india_2 (p6e_history.yml)
+  - {name: "Erovnuli Liga 2", country: Georgia, league_id: 326, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 georgia_2 (p6b_history.yml)
+  - {name: "Czech FNL", country: Czech-Republic, league_id: 346, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 czechia_2 (c2_history.yml)
+  - {name: "1 Lyga", country: Lithuania, league_id: 361, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 lithuania_2 (p6b_history.yml)
+  - {name: "1. Liga", country: Latvia, league_id: 364, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 latvia_2 (p6b_history.yml)
+  - {name: "Second League", country: Macedonia, league_id: 372, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 north_macedonia_2 (p6b_history.yml)
+  - {name: "1. Division", country: Kazakhstan, league_id: 388, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 kazakhstan_2 (p6b_history.yml)
+  - {name: "Liga 1", country: Moldova, league_id: 395, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 moldova_2 (p6b_history.yml)
+  - {name: "Super League 2", country: Greece, league_id: 494, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 greece_2 (p6a_history.yml)
+  - {name: "2. liga", country: Slovakia, league_id: 506, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 slovakia_2 (p6b_history.yml)
+  - {name: "Second League", country: Egypt, league_id: 887, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 egypt_2 (p6e_history.yml)
+  - {name: "Second League - Group B", country: Egypt, league_id: 888, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 egypt_2 (p6e_history.yml)
+  - {name: "Second League - Group C", country: Egypt, league_id: 889, level: senior, tier: 2, priority: 9, seasons: [2026], results_only: true}  # tier2 egypt_2 (p6e_history.yml)

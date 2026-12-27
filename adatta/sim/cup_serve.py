@@ -69,6 +69,25 @@ def _sides(session: Session, leagues: tuple[int, ...], teams: set[int], years: s
     return out
 
 
+def countries(session: Session) -> dict[str, bc.Country]:
+    """`bc.countries` (a bundle with a champion) and, under D158 (every competition projected),
+    the countries whose league is served blended: their cups take the same latest refit."""
+    from adatta.config import load_competitions
+    from adatta.eval.more_cups import BASELINE_FILES
+
+    out = dict(bc.countries(session))
+    of = {c.league_id: c.country for f in BASELINE_FILES for c in load_competitions(f)}
+    for fam in c2_serve.families():
+        if fam.name not in ("c2", "p6a", "p6b"):
+            continue
+        conf, bundle_of, _ = fam.projected(session)
+        for lg, b in sorted(bundle_of.items()):
+            if lg in of and of[lg] not in out:
+                out[of[lg]] = bc.Country(of[lg], fam.name, b,
+                                         tuple(int(x) for x in conf.bundles[b]))  # fmt: skip
+    return out
+
+
 def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
                    now: datetime | None = None) -> c2_serve.Report:  # fmt: skip
     from adatta.features import neutral
@@ -78,7 +97,7 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
     row = cb.provisional(session)
     if row is None:
         return report
-    known = bc.countries(session)
+    known = countries(session)
     cups = bc.cups(list(known))
     rows = _fixtures(session, [str(c) for c in cups], now)
     if not rows:

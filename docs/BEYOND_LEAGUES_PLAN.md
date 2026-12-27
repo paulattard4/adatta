@@ -10118,6 +10118,33 @@ yet pushed).**
   written). Nothing shows until the cups' calendars are captured (after the quota read).
 - Tests: `tests/test_coverage.py` (the projected summary), `tests/test_cup_pages.py`.
 
+**Gaps closed 2026-12-27 (owner: "nothing that can be done now? anything new? anything to
+improve?", then "Fix all five").** A scan of the Coverage page found 15 competitions with
+fixtures in the next 14 days and no forecast, about 190 fixtures in all:
+- *Spain's third tier, groups 2-5.* Wave C judged Spain's groups as one tier, named 435, so part
+  2's dev run gave a weight to 435 alone and Group 2 (13 fixtures) showed nothing. Fixed:
+  `python -m adatta.eval.blend add` (once; dev seasons only, reports/blend/dev_add.json; dev.json
+  is not rewritten) scored the tier's other groups on the family's dev fits and shrank each toward
+  wave C's recorded w (0.751): 436 n 1,694, w 0.707; 437 n 554, w 0.675; 438 n 528, w 0.645;
+  692 n 248, w 0.811; check 1 pass. Recorded (`record-added`, 4 provisional rows). The weekly
+  blend refit now adds a later league's base matrix beside the rest (`blend.refit`); this week's
+  rerun (as of 2026-12-21) built spain_3's for all five groups.
+- *Cups in countries whose league is served blended* (Albania's cup and super cup, 9 ties; also
+  Gibraltar, Ireland, Kosovo, Lithuania, Malta, Poland, Switzerland and England's lower bundle,
+  no tie due now). Cup serving took only countries with a champion; it now takes the blended ones
+  too (`cup_serve.countries`), on the same latest refit. Dry run (rolled back): 9 opening
+  forecasts. Coverage's text for these cups now says what serves them.
+- *The five countries' cups (FA Cup 12 of 23 ties, Coupe de France 6 of 11, Copa del Rey 3 of
+  8):* ties with a side outside the five bundles. Not fixed: D151's cup model needs one Phase 1a
+  fit covering both sides, and the five are served by Phase 1b with no live Phase 1a refit. Put
+  to the owner.
+- *San Marino* (passed, waiting for its first Monday refit): its next matches are on 9 January,
+  so Monday's refit forecasts them 12 days ahead; nothing run early.
+- *Parts 3-4, the failed second divisions:* the 39 (37 divisions, Egypt's three groups) are in
+  capture from today, fixtures and results only (`config/tier2_failed_capture.yml`, about 80
+  requests a day), served blended on their dev weights. Odds for them, and the 13 history-only
+  second tiers (no weight: never tested alone), wait for the first January weekend's quota read.
+
 **Part 6 drafted and approved (D159, 2026-12-26, owner: "Draft part 6's acceptance test now", then "Approve D159", the recommended choice in each: v2 sampled; the holdout judged once now):
 women's internationals, served blended.** Seen so far: D117's and D118's dev results (register
 rows 75 and 76), D138's and D147's exploratory fits, and the GitHub timings of D118's dev run. No

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import polars as pl
@@ -71,3 +72,13 @@ def test_the_store_round_trips_the_base_matrices() -> None:
     back = blend.decode(blend.encode(bs))
     assert set(back) == {7, 8} and all(np.allclose(back[k], bs[k]) for k in bs)
     assert blend.mix(bs[7], bs[8], 0.25).sum() == pytest.approx(1.0)
+
+
+def test_a_failed_tiers_other_groups_are_found_for_their_own_weight() -> None:
+    """Wave C judged Spain's groups as one tier, named 435: groups 436-438 and 692 have no
+    dev weight, and are the only leagues `missing` returns (Italy's tier passed)."""
+    from adatta.eval import blend as eb
+
+    res: dict[str, Any] = {"families": {"p6c": {"leagues": {"63": {}, "80": {}, "435": {}}}}}
+    got = {lg for _, _, lgs in eb.missing(res) for lg in lgs}
+    assert got == {436, 437, 438, 692}

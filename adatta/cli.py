@@ -525,6 +525,7 @@ CAPTURE_FILES = (
     "config/p6e_capture.yml",  # D158: wave D second half's 25, results and odds only, 2026-12-25
     "config/cups_capture.yml",  # D158 part 5: the 78 baseline cups, results and odds, 2026-12-26
     "config/youth_national_competitions.yml",  # D160: 28 youth competitions, results and odds
+    "config/tier2_failed_capture.yml",  # D158 parts 3-4: 39 failed second divisions, no odds yet
 )
 
 

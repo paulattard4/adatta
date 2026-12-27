@@ -107,6 +107,62 @@ def jobs() -> list[tuple[str, str, list[int]]]:
     return out
 
 
+def missing(res: dict[str, Any]) -> list[tuple[str, str, list[int]]]:
+    """Failed leagues with no weight in the dev run: the other groups of a tier judged as one
+    (wave C's Spain: the verdict names 435 for groups 435-438 and 692). Each is fitted alone on
+    its dev matches and shrunk toward its family's recorded w; the dev run is not repeated."""
+    out = []
+    for fam in blend.families().values():
+        fr = res["families"].get(fam.name)
+        conf = fam.conf()
+        if fr is None or not hasattr(conf, "tier_of"):
+            continue
+        failed = fam.failed(conf)
+        by: dict[str, list[int]] = {}
+        for b in conf.bundles:
+            for lg in conf.targets_of(b):
+                if conf.tier_of(lg) in failed and str(lg) not in fr["leagues"]:
+                    by.setdefault(b, []).append(int(lg))
+        out += [(fam.name, b, sorted(lgs)) for b, lgs in sorted(by.items())]
+    return out
+
+
+def add(out: Path = OUT) -> dict[str, Any]:
+    """`missing` scored on dev seasons; their weights merged into a copy of the dev result
+    (reports/blend/dev_add.json; dev.json is never rewritten) for `record`."""
+    from adatta.eval.baseline import _git_sha
+
+    res: dict[str, Any] = json.loads((out / "dev.json").read_text())
+    todo = missing(res)
+    print(f"{len(todo)} bundles, {sum(len(x[2]) for x in todo)} leagues without a weight",
+          flush=True)  # fmt: skip
+    res["added"] = {"run": datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ"),
+                    "git_commit": _git_sha(), "leagues": {}}  # fmt: skip
+    for job in todo:
+        got = score_bundle(job)
+        pred = pl.DataFrame(got["rows"]) if got["rows"] else None
+        fr = res["families"][job[0]]
+        for lg in job[2]:
+            lp = None if pred is None else pred.filter(pl.col("league_id") == lg)
+            if lp is None or not lp.height:
+                print(f"{job[0]} {lg}: no dev match, no weight")
+                continue
+            w_l = blend.best_w(lp["m_obs"].to_numpy(), lp["b_obs"].to_numpy())
+            w = blend.shrink(w_l, lp.height, fr["w_family"]) if fr["check2_pass"] else 0.0
+            fr["leagues"][str(lg)] = {"bundle": job[1], "n": lp.height, "w_league": w_l, "w": w}
+            res["added"]["leagues"][str(lg)] = {"family": job[0], "n": lp.height,
+                                                "w_league": w_l, "w": w}  # fmt: skip
+            print(f"{job[0]} {lg}: n {lp.height}, w_league {w_l:.3f}, served w {w:.3f}")
+        res["check1_worst_sum"] = max(res["check1_worst_sum"], got["worst_sum"])
+        res["check1_markets_worst"] = max(res["check1_markets_worst"], got["worst_markets"])
+    tol = float(blend.gate()["checks"]["coherence_tol"])
+    res["check1_pass"] = bool(res["check1_pass"] and res["check1_worst_sum"] <= tol
+                              and res["check1_markets_worst"] <= tol)  # fmt: skip
+    (out / "dev_add.json").write_text(json.dumps(res, indent=1, default=str) + "\n")
+    print(f"check 1 {'pass' if res['check1_pass'] else 'FAIL'}; written {out / 'dev_add.json'}")
+    return res
+
+
 def _paired(d: np.ndarray) -> dict[str, float]:
     n = len(d)
     mean = float(d.mean()) if n else float("nan")
@@ -253,7 +309,14 @@ def main(argv: Iterable[str] | None = None) -> None:
     d = sub.add_parser("dev", help="the dev run (once): reports/blend/dev.json")
     d.add_argument("--workers", type=int, default=WORKERS)
     sub.add_parser("record", help="the provisional rows, from reports/blend/dev.json")
+    sub.add_parser("add", help="weights for a failed tier's other groups (once): dev_add.json")
+    sub.add_parser("record-added", help="their provisional rows, from dev_add.json")
     args = ap.parse_args(None if argv is None else list(argv))
+    if args.cmd == "add":
+        if (OUT / "dev_add.json").exists():
+            raise SystemExit(f"{OUT / 'dev_add.json'} exists: read once")
+        add()
+        return
     if args.cmd == "dev":
         if (OUT / "dev.json").exists():
             raise SystemExit(f"{OUT / 'dev.json'} exists: the dev run is read once")
@@ -264,7 +327,8 @@ def main(argv: Iterable[str] | None = None) -> None:
     from adatta.db.session import get_session
     from adatta.eval.baseline import _git_sha
 
-    res = json.loads((OUT / "dev.json").read_text())
+    res = json.loads((OUT / ("dev_add.json" if args.cmd == "record-added" else "dev.json"))
+                     .read_text())  # fmt: skip
     if not res.get("check1_pass"):
         raise SystemExit("check 1 failed: nothing recorded")
     with get_session() as s:

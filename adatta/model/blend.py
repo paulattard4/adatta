@@ -307,14 +307,16 @@ def refit(session: Session, store: RawStore, fam: Fam, bundle: str, as_of: datet
         select(MR).where(MR.component == COMPONENT, MR.window == WINDOW, MR.as_of == as_of,
                          MR.config_hash == digest(), MR.status == "ok")
     ):  # fmt: skip
-        if have.manifest.get("refit") == row.model_run_id:
+        if have.manifest.get("refit") == row.model_run_id and set(leagues) <= set(
+                have.manifest.get("leagues", [])):  # fmt: skip
             return have
     goals = goals_for(conf, bundle)
     k = key(fam.name, bundle, as_of)
     raw = try_get(store, k)
-    bs = decode(raw) if raw is not None else {
-        lg: base_matrix(df, lg, as_of, cfg, goals) for lg in sorted(leagues)}  # fmt: skip
-    if raw is None:
+    bs = decode(raw) if raw is not None else {}
+    new = {lg: base_matrix(df, lg, as_of, cfg, goals) for lg in sorted(leagues) if lg not in bs}
+    if new:  # a league blended later (a failed tier's other groups) adds its B beside the rest
+        bs.update(new)
         store.put(k, encode(bs))
     out = MR(
         model_name=MODEL, component=COMPONENT, status="ok", created_at=datetime.now(UTC),

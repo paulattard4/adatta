@@ -35,10 +35,11 @@ UNAVAILABLE = [
 
 
 def leagues(session: Session) -> dict[int, str]:
-    """Cup league id -> its country, for the countries whose bundle has a champion."""
+    """Cup league id -> its country, for the countries whose league is served (a champion,
+    or blended under D158)."""
     from adatta.eval import baseline_cups as bc
 
-    return {lg: c for lg, (c, _) in bc.cups(list(bc.countries(session))).items()}
+    return {lg: c for lg, (c, _) in bc.cups(list(cup_serve.countries(session))).items()}
 
 
 def _tie(pr: models.ProjectionRun | None, match_id: int) -> tuple[str | None, dict[str, Any]]:

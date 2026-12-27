@@ -105,6 +105,11 @@ GROUPS: tuple[tuple[str, str, str], ...] = (
         "Second divisions, live",
         "30 second divisions that passed their own holdout, fixtures and results only (D152)",
     ),
+    (  # D158 parts 3-4: the 39 that failed, captured live the same way (served blended)
+        "config/tier2_failed_capture.yml",
+        "Second divisions, live (blended)",
+        "39 second divisions that failed their own holdout, fixtures and results only (D158)",
+    ),
     ("config/regional_cups.yml", "Regional cups", "senior men's regional cups (D116)"),
     ("config/calendar_competitions.yml", "Calendar only", "fixture calendars for congestion"),
     ("config/baseline_cups.yml", "Baseline countries' cups", "the data check of D130 Part B"),
@@ -128,8 +133,9 @@ NOT_SERVED = {
     "Phase 6 wave D, second half second tiers": "Not forecast: history for its league (D120).",
     "Third tiers": "Not forecast: did not pass its holdout; retested live (O41).",
     "Calendar only": "Never modelled: loaded for the fixture calendar only (congestion, §6.2).",
-    "Baseline countries' cups": "Not modelled yet: fixtures for D130's data check; each "
-                                "country's model check follows it.",
+    "Baseline countries' cups": "D151's cup model on its league's latest refit, blended with "
+                                "the tie class's base rates (D158 part 5); every market "
+                                "labelled failed, being improved.",
     "Not in a config": "Not modelled, and no config file loads it now.",
 }  # fmt: skip
 BLENDED = ("Failed its holdout: Phase 1a blended with the league's base rates (model weight "

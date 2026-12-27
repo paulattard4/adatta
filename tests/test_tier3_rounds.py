@@ -129,6 +129,7 @@ def test_capture_reads_the_c2_top_flights_not_their_second_tiers() -> None:
     ids = {c.league_id for c in comps if not c.results_only}
     assert {94, 88, 144, 218, 179, 203, 345, 119} <= ids  # D49 top flights, captured live
     assert not {95, 89, 145, 219, 180, 204, 346, 120} & ids  # second tiers: history only
-    # D152: the four that passed their own holdout are captured for fixtures and results only
+    # D152: the four that passed their own holdout are captured for fixtures and results only;
+    # D158 parts 3-4 (2026-12-27): the four that failed too, served blended
     only = {c.league_id for c in comps if c.results_only}
-    assert {95, 89, 145, 219, 180, 204, 346, 120} & only == {89, 145, 219, 120}
+    assert {95, 89, 145, 219, 180, 204, 346, 120} <= only

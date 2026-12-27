@@ -831,6 +831,14 @@ def test_only_the_second_divisions_and_wave_d_second_half_are_results_only() -> 
     }
     assert all(c.results_only and c.odds and not c.squads for c in second_half)
     assert "config/p6e_capture.yml" in CAPTURE_FILES
+    # D158 parts 3-4, 2026-12-27: the failed second divisions, results only, no odds yet
+    failed = load_competitions("config/tier2_failed_capture.yml")
+    from adatta.model import blend
+
+    fam = blend.families()["tier2"]
+    assert {c.league_id for c in failed} == set(fam.failed(fam.conf()))
+    assert all(c.results_only and not c.odds and not c.squads for c in failed)
+    assert "config/tier2_failed_capture.yml" in CAPTURE_FILES
     # 2026-12-26: the 78 baseline cups and D160's youth internationals, the same way
     for path in ("config/cups_capture.yml", "config/youth_national_competitions.yml"):
         assert path in CAPTURE_FILES

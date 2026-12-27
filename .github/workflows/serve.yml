@@ -262,6 +262,15 @@ jobs:
         run: >-
           uv run --frozen --group model python -m adatta.model.blend refit
           ${AS_OF:+--as-of "$AS_OF"}
+      - name: The five countries' cup pyramids, Phase 1a refits (D162)
+        if: ${{ success() || failure() }}
+        # each country's top three tiers (England's four) in one fit, read by the cup ties
+        # outside the Phase 1b bundles only, this Monday 00:00 UTC; a second each, no requests
+        env:
+          AS_OF: ${{ inputs.as_of }}
+        run: >-
+          uv run --frozen --group model python -m adatta.model.cup5 refit
+          ${AS_OF:+--as-of "$AS_OF"}
       - name: Ranges beside the point fits' 1X2 (D157, shown 2026-12-25)
         if: ${{ success() || failure() }}
         # after every family's refit: each served refit of the leagues D157's dev check showed

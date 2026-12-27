@@ -10447,7 +10447,7 @@ parts 4, 13") once the run ended (09:46). They resumed from the refits already s
   and `holdout.md`. The holdout is not re-judged; D121's shared country strength is the first
   challenger.
 
-### The five countries' cups: ties outside their bundles (D162; drafted 2026-12-27 before building)
+### The five countries' cups: ties outside their bundles (D162; drafted 2026-12-27 before building; approved 2026-12-27: "Approve D162", the recommended choice in each)
 
 Owner, 2026-12-27: "Draft it" (after the gap scan under D158: the FA Cup, Coupe de France and
 Copa del Rey had 21 of 42 ties in the next 14 days unforecast).
@@ -10514,6 +10514,31 @@ run 44913949061); none of the ties above was scored then or since.
 made-up ties); the dev walk-forward on GitHub in parts (about 750 weekly fits of four to seven
 leagues), a few hours; the holdout the same once. Weekly: five more Phase 1a fits in serve.yml,
 minutes. One backtest-type run at a time, never on a Monday.
+
+**Built 2026-12-27, not run** (owner: "Approve D162", the recommended choice in each). Gate
+`config/cup5_gate.yml` (written before any of these ties is scored); `adatta/model/cup5.py`
+(the pyramids, their weekly refit, the served row), `adatta/eval/cup5.py` (counts, dev,
+record, holdout), `adatta/sim/cup5_serve.py` (called by the capture tick after the baseline
+countries' cups), a `cup5 refit` step in `serve.yml`, the holdout opening `cups_outside`,
+`tests/test_cup5.py`. Register O57.
+- *Two changes from the draft, both before any score.* (1) The third tiers are every group
+  wave C fits: Spain's five (435-438, 692; Segunda B had five groups to 2020/21) and Italy's
+  three, not 435-436 only; the tie counts are unchanged (the bundle ties are the same).
+  (2) The runs are local, not on GitHub: a pyramid fit takes 0.1-0.2 seconds (measured on
+  2019-10-07 and 2024-01-01), so a window's few hundred weekly fits, each repeated on the
+  rows observable then (the leakage check on every week), take minutes.
+- *The holdout scores the served form:* each holdout year's terms, offsets, B and class rates
+  fitted on ties observable before 1 January of that year, w per class fixed from dev.
+- *Counts* (`cup5 counts`, no score read): dev 5,916 (England 4,328, Spain 490, Italy 102,
+  Germany 176, France 820); holdout 2,414 (1,782, 205, 11, 65, 351), as drafted.
+- *This week's refits* (tried, rolled back): England 6,062 training matches and 98 sides, Spain
+  4,774 and 108, Italy 5,700 and 130, Germany 2,933 and 67, France 2,671 and 66; seconds each.
+- *Labels:* not checked until the holdout is read, then by its verdict (a fail labels every
+  market failed; a pass the 1X2 checked, the rest not checked). Point forecasts: the fixture
+  list shows them as such (`views._any_p`).
+- *Next:* the dev run once, locally (`uv run python -m adatta.eval.cup5 dev`, not on a
+  Monday), then `record`, then the holdout once (`holdout`), each recorded here, in D162 and
+  the register.
 
 ## Cross-cutting
 

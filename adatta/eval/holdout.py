@@ -30,6 +30,7 @@ MARKERS = {
     "phase2": "backtest/holdout/opened_phase2.json",  # D30
     "cups": "backtest/holdout/opened_cups.json",  # Stage A/B: the cup ties, once
     "cups_b": "backtest/holdout/opened_cups_b.json",  # D151: the other countries' cups, once
+    "cups_outside": "backtest/holdout/opened_cups_outside.json",  # D162: five cups' outside ties
     "international": "backtest/holdout/opened_international.json",  # Stage D, once
     "women": "backtest/holdout/opened_women.json",  # D117: women's internationals, once
     "youth_int": "backtest/holdout/opened_youth_int.json",  # D160: youth internationals, once

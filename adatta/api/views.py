@@ -791,7 +791,9 @@ def fixture_list(session: Session, ctx: Context, now: datetime, start: datetime 
         g.fixtures.append(sc.FixtureRow(
             match_id=r.match_id, kickoff=r.kickoff, round=r.round, home=r.home, away=r.away,
             team_level=r.team_level,
-            headline=_headline(ms := _latest_milestone(by_ms), by_ms[ms]) if by_ms else None,
+            # _any_p: D162's outside cup ties are point forecasts
+            headline=_headline(ms := _latest_milestone(by_ms), by_ms[ms], _any_p)
+            if by_ms else None,
             no_projection_reason=reason,
             confidence=confidence(r, ctx.refit(row_run) if row_run else None,
                                   _freshness(bundle, row_run, now), caps[r.season_id], champ,

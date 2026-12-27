@@ -1,0 +1,72 @@
+# D162 (docs/BEYOND_LEAGUES_PLAN.md "The five countries' cups: ties outside their bundles"),
+# approved 2026-12-27 ("Approve D162", the recommended choice in each). Written before any of
+# these ties is scored; never edited after the first score. Read by adatta.model.cup5 and
+# adatta.eval.cup5.
+#
+# The ties: every finished tie of the six cups below that is not between two sides of the
+# country's Phase 1b bundle that season (those keep Stage A's forecast, unchanged).
+# M: D151's A1 with its two shared terms (h, s) and D158 part 5's four depth offsets, from the
+# country's pyramid fit of the tie's week (Phase 1a point fit, the wave families' code, every
+# league below). A side with no league match in the fit's window starts from the lowest
+# division's average side plus the offsets. B: earlier ties' score frequencies by tie class
+# (the six classes), pooled over the five countries, smoothed toward the independent Poisson
+# with `smoothing_a` pseudo-ties. P = w x M + (1 - w) x B, every market from P.
+# Comparator ("class rates"): earlier ties' 1X2 rates by tie class, one added to each count.
+cup5_gate:
+  opening: cups_outside          # the holdout marker (adatta.eval.holdout), made once
+  terms_from: 2016               # the first ties loaded (their seasons train later years only)
+  dev_seasons: [2019, 2020, 2021, 2022, 2023]
+  holdout_seasons: [2024, 2025]
+  serve_fit_seasons_to: 2023     # the served terms, offsets and B: ties of seasons <= 2023
+  classes: [same, home_higher, away_higher, home_outside, away_outside, both_outside]
+  offset_bounds: [-3.0, 3.0]
+  smoothing_a: 10
+  shrink_k: 300                  # w per class shrunk toward the pooled w with this many ties
+  max_goals: 30                  # goals a side in a tie's grid
+  max_tail: 0.001                # the grid's missing mass, every tie
+  checks:
+    coherence_tol: 1.0e-9        # check 1: every market of every class's blend sums to 1
+    # check 2: per class, the blend's 1X2 log loss on the dev ties no worse than B's (point
+    # estimate, the paired 95% interval reported); a class that fails is served at w = 0.
+  holdout:                       # judged once, the dev weights fixed; each holdout year's
+                                 # terms, offsets, B and class rates fitted on ties observable
+                                 # before 1 January of that year
+    metrics: ["1X2:log_loss", "1X2:rps"]   # H1: blend minus class rates, 95% upper bound < 0
+    max_segment_rel_worse: 0.010           # H2: no cup worse than class rates (point estimate)
+    # H3: 1X2 ECE per outcome at or below the 95th percentile of a calibrated forecast's ECE
+    # on the same ties (adatta.model.continental.calibration). A pass labels the 1X2 checked,
+    # a fail labels it failed; served either way (principle 11). Other markets: not checked.
+  live:
+    from: 2027-01-01
+    to: 2027-06-30
+    read_after: 2027-07-07       # read once: per class, blend vs B on 1X2 log loss
+  # country: the Phase 1b bundle (whose ties are left to Stage A), the cups, each league's
+  # division, and the frames the leagues load from (adatta.model.backtest._load, each
+  # family's own rules). The third tiers are every group wave C fits (Spain's five, Italy's
+  # three).
+  pyramids:
+    england:
+      bundle: england
+      cups: [45, 48]             # FA Cup, EFL Cup
+      tiers: {39: 1, 40: 2, 41: 3, 42: 4}
+      sources: [[39, 40], [41, 42]]
+    spain:
+      bundle: spain
+      cups: [143]                # Copa del Rey
+      tiers: {140: 1, 141: 2, 435: 3, 436: 3, 437: 3, 438: 3, 692: 3}
+      sources: [[140, 141], [435, 436, 437, 438, 692, 141]]
+    italy:
+      bundle: italy
+      cups: [137]                # Coppa Italia
+      tiers: {135: 1, 136: 2, 138: 3, 942: 3, 943: 3}
+      sources: [[135, 136], [138, 942, 943, 136]]
+    germany:
+      bundle: germany
+      cups: [81]                 # DFB Pokal
+      tiers: {78: 1, 79: 2, 80: 3}
+      sources: [[78, 79], [80, 79]]
+    france:
+      bundle: france
+      cups: [66]                 # Coupe de France
+      tiers: {61: 1, 62: 2, 63: 3}
+      sources: [[61, 62], [63, 62]]

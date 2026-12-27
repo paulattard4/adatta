@@ -10144,6 +10144,10 @@ fixtures in the next 14 days and no forecast, about 190 fixtures in all:
   capture from today, fixtures and results only (`config/tier2_failed_capture.yml`, about 80
   requests a day), served blended on their dev weights. Odds for them, and the 13 history-only
   second tiers (no weight: never tested alone), wait for the first January weekend's quota read.
+  This week's blend (as of 2026-12-21, run on the day): 36 of 37 bundles; India's waits for two
+  20 December matches still listed not started. The 10:37 capture forecast 94 of the 150
+  fixtures due in 14 days (Spain's Group 2 13 of 13, Albania's cups 9 of 9 as well); the rest
+  are the four bundles blended after it, forecast on the next tick, and India's.
 
 **Part 6 drafted and approved (D159, 2026-12-26, owner: "Draft part 6's acceptance test now", then "Approve D159", the recommended choice in each: v2 sampled; the holdout judged once now):
 women's internationals, served blended.** Seen so far: D117's and D118's dev results (register
@@ -10421,6 +10425,96 @@ the job's 350-minute limit (GitHub's ceiling is 6 hours); a part that times out 
 leaves the judge skipped and the opened holdout unjudged. The fix, approved by the owner on 2026-12-27
 ("Split and dispatch") before the claim: 28 parts at 14 at a time (the workflow's matrix only; the
 gate, model and refits unchanged).
+
+**Holdout read 2026-12-27, once (GitHub run 52029540849; metrics only).** Claimed 00:10 UTC; 28
+refit parts, 14 at a time. Parts 4 and 13 (four and three refits, the heaviest weeks) reached the
+350-minute limit at 06:00 and were cancelled; the owner approved rerunning only those two ("Rerun
+parts 4, 13") once the run ended (09:46). They resumed from the refits already stored and ended at
+11:34 and 11:36; the judge ran once, 11:36-11:38. 92 v2 refits; no part rerun after the judge.
+- 2,816 matches (1,965 competitive), the dev weights fixed. Blend minus B_elo: log loss -0.0617
+  [-0.0732, -0.0501] (-6.68%), RPS -0.0176 [-0.0211, -0.0141] (-8.99%).
+- Segments, log loss (checked from 100): UEFA -4.48%, CONMEBOL n 121 +2.76% [-0.0203, +0.0714],
+  CONCACAF -7.30%, CAF -0.63%, AFC -12.94%, between confederations -11.60%; competitive -6.66%,
+  friendlies -6.72%; u17 -7.66%, u20 -6.67%, u23 -4.24%.
+- Calibration, competitive (ECE / noise-floor limit): home 0.018 / 0.032, draw 0.026 / 0.020,
+  away 0.026 / 0.031. Wins by 4+: observed 0.163, blend 0.170 [0.159, 0.180]. Goals markets,
+  blend minus B_c: OU 2.5 -2.80%, BTTS -3.18%. Leakage 0 of 2,816.
+- Checks: H1 pass; **H2 fail** (CONMEBOL, +2.76% on 121 matches, interval spanning zero); **H3
+  fail** (draws); H4 pass. **The blend fails the youth internationals' holdout.** Labels: 1X2,
+  OU 2.5, BTTS and every other market failed. Served either way (D158, principle 11), from the
+  first weekly youth refit (`national_serve.yml`, Monday 28 December). O56 stays open for the
+  live read (2027-01-01 to 2027-06-30, after 2027-07-07). Report: `reports/youth_blend/holdout.json`
+  and `holdout.md`. The holdout is not re-judged; D121's shared country strength is the first
+  challenger.
+
+### The five countries' cups: ties outside their bundles (D162; drafted 2026-12-27 before building)
+
+Owner, 2026-12-27: "Draft it" (after the gap scan under D158: the FA Cup, Coupe de France and
+Copa del Rey had 21 of 42 ties in the next 14 days unforecast).
+
+**Today.** The FA Cup, EFL Cup, Copa del Rey, Coppa Italia, DFB-Pokal and Coupe de France
+forecast a tie only when both sides play the bundle's top two tiers (Stage A's A1 on the
+Phase 1b champion, served since Stage A's holdout pass). Every other tie shows nothing, against
+principle 11. D158 part 5's cup model cannot take them: it needs one Phase 1a fit covering both
+sides, and the five bundles are served by Phase 1b with no live Phase 1a refit.
+
+**Ties (stored, counts only, no score read; seasons by the cup's label):**
+
+| | bundle v bundle (unchanged) | a side in tier 3-4 | one side outside every fit | both outside |
+|---|---|---|---|---|
+| dev 2019-2023 | 975 | 940 | 892 | 4,084 |
+| holdout 2024-2025 | 392 | 299 | 394 | 1,721 |
+| 2026/27 played | 101 | 132 | 180 | 440 |
+| 2026/27 to come | 39 | 19 | 10 | 0 |
+
+"Both outside" is mostly FA Cup qualifying (3,574 of dev's) and the Coupe de France's early
+rounds (460). The holdout seasons of these cups were opened once, for bundle ties only (Stage A,
+run 44913949061); none of the ties above was scored then or since.
+
+**What changes (proposed):**
+1. *A pyramid fit per country, for its cups only.* A weekly Phase 1a point fit (the wave
+   families' code, its league terms) of England [39, 40, 41, 42], Spain [140, 141, 435, 436],
+   Italy [135, 136, 138, 942, 943], Germany [78, 79, 80] and France [61, 62, 63], recorded as
+   its own family (`cup5`, window live). It serves cup ties only: the leagues' own forecasts
+   and the bundle ties' Phase 1b forecasts are unchanged. No new requests (every league is
+   captured).
+2. *D151's cup model on it* (A1 with the shared home and strength-gap terms, a side outside the
+   fit at its lowest division's average plus the depth offsets), blended with the tie class's
+   base matrix: P = w_c x M + (1 - w_c) x B_c, the six classes of `config/cup_blend_gate.yml`.
+3. *Every market* from the blended score matrix, as for the other cups; labelled by the
+   verdict below; value picks and alerts as everywhere (D158 part 7).
+
+**Acceptance (stated before any score):**
+- *Dev (2019-2023), walk-forward:* each tie forecast from the pyramid fit as of its Monday
+  (the fit's training rows observable then; leakage checked on every tie). Fitted on dev only:
+  the terms and offsets, B_c, and w_c per class shrunk toward the pooled w (shrink_k 300).
+  Check 1: every market of every class's blend sums to 1 (1e-9). Check 2: per class, the
+  blend's 1X2 log loss no worse than B_c's, else that class is served on B_c alone (w = 0).
+  Tail: the grid's missing mass under the gate's max_tail. Reported: blend v B_c and v
+  division base rates (1X2 log loss, RPS, paired 95% intervals), per cup and class, and the
+  detectable gain at 80% power from the dev paired SD, stated before the holdout is claimed.
+- *Holdout (2024-2025, 2,414 ties), judged once with its own opening ("cups_outside"):*
+  H1 the blend's 1X2 log loss and RPS below the division base rates', paired 95% interval
+  excluding zero; H2 no cup worse than base rates by more than 1.0%; H3 1X2 ECE per outcome
+  within its noise floor (Stage A's rule: at or below the 95th percentile of a calibrated
+  forecast's ECE on the same ties). Pass: 1X2 labelled checked; fail: failed. Served either
+  way (principle 11).
+- *Live:* 2027-01-01 to 2027-06-30, read once after 2027-07-07 (per class, blend v B_c).
+
+**Choices for the owner:**
+1. Terms, offsets and weights: (a) fitted on these cups' own dev ties (recommended: the five
+   pyramids differ from the baseline countries', and 5,916 dev ties are enough) / (b) part 5's
+   as recorded (model_run 810), no dev fit, served at once labelled not checked.
+2. Holdout: (a) judged once now (recommended: labels within days, as D159 and D160) / (b) dev
+   only, labelled failed or not checked until the live read in July 2027.
+3. Ties with both sides outside every fit: (a) in, on the lowest division's prior (class
+   both_outside, close to its base rates) (recommended, principle 11) / (b) left out.
+
+**Cost:** about a day to build (the family, the cup model's wiring, the judge, tests on
+made-up ties); the dev walk-forward on GitHub in parts (about 750 weekly fits of four to seven
+leagues), a few hours; the holdout the same once. Weekly: five more Phase 1a fits in serve.yml,
+minutes. One backtest-type run at a time, never on a Monday.
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16; done):** Phase 3 came next. Stage A finished the A1 run and A2,

@@ -513,3 +513,69 @@ separately (cups, regions), its labels are given per segment: a segment that fai
 check is failed, the rest take the gate's verdict on its other checks. Gates already scored are
 not changed; D163 relabelled D162's cups once, openly, after its score.
 
+## D164: per-league checks in the open goal-level and Laplace tests (drafted 2026-12-27; owner: "I'd go through which ones are affected and draft the amendments"; approved 2026-12-27: "Approve D164", the recommended choice in each)
+
+D163's flaw, a small segment failing a whole gate on its point estimate, checked against every
+open register row before any of their scores. Most are already safe: D135's credible rule
+(O1, O4, O5, O6, O31/O37, O33, O34-O38, the UEFA and cup live gates), a minimum segment of 100
+(O18, O29, O55, O56), a league judged alone (O3, the C2 retest, the wave and women's and youth
+retests O14, O15, O30, O40-O44, where the "segments" are the league's own four markets), or a
+read that is reported, not gating (O53, O54, O57's live reads, raised to the owner).
+
+### Affected (four tests, none scored)
+
+Each fails a whole group when any one league is more than 1.0% worse on the point estimate,
+with no minimum size and no interval:
+- **O49 (D154, `config/goal_level_more_gate.yml`, check 4):** groups A (9 leagues), D (34)
+  and youth (8), three metrics each (102 point checks in group D). Look 1 reads kickoffs
+  2026-12-28 to 2027-06-15, about a quarter of dev's per-league counts (dev: 196-1,074 per
+  league over two seasons). Its gate allows no edit once its window opens: **2026-12-28**.
+- **O17 (D110, `config/goal_level_gate.yml`, check 4):** groups five (10 leagues) and eight
+  (8); first look after 2027-03-02, about 2.5 months of matches, a tenth of dev's per-league
+  counts. On dev LaLiga 2 was already +0.64% on total CRPS (882 matches), Serie A and the
+  Premier League -1.0% or better. Its gate also says nothing is edited once its window is
+  open (2026-12-14); no score has been read.
+- **O28 (D125, `config/c2_laplace_gate.yml`, check 2):** the eight top flights, point
+  estimate; window opens 2027-06-21, no shadow forecast yet.
+- **O11 (D100, `config/player_cards_live_gate.yml`, check 3):** M3 at most +1.0% against
+  B_R1 in every bundle league (10), point estimate; player-level rows, so thousands a league
+  and a lower risk; read after 2027-06-15, no score yet.
+
+### The amendment
+
+1. A league fails check 4 (O28: check 2; O11: check 3) only when credibly worse: more than 1.0% worse on the
+   point estimate **and** its paired interval at the look's level wholly above 0 (D135's
+   `looks.segment_fails`).
+2. A league that fails is judged alone: it is left on today's forecast and the rest of its
+   group is judged on checks 1-3, 5 and D85 without it (as D52 3a for the C2 segments). If a
+   group's pooled checks fail, the whole group fails as now.
+3. Nothing else changes: metrics, thresholds, looks, windows, W and K.
+
+### Owner choices
+
+1. Rule: (a) credible and alone (recommended); (b) D163's minimum size (a league under the
+   size at which its test could tell a 5% difference is not checked) and alone, point
+   estimate kept; (c) alone only.
+2. O17, whose window is already open with no score read: (a) amended the same way, openly,
+   as D163 (recommended: its first look is after 2027-03-02); (b) left as registered.
+3. O49 must be amended today (its window opens 2026-12-28) or stays as registered; O28 and O11
+   can be amended any time before their first score (2027-06-21 and 2027-06-15).
+
+On approval: the four gate files get a dated note and the rule (O49 today), `goal_level.judge`,
+the Laplace judge and the player cards judge take it, serving leaves a failed league unadjusted, and the register
+rows note the amendment.
+
+**Built 2026-12-27, before O49's window opened (2026-12-28) and before any live score of the
+four:** the four gate files carry a dated note and `league_rule: credible_alone`;
+`adatta.eval.goal_level.judge` (O17 and O49's live looks) and
+`adatta.eval.player_cards.verdict_alone` (O11's read) apply it, each verdict listing its
+`dropped_leagues`; O28's live judge is not built yet and is built to its amended gate. The
+goal-level adjustment is not served yet: when a group passes, its serving leaves the dropped
+leagues on today's forecast. The dev checks, already read, are unchanged. Tests:
+`tests/test_goal_level.py` and `tests/test_player_cards.py` (a league credibly worse is
+dropped, the rest pass; a noisy small league is not dropped).
+
+**Raised, not changed:** O33's gate (`config/goal_walk_gate.yml`) already says "no league
+credibly worse" (D135), but `adatta.eval.goal_walk.judge`, the dev judge, uses the point
+estimate. Its live judge is not built; it must take D135's rule when it is.
+

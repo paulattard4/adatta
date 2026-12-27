@@ -287,6 +287,11 @@ class Scored:
         for k, v in vars(o).items():
             getattr(self, k).extend(v)
 
+    def subset(self, leagues: set[int]) -> Scored:
+        """The matches of `leagues` only (D164: a league judged alone is left out)."""
+        keep = [i for i, lg in enumerate(self.league) if lg in leagues]
+        return Scored(**{k: [v[i] for i in keep] for k, v in vars(self).items()})
+
     def metrics(self, mats: list[Arr]) -> dict[str, Arr]:
         rows = [metrics.score_all(m, h, a) for m, h, a in zip(mats, self.hg, self.ag, strict=True)]
         return {k: np.array([r[k] for r in rows]) for k in SCORED}
@@ -325,8 +330,42 @@ def paired(a: Arr, b: Arr, level: float) -> dict[str, float]:
     return {"n": len(d), "rel": m / base, "lo": (m - half) / base, "hi": (m + half) / base}
 
 
+CREDIBLE_ALONE = "credible_alone"  # D164: the live looks' check 4
+
+
+def _judge_alone(s: Scored, scope: str, gate: dict[str, Any], level: float) -> dict[str, Any]:
+    """D164 (owner, 2026-12-27), live looks only: a league fails check 4 only when credibly worse
+    (`looks.segment_fails`: over max_league_rel on the point estimate and its paired interval
+    at the look's level wholly above 0); a league that fails is judged alone, left out, and the
+    group's other checks are judged on the rest. Every league's check 4 is reported."""
+    from adatta.eval import looks
+
+    new, old = s.metrics(s.level), s.metrics(s.today)
+    league = np.array(s.league)
+    c4: list[dict[str, Any]] = []
+    dropped: set[int] = set()
+    for lg in sorted(set(s.league)):
+        for m in gate["league_metrics"]:
+            p = paired(new[m][league == lg], old[m][league == lg], level)
+            fails = looks.segment_fails(p["rel"], p["lo"], gate["max_league_rel"])
+            c4.append({"check": f"4 league {lg} {m}", **p, "pass": not fails})
+            dropped |= {lg} if fails else set()
+    keep = set(s.league) - dropped
+    rest = s.subset(keep)
+    if len(rest.ids) < 2:
+        return {"n": len(s.ids), "checks": c4, "pass": False,
+                "dropped_leagues": sorted(dropped), "judged_leagues": sorted(keep)}  # fmt: skip
+    v = judge(rest, scope, {**gate, "league_rule": None}, level, live=True)
+    others = [c for c in v["checks"] if not str(c["check"]).startswith("4 ")]
+    return {**v, "checks": others + c4, "pass": all(bool(c["pass"]) for c in others),
+            "dropped_leagues": sorted(dropped), "judged_leagues": sorted(keep)}  # fmt: skip
+
+
 def judge(s: Scored, scope: str, gate: dict[str, Any], level: float, live: bool) -> dict[str, Any]:
-    """Checks 1-5 (and, live, D85's calibration on over 2.5 and BTTS) for one group."""
+    """Checks 1-5 (and, live, D85's calibration on over 2.5 and BTTS) for one group; live with
+    the gate's `league_rule: credible_alone` (D164), check 4 as `_judge_alone`."""
+    if live and gate.get("league_rule") == CREDIBLE_ALONE:
+        return _judge_alone(s, scope, gate, level)
     if len(s.ids) < 2:
         raise SystemExit(f"{scope}: {len(s.ids)} matches to judge")
     new, old = s.metrics(s.level), s.metrics(s.today)

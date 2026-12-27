@@ -18,7 +18,13 @@
 #   4. D85's calibration check vs B_R1 (unchanged).
 # Checks 5 (consistency) and 6 (leakage) need no outcome: if either fails the run stops
 # before anything is read. A pass serves player cards only if O6 passes too (D100 (3)).
+# Amended 2026-12-27 by D164 (owner: "Approve D164"; docs/GATE_POLICY.md "D164"), before any
+# score on the window: check 3 per league fails a league only when it is credibly worse than
+# B_R1 (over +1.0% on the point estimate and its paired interval at `interval` wholly above
+# 0); a league that fails is judged alone (not served player cards) and checks 1-6 are judged
+# on the other leagues (`league_rule`). The pooled check 3 is unchanged.
 player_cards_live_gate:
+  league_rule: credible_alone   # D164
   season: 2026
   opens_after: "2027-06-15"
   o6_min_matches: 1500

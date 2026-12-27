@@ -15,7 +15,7 @@ any build); E/O and ECE are reported. Dev only.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
@@ -104,6 +104,31 @@ def calibration(s: pl.DataFrame) -> Any:
 class Verdict:
     passed: bool
     checks: list[dict[str, Any]]
+    dropped_leagues: list[str] = field(default_factory=list)  # D164, judged alone
+
+
+def verdict_alone(scored: pl.DataFrame, gap: float, leakage_ok: bool, z: float) -> Verdict:
+    """D164 (owner, 2026-12-27), the live read: a league fails check 3 only when credibly worse
+    than B_R1 (over +1.0% on the point estimate and its paired interval at `z` wholly above 0,
+    `looks.segment_fails`); a league that fails is judged alone (not served player cards) and
+    every other check is judged on the rest."""
+    from adatta.eval import looks
+
+    s = scored.filter(pl.col("horizon") == "lk")
+    per: list[dict[str, Any]] = []
+    dropped: list[str] = []
+    for lg in es.paired(s, "M3", "B_R1", by="league_ref", z=z).iter_rows(named=True):
+        lo, hi = lg["lo"] / lg["base"], lg["hi"] / lg["base"]
+        fails = looks.segment_fails(lg["rel"], lo, es.SEGMENT_MAX)
+        per.append({"check": f"3 league {lg['league_ref']} vs B_R1 (credibly over +1.0%)",
+                    "value": lg["rel"], "lo": lo, "hi": hi, "pass": not fails})  # fmt: skip
+        dropped += [str(lg["league_ref"])] if fails else []
+    rest = scored.filter(~pl.col("league_ref").cast(pl.Utf8).is_in(dropped))
+    if rest.filter(pl.col("horizon") == "lk").height == 0:
+        return Verdict(False, per, dropped)
+    v = verdict(rest, gap, leakage_ok, z=z)
+    others = [c for c in v.checks if not str(c["check"]).startswith("3 league ")]
+    return Verdict(all(c["pass"] for c in others), others + per, dropped)
 
 
 def verdict(scored: pl.DataFrame, gap: float, leakage_ok: bool, z: float = 1.96) -> Verdict:

@@ -69,3 +69,37 @@ def test_check_4_is_d85_and_ece_only_reports() -> None:
     assert "4 calibration (D85) vs B_R1: slope" in names
     assert all(c["pass"] for c in v.checks if c["check"].startswith("r "))
     assert next(c for c in v.checks if c["check"].startswith("5"))["value"] == pytest.approx(0)
+
+
+def test_d164_cards_check_3_judges_a_league_alone() -> None:
+    """D164: the live read's per-league check 3 drops only a credibly worse league."""
+    from adatta.model import player_cards_live as pcl
+
+    assert pcl.load_gate()["league_rule"] == "credible_alone"
+    rng = np.random.default_rng(3)
+    n, frames = 4000, []
+    truth = rng.uniform(0.05, 0.3, n)
+    y = (rng.uniform(size=n) < truth).astype(np.int64)
+    league = np.where(np.arange(n) % 2 == 0, "39", "61")
+    off = {
+        "M3": np.where(league == "61", 0.3, 0.0),
+        "B0": np.full(n, 0.05),
+        "B_line": np.full(n, 0.05),
+        "B_R1": np.full(n, 0.03),
+    }  # league 61's M3 is far off
+    for m, o in off.items():
+        p1 = np.clip(truth + o, 0.01, 0.99)
+        frames.append(pl.DataFrame({
+            "match_id": np.arange(n) // 20, "team_id": np.arange(n) % 2,
+            "player_id": np.arange(n), "league_ref": league, "season": 2026, "line": 0.0,
+            "started": True, "u18": False, "model": m, "horizon": "lk", "y": y, "p1": p1,
+            "mean": p1, "log_loss": -np.where(y >= 1, np.log(p1), np.log(1 - p1)),
+            "count_log_loss": -np.where(y >= 1, np.log(p1), np.log(1 - p1))}))  # fmt: skip
+    s = pl.concat(frames)
+    v = ep.verdict_alone(s, 0.0, True, z=pcl.z_of(0.975))
+    assert v.dropped_leagues == ["61"]
+    per = {c["check"]: c["pass"] for c in v.checks if c["check"].startswith("3 league")}
+    assert per == {"3 league 39 vs B_R1 (credibly over +1.0%)": True,
+                   "3 league 61 vs B_R1 (credibly over +1.0%)": False}  # fmt: skip
+    pooled = next(c for c in v.checks if c["check"] == "3 M3 vs B_R1 (at most +1.0%)")
+    assert pooled["pass"]  # judged on league 39 alone

@@ -26,6 +26,11 @@
 # the window is open. Looks (owner, D154 (3) (a)): after 2027-06-15 and after 2027-12-15 at
 # 97.5%; a group that passes the first is not read again. Each look adds D85's calibration on
 # over 2.5 and BTTS, as O17.
+# Amended 2026-12-27 by D164 (owner: "Approve D164"; docs/GATE_POLICY.md "D164"), before any
+# live score: at the live looks a league fails check 4 only when credibly worse (over
+# max_league_rel on the point estimate and its paired interval at the look's level wholly above
+# 0), and a league that fails is judged alone: left on today's forecast, the group's other
+# checks judged without it (`league_rule`). The dev check, already read, is unchanged.
 goal_level_more_gate:
   decision: D154
   register: O49
@@ -37,6 +42,7 @@ goal_level_more_gate:
   max_rel_hi: 0.0010
   x12_tol: 1.0e-9
   max_league_rel: 0.010
+  league_rule: credible_alone   # D164, the live looks only
   league_metrics: ["OU2.5:log_loss", "BTTS:log_loss", "total:crps"]
   max_market_rel: 0.010
   market_scope: c2

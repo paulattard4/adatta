@@ -43,6 +43,11 @@
 #
 # A pass serves B for the eight through `adatta.sim.c2_serve` after the open tests that read
 # the C2 forecasts; a fail changes nothing (D125).
+# Amended 2026-12-27 by D164 (owner: "Approve D164"; docs/GATE_POLICY.md "D164"), before any
+# live shadow forecast or score: check 2 fails a league only when it is credibly worse (over
+# max_league_rel on the point estimate and its paired interval at `interval` wholly above 0),
+# and a league that fails is judged alone: left on what is served, the other checks judged on
+# the other leagues (`league_rule`). The live judge is built to this.
 c2_laplace_gate:
   register: O28
   decision: D125
@@ -55,6 +60,7 @@ c2_laplace_gate:
   max_rel_hi: 0.0010
   x12_tol: 1.0e-9
   max_league_rel: 0.010
+  league_rule: credible_alone   # D164
   league_metrics: ["OU2.5:log_loss", "BTTS:log_loss", "total:crps", "1X2:log_loss"]
   calibration: ["OU2.5", "BTTS"]
   scale: 0.5

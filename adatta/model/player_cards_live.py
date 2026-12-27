@@ -298,9 +298,11 @@ def judge(session: Session, store: RawStore, now: datetime, table_ref: str,
     sides = pl.read_parquet(io.BytesIO(store.get(f"{PREFIX}/tables/{digest}/sides.parquet")))
     scored = pl.concat([ep.score(table, sides.filter(pl.col("horizon") == h)
                                  .select(*KEY, "pmf"), h) for h in es.HORIZONS])  # fmt: skip
-    v = ep.verdict(scored, float(meta["consistency_gap"]), True, z=z_of(gate["interval"]))
+    judge = ep.verdict_alone if gate.get("league_rule") == "credible_alone" else ep.verdict  # D164
+    v = judge(scored, float(meta["consistency_gap"]), True, z=z_of(gate["interval"]))
     store.put(MARKER, json.dumps({"read_at": now.isoformat(), "table": digest,
-                                  "passed": v.passed, "checks": v.checks},
+                                  "passed": v.passed, "checks": v.checks,
+                                  "dropped_leagues": v.dropped_leagues},
                                  default=str).encode())  # fmt: skip
     md = ep.markdown(scored, v, {**meta, "table": digest})
     return md.replace(

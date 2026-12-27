@@ -246,3 +246,33 @@ def test_refusals(tmp_path: Path) -> None:
         next(ev.eight_steps("portugal", [94, 95], pl.DataFrame(), [2024]))
     with pytest.raises(HoldoutRefused):
         next(ev.five_steps("england", [39, 40], pl.DataFrame(), [2026], None))  # type: ignore[arg-type]
+
+
+def test_d164_a_league_credibly_worse_is_judged_alone() -> None:
+    """D164: live, a league credibly over +1.0% on check 4 is left out and the group judged on
+    the rest; a noisy small league over +1.0% on its point estimate is not."""
+    rng, s = np.random.default_rng(7), ev.Scored()
+    for k in range(1600):
+        m = mats(3, seed=k, n=10)
+        real = gl.adjust(m, np.full(3, 1.25)).mean(axis=0)
+        cell = int(rng.choice(real.size, p=real.ravel() / real.sum()))
+        lg = 39 if k % 2 else 40
+        s.add({"match_id": k, "league_id": lg, "hg": cell // 11, "ag": cell % 11}, m,
+              np.full(3, 1.25 if lg == 39 else 2.2))  # fmt: skip
+    gate = ev.load_gate()
+    assert gate["league_rule"] == ev.CREDIBLE_ALONE
+    v = ev.judge(s, "bundles", gate, 0.975, live=True)
+    assert v["dropped_leagues"] == [40] and v["judged_leagues"] == [39]
+    assert v["pass"], [c for c in v["checks"] if not c["pass"]]
+    assert any(c["check"].startswith("4 league 40") and not c["pass"] for c in v["checks"])
+    old = ev.judge(s, "bundles", {**gate, "league_rule": None}, 0.975, live=True)
+    assert not old["pass"]
+    small = ev.Scored()
+    small.extend(s.subset({39}))
+    tiny = s.subset({40})
+    for k in range(5):  # five matches of a third league: noise, never credibly worse
+        small.add({"match_id": 10_000 + k, "league_id": 41, "hg": 3, "ag": 3},
+                  mats(3, seed=k, n=10), np.full(3, 1.25))  # fmt: skip
+    assert tiny.league and set(tiny.league) == {40}
+    w = ev.judge(small, "bundles", gate, 0.975, live=True)
+    assert w["dropped_leagues"] == []

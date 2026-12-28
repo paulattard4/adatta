@@ -2030,7 +2030,9 @@ checks 1-5 at 95%. What is new here:
   W2's live gain may be about half of dev's or less: about 0.34 over two seasons.
 - **To build before 21 June 2027 (about two days):** W2's weekly live refit for the five in
   CI beside the served refit (with the redo), a `goal_walk_shadow` table and capture step
-  writing T-24h pairs, and the look judge. 0 API requests, no money; CI minutes are free on
+  writing T-24h pairs, and the look judge. *(2026-12-27: the look judge is built,
+  `adatta.eval.goal_walk.judge_look`, with D135's credible check 4; the rest is still to
+  build. docs/GATE_POLICY.md "D164".)* 0 API requests, no money; CI minutes are free on
   the public repo.
 - **Other open tests:** O17 closes before the window opens, so there is no family (D70). No
   other registered test reads the five's goals markets in those dates. O1, O12 and O13 still

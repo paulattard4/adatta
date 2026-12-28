@@ -397,6 +397,22 @@ holdout, leakage, odds never features, power stated in every acceptance.
 | D128 W2 dev | its gate | run under way | unchanged |
 | D85-era tests (O13-O30) | D85 already | per test | changes 2-3 only where no score exists; looks only for windows not yet started |
 
+*Noted 2026-12-27 (the table is D135's record as of 2026-12-16 and is left as it was):* O4's
+and O5's judges have since been built (`adatta/eval/uefa_live.py`, `adatta/eval/cups_live.py`,
+workflows `uefa_live.yml` and `cups_live.yml`).
+
+**Live reads rehearsed 2026-12-27, counts only (no metric computed or shown, no claim, no
+marker):** the three nearest reads assemble their matches from what is stored.
+- O4 (UEFA, look0 after 2027-02-07; `python -m adatta.eval.uefa_live plan`): 171 matches so far
+  (CL 85, EL 54, ECL 32), 142 with both sides already rated, 6 refits; no match past its
+  kickoff lacks a result (the 72 counted are still to be played).
+- O17 (goal level, look 1 after 2027-03-02; `goal_level.live_rows` to now): the five 119
+  matches, the eight 61, none without a forecast or cold, every one rebuilt from the refit
+  that served it and equal to its stored T-24h rows.
+- O5 (cup P(advance), look0 after 2027-03-07; `python -m adatta.eval.cups_live plan`): 66 ties
+  so far (Coppa Italia 28, DFB-Pokal 25, Copa del Rey 10, Coupe de France 3), all fitting their
+  rule; no cup match past its kickoff lacks a result.
+
 ### Owner choices (D135)
 
 1. **Calibration (change 1):** (a) D85's check for O1, O4, O5 and O6 **(recommended)** /
@@ -578,4 +594,25 @@ dropped, the rest pass; a noisy small league is not dropped).
 **Raised, not changed:** O33's gate (`config/goal_walk_gate.yml`) already says "no league
 credibly worse" (D135), but `adatta.eval.goal_walk.judge`, the dev judge, uses the point
 estimate. Its live judge is not built; it must take D135's rule when it is.
+
+**Built 2026-12-27, before either window opens (O28 2027-06-21, O33 2027-06-21):**
+- O28: `python -m adatta.eval.c2_laplace read --run-id <id>` (`read`, `live_frame`,
+  `judge_live`), once on or after `read_on` (2028-01-08), claiming opening `c2_laplace_live`
+  first; the verdict goes to `c2_laplace/live.json`. It pairs the `c2_laplace_shadow` rows of
+  the window's finished, warm, in-scope top-flight matches (unpaired and cold counted, never
+  imputed; failed draws counted), applies D110's level to both arms for the leagues O17's look
+  judged for the eight if it passed (D125 (2) (a); a league O17 dropped stays on the point fit),
+  and judges checks 1-3 with D164's rule: a league credibly worse is dropped and the rest
+  judged; under the gate as first written any failing league fails all. It refuses if the gate
+  file's thresholds differ from the judge's.
+- O33: `adatta.eval.goal_walk.judge_look` on a look's pairs: checks 1-5 at the look's
+  O'Brien-Fleming interval with D135's credible check 4 (`judge(..., credible=True)`; the dev
+  judge is unchanged), and check 6 (`refit_share`); refused below the look's `min_matches` or
+  with pairs after its `final_by`. Still to build before 21 June 2027 (docs/PHASE1B_TASKS.md
+  "A's live gate"): W2's weekly live refit beside the served one, the `goal_walk_shadow` table
+  and capture step, and the command that reads the pairs and records the look.
+- Tests: `tests/test_c2_laplace.py` (a league credibly worse dropped, a noisy one kept, the old
+  rule failing all; O17's level read per league; read refused before `read_on`) and
+  `tests/test_goal_walk.py` (D135's check 4 against the dev rule, the look's interval, the
+  min_matches and final_by refusals).
 

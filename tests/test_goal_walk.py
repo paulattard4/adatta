@@ -216,3 +216,34 @@ def test_a_gate_with_a_redo_needs_the_redo_run() -> None:
         egw.dev("1", None, gate_file="config/goal_walk_dev2.yml")  # type: ignore[arg-type]
     with pytest.raises(SystemExit, match="takes no --redo"):
         egw.dev("1", None, redo="2")  # type: ignore[arg-type]
+
+
+def test_o33_looks_use_d135s_credible_check_4_and_their_own_interval() -> None:
+    gate = egw.load_live_gate()
+    p = _part(4000, 0.0, 3)
+    j = egw.pair(_part(4000, -0.01, 3), p, "x").filter(~pl.col("cold_start"))
+    rng = np.random.default_rng(5)
+    on40 = pl.col("league_id") == 40
+    noisy = j.with_columns(  # 40: BTTS 1.5% worse on average, far too noisy to be credible
+        pl.when(on40).then(pl.col("BTTS:log_loss_p") * 1.015
+                           + pl.Series(rng.normal(0, 0.5, j.height)))
+        .otherwise(pl.col("BTTS:log_loss")).alias("BTTS:log_loss"),
+        kickoff=pl.lit(datetime(2027, 9, 1, tzinfo=UTC)),
+    )  # fmt: skip
+    point = {c["check"]: c["pass"] for c in egw.judge(noisy, {**gate, "interval": 0.95})}
+    assert not point["4 league 40 BTTS:log_loss"]  # the dev rule fails it on the estimate
+    refits = egw.refits(_part(200, 0.0, 3).with_columns(refit_ident_corr_max=0.4), "england")
+    v = egw.judge_look(noisy, refits, egw.refits(_part(200, 0.0, 3), "england"), gate, "look1")
+    got = {c["check"]: c for c in v["checks"]}
+    assert got["4 league 40 BTTS:log_loss"]["pass"] and got["6 refits passing the gates"]["pass"]
+    assert v["interval"] == pytest.approx(0.9999, abs=5e-5)  # look 1 of 4, O'Brien-Fleming
+    btts = pl.when(on40).then(pl.col("BTTS:log_loss_p") * 1.05).otherwise(pl.col("BTTS:log_loss"))
+    worse = noisy.with_columns(btts.alias("BTTS:log_loss"))
+    bad = egw.judge_look(worse, refits, refits, gate, "look1")
+    assert not {c["check"]: c["pass"] for c in bad["checks"]}["4 league 40 BTTS:log_loss"]
+    assert not bad["pass"]
+    with pytest.raises(SystemExit, match="not read until"):
+        egw.judge_look(noisy.head(1000), refits, refits, gate, "look1")
+    late = noisy.with_columns(kickoff=pl.lit(datetime(2028, 1, 2, tzinfo=UTC)))
+    with pytest.raises(SystemExit, match="final_by"):
+        egw.judge_look(late, refits, refits, gate, "look1")

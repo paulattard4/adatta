@@ -2,6 +2,7 @@
 (docs/PHASE1B_TASKS.md section 11, "B's acceptance").
 
     python -m adatta.eval.c2_laplace dev     # local, never on a Monday; minutes
+    python -m adatta.eval.c2_laplace read --run-id <id>   # O28's live read, once, on read_on
 
 Each weekly Phase 1a refit of the dev seasons, as served (`c2_live.fit_as_of`), against the
 same refit with its draws, on the warm top-flight matches. Checks:
@@ -28,7 +29,11 @@ from typing import Any
 import numpy as np
 import polars as pl
 from numpy.typing import NDArray
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
+from adatta.adapters.storage import RawStore, try_get
+from adatta.db import models
 from adatta.eval import c2, harness, metrics
 from adatta.eval import calibration as cal
 from adatta.eval.goal_level import paired
@@ -42,6 +47,7 @@ X12_TOL = 1e-9
 MAX_LEAGUE_REL = 0.010
 LEAGUE_METRICS = ("OU2.5:log_loss", "BTTS:log_loss", "total:crps", "1X2:log_loss")
 LEAKAGE_REFITS = 50
+COMPONENT = "c2_laplace"
 SCORED = ("1X2:log_loss", "1X2:rps", "OU2.5:log_loss", "BTTS:log_loss", "total:crps")
 
 Step = tuple[laplace.Laplace, pl.DataFrame, pl.DataFrame, str, list[int]]
@@ -68,14 +74,17 @@ def score(rows: pl.DataFrame, lap: laplace.Laplace, max_goals: int) -> list[dict
     for r in rows.iter_rows(named=True):
         point, _ = lap.fit.matrix(r["home"], r["away"], r["league_id"], max_goals)
         new = lap.matrix(r["home"], r["away"], r["league_id"], max_goals)
-        for model, m in (("point", point), ("laplace", new)):
-            mk = metrics.markets(m)
-            out.append({"match_id": r["match_id"], "league_id": r["league_id"],
-                        "season": r["season"], "model": model, "hg": r["hg"], "ag": r["ag"],
-                        "p_home": float(mk["1X2"][0]), "p_draw": float(mk["1X2"][1]),
-                        "p_over": float(mk["OU2.5"][0]), "p_btts": float(mk["BTTS"][0]),
-                        **metrics.score_markets(mk, int(r["hg"]), int(r["ag"]))})  # fmt: skip
+        out += [_row(r, model, m) for model, m in (("point", point), ("laplace", new))]
     return out
+
+
+def _row(r: dict[str, Any], model: str, m: Arr) -> dict[str, Any]:
+    mk = metrics.markets(m)
+    return {"match_id": r["match_id"], "league_id": r["league_id"], "season": r["season"],
+            "model": model, "hg": r["hg"], "ag": r["ag"],
+            "p_home": float(mk["1X2"][0]), "p_draw": float(mk["1X2"][1]),
+            "p_over": float(mk["OU2.5"][0]), "p_btts": float(mk["BTTS"][0]),
+            **metrics.score_markets(mk, int(r["hg"]), int(r["ag"]))}  # fmt: skip
 
 
 def leaks(lap: laplace.Laplace, df: pl.DataFrame, bundle: str, leagues: list[int]) -> bool:
@@ -163,14 +172,177 @@ def dev(out: Path, now: datetime | None = None, bundles: list[str] | None = None
     return v
 
 
+# ------------------------------------------------------------------------- the live read
+
+LIVE_VERDICT = "c2_laplace/live.json"  # metrics only
+OPENING = "c2_laplace_live"
+CREDIBLE_ALONE = "credible_alone"  # D164
+
+
+def eight_level(store: RawStore, gate: dict[str, Any]) -> set[int]:
+    """D125 (2) (a): the eight top flights served with D110's level at the read, the leagues
+    O17's look judged for group eight if it passed there (D164: a league it dropped stays on
+    the point fit); empty if no look passed it."""
+    from adatta.eval import goal_level
+
+    for look in (1, 2):
+        raw = try_get(store, goal_level.VERDICT.format(look))
+        v = json.loads(raw)["verdicts"].get("eight") if raw else None
+        if v and v["pass"]:
+            return set(v.get("judged_leagues", gate["top_flights"])) & set(gate["top_flights"])
+    return set()
+
+
+def live_frame(session: Session, store: RawStore, gate: dict[str, Any], now: datetime
+               ) -> tuple[pl.DataFrame, dict[str, int]]:  # fmt: skip
+    """The window's finished in-scope top-flight matches with both arms' T-24h rows, warm, one
+    row per match and arm (the dev judge's shape), with D110's level on both arms where it is
+    served; and the counts (finished, unpaired, cold, levelled), none imputed."""
+    from adatta.eval import goal_level as gle
+    from adatta.model import backtest as bt
+    from adatta.model import c2_laplace_live as cl
+    from adatta.sim import goal_level as gls
+
+    cfg = c2_live.scoring_config()
+    lag = cfg.result_available_after_hours
+    levelled = eight_level(store, gate)
+    lv = gate["level_if_o17_passed"]
+    pair = (int(lv["days"]), int(lv["k"]))
+    S = models.C2LaplaceShadow
+    rows: list[dict[str, Any]] = []
+    count = {"finished": 0, "unpaired": 0, "cold": 0, "levelled": 0}
+    refits: dict[int, gle.Refit] = {}
+    for leagues in cl.eight().values():
+        df = bt._load(leagues)
+        t = df.filter((pl.col("league_id") == leagues[0]) & (pl.col("season") == gate["season"])
+                      & (pl.col("kickoff") >= cl.opens()) & (pl.col("kickoff") < cl.closes())
+                      & (pl.col("kickoff") < now))  # fmt: skip
+        if "target" in t.columns:
+            t = t.filter(pl.col("target"))
+        ids = t["match_id"].to_list()
+        shadow = {(x.match_id, x.arm): x for x in session.scalars(
+            select(S).where(S.match_id.in_(ids), S.milestone == gate["milestone"]))}  # fmt: skip
+        for r in t.iter_rows(named=True):
+            count["finished"] += 1
+            arms = {a: shadow.get((int(r["match_id"]), a)) for a in ("laplace", "point")}
+            if any(x is None for x in arms.values()):
+                count["unpaired"] += 1
+                continue
+            got = {a: x for a, x in arms.items() if x is not None}
+            if not all(x.warm for x in got.values()):
+                count["cold"] += 1
+                continue
+            n = int(round(len(got["point"].matrix) ** 0.5))
+            mats = {a: np.asarray(x.matrix, dtype=np.float64).reshape(n, n)
+                    for a, x in got.items()}  # fmt: skip
+            if int(r["league_id"]) in levelled:
+                rid = got["point"].model_run_id
+                if rid not in refits:
+                    run = session.get(models.ModelRun, rid)
+                    if run is None:
+                        raise SystemExit(f"model_run {rid} is missing")
+                    refits[rid] = gle.from_fit(c2_live.load(store, run), cfg.max_goals)
+                f = gle.levels(refits[rid], df, int(r["league_id"]), [pair], lag)[pair]
+                mats = {a: gls.adjust(m[None], f).mean(axis=0) for a, m in mats.items()}
+                count["levelled"] += 1
+            rows += [_row(r, "point" if a == "point" else "laplace", m) for a, m in mats.items()]
+    return pl.DataFrame(rows), count
+
+
+def judge_live(pred: pl.DataFrame, gate: dict[str, Any]) -> dict[str, Any]:
+    """The gate's checks 1-3 on the pairs. D164 (owner, 2026-12-27): a league fails check 2
+    only when credibly worse (`looks.segment_fails`: over max_league_rel on the point estimate
+    and its paired interval wholly above 0), and a league that fails is judged alone: left on
+    what is served, checks 1 and 3 judged on the other leagues. Every league's check 2 is
+    reported."""
+    from adatta.eval import looks
+
+    fixed = {"interval": INTERVAL, "max_rel_hi": MAX_REL_HI, "x12_tol": X12_TOL,
+             "max_league_rel": MAX_LEAGUE_REL}  # fmt: skip
+    if any(gate[k] != v for k, v in fixed.items()) or tuple(gate["league_metrics"]) != (
+        LEAGUE_METRICS
+    ):
+        raise SystemExit("config/c2_laplace_gate.yml and this judge disagree: nothing read")
+    wide = pred.pivot(on="model", index=["match_id", "league_id", "season", "hg", "ag"],
+                      values=list(LEAGUE_METRICS))  # fmt: skip
+    credible = gate.get("league_rule") == CREDIBLE_ALONE
+    c2: list[dict[str, Any]] = []
+    dropped: set[int] = set()
+    for lg in sorted(wide["league_id"].unique().to_list()):
+        rows = wide.filter(pl.col("league_id") == lg)
+        for m in LEAGUE_METRICS:
+            p = paired(rows[f"{m}_laplace"].to_numpy(), rows[f"{m}_point"].to_numpy(),
+                       gate["interval"])  # fmt: skip
+            worse = (looks.segment_fails(p["rel"], p["lo"], gate["max_league_rel"]) if credible
+                     else p["rel"] > gate["max_league_rel"])  # fmt: skip
+            c2.append({"check": f"2 league {lg} {m}", **p, "pass": not worse})
+            dropped |= {int(lg)} if worse and credible else set()
+    keep = set(int(x) for x in wide["league_id"].unique()) - dropped
+    rest = pred.filter(pl.col("league_id").is_in(sorted(keep)))
+    base = {"dropped_leagues": sorted(dropped), "judged_leagues": sorted(keep)}
+    if rest["match_id"].n_unique() < 2:
+        return {"n": wide.height, "checks": c2, "pass": False, **base}
+    v = judge(rest)
+    others = [c for c in v["checks"] if not str(c["check"]).startswith("2 ")]
+    # credible_alone: a dropped league fails alone; else (the gate as first written) any fails all
+    ok = all(bool(c["pass"]) for c in others + ([] if credible else c2))
+    return {**v, "checks": others + c2, "pass": ok, **base}
+
+
+def read(run_id: str, out: Path, now: datetime | None = None) -> dict[str, Any]:
+    """O28's one read, on or after `read_on`: the holdout-style opening is claimed first, so a
+    second read is refused."""
+    from adatta.adapters.storage import make_store
+    from adatta.config import get_settings
+    from adatta.db.session import get_session
+    from adatta.eval import holdout as ho
+    from adatta.eval.baseline import _git_sha
+    from adatta.model import c2_laplace_live as cl
+
+    gate = cl.gate()
+    now = now or datetime.now(UTC)
+    if now.date() < datetime.fromisoformat(gate["read_on"]).date():
+        raise SystemExit(f"O28 is read once, on or after {gate['read_on']}")
+    store = make_store(get_settings())
+    if try_get(store, LIVE_VERDICT) is not None:
+        raise SystemExit("O28 has been read; it is read once")
+    ho.claim(store, run_id, COMPONENT, _git_sha(), opening=OPENING)
+    MR = models.ModelRun
+    with get_session() as s:
+        pred, count = live_frame(s, store, gate, now)
+        failed = len(s.scalars(select(MR.model_run_id).where(
+            MR.component == cl.COMPONENT, MR.window == cl.WINDOW, MR.status == "failed",
+            MR.as_of >= cl.opens() - cl.LEAD, MR.as_of < cl.closes())).all())  # fmt: skip
+        s.rollback()
+    if pred.is_empty():
+        raise SystemExit(f"no pair to judge: {count}")
+    v = judge_live(pred, gate)
+    res = {"decision": gate["decision"], "register": gate["register"], "run_id": run_id,
+           "counts": {**count, "failed_draws": failed}, "levelled_leagues":
+           sorted(eight_level(store, gate)), **v}  # fmt: skip
+    out.mkdir(parents=True, exist_ok=True)
+    pred.write_parquet(out / "predictions.parquet")  # match level: local only, not in git
+    text = json.dumps(res, indent=1)
+    (out / "verdict.json").write_text(text)
+    store.put(LIVE_VERDICT, text.encode())
+    return res
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="python -m adatta.eval.c2_laplace")
     sub = ap.add_subparsers(dest="cmd", required=True)
     d = sub.add_parser("dev", help="the eight's dev seasons, point fit against its draws")
     d.add_argument("--out", default="reports/c2_laplace/dev")
     d.add_argument("--bundle", action="append")
+    r = sub.add_parser("read", help="O28's live read, once, on or after read_on")
+    r.add_argument("--run-id", required=True)
+    r.add_argument("--out", default="reports/c2_laplace/live")
     args = ap.parse_args()
-    res = dev(Path(args.out) / datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ"), bundles=args.bundle)
+    if args.cmd == "read":
+        res = read(args.run_id, Path(args.out) / args.run_id)
+    else:
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+        res = dev(Path(args.out) / stamp, bundles=args.bundle)
     print(json.dumps(res, indent=1))
 
 

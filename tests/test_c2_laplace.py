@@ -123,3 +123,63 @@ def test_dev_refuses_holdout_seasons_and_mondays(tmp_path: Path) -> None:
         next(c2_laplace.steps("portugal", C2L, c2_matches(), [2024]))
     with pytest.raises(SystemExit, match="Monday"):
         c2_laplace.dev(tmp_path, now=datetime(2026, 12, 14, tzinfo=UTC))
+
+
+def _live_rows(btts: dict[int, tuple[float, float]], n: int = 300) -> pl.DataFrame:
+    """Both arms per match; Laplace a little better on O/U 2.5 and CRPS, its BTTS log loss
+    moved per league by (mean, sd)."""
+    rng = np.random.default_rng(11)
+    rows = []
+    for lg, (shift, sd) in btts.items():
+        for k in range(n):
+            hg, ag = int(rng.poisson(1.5)), int(rng.poisson(1.2))
+            p_over, p_btts = float(rng.uniform(0.35, 0.7)), float(rng.uniform(0.35, 0.7))
+            noise = 0.001 * rng.standard_normal()
+            move = shift + sd * rng.standard_normal()
+            for model in ("point", "laplace"):
+                lap = model == "laplace"
+                rows.append({"match_id": lg * 10_000 + k, "league_id": lg, "season": 2027,
+                             "model": model, "hg": hg, "ag": ag, "p_home": 0.45,
+                             "p_draw": 0.27, "p_over": p_over, "p_btts": p_btts,
+                             "1X2:log_loss": 1.0, "1X2:rps": 0.2,
+                             "OU2.5:log_loss": 0.69 + (noise - 0.002 if lap else 0.0),
+                             "BTTS:log_loss": 0.69 + (move if lap else 0.0),
+                             "total:crps": 0.9 - (0.002 if lap else 0.0)})  # fmt: skip
+    return pl.DataFrame(rows)
+
+
+def test_d164_o28_judges_a_league_credibly_worse_alone() -> None:
+    from adatta.model import c2_laplace_live as cl
+
+    gate = cl.gate()
+    assert gate["league_rule"] == "credible_alone"
+    # 88: BTTS 4% worse, every match; 144: 2% worse on average but too noisy to be credible
+    pred = _live_rows({94: (0.0, 0.0), 88: (0.03, 0.001), 144: (0.015, 0.5)})
+    v = c2_laplace.judge_live(pred, gate)
+    assert v["dropped_leagues"] == [88] and v["judged_leagues"] == [94, 144]
+    got = {c["check"]: c["pass"] for c in v["checks"]}
+    assert not got["2 league 88 BTTS:log_loss"] and got["2 league 144 BTTS:log_loss"]
+    assert v["pass"] and v["n"] == 600  # checks 1 and 3 on 94 and 144 only
+    old = c2_laplace.judge_live(pred, {**gate, "league_rule": None})  # the gate as first written
+    assert not old["pass"] and old["dropped_leagues"] == []
+
+
+def test_o28_reads_o17s_level_for_the_leagues_it_judged(tmp_path: Path) -> None:
+    import json
+
+    from adatta.adapters.storage import LocalStore
+    from adatta.model import c2_laplace_live as cl
+
+    gate, store = cl.gate(), LocalStore(tmp_path)
+    assert c2_laplace.eight_level(store, gate) == set()
+    store.put("goal_level/look1.json", json.dumps(
+        {"verdicts": {"eight": {"pass": False}}}).encode())  # fmt: skip
+    assert c2_laplace.eight_level(store, gate) == set()
+    passed = {"verdicts": {"eight": {"pass": True, "judged_leagues": [94, 88, 1]}}}
+    store.put("goal_level/look2.json", json.dumps(passed).encode())
+    assert c2_laplace.eight_level(store, gate) == {94, 88}
+
+
+def test_o28_is_read_once_on_or_after_read_on(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit, match="read once"):
+        c2_laplace.read("x", tmp_path, now=datetime(2028, 1, 7, 23, tzinfo=UTC))

@@ -169,8 +169,11 @@ def gates_ok(r: pl.DataFrame) -> pl.Series:
             & (r["refit_divergences"] <= dg.DIVERGENCES_MAX))  # fmt: skip
 
 
-def judge(j: pl.DataFrame, gate: dict[str, Any]) -> list[dict[str, Any]]:
-    """Checks 1-5 on the warm paired rows."""
+def judge(j: pl.DataFrame, gate: dict[str, Any], credible: bool = False) -> list[dict[str, Any]]:
+    """Checks 1-5 on the warm paired rows. `credible` (O33's live looks, D135 as its gate
+    says): a league fails check 4 only when credibly worse; dev judged the point estimate."""
+    from adatta.eval import looks
+
     lv, hi = gate["interval"], gate["max_rel_hi"]
 
     def pr(m: str, sel: pl.Series | None = None) -> dict[str, float]:
@@ -189,6 +192,10 @@ def judge(j: pl.DataFrame, gate: dict[str, Any]) -> list[dict[str, Any]]:
     for lg in sorted(j["league_id"].unique().to_list()):
         for m in gate["league_metrics"]:
             p = pr(m, j["league_id"] == lg)
+            if credible:
+                fails = looks.segment_fails(p["rel"], p["lo"], gate["max_league_rel"])
+                checks.append({"check": f"4 league {lg} {m}", **p, "pass": not fails})
+                continue
             checks.append({"check": f"4 league {lg} {m}", "n": p["n"], "rel": p["rel"],
                            "pass": p["rel"] <= gate["max_league_rel"]})  # fmt: skip
     hg, ag = j["hg"].to_numpy(), j["ag"].to_numpy()
@@ -324,6 +331,54 @@ def dev(run: str, store: RawStore, out: Path = OUT, db: bool = True, gate_file: 
     (path / "verdict.json").write_text(json.dumps(verdict, indent=1, default=str))
     j.write_parquet(path / "predictions.parquet")  # local only, git-ignored
     return verdict
+
+
+# ------------------------------------------------------------------------- O33's looks
+
+LIVE_GATE_FILE = "config/goal_walk_gate.yml"
+LIVE_MARKER = "goal_walk/live/read"  # one marker per look (`looks.record`)
+
+
+def load_live_gate(path: str = LIVE_GATE_FILE) -> dict[str, Any]:
+    return dict(yaml.safe_load(Path(path).read_text())["goal_walk_gate"])
+
+
+def refit_share(w_refits: pl.DataFrame, p_refits: pl.DataFrame, gate: dict[str, Any]
+                ) -> list[dict[str, Any]]:  # fmt: skip
+    """O33's check 6: W2's weekly live refits passing the gates (after the redo) at least the
+    served refits' share minus gates_slack, and every refit's |corr| at most corr_max."""
+    w_ok = float(gates_ok(w_refits).to_numpy().mean())
+    p_ok = float(gates_ok(p_refits).to_numpy().mean())
+    corr = np.abs(w_refits["refit_ident_corr_max"].to_numpy())
+    return [
+        {"check": "6 refits passing the gates", "refits": w_refits.height,
+         "served_refits": p_refits.height, "W": w_ok, "P": p_ok,
+         "pass": w_ok >= p_ok - gate["gates_slack"]},
+        {"check": "6 identifiability (every refit)", "max_abs_corr": float(corr.max()),
+         "refits_over": int((corr > gate["corr_max"]).sum()),
+         "pass": bool((corr <= gate["corr_max"]).all())},
+    ]  # fmt: skip
+
+
+def judge_look(j: pl.DataFrame, w_refits: pl.DataFrame, p_refits: pl.DataFrame,
+               gate: dict[str, Any], name: str) -> dict[str, Any]:  # fmt: skip
+    """One of O33's looks on its pairs so far (W2 against what was served at each T-24h, warm,
+    finished, kicking off before the look's final_by): checks 1-5 at the look's
+    O'Brien-Fleming interval with D135's credible check 4, and check 6. Refused while the
+    look has fewer pairs than its min_matches. Reading the pairs, the marker and the store
+    are the caller's (`looks.due` before, `looks.record` after)."""
+    from adatta.eval import looks
+
+    look = next(x for x in looks.load_looks(gate) if x.name == name)
+    if look.final_by is not None and j.height and (j["kickoff"] >= look.final_by).any():
+        raise SystemExit(f"{name}: pairs kicking off after its final_by")
+    if look.min_matches and j.height < look.min_matches:
+        raise SystemExit(f"{name} has {j.height} pairs of its {look.min_matches}: "
+                         "not read until it has them")  # fmt: skip
+    checks = judge(j, {**gate, "interval": look.interval}, credible=True)
+    checks += refit_share(w_refits, p_refits, gate)
+    return {"look": name, "interval": look.interval, "last": look.last, "n": j.height,
+            "checks": checks, "pass": all(bool(c["pass"]) for c in checks)}  # fmt: skip
 
 
 def lines(v: dict[str, Any]) -> list[str]:

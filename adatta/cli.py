@@ -403,6 +403,31 @@ def _c2_laplace_shadow(session: Session, settings: Any) -> Any:
     return lambda now: cls.run(session, store, now)
 
 
+def _goal_walk_shadow(session: Session, settings: Any) -> Any:
+    """D137 (O33): W2's T-24h shadow forecasts beside the served ones for the five bundles,
+    from the window's opening. Stored, not shown; numpy only."""
+    from dataclasses import replace
+
+    from adatta.eval import goal_walk as egw
+    from adatta.eval import harness
+    from adatta.model import horizon as hz
+    from adatta.model.backtest import production_spec
+    from adatta.sim import goal_walk_shadow as gws
+
+    cfg = harness.load_config()
+    gate = egw.load_live_gate()
+    store = make_store(settings)
+    spec = production_spec(cfg)
+    w_model = replace(spec, goal_walk=True, walk_scale=float(gate["walk_scale"])).model_name
+    walk = hz.Walk(spec.seed, spec.structure) if spec.widen else None
+
+    def run(now: datetime) -> gws.Report:
+        return gws.run(session, store, gate, cfg.bundles, spec.model_name, w_model,
+                       cfg.max_goals, cfg.min_warmup_matches, now, walk=walk)  # fmt: skip
+
+    return run
+
+
 def _uefa_trial(session: Session, settings: Any) -> Any:
     """D111: trial forecasts of UEFA club matches, in their own table; numpy only."""
     from adatta.sim import uefa_trial
@@ -559,6 +584,7 @@ def capture() -> None:
             national_travel=_national_travel_shadow(session, settings),
             national_regulars=_national_regulars_shadow(session, settings),
             c2_laplace=_c2_laplace_shadow(session, settings),
+            goal_walk=_goal_walk_shadow(session, settings),
             national_refits_due=_national_refits_due(session, settings),
             national_dispatch=_national_dispatcher(),
             monitor=_monitor(session, settings, comps),

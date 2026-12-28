@@ -833,6 +833,34 @@ class C2LaplaceShadow(Base):
     __table_args__ = (UniqueConstraint("match_id", "milestone", "arm"),)
 
 
+class GoalWalkShadow(Base):
+    """D137 (register O33, config/goal_walk_gate.yml): for one warm-or-cold league fixture of
+    the five bundles at T-24h, W2's matrix (arm W2, from its live refit of the served refit's
+    as-of time) and, beside it, the served one (arm served: P's latest passing live refit, as
+    serving projects it then). Append-only, one row per match x milestone x arm; never shown
+    (the API does not read it) until a look is read. `matrix` is the 90' score matrix,
+    row-major; no odds."""
+
+    __tablename__ = "goal_walk_shadow"
+    goal_walk_shadow_id: Mapped[int] = mapped_column(BigIntPk, primary_key=True,
+                                                     autoincrement=True)  # fmt: skip
+    match_id: Mapped[int] = mapped_column(ForeignKey("match.match_id"))
+    milestone: Mapped[str] = mapped_column(String(16))
+    arm: Mapped[str] = mapped_column(String(8))  # W2 / served
+    league_id: Mapped[int] = mapped_column(Integer)
+    model_run_id: Mapped[int] = mapped_column(Integer)
+    refit_as_of: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    warm: Mapped[bool] = mapped_column(Boolean)
+    matrix: Mapped[list[float]] = mapped_column(JsonType)
+    p_home: Mapped[float] = mapped_column(Float)
+    p_draw: Mapped[float] = mapped_column(Float)
+    p_away: Mapped[float] = mapped_column(Float)
+    p_over25: Mapped[float] = mapped_column(Float)
+    p_btts: Mapped[float] = mapped_column(Float)
+    __table_args__ = (UniqueConstraint("match_id", "milestone", "arm"),)
+
+
 class UefaTrial(Base):
     """D111: a trial forecast of one UEFA match at one milestone, from C1 v2 or v3 (not promoted:
     O4 judges it) and both sides' serving refits. Shown with a "Trial" mark only. Apart from

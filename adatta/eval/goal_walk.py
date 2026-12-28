@@ -347,8 +347,13 @@ def refit_share(w_refits: pl.DataFrame, p_refits: pl.DataFrame, gate: dict[str, 
                 ) -> list[dict[str, Any]]:  # fmt: skip
     """O33's check 6: W2's weekly live refits passing the gates (after the redo) at least the
     served refits' share minus gates_slack, and every refit's |corr| at most corr_max."""
-    w_ok = float(gates_ok(w_refits).to_numpy().mean())
-    p_ok = float(gates_ok(p_refits).to_numpy().mean())
+
+    def ok(r: pl.DataFrame) -> float:
+        # a live refit's own verdict where recorded (W2's: D135's allowance after the redo)
+        col = r["refit_ok"] if "refit_ok" in r.columns else gates_ok(r)
+        return float(col.cast(pl.Float64).to_numpy().mean())
+
+    w_ok, p_ok = ok(w_refits), ok(p_refits)
     corr = np.abs(w_refits["refit_ident_corr_max"].to_numpy())
     return [
         {"check": "6 refits passing the gates", "refits": w_refits.height,
@@ -379,6 +384,149 @@ def judge_look(j: pl.DataFrame, w_refits: pl.DataFrame, p_refits: pl.DataFrame,
     checks += refit_share(w_refits, p_refits, gate)
     return {"look": name, "interval": look.interval, "last": look.last, "n": j.height,
             "checks": checks, "pass": all(bool(c["pass"]) for c in checks)}  # fmt: skip
+
+
+LIVE_MARKER = "goal_walk/live/looks"  # one marker per look read (`looks.record`)
+LIVE_OUT = Path("reports/goal_walk/live")
+LIVE_ARMS = ("W2", "served")
+
+
+def _scores(m: np.ndarray, hg: int, ag: int) -> dict[str, float]:
+    from adatta.eval import metrics
+
+    mk = metrics.markets(m)
+    sc = metrics.score_markets(mk, hg, ag)
+    return {"p_over25": float(mk["OU2.5"][0]), "p_btts": float(mk["BTTS"][0]),
+            **{k: sc[k] for k in SCORES}}  # fmt: skip
+
+
+def live_frame(session: Any, gate: dict[str, Any], now: datetime, final_by: datetime | None
+               ) -> tuple[pl.DataFrame, dict[str, int]]:  # fmt: skip
+    """The window's finished league matches of the five with both arms' T-24h rows, warm, one
+    row per match (W2's scores, the served ones suffixed _p: `judge`'s shape); and the counts
+    (finished, unpaired, cold), none imputed. Matches kicking off before `final_by` (the
+    look's) and before now."""
+    from sqlalchemy import select
+
+    from adatta.db import models
+    from adatta.model import backtest as bt
+    from adatta.model import goal_walk_live as gwl
+
+    cfg = harness.load_config()
+    lo, hi = gwl.opens(gate), gwl.closes(gate)
+    if final_by is not None:
+        hi = min(hi, final_by)
+    S = models.GoalWalkShadow
+    rows: list[dict[str, Any]] = []
+    count = {"finished": 0, "unpaired": 0, "cold": 0}
+    for b in gate["bundles"]:
+        df = bt._load(cfg.bundles[b])
+        t = df.filter((pl.col("kickoff") >= lo) & (pl.col("kickoff") < hi)
+                      & (pl.col("kickoff") < now))  # fmt: skip
+        if "target" in t.columns:
+            t = t.filter(pl.col("target"))
+        ids = t["match_id"].to_list()
+        got = {(x.match_id, x.arm): x for x in session.scalars(
+            select(S).where(S.match_id.in_(ids), S.milestone == gate["milestone"]))}  # fmt: skip
+        for r in t.iter_rows(named=True):
+            count["finished"] += 1
+            w, p = (got.get((int(r["match_id"]), a)) for a in LIVE_ARMS)
+            if w is None or p is None:
+                count["unpaired"] += 1
+                continue
+            if not (w.warm and p.warm):
+                count["cold"] += 1
+                continue
+            hg, ag = int(r["hg"]), int(r["ag"])
+            n = int(round(len(p.matrix) ** 0.5))
+            sw = _scores(np.asarray(w.matrix, dtype=np.float64).reshape(n, n), hg, ag)
+            sp = _scores(np.asarray(p.matrix, dtype=np.float64).reshape(n, n), hg, ag)
+            rows.append({"match_id": int(r["match_id"]), "as_of": p.refit_as_of,
+                         "kickoff": r["kickoff"], "league_id": int(r["league_id"]),
+                         "season": int(r["season"]), "hg": hg, "ag": ag, "bundle": b,
+                         **sw, **{f"{k}_p": v for k, v in sp.items()}})  # fmt: skip
+    return pl.DataFrame(rows), count
+
+
+def live_refits(session: Any, gate: dict[str, Any], final_by: datetime | None
+                ) -> tuple[pl.DataFrame, pl.DataFrame]:  # fmt: skip
+    """W2's live refits and the served (P's live) refits of the five, as of the window's refit
+    range up to `final_by`: one row each with its diagnostics and its recorded pass."""
+    from sqlalchemy import select
+
+    from adatta.db import models
+    from adatta.model import backtest as bt
+    from adatta.model import goal_walk_live as gwl
+    from adatta.sim import serve
+
+    cfg = harness.load_config()
+    lo, hi = gwl.refits_from(gate), gwl.closes(gate)
+    if final_by is not None:
+        hi = min(hi, final_by)
+    MR = models.ModelRun
+    keys = ("rhat_max", "ess_bulk_min", "ess_tail_min", "divergences", "ident_corr_max")
+
+    def frame(component: str, window: str, model: str) -> pl.DataFrame:
+        out = []
+        for r in session.scalars(select(MR).where(
+                MR.component == component, MR.window == window, MR.model_name == model,
+                MR.as_of >= lo, MR.as_of < hi)):  # fmt: skip
+            b = r.manifest.get("bundle")
+            if b not in gate["bundles"]:
+                continue
+            d = r.manifest.get("diag", {})
+            out.append(
+                {
+                    "bundle": b,
+                    "as_of": r.as_of,
+                    "refit_ok": r.status == "ok",
+                    **{f"refit_{k}": float(d.get(k, float("nan"))) for k in keys},
+                }
+            )
+        return pl.DataFrame(out)
+
+    p_model = bt.production_spec(cfg).model_name
+    return (frame(gwl.COMPONENT, gwl.WINDOW, gate["model"]),
+            frame(serve.COMPONENT, serve.WINDOW, p_model))  # fmt: skip
+
+
+def read_look(out: Path = LIVE_OUT, now: datetime | None = None) -> dict[str, Any]:
+    """O33's next look, read once: the first look not yet read (`looks.due`: refused before
+    its opens_after, after a pass, or once every look is read), judged on its pairs and
+    refits (`judge_look`), its marker stored before the verdict is written out."""
+    from adatta.adapters.storage import make_store
+    from adatta.config import get_settings
+    from adatta.db.session import get_session
+    from adatta.eval import looks
+
+    gate = load_live_gate()
+    now = now or datetime.now(UTC)
+    store = make_store(get_settings())
+    look = looks.due(looks.load_looks(gate), store, LIVE_MARKER, now)
+    with get_session() as s:
+        j, count = live_frame(s, gate, now, look.final_by)
+        w_refits, p_refits = live_refits(s, gate, look.final_by)
+        s.rollback()
+    v = judge_look(j, w_refits, p_refits, gate, look.name)  # refuses below min_matches
+    looks.record(store, LIVE_MARKER, look, bool(v["pass"]), now)
+    res = {"decision": gate["decision"], "register": gate["register"], "counts": count,
+           "read_at": now.isoformat(), **v}  # fmt: skip
+    out.mkdir(parents=True, exist_ok=True)
+    j.write_parquet(out / f"predictions_{look.name}.parquet")  # match level: not in git
+    text = json.dumps(res, indent=1, default=str)
+    (out / f"{look.name}.json").write_text(text)
+    store.put(f"goal_walk/live/{look.name}.json", text.encode())
+    return res
+
+
+def look_lines(v: dict[str, Any]) -> list[str]:
+    c = v["counts"]
+    head = (f"# {v['decision']} ({v['register']}) {v['look']}, at {100 * v['interval']:.2f}%"
+            f"{' (final)' if v['last'] else ''}")  # fmt: skip
+    body = lines({**v, "run": "-", "reference_run": "served", "n_warm": v["n"], "refits": "-"})
+    return [head, "", f"**{'PASS' if v['pass'] else 'FAIL'}**: {v['n']} warm pairs; "
+            f"{c['finished']} finished, {c['unpaired']} without a pair, {c['cold']} cold.",
+            *body[3:]]  # fmt: skip
 
 
 def lines(v: dict[str, Any]) -> list[str]:
@@ -419,10 +567,14 @@ def main() -> None:
     d.add_argument("--gate", default=GATE_FILE)
     d.add_argument("--redo", default=None, metavar="REDO_RUN_ID",
                    help="D128: the redo run whose refits replace the failing ones")  # fmt: skip
+    sub.add_parser("look", help="O33: read the next live look, once (after its opens_after)")
     f = sub.add_parser("failing", help="D128: the redo's job matrix, as JSON on the last line")
     f.add_argument("--base", required=True, metavar="RUN_ID")
     f.add_argument("--gate", required=True)
     args = ap.parse_args()
+    if args.cmd == "look":
+        print("\n".join(look_lines(read_look())))
+        return
     store = make_store(get_settings())
     if args.cmd == "failing":
         gate = load_gate(args.gate)

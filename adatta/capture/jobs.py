@@ -856,6 +856,7 @@ def run_capture(
     national_travel: Callable[[datetime], Any] | None = None,
     national_regulars: Callable[[datetime], Any] | None = None,
     c2_laplace: Callable[[datetime], Any] | None = None,
+    goal_walk: Callable[[datetime], Any] | None = None,
     uefa: Callable[[datetime], Any] | None = None,
     playoffs: Callable[[datetime], Any] | None = None,
     tie_trial: Callable[[datetime], Any] | None = None,
@@ -973,6 +974,12 @@ def run_capture(
                 report.actions.update({f"c2_laplace_{k}": v for k, v in cls.written.items()})
                 report.actions["c2_laplace_no_pair"] += cls.no_pair
                 report.errors += _alert_once(session, "c2_laplace_alert", cls.problems, now)
+        if goal_walk is not None:  # D137 (adatta.sim.goal_walk_shadow): shadow, no API
+            gws = step("goal_walk_shadow", "all", lambda: goal_walk(now))
+            if gws is not None:
+                report.actions.update({f"goal_walk_{k}": v for k, v in gws.written.items()})
+                report.actions["goal_walk_no_pair"] += gws.no_pair
+                report.errors += _alert_once(session, "goal_walk_alert", gws.problems, now)
         if uefa is not None:  # D111 (adatta.sim.uefa_trial): trial forecasts, no API requests
             ut = step("uefa_trial", "all", lambda: uefa(now))
             if ut is not None:

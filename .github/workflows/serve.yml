@@ -83,6 +83,31 @@ jobs:
         run: >-
           uv run --frozen --group model python -m adatta.model.lineup_j_live refit
           --bundle ${{ matrix.bundle }}
+  goal_walk:
+    # D137 (register O33), shadow: W2 (P with the monthly league goal level) refitted at the
+    # as-of time of every passing P refit of the bundle, on P's training rows, with D128's
+    # redo; due only from a week before O33's window opens (2027-06-21) to its close. Its
+    # T-24h pairs are written by the capture tick (adatta.sim.goal_walk_shadow). Nothing
+    # served. Metrics only.
+    needs: refit
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        bundle: ["england", "spain", "italy", "germany", "france"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: W2 refits due (shadow)
+        run: >-
+          uv run --frozen --group model python -m adatta.model.goal_walk_live refit
+          --bundle ${{ matrix.bundle }}
   warm_twin:
     # D75, the two-week shadow from 2026-11-30: a warm twin of every passing live P refit of
     # the bundle (D68's warm chain from the previous twin), fitted right after it on the
@@ -283,7 +308,7 @@ jobs:
           ${AS_OF:+--as-of "$AS_OF"}
   alert:
     # P4-a (D86): any failed job above alerts through ALERT_WEBHOOK_URL with the run link
-    needs: [refit, lineup_j, warm_twin, cards, share, c2]
+    needs: [refit, lineup_j, goal_walk, warm_twin, cards, share, c2]
     if: ${{ always() && contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10

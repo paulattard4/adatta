@@ -2033,7 +2033,7 @@ checks 1-5 at 95%. What is new here:
   writing T-24h pairs, and the look judge. *(2026-12-27: the look judge is built,
   `adatta.eval.goal_walk.judge_look`, with D135's credible check 4; the rest is still to
   build. docs/GATE_POLICY.md "D164".)* 0 API requests, no money; CI minutes are free on
-  the public repo.
+  the public repo. *(2026-12-28: built; see "A's live pieces, built" below.)*
 - **Other open tests:** O17 closes before the window opens, so there is no family (D70). No
   other registered test reads the five's goals markets in those dates. O1, O12 and O13 still
   decide when the walk could be served.
@@ -2054,6 +2054,45 @@ checks 1-5 at 95%. What is new here:
 Owner, 2026-12-17: "Approve D137", the recommended choice in each: (1) (a) two seasons with
 four looks; (2) (a) W2 against the served model with D110. Register O33. The live refit,
 shadow table and judge are built before 21 June 2027.
+
+**A's live pieces, built 2026-12-28 (owner: "Build O33 now"), before any live W2 forecast.**
+Nothing in `config/goal_walk_gate.yml` changed; nothing runs before the window.
+- **W2's live refit** (`adatta.model.goal_walk_live`, serve.yml job `goal_walk` after P's
+  refits): W2 is P's production spec with the walk at the gate's `walk_scale` (its name is
+  checked against the gate's `model`), fitted at the as-of time of every passing live P
+  refit of the bundle, on P's own training rows (`same_training_as_p` recorded). A refit
+  failing P's live gates is redone once at the gate's redo settings (0.99, 4,000 draws);
+  after the redo D135's divergence allowance applies (`looks.divergences_ok`, each chain's
+  count kept). A refit still failing is recorded `failed` and not used; a failed one is not
+  retried. Refits are due from 14 June 2027 (a week before `opens`: the refit the first
+  T-24h pairs read) to `closes`; before then the job prints that none is due. Rows:
+  `model_run` component `d123a`, window `shadow`; draws under `serving/goal_walk/`.
+- **The pairs** (`adatta.sim.goal_walk_shadow`, in the capture tick; table `goal_walk_shadow`,
+  migration 0033): for each regular-season league fixture of the five kicking off in
+  [`opens`, `closes`), once, 24 to 20 hours before kickoff, the served arm is P's latest
+  passing live refit projected as serving projects it at T-24h (`serve.latest_refits`,
+  `fixture_matrices` with the same walk; lineup J is served only at T-60m and close), and
+  the W2 arm is W2's refit of that same as-of. No W2 refit of the served as-of: no pair,
+  counted. Each row keeps its warm flag (both sides at the warm-up count in the served
+  refit). Numpy only; the API never reads the table (a test).
+- **D110 if O17 passes for the five:** serving does not apply D110's level today. If it is
+  ever served at T-24h, the served arm must take its matrix from that same serving code
+  before the window opens, so the pairs keep comparing W2 with what was served.
+- **The look** (`python -m adatta.eval.goal_walk look`): the first look not yet read
+  (`looks.due`: refused before its `opens_after`, after a pass, or once all are read), its
+  warm finished pairs kicking off before its `final_by` (unpaired and cold counted, never
+  imputed), W2's and the served refits up to then, `judge_look` (refused below
+  `min_matches`); the look's marker is stored before the verdict is written
+  (`goal_walk/live/<look>.json`; match rows local only). Check 6 now reads each live
+  refit's recorded pass (W2's with D135's allowance after the redo, P's at its live gates)
+  where the frame has it; the dev judge is unchanged.
+- **Rehearsal** (`goal_walk_rehearse.yml`, manual): one W2 fit at a bundle's latest passing P
+  refit, diagnostics printed, nothing stored and no row written, so it never reaches the
+  test. To run once before June (not yet run).
+- Tests: `tests/test_goal_walk_live.py` (the spec is the gate's; the redo's allowance and
+  none on the first fit; refits follow P's inside the range and are not retried; one pair per
+  fixture from the same as-of, never another's; no pair counted; nothing outside the window;
+  check 6 on the recorded pass; the API never reads the table).
 
 **Ranges for the leagues that show a single number (D153; drafted 2026-12-21 before
 building; approved the same day).** Owner, 2026-12-21: "Show uncertainty in more leagues".

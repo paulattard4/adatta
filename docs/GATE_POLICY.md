@@ -611,6 +611,9 @@ estimate. Its live judge is not built; it must take D135's rule when it is.
   with pairs after its `final_by`. Still to build before 21 June 2027 (docs/PHASE1B_TASKS.md
   "A's live gate"): W2's weekly live refit beside the served one, the `goal_walk_shadow` table
   and capture step, and the command that reads the pairs and records the look.
+  *(Built 2026-12-28: `adatta.model.goal_walk_live`, `adatta.sim.goal_walk_shadow`, table
+  `goal_walk_shadow`, and `python -m adatta.eval.goal_walk look`; docs/PHASE1B_TASKS.md
+  "A's live pieces, built".)*
 - Tests: `tests/test_c2_laplace.py` (a league credibly worse dropped, a noisy one kept, the old
   rule failing all; O17's level read per league; read refused before `read_on`) and
   `tests/test_goal_walk.py` (D135's check 4 against the dev rule, the look's interval, the

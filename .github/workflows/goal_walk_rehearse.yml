@@ -1,0 +1,35 @@
+# D137 (register O33): one W2 fit at a bundle's latest passing live P refit, before the
+# window opens, to check the live refit runs and passes its gates in CI. Nothing is stored
+# and no row is written (`goal_walk_live rehearse`), so it never reaches the test. Manual
+# only. Metrics only.
+name: goal_walk_rehearse
+on:
+  workflow_dispatch:
+    inputs:
+      bundle:
+        description: "one of england, spain, italy, germany, france"
+        required: true
+        default: "england"
+permissions:
+  contents: read
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  STORAGE_BACKEND: r2
+jobs:
+  rehearse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: one W2 fit, nothing written
+        run: >-
+          uv run --frozen --group model python -m adatta.model.goal_walk_live rehearse
+          --bundle ${{ inputs.bundle }}

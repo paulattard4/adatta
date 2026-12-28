@@ -129,6 +129,13 @@ def build(session: Session, store: RawStore, now: datetime) -> Report:
         members.setdefault((fam_name, bundle), []).append(lg)
     fams = {f.name: f for f in c2_serve.families()}
     latest = {name: c2_serve.latest(session, now, f)[0] for name, f in fams.items()}
+    # the reads are done: end the transaction before the fits (each load opens its own), or
+    # the idle connection is closed mid-run (serve run of 2026-12-28 failed so at 01:27)
+    for runs in latest.values():
+        for r in runs.values():
+            if r in session:
+                session.expunge(r)
+    session.rollback()
     for (fam_name, bundle), sexes in sorted(groups.items()):
         run = latest[fam_name].get(bundle)
         if run is None:

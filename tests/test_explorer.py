@@ -225,3 +225,5 @@ def test_d143_the_register_table_is_the_file() -> None:
     assert len(rows) == n_closed and len({r["n"] for r in rows}) == n_closed
     assert len(ex.open_register()) == len(re.findall(r"^\| O\d+ \|", text, flags=re.M))
     assert {r["window_kind"] for r in rows} <= {"dev", "holdout", "live", "other"}
+    # 2026-12-28: rows 96-106 had no source cell and the backtests page failed on them
+    assert all(sc.BtRegisterRow(**r) for r in rows)

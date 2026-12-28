@@ -170,9 +170,7 @@ class ApiFootballClient:
         self._requests_made += 1
         resp = self._get(endpoint, params)
         self.last_response_at = self._clock()
-        remaining = resp.headers.get("x-ratelimit-requests-remaining")
-        if remaining is not None:
-            self._quota.sync_from_header(int(remaining))
+        self._sync_quota(resp.headers)
         payload: dict[str, Any] = resp.json()
         check_errors(payload, f"{endpoint} ({', '.join(sorted(params))})")  # names, not ids
         blob, digest = encode_payload(payload)
@@ -207,10 +205,14 @@ class ApiFootballClient:
         resp = self._http.get("/fixtures", params={"live": "all"})
         resp.raise_for_status()
         self.last_response_at = self._clock()
-        remaining = resp.headers.get("x-ratelimit-requests-remaining")
-        if remaining is not None:
-            self._quota.sync_from_header(int(remaining))
+        self._sync_quota(resp.headers)
         return parse_live(resp.json(), league_ids)
+
+    def _sync_quota(self, headers: Any) -> None:
+        remaining = headers.get("x-ratelimit-requests-remaining")
+        limit = headers.get("x-ratelimit-requests-limit")
+        if remaining is not None:
+            self._quota.sync_from_header(int(remaining), int(limit) if limit is not None else None)
 
     def status(self, session: Session) -> dict[str, Any]:
         """Cheap connectivity/plan check (/status)."""

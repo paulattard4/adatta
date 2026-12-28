@@ -530,7 +530,9 @@ def register(path: Path = Path("docs/TEST_REGISTER.md")) -> list[dict[str, str]]
             closed = False
         if closed and re.match(r"^\| \d+ \|", line):
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
-            row = dict(zip(head, cells[:7], strict=False))
+            # rows 96-106 (2026-12-24 to 27) were written without the source cell; the
+            # register is append-only, so a missing cell reads as blank, not as an error
+            row = dict(zip(head, (cells + [""] * 7)[:7], strict=True))
             row["window_kind"] = window_kind(row.get("window", ""))
             row["verdict_kind"] = verdict_kind(row.get("verdict", ""))
             out.append(row)

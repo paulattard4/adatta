@@ -411,8 +411,11 @@ def run(df: pl.DataFrame, leagues: list[int], bundle: str, cfg: harness.EvalConf
     k_part, n_part = part
     if not 0 <= k_part < n_part:
         raise ValueError(f"part {k_part}/{n_part}: need 0 <= k < n")
-    if holdout is not None and (replace(spec, context="") not in holdout_specs(cfg, holdout)
-                                or limit is not None):  # fmt: skip
+    allowed = holdout is not None and (
+        replace(spec, context="") in holdout_specs(cfg, holdout)
+        or spec.model_name in holdout.models
+    )  # D165
+    if holdout is not None and (not allowed or limit is not None):
         raise harness.HoldoutLocked(
             f"the holdout's {holdout.opening} opening does not score {spec}"
         )
@@ -1201,6 +1204,11 @@ def main() -> None:
                         "spec, weekly cadence, holdout seasons only)")  # fmt: skip
     r.add_argument("--opening", default="phase1b", choices=sorted(ho.MARKERS),
                    help="which holdout opening --holdout belongs to (D30)")  # fmt: skip
+    r.add_argument(
+        "--reread",
+        action="store_true",
+        help="--holdout is a D165 read of an opened holdout (holdout.claim_reread)",
+    )
     r.add_argument("--promotion", action="store_true",
                    help="score the Phase 2 promotion spec pinned in "
                         "config/phase2_promotion.yml (groups and snapshot)")  # fmt: skip
@@ -1334,7 +1342,8 @@ def main() -> None:
     t0 = time.time()
     if args.holdout and spec.groups and args.context != cfg.promotion.context:
         raise SystemExit("a holdout run reads the pinned snapshot only")
-    key = (ho.unlock(_store(args.cache), args.holdout, spec.model_name, args.opening)
+    unlock = ho.unlock_reread if args.reread else ho.unlock
+    key = (unlock(_store(args.cache), args.holdout, spec.model_name, args.opening)
            if args.holdout else None)  # fmt: skip
     served = production_spec(cfg)
     if args.fit_hash and (spec.groups or replace(spec, every_days=served.every_days) != served):

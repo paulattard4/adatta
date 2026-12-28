@@ -5,14 +5,17 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import numpy as np
 import polars as pl
 import pytest
 from test_backtest import LEAGUES, matches
 
+from adatta.adapters.storage import LocalStore
 from adatta.eval import goal_walk as egw
 from adatta.eval import harness
+from adatta.eval import holdout as ho
 from adatta.model import backtest as bt
 from adatta.model import goal_walk as gw
 from adatta.model import team_strength as ts
@@ -247,3 +250,70 @@ def test_o33_looks_use_d135s_credible_check_4_and_their_own_interval() -> None:
     late = noisy.with_columns(kickoff=pl.lit(datetime(2028, 1, 2, tzinfo=UTC)))
     with pytest.raises(SystemExit, match="final_by"):
         egw.judge_look(late, refits, refits, gate, "look1")
+
+
+# D166: W2's one read of the five's holdout
+
+
+def test_the_holdout_gate_refits_p_beside_w2(tmp_path: Path) -> None:
+    gate = egw.load_holdout_gate()
+    assert (gate["seasons"], gate["opening"], gate["interval"]) == ([2024, 2025], "phase1b", 0.95)
+    assert egw.sides(gate, "77")["p"] == ("77", "phase1b_strength_open_xg")
+    bad = tmp_path / "g.yml"
+    bad.write_text(
+        Path(egw.HOLDOUT_GATE_FILE).read_text().replace("reference_run: same", 'reference_run: "1"')
+    )
+    with pytest.raises(SystemExit, match="same run"):
+        egw.load_holdout_gate(str(bad))
+
+
+def _holdout_pairs() -> pl.DataFrame:
+    j = egw.pair(_part(4000, -0.01, 3), _part(4000, 0.0, 3), "x").filter(~pl.col("cold_start"))
+    return j.with_columns(season=pl.when(pl.col("match_id") % 2 == 0).then(2024).otherwise(2025))
+
+
+def test_a_league_credibly_worse_is_dropped_and_the_rest_judged() -> None:
+    gate = egw.load_holdout_gate()
+    j = _holdout_pairs()
+    refits = egw.refits(_part(200, 0.0, 3).with_columns(refit_ident_corr_max=0.4), "england")
+    v = egw.judge_holdout(j, refits, refits, gate)
+    assert v["pass"] and v["dropped_leagues"] == [] and v["unchecked_leagues"] == []
+    on40 = pl.col("league_id") == 40
+    worse = j.with_columns(pl.when(on40).then(pl.col("BTTS:log_loss_p") * 1.05)
+                           .otherwise(pl.col("BTTS:log_loss")).alias("BTTS:log_loss"))  # fmt: skip
+    v = egw.judge_holdout(worse, refits, refits, gate)
+    assert v["dropped_leagues"] == [40] and v["pass"]  # 39 alone still passes
+    assert not any(c["check"].startswith("4 league 40") for c in v["checks"])
+    small = j.filter(~on40 | (pl.col("match_id") < 120))  # league 40 under 100 warm matches
+    v = egw.judge_holdout(small, refits, refits, gate)
+    assert v["unchecked_leagues"] == [40] and not any(
+        c["check"].startswith("4 league 40") for c in v["checks"]
+    )
+
+
+def test_the_holdout_read_is_claimed_first_and_read_once(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:  # fmt: skip
+    store = LocalStore(tmp_path)
+    gate = egw.load_holdout_gate()
+    refits = egw.refits(_part(200, 0.0, 3).with_columns(refit_ident_corr_max=0.4), "england")
+    monkeypatch.setattr(egw, "frames", lambda *a: (_holdout_pairs(), refits, refits,
+                                                    {"w": 0, "p": 0}))  # fmt: skip
+    ho.claim(store, "first", "phase1b_strength_open_xg", "abc")
+    with pytest.raises(SystemExit, match="claim it first"):
+        egw.holdout("9", "9-redo", store)
+    e = egw.claim_holdout(store, "9", "abc", gate)
+    assert e["rank"] == 1 and set(e["models"]) == {gate["model"], gate["reference_model"]}
+    v = egw.holdout("9", "9-redo", store)
+    assert v["pass"] and v["register"] == "O58"
+    with pytest.raises(SystemExit, match="never re-read"):
+        egw.holdout("9", "9-redo", store)
+    assert egw.holdout_report(store, tmp_path / "out")["judged_at"] == v["judged_at"]
+
+
+def test_the_claim_refuses_a_gate_at_the_wrong_interval(tmp_path: Path) -> None:
+    store = LocalStore(tmp_path)
+    ho.claim(store, "first", "phase1b_strength_open_xg", "abc")
+    for i in range(3):
+        ho.claim_reread(store, "phase1b", f"c{i}", f"r{i}", f"m{i}", "abc")
+    with pytest.raises(SystemExit, match="the gate is wrong"):
+        egw.claim_holdout(store, "9", "abc", egw.load_holdout_gate())  # rank 4 reads at 99%

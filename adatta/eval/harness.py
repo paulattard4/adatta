@@ -50,6 +50,7 @@ class HoldoutKey:
 
     run_id: str
     opening: str = "phase1b"  # which opening's marker issued it (D30: phase2 is the second)
+    models: tuple[str, ...] = ()  # D165: a registered read's models (`holdout.unlock_reread`)
 
 
 class Phase1bGate(BaseModel):

@@ -2373,6 +2373,82 @@ home, draw and away number's 5% to 95% range, widened to hold the number, with
   exact copies is still skipped. Dry run on that week's refits, nothing written: the four would
   be stored, none skipped. They get their draws at the next serve run.
 
+**A's holdout read (D166, drafted 2026-12-28; owner: "Draft O33's read"; not approved).**
+D165 lets a challenger fixed on dev read an opened holdout once. W2 qualifies:
+- **Fixed on dev:** its form, prior (σ ~ HalfNormal(0.06)), redo and checks were fixed by
+  D128 and passed on dev (run 49764289427, redo 49876088278, 2026-12-17). Nothing is changed.
+- **Not prompted by a holdout result:** section 11's case rests on dev 2022-2023 (too few
+  goals, the home side blanking too often) and the live market gap of 13 Nov to 7 Dec 2026.
+  The five's holdout (2024/25, 2025/26) was opened for P (2026-11-11) and P2, never for W2.
+- **Tally:** the first D165 read of the `phase1b` opening, so 95% (`holdout.claim_reread`).
+
+**The read, once:**
+- **Matches:** the five bundles' warm league matches of 2024/25 and 2025/26, about 7,400 (dev
+  had 18,682 over five seasons). Nothing else reads those seasons.
+- **Forecasts:** W2's weekly walk-forward refits on the holdout seasons as on dev, failing
+  refits redone once at target_accept 0.99 and 4,000 draws (D128), against P's holdout run
+  (the 2026-11-11 opening's refits, P's failing ones redone the same way, as on dev). Each
+  match's forecast is the last weekly refit before its kickoff.
+- **Checks:** O33's six, unchanged in their thresholds, at 95% (one read, no looks):
+  route 2T on O/U 2.5 log loss and total CRPS; 1X2 log loss and RPS upper bounds below
+  +0.10%; BTTS no worse on the point estimate; no league credibly worse than 1.0% (D135,
+  D164: a league credibly worse is dropped and left on P, the rest judged), a league under
+  D163's minimum size not checked; D85's calibration on over 2.5 and BTTS; refit gates and
+  identifiability (check 6).
+- **Power, stated before any score:** about the same as O33's two-season window: checks 1-3
+  together pass with probability about 0.66 at dev's gain, 0.34 at half of it; O/U 2.5's
+  smallest gain passing at 80% power about 0.20% (dev's 0.176%).
+- **Cost:** GitHub CI only, a new `holdout` stage in `goal_walk.yml` (dev's five seasons took
+  about 9 hours plus 5.7 for the redo; two seasons about 6 hours in all). 0 API requests, no
+  money. Not on a Monday, nothing else backtest-type running, the judge not landing on a
+  Monday.
+- **After the read:** O33's live window no longer decides. Its pairs are still written from
+  21 June 2027 and monitor W2 if it is served; a clear live failure is raised to the owner.
+  If W2 fails, A is closed for the five on this form; a changed version would be judged on
+  the fresh window (2026/27 onwards) as a new challenger.
+
+**Owner choices (D166):**
+1. **Matches:** (a) the holdout, 2024/25 and 2025/26, alone **(recommended: no other test
+   reads those seasons)**; (b) the holdout plus 2026/27 so far (about 9,200 matches), which
+   shares dates with O17's live window on the same markets, so both would be judged at 97.5%
+   as a family (D70), cancelling most of the extra matches' gain.
+2. **If W2 passes:** (a) W2 served for the five at every milestone up to T-24h from the next
+   Monday's refit; lineup J at T-60m and close moved onto W2 after O1's first look is read
+   (after 2027-01-31), so O1's window keeps one base **(recommended)**; (b) W2 everywhere at
+   once, J's offset applied on W2; (c) served only after O1, O12 and O13 are read, as D123
+   said.
+
+On approval: the gate file `config/goal_walk_holdout_gate.yml` and register row O58 written
+before any score; the `holdout` stage, the read's claim (`claim_reread` on `phase1b`) and its
+judge built with tests; then one run on GitHub.
+
+**Approved 2026-12-28 (owner: "Approve D166"), the recommended choice in each. Built the same
+day, not run:**
+- `config/goal_walk_holdout_gate.yml` and register row O58, before any score; O33's row notes
+  the re-route.
+- `goal_walk.yml` stage `holdout`: `holdout_claim` (`python -m adatta.eval.goal_walk
+  holdout-claim`: D165's `claim_reread` on the phase1b opening, refused if the rank's interval
+  differs from the gate's) → `holdout_fit` (W2 and P on 2024 and 2025, five bundles, two parts
+  each: 40 jobs) → `holdout_plan` and `holdout_redo` (every failing refit of either side once,
+  D128) → `holdout_judge` (`goal_walk holdout`, refused on a Monday, without the claim, or once
+  a verdict exists; the verdict goes to R2 at `goal_walk/holdout/verdict.json`, copied to
+  reports/ by `holdout-report`, never recomputed).
+- `backtest run --holdout RUN --reread` takes the key from `holdout.unlock_reread`; that key
+  lists the models the read registered (W2 and P), which `backtest.run` accepts on the holdout
+  seasons. Every other holdout path is unchanged.
+- The judge (`goal_walk.judge_holdout`): O33's checks 1-5 at 95%, check 4 by D164 (a league
+  credibly worse dropped, left on P, the rest judged without it; a league under 100 warm
+  matches not checked) and check 6 on the refits after the redo.
+- **Changed from the draft, raised to the owner before the run:** P is refitted in the same run
+  beside W2 rather than taken from the 11 Nov opening: P's two stored holdout runs (11 and
+  16 Nov) differ by up to 1.2 points on England's 1X2, so a stored run would not match W2's
+  data and code. Twice the jobs, still free (about 6-10 CI hours).
+- **Check 6 is stricter than O33's:** the backtest parts carry no per-chain divergences, so
+  D135's allowance after the redo can't be applied. Both sides use the dev rule (0 divergences).
+- Tests: `tests/test_goal_walk.py` (a league credibly worse dropped and the rest judged, a small
+  league not checked, the read claimed first and read once, a gate at the wrong interval
+  refused) and `tests/test_holdout.py` (a registered read scores its models only).
+
 ### 12. The goal level for the other Phase 1a leagues (D154, drafted 2026-12-22; approved 2026-12-22: "others are fine", the recommended choice in each)
 
 Owner, 2026-12-22: "proceed with all 3" (after the goals check found the served forecasts expect

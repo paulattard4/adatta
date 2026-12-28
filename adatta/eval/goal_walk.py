@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import math
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -67,8 +68,10 @@ def _parts(store: RawStore, run: str, model: str, bundle: str, season: int) -> p
 
 
 def sides(gate: dict[str, Any], base: str) -> dict[str, tuple[str, str]]:
-    """The two runs a redo covers: side -> (run, model)."""
-    return {"w": (base, gate["model"]), "p": (gate["reference_run"], gate["reference_model"])}
+    """The two runs a redo covers: side -> (run, model). A reference_run of "same" is P
+    refitted in the base run beside W (D166)."""
+    ref = base if gate["reference_run"] == "same" else gate["reference_run"]
+    return {"w": (base, gate["model"]), "p": (ref, gate["reference_model"])}
 
 
 def failing_dates(df: pl.DataFrame, bundle: str) -> list[str]:
@@ -269,13 +272,10 @@ def leakage(w_refits: pl.DataFrame, gate: dict[str, Any]) -> dict[str, Any]:
     return {"check": "7 leakage", "refits": len(pick), "leaks": bad, "pass": bad == 0}
 
 
-def dev(run: str, store: RawStore, out: Path = OUT, db: bool = True, gate_file: str = GATE_FILE,
-        redo: str | None = None) -> dict[str, Any]:  # fmt: skip
-    from adatta.model import goal_walk as gw
-
-    gate = load_gate(gate_file)
-    if ("redo_draws" in gate) != (redo is not None):
-        raise SystemExit(f"{gate_file} {'needs' if 'redo_draws' in gate else 'takes no'} --redo")
+def frames(store: RawStore, gate: dict[str, Any], run: str, redo: str | None
+           ) -> tuple[pl.DataFrame, pl.DataFrame, pl.DataFrame, dict[str, int]]:  # fmt: skip
+    """The warm paired rows, W's refits, P's refits and the redone counts of a run, with its
+    redo merged in when given."""
     merged = with_redo(store, gate, run, redo) if redo is not None else None
     pairs, w_ref, p_ref = [], [], []
     redone = {"w": 0, "p": 0}
@@ -287,12 +287,23 @@ def dev(run: str, store: RawStore, out: Path = OUT, db: bool = True, gate_file: 
                     redone[side] += refits(x.filter(pl.col("redone")), b).height
             else:
                 w = _parts(store, run, gate["model"], b, s)
-                p = _parts(store, gate["reference_run"], gate["reference_model"], b, s)
+                p = _parts(store, sides(gate, run)["p"][0], gate["reference_model"], b, s)
             pairs.append(pair(w, p, f"{b} {s}"))
             w_ref.append(refits(w, b))
             p_ref.append(refits(p, b))
     j = pl.concat(pairs).filter(~pl.col("cold_start"))
     wr, pr_ = pl.concat(w_ref, how="diagonal_relaxed"), pl.concat(p_ref, how="diagonal_relaxed")
+    return j, wr, pr_, redone
+
+
+def dev(run: str, store: RawStore, out: Path = OUT, db: bool = True, gate_file: str = GATE_FILE,
+        redo: str | None = None) -> dict[str, Any]:  # fmt: skip
+    from adatta.model import goal_walk as gw
+
+    gate = load_gate(gate_file)
+    if ("redo_draws" in gate) != (redo is not None):
+        raise SystemExit(f"{gate_file} {'needs' if 'redo_draws' in gate else 'takes no'} --redo")
+    j, wr, pr_, redone = frames(store, gate, run, redo)
     audits = []
     for b in gate["bundles"]:
         for s in gate["seasons"]:
@@ -331,6 +342,106 @@ def dev(run: str, store: RawStore, out: Path = OUT, db: bool = True, gate_file: 
     (path / "verdict.json").write_text(json.dumps(verdict, indent=1, default=str))
     j.write_parquet(path / "predictions.parquet")  # local only, git-ignored
     return verdict
+
+
+# ------------------------------------------------------------- D166: W2 on the holdout
+
+HOLDOUT_GATE_FILE = "config/goal_walk_holdout_gate.yml"
+HOLDOUT_VERDICT = "goal_walk/holdout/verdict.json"  # written once, by the read
+HOLDOUT_OUT = Path("reports/goal_walk/holdout")
+
+
+def load_holdout_gate(path: str = HOLDOUT_GATE_FILE) -> dict[str, Any]:
+    gate = dict(yaml.safe_load(Path(path).read_text())["goal_walk_holdout_gate"])
+    if gate["reference_run"] != "same":
+        raise SystemExit("D166 refits P beside W2 in the same run")
+    return gate
+
+
+def claim_holdout(store: RawStore, run_id: str, commit: str, gate: dict[str, Any]
+                  ) -> dict[str, Any]:  # fmt: skip
+    """D165: register the read before any holdout refit; refused if its tally rank would
+    need another interval than the gate states."""
+    from adatta.eval import holdout as ho
+
+    rank = len(ho.tally(store, gate["opening"])) + 1
+    if not any(r["run_id"] == run_id for r in ho.tally(store, gate["opening"])):
+        want = round(math.erf(ho.reread_z(rank) / math.sqrt(2.0)), 4)
+        if want != gate["interval"]:
+            raise SystemExit(f"rank {rank} on {gate['opening']} reads at {want}, the gate at "
+                             f"{gate['interval']}: the gate is wrong")  # fmt: skip
+    return ho.claim_reread(store, gate["opening"], gate["challenger"], run_id, gate["model"],
+                           commit, models=[gate["model"], gate["reference_model"]])  # fmt: skip
+
+
+def judge_holdout(j: pl.DataFrame, w_refits: pl.DataFrame, p_refits: pl.DataFrame,
+                  gate: dict[str, Any]) -> dict[str, Any]:  # fmt: skip
+    """D166: O33's checks at the gate's interval. Check 4 by D164: a league credibly worse
+    (D135) is dropped, left on P, and the rest are judged on checks 1-5 without it; a league
+    under the minimum size is not checked. Check 6 on the weekly refits after the redo."""
+    from adatta.eval import looks
+
+    lv, small = gate["interval"], gate["min_league_matches"]
+    dropped, unchecked = [], []
+    for lg in sorted(j["league_id"].unique().to_list()):
+        x = j.filter(pl.col("league_id") == lg)
+        if x.height < small:
+            unchecked.append(int(lg))
+            continue
+        for m in gate["league_metrics"]:
+            p = paired(x[m].to_numpy(), x[f"{m}_p"].to_numpy(), lv)
+            if looks.segment_fails(p["rel"], p["lo"], gate["max_league_rel"]):
+                dropped.append(int(lg))
+                break
+    kept = j.filter(~pl.col("league_id").is_in(dropped + unchecked))
+    checks = [c for c in judge(j.filter(~pl.col("league_id").is_in(dropped)), gate,
+                               credible=True)
+              if not any(c["check"].startswith(f"4 league {lg} ") for lg in unchecked)]  # fmt: skip
+    checks += refit_share(w_refits, p_refits, gate)
+    return {"n_warm": j.height, "n_judged": j.height - j.filter(
+                pl.col("league_id").is_in(dropped)).height,
+            "n_league_checked": kept.height, "dropped_leagues": dropped,
+            "unchecked_leagues": unchecked, "checks": checks,
+            "pass": all(bool(c["pass"]) for c in checks)}  # fmt: skip
+
+
+def holdout(run: str, redo: str, store: RawStore, gate_file: str = HOLDOUT_GATE_FILE
+            ) -> dict[str, Any]:  # fmt: skip
+    """D166's one read: refused unless the run registered it, and if a verdict exists."""
+    from adatta.eval import holdout as ho
+
+    gate = load_holdout_gate(gate_file)
+    if try_get(store, HOLDOUT_VERDICT) is not None:
+        raise SystemExit("W2's holdout read is done; it is never re-read")
+    if not any(r["run_id"] == run and r["challenger"] == gate["challenger"]
+               for r in ho.tally(store, gate["opening"])):  # fmt: skip
+        raise SystemExit(f"run {run} has no D165 read of {gate['opening']}: claim it first")
+    j, wr, pr_, redone = frames(store, gate, run, redo)
+    if set(j["season"].unique().to_list()) != set(gate["seasons"]):
+        raise SystemExit("the paired rows are not the gate's seasons")
+    v = judge_holdout(j, wr, pr_, gate)
+    hg, ag = j["hg"].to_numpy(), j["ag"].to_numpy()
+    v |= {"decision": gate["decision"], "register": gate["register"], "run": run,
+          "redo_run": redo, "redone": redone, "interval": gate["interval"],
+          "refits": wr.height, "gate": gate_file,
+          "rates": {m: {"W": float(j[c].to_numpy().mean()),
+                        "P": float(j[f"{c}_p"].to_numpy().mean()),
+                        "happened": float(happened(m, hg, ag).mean())}
+                    for m, c in COL.items()},
+          "judged_at": datetime.now(UTC).isoformat(timespec="seconds")}  # fmt: skip
+    store.put(HOLDOUT_VERDICT, json.dumps(v, default=str).encode())
+    return v
+
+
+def holdout_report(store: RawStore, out: Path = HOLDOUT_OUT) -> dict[str, Any]:
+    """The stored verdict, copied to reports/ (metrics only), never recomputed."""
+    raw = try_get(store, HOLDOUT_VERDICT)
+    if raw is None:
+        raise SystemExit("no holdout verdict yet")
+    v: dict[str, Any] = json.loads(raw)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "verdict.json").write_text(json.dumps(v, indent=1))
+    return v
 
 
 # ------------------------------------------------------------------------- O33's looks
@@ -532,7 +643,8 @@ def look_lines(v: dict[str, Any]) -> list[str]:
 def lines(v: dict[str, Any]) -> list[str]:
     redo = (f" Refits redone once by run {v['redo_run']}: W {v['redone']['w']}, "
             f"P {v['redone']['p']}." if v.get("redo_run") else "")  # fmt: skip
-    out = [f"# {v['decision']} dev check, run {v['run']} against {v['reference_run']}", "",
+    kind = "holdout read" if "register" in v else "dev check"
+    out = [f"# {v['decision']} {kind}, run {v['run']} against {v['reference_run']}", "",
            f"**{'PASS' if v['pass'] else 'FAIL'}**: {v['n_warm']} warm matches, "
            f"{v['refits']} refits.{redo}", "", "| check | value | pass |",
            "|---|---|---|"]  # fmt: skip
@@ -571,13 +683,21 @@ def main() -> None:
     f = sub.add_parser("failing", help="D128: the redo's job matrix, as JSON on the last line")
     f.add_argument("--base", required=True, metavar="RUN_ID")
     f.add_argument("--gate", required=True)
+    f.add_argument("--holdout", action="store_true", help="D166: the gate is the holdout read's")
+    c = sub.add_parser("holdout-claim", help="D166: register W2's one holdout read (D165)")
+    c.add_argument("--run-id", required=True)
+    c.add_argument("--commit", required=True)
+    h = sub.add_parser("holdout", help="D166: judge W2's holdout read, once")
+    h.add_argument("--fetch", required=True, metavar="RUN_ID")
+    h.add_argument("--redo", required=True, metavar="REDO_RUN_ID")
+    sub.add_parser("holdout-report", help="D166: copy the stored verdict to reports/")
     args = ap.parse_args()
     if args.cmd == "look":
         print("\n".join(look_lines(read_look())))
         return
     store = make_store(get_settings())
     if args.cmd == "failing":
-        gate = load_gate(args.gate)
+        gate = load_holdout_gate(args.gate) if args.holdout else load_gate(args.gate)
         if "redo_draws" not in gate:
             raise SystemExit(f"{args.gate} has no redo")
         plan = redo_plan(store, gate, args.base)
@@ -586,6 +706,19 @@ def main() -> None:
             print(f"{side}: {sum(len(e['only'].split(',')) for e in mine)} refits "
                   f"in {len(mine)} jobs")  # fmt: skip
         print(json.dumps(plan))
+        return
+    if args.cmd == "holdout-claim":
+        e = claim_holdout(store, args.run_id, args.commit, load_holdout_gate())
+        print(f"D165 read {e['rank']} of {load_holdout_gate()['opening']}: interval "
+              f"{e['interval']}, models {', '.join(e['models'])}")  # fmt: skip
+        return
+    if args.cmd in ("holdout", "holdout-report"):
+        hv = (holdout(args.fetch, args.redo, store) if args.cmd == "holdout"
+              else holdout_report(store))  # fmt: skip
+        print("\n".join(lines({**hv, "reference_run": "P refitted beside it"})))
+        print(f"\nDropped (credibly worse, left on P): {hv['dropped_leagues'] or 'none'}; "
+              f"not checked (under {load_holdout_gate()['min_league_matches']} matches): "
+              f"{hv['unchecked_leagues'] or 'none'}")  # fmt: skip
         return
     v = dev(args.fetch, store, db=not args.no_db, gate_file=args.gate, redo=args.redo)
     print("\n".join(lines(v)))

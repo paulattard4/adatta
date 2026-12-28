@@ -619,3 +619,83 @@ estimate. Its live judge is not built; it must take D135's rule when it is.
   `tests/test_goal_walk.py` (D135's check 4 against the dev rule, the look's interval, the
   min_matches and final_by refusals).
 
+
+## D165: improvements judged now, on data already played (drafted 2026-12-28; approved 2026-12-28: "Approve D165", the recommended choice in each; owner: "going forward, any improvements made HAVE to be on an immediate basis not judging on next season or two"; "why not use the same training/test/holdout as previopus model proposals"; "ok agreed")
+
+### Why
+
+Today a challenger is promoted only "on a window that it has never been tuned on: an unopened
+holdout or a live period", and "holdouts already opened are not re-scored". Once a group's
+holdout was opened (for Phase 1a, P, a wave), every later idea for it had to wait for a live
+window: O33 reads after 2028-01-08, the retests of rejected leagues (O14, O30, O40-O44) run to
+2028-07-01. Reusing a split is sound when the idea is fixed on dev and the holdout only
+confirms it. The risks are in using one holdout many times:
+- **Repeated tries:** a challenger that is truly no better passes route 1 by luck about 2.5% of
+  the time; ten on one holdout make it about 1 in 5 that one slips through.
+- **Tweak and retry:** a version changed after seeing its holdout read, then read again, has
+  been tuned on the holdout.
+- **Quiet leakage:** holdout results already seen (which leagues failed) can steer what is
+  proposed.
+
+### The rule
+
+1. **Reuse the existing split.** A challenger is fitted and tuned on its group's dev seasons,
+   then judged once on that group's holdout seasons, opened or not. The served model's holdout
+   forecasts are rebuilt or reused as they were stored; the read can run as soon as the
+   challenger is built.
+2. **Fixed before the read.** The challenger's settings, checks, segments (with D163's minimum
+   size) and detectable gain are written to its gate file before the read. One read per
+   challenger, under a claimed opening as today.
+3. **No retry on the same holdout.** A version changed after a failed read is a new
+   challenger and is judged on matches the failed read did not touch: the **fresh window**,
+   every completed match of the group from the end of its last holdout to the day the gate is
+   written (for split seasons today, 2026/27 so far; for calendar-year leagues whose holdout is
+   2024-2025, the whole 2026 season). The same applies to an idea prompted by a holdout result
+   (for example, a fix aimed at the leagues that failed): its gate says so, and it goes to the
+   fresh window. A different idea, not shaped by the failure, may use the holdout, counted.
+4. **A tally per holdout.** Each opened holdout keeps a count of the challengers judged on it
+   from D165 on (earlier reads not counted). Reads past a set number need a stricter interval
+   (owner choice 2).
+5. **Fresh windows grow, read in looks.** A fresh window too small for the gain it must show
+   may be read in up to four looks fixed in advance at match counts, at D135's O'Brien-Fleming
+   intervals, each read once; a pass ends it. The first look can be today's matches.
+6. **Live tracking monitors, it does not decide.** After a pass the challenger is served; its
+   live forecasts are tracked and a clear live failure is raised to the owner (as the floor
+   check), not auto-reverted.
+
+**Unchanged:** the routes and margins (D18, D59), the safeguards, one step at a time against
+the served model, the floor check against Phase 1a, D85, D135's credible segments, D163, D164.
+A holdout's earlier verdicts are never re-scored: a challenger already judged on it keeps its
+verdict, and only a new challenger may read it.
+
+### Owner choices
+
+1. **Reuse opened holdouts:** (a) yes, under rules 1-6 (recommended); (b) fresh windows only.
+2. **Stricter interval by tally:** (a) the first three challengers on a holdout at 95%, from
+   the fourth at 99% (recommended: over ten challengers, about a 1 in 10 chance that one
+   no-better challenger passes, against 1 in 5); (b) 95% always, tally reported only; (c) a
+   share of 5% spent across all reads (about 3%, 0.8%, 0.3%...: few chances after the second).
+3. **Open live tests:** (a) each re-routed to an immediate read where its challenger qualifies,
+   drafted one by one before any of its scores, longest waits first: O33, O28, the retests
+   (O14, O15, O30, O40-O44), O3 (recommended); (b) left as registered, D165 for new
+   challengers only.
+
+### On approval
+
+- `docs/DECISIONS.md` D165 records the choices.
+- CLAUDE.md's D59 line is edited with the owner's sign-off: "live windows are fixed in advance
+  (default a half-season) and read once; opened holdouts are never re-judged" becomes "a
+  challenger is judged once, on its group's holdout or its fresh window (D165); a changed
+  version or one prompted by a holdout result goes to the fresh window; live windows monitor".
+- `adatta/eval/looks.py` gains the tally (per opening marker, stored beside the claim) and
+  its interval, with tests, before any challenger uses it.
+- The open tests' re-routes (choice 3) are drafted after approval, each before its first score.
+
+**Built 2026-12-28:** the tally sits beside the holdout claim, in `adatta/eval/holdout.py`, not
+in `looks.py`: `claim_reread(store, opening, challenger, run_id, model, commit, changed_from=,
+prompted_by_holdout=)` registers one read under `backtest/holdout/d165/<opening>.json` and
+returns its rank and interval (`reread_z`: 95% for ranks 1-3, 99% from 4); `unlock_reread`
+gives that run its `HoldoutKey`. Refused: an unopened holdout (claimed as usual), a second read
+of a challenger, a changed version of a model already judged on that opening (the first
+opening's models included), and a challenger prompted by a holdout result. CLAUDE.md's D59
+line edited with the owner's approval. Tests: `tests/test_holdout.py`.

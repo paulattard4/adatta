@@ -1,0 +1,65 @@
+# D166 (D165's first read; register O58): the goal walk W2 judged once on the five bundles'
+# holdout, 2024/25 and 2025/26. Approved 2026-12-28 (owner: "Approve D166"), the recommended
+# choice in each: (1) (a) the holdout alone; (2) (a) if W2 passes, served for the five at every
+# milestone up to T-24h from the next Monday refit, lineup J at T-60m and close moved onto W2
+# after O1's first look is read. Written before any holdout score of W2; never edited after
+# the read's claim. docs/PHASE1B_TASKS.md section 11, "A's holdout read".
+#
+# Challenger W2: P with a league goal level moving by calendar month (model
+# phase1b_strength_open_xg_gw_w2, sigma_level ~ HalfNormal(0.06)), as fixed by D128 and
+# passed on dev (run 49764289427, redo 49876088278). Not prompted by a holdout result: its
+# case rests on dev 2022-2023 and the live market gap of 13 Nov to 7 Dec 2026.
+#
+# Comparator P (phase1b_strength_open_xg), refitted in the same run beside W2 on the same
+# rows, data and code: P's two stored holdout runs (42983498620, 11 Nov; 43825480177,
+# 16 Nov) differ by up to 1.2 points on England's 1X2, so neither is used. Both sides on the
+# production weekly walk-forward at 2,000 draws; every refit failing R-hat, ESS or
+# divergences redone once at target_accept 0.99 and 4,000 draws (D128), on both sides. The
+# backtest parts carry no per-chain divergences, so check 6 uses the dev rule (0 after the
+# redo) on both sides, stricter than O33's D135 allowance.
+#
+# Matches judged: the warm league matches of the five bundles in the two seasons (about
+# 7,400), each forecast from the last weekly refit before its kickoff. Nothing else reads
+# those seasons.
+#
+# Checks, at the 95% interval of the first D165 read of the phase1b opening, W2 minus P:
+#   1. route 2T: O/U 2.5 log loss and total-goals CRPS better on the point estimate, each
+#      upper bound below +max_rel_hi;
+#   2. 1X2 log loss and RPS, each upper bound below +max_rel_hi;
+#   3. BTTS log loss no worse on the point estimate (its interval reported);
+#   4. D164: a league credibly worse than max_league_rel on any league_metric (D135) is
+#      dropped, left on P, and the rest are judged on checks 1-5 without it; a league with
+#      fewer than min_league_matches warm matches is not checked (D163; every league has
+#      about 600 or more);
+#   5. D85's calibration check on over 2.5 and on BTTS, against P;
+#   6. W2's weekly refits passing the gates after the redo at least P's share minus
+#      gates_slack, and every refit's level / mean-attack |corr| at most corr_max.
+#
+# Power, stated before any score (from dev's paired intervals, as O33's two-season window):
+# checks 1-3 together pass with probability about 0.66 at dev's gain, 0.34 at half of it;
+# O/U 2.5's smallest gain passing at 80% power about 0.20% (dev's 0.176%).
+#
+# After the read: O33's live window no longer decides (its pairs monitor W2 if served). If
+# W2 fails, A is closed for the five on this form; a changed version is a new challenger on
+# the fresh window (D165 rule 3).
+goal_walk_holdout_gate:
+  register: O58
+  decision: D166 (D165, O33 judged now)
+  challenger: goal_walk_w2
+  opening: phase1b
+  model: phase1b_strength_open_xg_gw_w2
+  walk_scale: 2.0
+  reference_run: same
+  reference_model: phase1b_strength_open_xg
+  bundles: [england, spain, italy, germany, france]
+  seasons: [2024, 2025]
+  interval: 0.95
+  max_rel_hi: 0.0010
+  max_league_rel: 0.010
+  min_league_matches: 100
+  league_metrics: ["OU2.5:log_loss", "BTTS:log_loss", "total:crps", "1X2:log_loss"]
+  calibration: [OU2.5, BTTS]
+  redo_target_accept: 0.99
+  redo_draws: 4000
+  gates_slack: 0.02
+  corr_max: 0.9

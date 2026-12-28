@@ -11,8 +11,16 @@
 #   redo  D128 (D73's standard second attempt): the failing refits of the dev run (input
 #         base) and of P's reference run, each refitted once with the gate's redo settings;
 #         then checks 1-7 once, with the redone refits in place of the first fits.
+#   holdout  D166 (config/goal_walk_holdout_gate.yml, register O58): W2's one read of the
+#         five's holdout (2024/25, 2025/26), D165's first read of the phase1b opening. claim:
+#         registers the read (holdout.claim_reread) before any refit. fit: W2 and P on the
+#         holdout seasons, side by side in this run. plan and redo: every failing refit of
+#         either side redone once (D128). judge: O33's six checks once, the verdict stored in
+#         R2 (goal_walk/holdout/verdict.json); a second judge is refused. Never re-dispatched
+#         after the claim succeeded without the owner.
 # The repo is public: logs and artifacts carry metrics only. Per-match rows go to R2
-# (backtest/parts/...), never to workflow artifacts. Holdout seasons are refused.
+# (backtest/parts/...), never to workflow artifacts. Holdout seasons are refused, except by
+# the holdout stage under its D165 claim.
 # One backtest-type run at a time (backtest, gate, holdout, timing, cups, selection,
 # selection_rerun, formation, rates, lineup, lineup_j, continental, cards, warm, goal_walk),
 # never on a Monday: two runs together fill the account's 20 job slots and starve the capture.
@@ -21,7 +29,7 @@ on:
   workflow_dispatch:
     inputs:
       stage:
-        description: "dev | redo"
+        description: "dev | redo | holdout"
         default: "dev"
       walk_scale:
         description: "dev: multiplier on the walk's step-sd prior (A: 1; D128's W2: 2)"
@@ -180,4 +188,113 @@ jobs:
         run: >-
           uv run --frozen python -m adatta.eval.goal_walk dev --fetch ${{ inputs.base }}
           --gate ${{ inputs.gate }} --redo ${{ github.run_id }}
+          | tee -a "$GITHUB_STEP_SUMMARY"
+  holdout_claim:
+    if: ${{ inputs.stage == 'holdout' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: not on a Monday (the live refits run)
+        run: '[ "$(date -u +%u)" != 1 ] || { echo "no backtest on a Monday"; exit 1; }'
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: register W2's one read of the phase1b holdout (D165)
+        run: >-
+          uv run --frozen python -m adatta.eval.goal_walk holdout-claim
+          --run-id ${{ github.run_id }} --commit ${{ github.sha }}
+          | tee -a "$GITHUB_STEP_SUMMARY"
+  holdout_fit:
+    needs: holdout_claim
+    if: ${{ inputs.stage == 'holdout' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        side: [w, p]
+        bundle: ${{ fromJSON(inputs.bundles) }}
+        season: [2024, 2025]
+        part: ["0/2", "1/2"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: refit and score the holdout (metrics only)
+        env:
+          FLAGS: ${{ matrix.side == 'w' && '--goal-walk --walk-scale 2.0' || '' }}
+        run: >-
+          uv run --frozen --group model python -m adatta.model.backtest run $FLAGS
+          --bundle ${{ matrix.bundle }} --season ${{ matrix.season }} --part ${{ matrix.part }}
+          --every-days 7 --draws 2000 --holdout ${{ github.run_id }} --reread
+          --upload ${{ github.run_id }}
+  holdout_plan:
+    needs: holdout_fit
+    if: ${{ !cancelled() && inputs.stage == 'holdout' && needs.holdout_fit.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      refits: ${{ steps.failing.outputs.refits }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: failing refits of W2 and P on the holdout
+        id: failing
+        run: |
+          uv run --frozen python -m adatta.eval.goal_walk failing --holdout \
+            --base ${{ github.run_id }} --gate config/goal_walk_holdout_gate.yml > plan.txt
+          head -n -1 plan.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "refits=$(tail -1 plan.txt)" >> "$GITHUB_OUTPUT"
+  holdout_redo:
+    needs: holdout_plan
+    if: ${{ inputs.stage == 'holdout' && needs.holdout_plan.outputs.refits != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        include: ${{ fromJSON(needs.holdout_plan.outputs.refits) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: redo once (D128, as D73)
+        env:
+          ONLY: ${{ matrix.only }}
+          FLAGS: ${{ matrix.flags }}
+        run: >-
+          uv run --frozen --group model python -m adatta.model.backtest run $FLAGS
+          --bundle ${{ matrix.bundle }} --season ${{ matrix.season }} --every-days 7
+          --only "$ONLY" --only-tag ${{ matrix.tag }} --holdout ${{ github.run_id }} --reread
+          --upload ${{ github.run_id }}-redo
+  holdout_judge:
+    needs: [holdout_plan, holdout_redo]
+    if: >-
+      ${{ !cancelled() && inputs.stage == 'holdout' && needs.holdout_plan.result == 'success'
+      && (needs.holdout_redo.result == 'success' || needs.holdout_redo.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: the judge does not land on a Monday
+        run: '[ "$(date -u +%u)" != 1 ] || { echo "no holdout judge on a Monday"; exit 1; }'
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: O33's six checks on the holdout, once (metrics only)
+        run: >-
+          uv run --frozen python -m adatta.eval.goal_walk holdout
+          --fetch ${{ github.run_id }} --redo ${{ github.run_id }}-redo
           | tee -a "$GITHUB_STEP_SUMMARY"

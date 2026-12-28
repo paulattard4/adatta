@@ -12,6 +12,7 @@ Only `unlock` issues the `HoldoutKey` that `harness.refit_plan` needs for holdou
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -90,6 +91,86 @@ def claim(store: RawStore, run_id: str, model: str, commit: str, opening: str = 
               "opened_at": datetime.now(UTC).isoformat(timespec="seconds")}  # fmt: skip
     store.put(key, json.dumps(marker).encode())
     return marker
+
+
+# D165 (docs/GATE_POLICY.md "D165"): a new challenger, fixed on dev, may read an opened holdout
+# once. Each opening keeps a tally of those reads; from the fourth the interval is 99%.
+REREAD_PREFIX = "backtest/holdout/d165"
+TALLY_FREE = 3
+Z95 = 1.959963984540054
+Z99 = 2.5758293035489004
+
+
+def tally_key(opening: str) -> str:
+    _marker(opening)
+    return f"{REREAD_PREFIX}/{opening}.json"
+
+
+def tally(store: RawStore, opening: str) -> list[dict[str, Any]]:
+    """The D165 reads of an opening, in order (earlier, pre-D165 reads are not counted)."""
+    raw = try_get(store, tally_key(opening))
+    return list(json.loads(raw)["reads"]) if raw is not None else []
+
+
+def reread_z(rank: int) -> float:
+    """The two-sided critical value for the rank-th D165 read of an opening."""
+    if rank < 1:
+        raise ValueError("ranks start at 1")
+    return Z95 if rank <= TALLY_FREE else Z99
+
+
+def claim_reread(store: RawStore, opening: str, challenger: str, run_id: str, model: str,
+                 commit: str, *, changed_from: str | None = None,
+                 prompted_by_holdout: bool = False,
+                 models: list[str] | None = None) -> dict[str, Any]:  # fmt: skip
+    """Register `challenger`'s one read of an opened holdout (D165 rules 1-4) and return its
+    tally entry: rank, critical value z and interval. The same run may claim again (a rerun
+    of its first job). Refused: an unopened holdout (claim it as usual); a challenger already
+    read by another run; a version changed from one already judged on this opening, or one
+    prompted by a holdout result (both go to the fresh window, rule 3). `models`: the specs
+    the run may score (the challenger and its comparator refitted beside it)."""
+    if try_get(store, _marker(opening)) is None:
+        raise HoldoutLocked(f"the {opening} holdout is unopened: claim it as usual")
+    reads = tally(store, opening)
+    for r in reads:
+        if r["challenger"] == challenger:
+            if r["run_id"] != run_id:
+                raise HoldoutLocked(
+                    f"{challenger} read the {opening} holdout once (run {r['run_id']}, "
+                    f"{r['read_at']}); it is never re-read"
+                )
+            return r
+    if prompted_by_holdout:
+        raise HoldoutLocked(f"{challenger} was prompted by a holdout result: it is judged on "
+                            "its fresh window (D165 rule 3)")  # fmt: skip
+    judged = {r["challenger"] for r in reads} | {r["model"] for r in reads}
+    first = json.loads(store.get(_marker(opening)))
+    judged |= {first["model"], *first.get("models", [])}
+    if changed_from is not None and changed_from in judged:
+        raise HoldoutLocked(f"{challenger} is a changed version of {changed_from}, already "
+                            f"judged on the {opening} holdout: it is judged on its fresh "
+                            "window (D165 rule 3)")  # fmt: skip
+    rank = len(reads) + 1
+    z = reread_z(rank)
+    entry = {"challenger": challenger, "run_id": run_id, "model": model, "commit": commit,
+             "models": sorted(set(models or []) | {model}),
+             "changed_from": changed_from, "rank": rank, "z": z,
+             "interval": round(math.erf(z / math.sqrt(2.0)), 4),
+             "read_at": datetime.now(UTC).isoformat(timespec="seconds")}  # fmt: skip
+    store.put(
+        tally_key(opening), json.dumps({"opening": opening, "reads": [*reads, entry]}).encode()
+    )
+    return entry
+
+
+def unlock_reread(store: RawStore, run_id: str, model: str, opening: str) -> HoldoutKey:
+    """The key for a run with a D165 read of this opening, for one of the specs it registered."""
+    for r in tally(store, opening):
+        allowed = r.get("models") or [r["model"]]
+        if r["run_id"] == run_id and model in allowed:
+            return HoldoutKey(run_id, opening, tuple(allowed))
+    raise HoldoutLocked(f"run {run_id} ({model}) has no D165 read of the {opening} holdout; "
+                        "claim_reread first")  # fmt: skip
 
 
 def unlock(store: RawStore, run_id: str, model: str, opening: str = "phase1b") -> HoldoutKey:

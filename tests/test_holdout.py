@@ -268,3 +268,62 @@ def test_cup_opening_has_its_own_marker_once(tmp_path: Path) -> None:
     with pytest.raises(harness.HoldoutLocked, match="made once"):
         ho.claim(store, "10", PROD, "def", "cups")
     assert ho.unlock(store, "9", PROD, "cups") == harness.HoldoutKey("9", "cups")
+
+
+# D165: a new challenger's one read of an opened holdout, counted per opening
+
+
+def test_reread_needs_an_opened_holdout(tmp_path: Path) -> None:
+    store = LocalStore(tmp_path)
+    with pytest.raises(harness.HoldoutLocked, match="unopened"):
+        ho.claim_reread(store, "phase1b", "xg_simple", "r1", "m1", "abc")
+
+
+def test_reread_once_per_challenger_and_tallied(tmp_path: Path) -> None:
+    store = LocalStore(tmp_path)
+    ho.claim(store, "first", PROD, "abc")
+    e1 = ho.claim_reread(store, "phase1b", "w2", "r1", "m_w2", "abc")
+    assert (e1["rank"], e1["interval"]) == (1, 0.95)
+    assert ho.claim_reread(store, "phase1b", "w2", "r1", "m_w2", "abc") == e1  # a rerun
+    with pytest.raises(harness.HoldoutLocked, match="never re-read"):
+        ho.claim_reread(store, "phase1b", "w2", "r2", "m_w2", "abc")
+    ranks = [ho.claim_reread(store, "phase1b", f"c{i}", f"r{i}", f"m{i}", "abc")["rank"]
+             for i in range(2, 5)]  # fmt: skip
+    assert ranks == [2, 3, 4]
+    tal = ho.tally(store, "phase1b")
+    assert [r["interval"] for r in tal] == [0.95, 0.95, 0.95, 0.99]
+    assert ho.unlock_reread(store, "r1", "m_w2", "phase1b") == harness.HoldoutKey(
+        "r1", "phase1b", ("m_w2",)
+    )
+    with pytest.raises(harness.HoldoutLocked):
+        ho.unlock_reread(store, "r1", "other", "phase1b")
+
+
+def test_changed_or_prompted_go_to_the_fresh_window(tmp_path: Path) -> None:
+    store = LocalStore(tmp_path)
+    ho.claim(store, "first", PROD, "abc")
+    ho.claim_reread(store, "phase1b", "w2", "r1", "m_w2", "abc")
+    for kw in ({"changed_from": "w2"}, {"changed_from": PROD}, {"prompted_by_holdout": True}):
+        with pytest.raises(harness.HoldoutLocked, match="fresh window"):
+            ho.claim_reread(store, "phase1b", "w3", "r9", "m_w3", "abc", **kw)
+    assert len(ho.tally(store, "phase1b")) == 1  # refused reads are not counted
+    other = ho.claim_reread(store, "phase1b", "rest_days", "r3", "m_rd", "abc", changed_from="x")
+    assert other["rank"] == 2
+
+
+def test_a_reread_scores_its_registered_models_only(tmp_path: Path) -> None:
+    store = LocalStore(tmp_path)
+    ho.claim(store, "first", PROD, "abc")
+    df, cfg = matches((2022, 2023, 2024)), config()
+    walk, other = bt.RunSpec(every_days=7, prior_scale=2.0), bt.RunSpec(every_days=7, form=True)
+    ho.claim_reread(store, "phase1b", "w", "r1", walk.model_name, "abc", models=[PROD])
+    key = ho.unlock_reread(store, "r1", walk.model_name, "phase1b")
+    assert set(key.models) == {walk.model_name, PROD}
+    out = bt.run(df, LEAGUES, "england", cfg, [2024], walk, store, FakeFitter(), log=quiet,
+                 holdout=key)  # fmt: skip
+    assert out.height > 0 and set(out["season"].unique().to_list()) == {2024}
+    with pytest.raises(harness.HoldoutLocked):
+        bt.run(df, LEAGUES, "england", cfg, [2024], other, store, FakeFitter(), log=quiet,
+               holdout=key)  # fmt: skip
+    with pytest.raises(harness.HoldoutLocked):
+        ho.unlock_reread(store, "r1", other.model_name, "phase1b")

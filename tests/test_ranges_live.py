@@ -141,3 +141,44 @@ def test_same_rows_compares_sides_and_matches_not_order() -> None:
     assert ok
     assert not rl.same_rows(fit, d)  # 240 matches in the refit, 120 here
     assert cs.BLEND_KEY  # the blended leagues are served apart, with no range
+
+
+def test_a_youth_refits_renamed_copies_take_their_sides_draws() -> None:
+    """Youth refits add renamed sides as copies (`youth_live.with_aliases`): the draws are on
+    the trained sides, as the dev check's, and a copy gets its side's draws and drift."""
+    from adatta.model import youth_live
+
+    base = a_fit()
+    old = int(base.team_ids[2])
+    full = youth_live.with_aliases(base, {900: old})
+    own = rl.own_sides(full, len(base.team_ids))
+    assert own is not None
+    trimmed, src = own
+    assert np.array_equal(trimmed.team_ids, base.team_ids)
+    assert np.array_equal(trimmed.params.attack, base.params.attack)
+    assert src == (*range(8), 2)
+    st = rl.Stored.decode(rl.Stored(draws().xs, np.full(8, 0.5), 0.2, 5, (94,), src).encode())
+    assert st.src == src
+    sp = st.spread(full)
+    away = int(base.team_ids[5])
+    for wk in (0, 4):
+        got, want = sp.rates(900, away, 94, wk), sp.rates(old, away, 94, wk)
+        assert all(np.array_equal(x, y) for x, y in zip(got, want, strict=True))
+    # the trained sides' draws are as without the copy
+    plain = draws().spread(base)
+    got, want = sp.rates(old, away, 94, 3), plain.rates(old, away, 94, 3)
+    assert all(np.array_equal(x, y) for x, y in zip(got, want, strict=True))
+
+
+def test_a_side_past_the_trained_ones_that_copies_none_is_refused() -> None:
+    from dataclasses import replace
+
+    base = a_fit()
+    p = base.params
+    odd = replace(base, team_ids=np.concatenate([base.team_ids, [900]]),
+                     counts=np.concatenate([base.counts, [3]]),
+                     params=replace(p, attack=np.concatenate([p.attack, [9.9]]),
+                                       defence=np.concatenate([p.defence, [9.9]])))  # fmt: skip
+    assert rl.own_sides(odd, 8) is None
+    assert rl.own_sides(base, 8) == (base, ())
+    assert rl.own_sides(base, 9) is None

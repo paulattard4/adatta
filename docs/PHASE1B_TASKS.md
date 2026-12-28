@@ -2325,6 +2325,14 @@ home, draw and away number's 5% to 95% range, widened to hold the number, with
   rolled back: 182 of 255 fixtures ranged (the rest blended), every number inside its range,
   median width 30 points (10% to 90%: 11 to 39). A forecast already written gets its range at
   its next milestone.
+- **The four youth club bundles, 2026-12-28.** England PL2, Italy Primavera 1, Poland U19 and
+  Russia youth were skipped again on the refits of 2026-12-28, so late results were not the
+  cause. A youth refit adds each renamed side as a copy of the side it was trained as
+  (`youth_live.with_aliases`: 27, 20, 2 and 2 copies), so its side list was longer than the
+  training rows'. The draws and the drift walk are now taken on the trained sides, as the dev
+  check's, and each copy takes its side's (`Stored.src`). A refit whose extra sides are not
+  exact copies is still skipped. Dry run on that week's refits, nothing written: the four would
+  be stored, none skipped. They get their draws at the next serve run.
 
 ### 12. The goal level for the other Phase 1a leagues (D154, drafted 2026-12-22; approved 2026-12-22: "others are fine", the recommended choice in each)
 

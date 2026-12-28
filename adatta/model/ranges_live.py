@@ -21,7 +21,7 @@ import argparse
 import io
 import json
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -31,6 +31,7 @@ from sqlalchemy.orm import Session
 
 from adatta.adapters.storage import RawStore, try_get
 from adatta.model import c2_live, laplace, ranges
+from adatta.model import dixon_coles as dc
 from adatta.model import ranges_drift as rd
 
 Arr = NDArray[np.float64]
@@ -63,25 +64,60 @@ class Stored:
     tau: float
     warmup: int
     leagues: tuple[int, ...]  # the bundle's leagues D157 showed: only these get a range
+    # each of the refit's sides -> its index among the sides it was trained on; empty when the
+    # two are the same. Youth refits add renamed sides as copies (`youth_live.with_aliases`):
+    # the draws and drift walk are on the trained sides, as the dev check's, and a copy takes
+    # its side's.
+    src: tuple[int, ...] = ()
 
     def encode(self) -> bytes:
         buf = io.BytesIO()
         np.savez_compressed(buf, xs=self.xs, lag=self.lag,
                             meta=np.array([self.tau, float(self.warmup)]),
-                            leagues=np.array(self.leagues, dtype=np.int64))  # fmt: skip
+                            leagues=np.array(self.leagues, dtype=np.int64),
+                            src=np.array(self.src, dtype=np.int64))  # fmt: skip
         return buf.getvalue()
 
     @staticmethod
     def decode(raw: bytes) -> Stored:
         z = np.load(io.BytesIO(raw))
         meta = z["meta"]
+        src = tuple(int(x) for x in z["src"]) if "src" in z.files else ()
         return Stored(z["xs"], z["lag"], float(meta[0]), int(meta[1]),
-                      tuple(int(x) for x in z["leagues"]))  # fmt: skip
+                      tuple(int(x) for x in z["leagues"]), src)  # fmt: skip
 
     def spread(self, fit: c2_live.Fit) -> rd.DriftSpread:
         """The draws with their drift walk, seeded as the dev check's (`ranges_drift.rng_for`)."""
         path = rd.walk(self.lag, self.tau, self.xs.shape[0], rd.rng_for(fit.bundle, fit.as_of))
-        return rd.DriftSpread(ranges.Spread(fit, self.xs), path)
+        if not self.src:
+            return rd.DriftSpread(ranges.Spread(fit, self.xs), path)
+        ix = np.asarray(self.src, dtype=np.int64)
+        lay = dc._layout(len(self.lag), len(fit.leagues))
+        att, dfn = lay["attack"], lay["defence"]
+        xs = np.concatenate([self.xs[:, : att.start], self.xs[:, att][:, ix],
+                             self.xs[:, dfn][:, ix], self.xs[:, dfn.stop :]], axis=1)  # fmt: skip
+        return rd.DriftSpread(ranges.Spread(fit, xs), path[..., ix])
+
+
+def own_sides(fit: c2_live.Fit, n: int) -> tuple[c2_live.Fit, tuple[int, ...]] | None:
+    """`fit` on the `n` sides it was trained on, and each of its sides' index among them
+    (empty when it has no others): the sides past `n` must be exact copies of one of them, as
+    `youth_live.with_aliases` adds. None when a side past `n` matches none, or several."""
+    k = len(fit.team_ids)
+    if k == n:
+        return fit, ()
+    if k < n:
+        return None
+    p, src = fit.params, list(range(n))
+    for i in range(n, k):
+        hit = np.flatnonzero((p.attack[:n] == p.attack[i]) & (p.defence[:n] == p.defence[i])
+                             & (fit.counts[:n] == fit.counts[i]))  # fmt: skip
+        if len(hit) != 1:
+            return None
+        src.append(int(hit[0]))
+    own = replace(fit, team_ids=fit.team_ids[:n], counts=fit.counts[:n],
+                  params=replace(p, attack=p.attack[:n], defence=p.defence[:n]))  # fmt: skip
+    return own, tuple(src)
 
 
 def shown_leagues(session: Session, v: dict[str, Any]) -> dict[int, tuple[str, str, str]]:
@@ -150,9 +186,11 @@ def build(session: Session, store: RawStore, now: datetime) -> Report:
         fit = c2_live.load(store, run)
         sc = rdv.scope(fam_name, bundle)
         d = laplace.training(sc.load(), sc.leagues, sc.cfg, fit.as_of)
-        if not same_rows(fit, d):
+        own = own_sides(fit, d.n_teams)
+        if own is None or not same_rows(own[0], d):
             report.skipped[bundle] = "training rows differ from the refit's"
             continue
+        fit, src = own
         held = [i for i, lg in enumerate(sc.leagues) if lg in getattr(sc.conf, "no_home", ())]
         xs = rd.noise(laplace.pack(fit.params), d, laplace.rng_for(bundle, fit.as_of),
                       int(gate["draws"]), held)  # fmt: skip
@@ -165,6 +203,7 @@ def build(session: Session, store: RawStore, now: datetime) -> Report:
             taus[next(iter(sexes))],
             int(sc.cfg.min_warmup_matches),
             tuple(members[(fam_name, bundle)]),
+            src,
         )
         store.put(key(run.model_run_id), stored.encode())
         report.stored += 1

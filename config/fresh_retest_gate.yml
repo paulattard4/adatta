@@ -1,0 +1,57 @@
+# D169: the retests judged now, on the fresh window (docs/BEYOND_LEAGUES_PLAN.md "The retests
+# judged now"; register O60). Written 2026-12-29, before any score of the fresh window, and
+# never edited after look 1's claim.
+#
+# Why it qualifies (D165 rule 3): the challenger in each group is the model its holdout
+# rejected, unchanged (Phase 1a against the league's base rates; Malta's no-home-advantage
+# version for O15). Its holdout verdict is never re-judged; it is judged on the fresh window:
+# the finished matches of seasons after the holdout seasons (2024, 2025), so 2026 and on,
+# which no read has touched. Forecasts: each family's weekly Phase 1a refit replayed as of each
+# Monday (the family's own fit functions, unchanged, as its holdout was), and the base rates
+# over the same training rows. Warm matches only.
+#
+# Checks: each group's registered retest gate (`gate`), unchanged: each league (tier) alone;
+# check 1, 1X2 log loss and RPS better, each paired interval below 0 at the look's interval;
+# check 2, D85 calibration; wave A's segment check and the others' goals markets market by
+# market, as their gates. A unit with no scored match fails.
+#
+# Looks (D165 rule 5, D135's O'Brien-Fleming boundary for two looks, two-sided 5%): look 1 on
+# kickoffs to 2026-12-28 at z 2.797 (interval 99.48%); look 2 on kickoffs to 2027-06-30 at
+# z 1.977 (95.20%), read after 2027-07-07. A unit that passes look 1 is closed; look 2 judges
+# only those that failed it. Malta's O15 stays a family of two with O14 (two-sided 2.5%):
+# look 1 at 99.854%, look 2 at 97.558%.
+#
+# Detectable gain (80% power, each league's dev spread of the per-match 1X2 log loss
+# difference against base rates, reports/blend/predictions.parquet): at look 1 from 4.4%
+# (League Two, 250 matches) to 32% (Czech women, 44 matches), most leagues 6-14%; at look 2
+# roughly 0.6 times those. On dev the model beat base rates by 0.3% (Ghana) to 33% (Czech
+# women). If dev's gain holds, ten leagues pass look 1 with chances from about 1 in 2 to near
+# certain (Brazil, Ireland, Lithuania, Lebanon, Malta PL, U19 Bundesliga, Sweden, Russia and
+# Czech women, Gibraltar).
+#
+# On a pass (owner choice 2 (a)): the unit is labelled checked and served on Phase 1a
+# unblended from the next Monday refit. Its registered live window monitors only (choice 3 (a)).
+
+fresh_retest:
+  decision: D169
+  register: O60
+  run_id: d169                 # the one run id that claims each retest opening
+  seasons: [2026, 2027]        # after the holdout seasons; kickoffs bounded by each look
+  looks:
+    - {name: look1, opens_after: "2026-12-29", final_by: "2026-12-28"}
+    - {name: look2, opens_after: "2027-07-07", final_by: "2027-06-30"}
+  groups:
+    p6a: {retest: O14, gate: config/p6a_retest_gate.yml, key: p6a_retest}
+    p6b: {retest: O30, gate: config/p6b_retest_gate.yml, key: p6b_retest}
+    wclub: {retest: O40, gate: config/wclub_retest_gate.yml, key: wclub_retest}
+    p6c: {retest: O41, gate: config/p6c_retest_gate.yml, key: p6c_retest}
+    youth: {retest: O42, gate: config/youth_retest_gate.yml, key: youth_retest}
+    p6d: {retest: O43, gate: config/p6d_retest_gate.yml, key: p6d_retest}
+    p6e: {retest: O44, gate: config/p6e_retest_gate.yml, key: p6e_retest}
+    p6m:
+      retest: O15
+      gate: config/p6m_gate.yml
+      key: p6m_gate
+      looks:
+        - {name: look1, opens_after: "2026-12-29", final_by: "2026-12-28", interval: 0.99854}
+        - {name: look2, opens_after: "2027-07-07", final_by: "2027-06-30", interval: 0.97558}

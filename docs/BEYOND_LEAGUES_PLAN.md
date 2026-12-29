@@ -10595,6 +10595,82 @@ markets not checked. Written once to `cup5/labels_d163.json` (also `reports/cup5
 labels_d163.json`); serving labels each new milestone from it (a dry run: Copa del Rey and
 Coupe de France ties written checked). Rows published before keep their label.
 
+## The retests judged now (D169; drafted 2026-12-29 before any score, owner: "Draft the retests"; approved 2026-12-29: "Approve D169", the recommended choice in each)
+
+### Why and what qualifies
+
+Seven live retests (O14, O30, O40-O44) re-judge Phase 1a against base rates, unchanged, on the
+36 leagues and tiers whose holdouts rejected it, and O15 judges Malta's no-home-advantage
+version. All read once after 2028 (O15 after 2027-12-31). None has a score yet. Under D165 rule
+3 the same model cannot be re-read on its holdout (a verdict is never re-judged), but it can be
+judged on the **fresh window**: every completed match of those leagues after their last holdout
+season (2024, 2025), that is season 2026 (2026/27 so far for split seasons, the whole 2026
+season for calendar-year leagues). No forecast or score on those matches has been read.
+
+Meanwhile these leagues are served blended with base rates (D158 part 2) and labelled "failed
+its holdout"; the retest decides only the label and whether the model is served unblended.
+
+### The read
+
+- **Forecasts:** each family's weekly Phase 1a refit replayed as of each Monday of season
+  2026 (the families' own fit functions, called unchanged, as the holdouts were), and the
+  league's base rates over the same training rows. Nothing live is read.
+- **Checks:** each retest gate's checks unchanged: each league (tier) alone; 1X2 log loss and
+  RPS better at the paired interval; D85 calibration; wave A's segment check and the others'
+  O/U 2.5 and BTTS market by market, as their gates. Malta (O15) stays a family of two with
+  O14 at 97.5%.
+- **Size today** (finished matches, season 2026): wave A 541, wave B 758, women 425, third
+  tiers 654, youth 861, wave D first half 692, second half 1,215; 41 to 405 per league.
+- **Detectable gain** (80% power, from each league's dev spread): 3.4% (League Two, 250
+  matches) to 25% (Czech women, 44); most leagues 5-10%. On dev the model beat base rates by
+  0.3% (Ghana) to 33% (Czech women); the holdouts failed mostly by not proving a gain.
+- **Pass chance now at 95%**, if dev's gain holds: about 3 in 4 or better for 10 leagues
+  (Brazil, Ireland, Lithuania, Lebanon, Malta PL, U19 Bundesliga, Sweden, Russia and Czech
+  women, Gibraltar; about 1 in 2 for them at half dev's gain), about 1 in 2 for 8 more, under
+  1 in 3 for the other 18, most with dev gains under 3% (League Two, National, 3. Liga,
+  Primera RFEF, Ghana, Korea, Vietnam...).
+- **Cost:** point fits, on this computer, about an hour; no API requests, no money. Not on a
+  Monday, one backtest-type run at a time (after D167's read).
+
+### After the read
+
+- A league that passes is labelled "checked" and served on Phase 1a unblended from the next
+  Monday refit; its retest's live window monitors only.
+- A league that fails stays blended and labelled; a different challenger (xG, priors, draw
+  inflation...) may still be judged for it under D165.
+
+### Owner choices
+
+1. **Looks:** (a) two looks, D135's O'Brien-Fleming boundary: today's matches at about 99.5%,
+   then every season-2026 match to 2027-06-30 at about 95.2%, read in July 2027 (a pass at
+   look 1 ends it; at dev's gain the ten above pass look 1 with about 1 in 2 (Brazil, Lebanon,
+   Malta PL) to near-certain chances; recommended: clear gains pass now, the rest keep most of their chance at
+   half a year, not eighteen months); (b) one read now at 95%, final for this model (more pass
+   now; a fail is final); (c) as (a) with the second look at the registered end, 2028-07-01.
+2. **On a pass:** (a) served on Phase 1a unblended, labelled checked (recommended); (b) label
+   only, the blend kept.
+3. **The registered live windows (O14, O15, O30, O40-O44):** (a) monitor only, as O33's and
+   O28's (recommended); (b) closed.
+
+**Built 2026-12-29, not run.**
+- Gate `config/fresh_retest_gate.yml` (written before any score; never edited after look 1's
+  claim), register O60; the eight retest rows note the re-route.
+- `python -m adatta.eval.fresh_retest read`: refuses a Monday; finds the due look (look 1 from
+  2026-12-29, look 2 after 2027-07-07, each once; a look read without a verdict is a technical
+  failure, not re-run); claims each retest's opening (`p6a_retest` ... `p6m`) under the one run
+  id `d169` before any score, so the registered live reads can never run; records the look as
+  read; replays each family's weekly refit on its judged bundles (its own `predictions`,
+  `load_matches`, settings and tiers, called unchanged; matches kicking off before the look's
+  end only); judges each open unit alone by its retest gate's checks with check 1 at the look's
+  interval (Malta: D109's shared-ground rule for serving too); stores the verdict (metrics) in
+  R2 and `reports/fresh_retest/<look>/` (predictions.parquet local only).
+- `counts`: look 1 holds 5,319 fresh-window matches (p6a 541, p6b 755, wclub 423, p6c 654,
+  youth 847, p6d 668, p6e 1,431; Malta's 184 within p6a's), every unit with data.
+- Rehearsed on dev season 2023 (not sealed): every family's replay and every unit's verdict
+  built, 2-19 seconds a family. Five tests on made-up data.
+- Runs after D167's read, not on a Monday. Serving the units that pass (choice 2 (a)) is built
+  after the read, for those units only.
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16; done):** Phase 3 came next. Stage A finished the A1 run and A2,

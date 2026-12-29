@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     dashboard_tz: str = "UTC"
     # D124: bookmakers' first odds, posted to a private Discord channel (incoming webhook)
     odds_webhook_url: str = ""
+    bets_webhook_url: str = ""  # the bets results channel (owner, 2026-12-29); off when unset
     live_feed: str = "on"  # "off": the API never asks API-Football (the D90 runner)
     monitors: str = ""  # P4-b (D86): "on" sends the data-quality monitors' alerts
     monitors_drift: str = ""  # P4-c (D86): "on" adds the prediction-drift check

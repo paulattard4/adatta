@@ -15,7 +15,7 @@ concurrency:
 jobs:
   results:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 5
     env:
       API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -24,6 +24,7 @@ jobs:
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       R2_BUCKET: ${{ secrets.R2_BUCKET }}
       ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+      BETS_WEBHOOK_URL: ${{ secrets.BETS_WEBHOOK_URL }}  # the bets channel (owner, 2026-12-29); off when unset
       GITHUB_TOKEN: ${{ github.token }}
       STORAGE_BACKEND: r2
     steps:
@@ -33,6 +34,8 @@ jobs:
           enable-cache: true
       - run: uv sync --no-dev
       - run: uv run adatta capture-results
+      # the bets channel: each new result's bets, posted once (adatta.api.bets_post)
+      - run: uv run python -m adatta.api.bets_post settled
       # alert only when the outcome changes from the previous run, as capture.yml does
       - name: alert on a change of outcome
         if: ${{ always() }}

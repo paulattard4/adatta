@@ -6,7 +6,9 @@
 #    day without fixtures; the web build is skipped then);
 #  - weekly, Tuesday afternoon (after the Monday refit's last retry): ops, played, edge;
 #  - digest (D96), in every matchday run before the images, fixtures or not: a short text of
-#    override activity, confidence downgrades and the edge test's counts.
+#    override activity, confidence downgrades and the edge test's counts;
+#  - bets summary, in every matchday run: yesterday's bets and every bet's to date, on the
+#    bets channel (BETS_WEBHOOK_URL, adatta.api.bets_post).
 # The repo is public: logs carry counts only, and the screenshots are never uploaded as run
 # artifacts. 0 API-Football requests.
 name: discord
@@ -37,6 +39,7 @@ env:
   # the in-play panel is not posted; the runner's API never asks API-Football
   LIVE_FEED: "off"
   DASHBOARD_WEBHOOK_URL: ${{ secrets.DASHBOARD_WEBHOOK_URL }}
+  BETS_WEBHOOK_URL: ${{ secrets.BETS_WEBHOOK_URL }}  # the bets channel's morning summary; off when unset
   # the reader's time zone for days and kickoffs (repository variable; UTC when unset)
   DASHBOARD_TZ: ${{ vars.DASHBOARD_TZ }}
   KIND: ${{ inputs.kind || (github.event.schedule == '0 15 * * 2' && 'weekly') || 'matchday' }}
@@ -58,6 +61,9 @@ jobs:
       - name: daily digest (D96)
         if: env.KIND == 'matchday'
         run: uv run --frozen --no-dev --group post python -m adatta.api.discord digest
+      - name: bets summary (yesterday and to date)
+        if: env.KIND == 'matchday'
+        run: uv run --frozen --no-dev --group post python -m adatta.api.bets_post daily
       - name: anything to post
         id: check
         run: uv run --frozen --no-dev --group post python -m adatta.api.discord "$KIND" --check >> "$GITHUB_OUTPUT"

@@ -1926,14 +1926,15 @@ def goals_caution(store: Any, bets: list[sc.Bet]) -> bool:
 
 
 def bets(session: Session, ctx: Context, now: datetime, milestone: str | None = None,
-         group: str | None = None) -> sc.BetList:  # fmt: skip
+         group: str | None = None, start: datetime | None = None,
+         end: datetime | None = None) -> sc.BetList:  # fmt: skip
     """Every played match's selections we rated above the market (the played view's matches,
     forecasts and market), for the bets page; it filters and totals them itself. With
     `milestone`, at that forecast and the odds when it was published (Decision at). With
     `group`, that switcher group's markets (D81) against odds_summary, else 1X2, O/U 2.5 and
-    BTTS."""
-    out, rows, since, _, _ = _played_matches(session, ctx, now, with_clv=False,
-                                             milestone=milestone, group=group,
+    BTTS. `start` and `end` bound the kickoffs (the bets channel's recent results)."""
+    out, rows, since, _, _ = _played_matches(session, ctx, now, start=start, end=end,
+                                             with_clv=False, milestone=milestone, group=group,
                                              every=True)  # fmt: skip
     country = {r.match_id: r.country for r in rows}
     rows_of = group_bets if group else bet_rows

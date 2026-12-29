@@ -3212,3 +3212,36 @@ windows.
   the rest, each by kickoff; by competition, competitions with any forecast first, and within
   each, forecast rows first. Web only (`web/components/Live.tsx`, `web/app/page.tsx`). Checked
   live: 7 matches in play with none forecast (panel hidden); 6 of 20 rows forecast, first.
+
+## Bets results on Discord (D168; owner, 2026-12-29)
+
+Owner: "i want a discord channel for bets results, we can use last before kickoff as a
+standard". Choices (owner, 2026-12-29, the recommended one in each): each result as it settles
+plus a morning summary; the bets page's defaults; units only, no bankroll.
+- **What counts:** exactly what the bets page counts with its defaults, from the bets view
+  itself (`views.bets`, which now takes a kickoff window): decision at the last forecast before
+  kickoff, against the last odds before kickoff; every competition; 1X2, O/U 2.5 and BTTS; every
+  selection above the market; 1 unit at the bookmakers' average odds as quoted, settled on the
+  90-minute score (a void returns the stake). So the channel and the page always agree.
+- **Each result** (`python -m adatta.api.bets_post settled`, in `results.yml` after its results
+  step, every 5 minutes). Owner, 2026-12-29: "use the flags of the specific country and make it
+  look as tidy as possible". Discord embeds in the odds alerts' style (D124): one per league,
+  titled with the country's flag, the country and the league, in the same order (countries
+  alphabetical, regions last, then tier and kickoff); the description gives the tier, the
+  league's bets, wins and profit; the colour is green, red or grey by that profit. Each match is
+  a field, "Home 1–1 Away · +1.40", with its kickoff over an aligned table of its bets (selection,
+  ✓ won, ✗ lost or – void, average odds, profit, ours and the market's probability). Up to 10
+  embeds a message within Discord's limits, the footer on the last. Kickoffs from the last 36
+  hours, so a result the 15-minute backstop stored late still posts. Each bet is posted once:
+  the keys posted are kept in the store (`discord/bets_posted.json`, a week of them), saved
+  after every message.
+- **Each morning** (`python -m adatta.api.bets_post daily`, in `discord.yml`'s 06:00 UTC
+  matchday run): one embed, "📊 Bets · Mon 28 Dec 2026", coloured by yesterday's profit:
+  yesterday's bets in the reader's day (DASHBOARD_TZ) as a table (all, 1X2, O/U 2.5, BTTS: bets,
+  won, profit, ROI), the best and worst league by flag, then every bet to date in the same table
+  with the page's ROI and 95% interval (mean ± 1.96 sd/√n), and the goals-caution line while O17
+  is unread.
+- **Webhook:** `BETS_WEBHOOK_URL` (a GitHub secret; off when unset). The repo is public: logs
+  carry counts only. 0 API-Football requests. Evaluation only: odds never reach a model.
+- Dry run on 2026-12-29 (nothing posted): 58 bets from 17 matches in the last 36 hours, in one
+  message of 6 league embeds; Monday 28 Dec: 37 bets, 16 won, −4.57 units; to date 3,946 bets.

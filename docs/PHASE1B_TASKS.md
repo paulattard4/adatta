@@ -1904,6 +1904,80 @@ T-24h forecasts, both built before the window, nothing served.
     statistic inside its band, and prior sensitivity 0.50 and 0.37 posterior sds under the
     halved and doubled scale. R-hat and ESS are short at 200 draws, which is reported only.
 
+**B's holdout read (D167, drafted 2026-12-29; owner: "Draft O28"; approved 2026-12-29).** Under D165,
+O28 (B, the Laplace draws on the eight C2 top flights) is judged once now on the eight's
+holdout, instead of a live window from June 2027 read in January 2028.
+
+*Why it qualifies (D165 rule 1):*
+- B's form was fixed and passed on dev on 2026-12-10 (row 78): half the inverse Hessian, 200
+  draws, seed 20261210, 1X2 kept. Nothing changes.
+- What prompted it was dev and D81's window (i) (2026/27 to date: 10 of 26 derived markets pass
+  on C2), never a holdout result.
+- The eight's holdout (opening `c2`: 2024/25 and 2025/26) was opened once, on 2026-11-26, for
+  Phase 1b (run 45837877281), never for B. This would be its first D165 read: 95%.
+
+*The read, once (local, no CI, committed code):*
+- **Matches:** the eight's warm top-flight matches of 2024/25 and 2025/26, about 4,200
+  (2,111 in 2025/26; second tiers are training rows only, D49). Weekly Phase 1a refits as
+  served (`c2_live`), each with its draws, exactly as on dev; B against the point fit of the
+  same refit.
+- **Checks (O28's, unchanged):**
+  1. O/U 2.5 log loss and total-goals CRPS better on the point estimate, each paired 95% upper
+     bound below +0.10%; 1X2 identical (under 1e-9);
+  2. no league credibly worse than 1.0% on O/U 2.5, BTTS, CRPS or 1X2 log loss (D164: a league
+     that fails is left on the point fit, the rest judged without it);
+  3. D85's calibration check on over 2.5 and BTTS;
+  4. the Hessian positive definite at every refit (jitter counted);
+  5. leakage: 50 sampled refits use only matches final by their as-of.
+- **Comparator:** the point fit, as served on those seasons. D110 isn't applied: O17 hasn't
+  been read, and its level isn't served.
+- **Gate and register, written before the claim:** `config/c2_laplace_holdout_gate.yml`,
+  register O59; O28's row notes the re-route. The claim registers the read in the `c2` tally
+  (`holdout.claim_reread`), and the verdict is stored once and never re-read.
+
+*Detectable gain, before any score.* Scaling dev's intervals (10,780 matches) to about 4,200:
+O/U 2.5's half-width is about ±0.043% and CRPS's about ±0.053%. O/U 2.5 should pass at dev's
+−0.064% (its upper bound under +0.10% for any observed gain). **CRPS is again the weak
+point:** dev's −0.001% is about zero, and the point estimate must be below 0, roughly an even
+chance. Pass chance about 0.45 to 0.5, the same as the planned live window, but now.
+
+*Cost:* 0 API requests, no money. About half a day to build (a holdout stage in
+`adatta.eval.c2_laplace`, the gate file, tests). The run is local, under an hour, not on a
+Monday, after D166's judge (one backtest at a time).
+
+*The conflict with O17, raised.* O17's read rebuilds each served T-24h forecast of the eight
+from the Phase 1a refit and stops if O/U 2.5 or BTTS differ from the stored rows. If B is
+served for the eight before O17 is read, that read stops. O17 has pairs but no score yet.
+
+**Owner choices (D167):**
+1. **The read:** (a) once on the eight's holdout now, as above **(recommended)**; (b) leave
+   O28 as registered (read in January 2028).
+2. **If B passes:**
+   - (a) serve B for the eight at once (goals markets only; 1X2 unchanged), and amend O17's
+     read before its first look so that, for the eight, it rebuilds whatever was served (the
+     point fit before the switch, B after, from the same refit and seed) and applies D110's
+     level to it **(recommended: no wait; O17 still judges D110 against the served forecast)**;
+   - (b) serve B after O17's eight group is decided (from 2 March 2027 if it passes at its
+     first look, else after its last look in June 2027);
+   - (c) don't serve; keep O28's live window as the decider.
+3. **O28's live window after the read:** (a) it monitors only, like O33's (D165 rule 6)
+   **(recommended)**; (b) close it.
+
+Owner, 2026-12-29: "Approve D167", the recommended choice in each: (1) (a) read once on the
+holdout now; (2) (a) if B passes, served for the eight at once with O17's read amended before
+its first look; (3) (a) O28's live window then monitors only.
+
+**Built 2026-12-29, not run.** `config/c2_laplace_holdout_gate.yml` (register O59, written
+before the claim) and `python -m adatta.eval.c2_laplace holdout --run-id <id>`: it refuses on a
+Monday or once a verdict is stored, checks the gate's interval against the read's tally rank,
+registers the read in the `c2` tally (`holdout.claim_reread`, models `phase1a_c2_laplace` and
+`phase1a_c2`), then scores every weekly refit of 2024/25 and 2025/26 with its draws, exactly as
+on dev (`steps` takes the read's key; without it, dev seasons only). Checks 1-3 by O28's live
+judge (D164's league rule), then checks 4 and 5 as on dev. The verdict goes to
+`c2_laplace/holdout/verdict.json` (metrics only); match rows stay local. Three new tests. It
+runs after D166's judge, one backtest at a time. Serving B and O17's amended read are built only
+if B passes.
+
 **A's dev run, 2026-12-15 (run 49493447012, against P's 43421580602): FAIL, on check 6
 only.** 18,682 warm matches, 928 weekly refits. Relative to P (negative is better):
 - 1: total-goals CRPS −0.192% [−0.297, −0.087]; O/U 2.5 log loss −0.184% [−0.296, −0.072].

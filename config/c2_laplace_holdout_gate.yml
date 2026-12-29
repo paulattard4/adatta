@@ -1,0 +1,49 @@
+# D167 (D165; register O59; docs/PHASE1B_TASKS.md section 11, "B's holdout read"): O28's B, the
+# Laplace draws on the eight C2 top flights, judged once on their holdout. Written 2026-12-29,
+# after the owner's approval and before the claim; never edited after it.
+#
+# Why it qualifies (D165 rule 1): B was fixed and passed on dev on 2026-12-10 (row 78: half the
+# inverse Hessian, 200 draws, seed 20261210, 1X2 kept to the point fit's); it was prompted by dev
+# and D81's window (i), never by a holdout result. The `c2` opening (2024/25, 2025/26) was made
+# once, on 2026-11-26, for Phase 1b (run 45837877281), never for B: this is its first D165 read.
+#
+# The read (`python -m adatta.eval.c2_laplace holdout --run-id <id>`, local, not on a Monday):
+# every weekly Phase 1a refit of each eight bundle on the holdout seasons, as served
+# (`c2_live`), with its draws, exactly as on dev; the warm top-flight matches (second tiers are
+# training rows only, D49); B against the same refit's point fit. D110 is not applied (not
+# served, O17 unread). Checks, at `interval` (O28's, unchanged):
+#   1. O/U 2.5 log loss and total-goals CRPS better on the point estimate, each paired upper
+#      bound below +max_rel_hi; 1X2 identical (largest difference under x12_tol);
+#   2. no league credibly worse than max_league_rel on any of league_metrics (D164: over it on
+#      the point estimate with its paired interval wholly above 0); a league that fails is left
+#      on the point fit and checks 1 and 3 are judged on the others;
+#   3. D85's calibration check on over 2.5 and BTTS;
+#   4. the Hessian positive definite at every refit (jitter counted and reported);
+#   5. leakage: 50 sampled refits use only matches final by their as-of.
+#
+# Detectable gain, before any score: about 4,200 warm matches (2,111 in 2025/26). Scaling dev's
+# intervals (10,780 matches), O/U 2.5's half-width is about +/-0.043% and CRPS's about +/-0.053%.
+# O/U 2.5 should pass at dev's -0.064%; CRPS's dev effect is about zero (-0.001%) and its point
+# estimate must be below 0: about an even chance. Pass chance about 0.45 to 0.5.
+#
+# A pass (D167 (2) (a)): B is served for the eight at once (goals markets; 1X2 unchanged), and
+# O17's read is amended before its first look to rebuild whatever was served. A fail changes
+# nothing and closes this form for the eight. O28's live window then monitors only (D167 (3) (a)).
+c2_laplace_holdout_gate:
+  register: O59
+  decision: "D167 (D165, O28 judged now)"
+  challenger: c2_laplace_b
+  opening: c2
+  model: phase1a_c2_laplace
+  reference_model: phase1a_c2
+  seasons: [2024, 2025]
+  interval: 0.95
+  max_rel_hi: 0.0010
+  x12_tol: 1.0e-9
+  max_league_rel: 0.010
+  league_rule: credible_alone   # D164
+  league_metrics: ["OU2.5:log_loss", "BTTS:log_loss", "total:crps", "1X2:log_loss"]
+  calibration: ["OU2.5", "BTTS"]
+  scale: 0.5
+  draws: 200
+  top_flights: [94, 88, 144, 218, 179, 203, 345, 119]

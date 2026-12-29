@@ -183,3 +183,66 @@ def test_o28_reads_o17s_level_for_the_leagues_it_judged(tmp_path: Path) -> None:
 def test_o28_is_read_once_on_or_after_read_on(tmp_path: Path) -> None:
     with pytest.raises(SystemExit, match="read once"):
         c2_laplace.read("x", tmp_path, now=datetime(2028, 1, 7, 23, tzinfo=UTC))
+
+
+def test_d167_steps_score_holdout_seasons_only_with_a_reads_key() -> None:
+    df = c2_matches((2022, 2023, 2024))
+    with pytest.raises(SystemExit, match="dev seasons only"):
+        next(c2_laplace.steps("portugal", C2L, df, [2024]))
+    lap, targets, *_ = next(c2_laplace.steps("portugal", C2L, df, [2024],
+                                             harness.HoldoutKey("7", "c2")))  # fmt: skip
+    assert set(targets["season"].to_list()) == {2024} and lap.fit.as_of.year == 2024
+
+
+def test_d167_the_holdout_read_is_registered_first_and_read_once(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:  # fmt: skip
+    import itertools
+    from types import SimpleNamespace
+
+    from adatta.adapters.storage import LocalStore
+    from adatta.eval import c2
+    from adatta.eval import holdout as ho
+    from adatta.model import backtest as bt
+
+    store, df, real = LocalStore(tmp_path / "store"), c2_matches(), c2_laplace.steps
+    seen: list[tuple[list[int], harness.HoldoutKey | None]] = []
+
+    def fake(bundle: str, leagues: list[int], d: pl.DataFrame, seasons: list[int],
+             key: harness.HoldoutKey | None = None) -> object:  # fmt: skip
+        seen.append((seasons, key))
+        return itertools.islice(real(bundle, leagues, d, [2019]), 8)  # dev rows stand in
+
+    monkeypatch.setattr(c2_laplace, "steps", fake)
+    monkeypatch.setattr(c2, "load_config", lambda: SimpleNamespace(bundles={"portugal": None}))
+    monkeypatch.setattr(c2, "leagues_of", lambda *a: C2L)
+    monkeypatch.setattr(bt, "_load", lambda leagues: df)
+    monkeypatch.setattr("adatta.eval.baseline._git_sha", lambda: "abc")
+    now, out = datetime(2026, 12, 29, tzinfo=UTC), tmp_path / "out"
+    with pytest.raises(harness.HoldoutLocked, match="unopened"):
+        c2_laplace.holdout("7", out, now, store)
+    ho.claim(store, "p1b", "phase1b_strength_open_xg", "abc")  # D30: Phase 1b's comes first
+    ho.claim(store, "first", "phase1b_strength_open_xg", "abc", opening="c2")
+    v = c2_laplace.holdout("7", out, now, store)
+    assert v["register"] == "O59" and v["read"]["rank"] == 1 and v["read"]["interval"] == 0.95
+    assert set(v["read"]["models"]) == {"phase1a_c2", "phase1a_c2_laplace"}
+    assert seen[0][0] == [2024, 2025] and seen[0][1] is not None and seen[0][1].opening == "c2"
+    names = {str(c["check"]) for c in v["checks"]}
+    assert {"4 Hessian", "5 leakage", "1 OU2.5:log_loss", "1 1X2 identical"} <= names
+    assert (out / "verdict.json").exists()
+    with pytest.raises(SystemExit, match="never re-read"):
+        c2_laplace.holdout("7", out, now, store)
+    with pytest.raises(SystemExit, match="Monday"):
+        c2_laplace.holdout("8", out, datetime(2026, 12, 28, tzinfo=UTC), store)
+
+
+def test_d167_the_claim_refuses_a_gate_at_the_wrong_interval(tmp_path: Path) -> None:
+    from adatta.adapters.storage import LocalStore
+    from adatta.eval import holdout as ho
+
+    store = LocalStore(tmp_path)
+    ho.claim(store, "p1b", "phase1b_strength_open_xg", "abc")
+    ho.claim(store, "first", "phase1b_strength_open_xg", "abc", opening="c2")
+    for i in range(3):
+        ho.claim_reread(store, "c2", f"c{i}", f"r{i}", f"m{i}", "abc")
+    with pytest.raises(SystemExit, match="the gate is wrong"):
+        c2_laplace.claim_holdout(store, "9", "abc", c2_laplace.holdout_gate())

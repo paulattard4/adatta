@@ -3,6 +3,7 @@
 
     python -m adatta.eval.c2_laplace dev     # local, never on a Monday; minutes
     python -m adatta.eval.c2_laplace read --run-id <id>   # O28's live read, once, on read_on
+    python -m adatta.eval.c2_laplace holdout --run-id <id>   # D167: O28 on the holdout, once
 
 Each weekly Phase 1a refit of the dev seasons, as served (`c2_live.fit_as_of`), against the
 same refit with its draws, on the warm top-flight matches. Checks:
@@ -53,14 +54,15 @@ SCORED = ("1X2:log_loss", "1X2:rps", "OU2.5:log_loss", "BTTS:log_loss", "total:c
 Step = tuple[laplace.Laplace, pl.DataFrame, pl.DataFrame, str, list[int]]
 
 
-def steps(bundle: str, leagues: list[int], df: pl.DataFrame, seasons: list[int]
-          ) -> Iterator[Step]:  # fmt: skip
-    """Each weekly refit of a bundle with its draws and its warm top-flight targets."""
-    if set(seasons) - set(DEV):
+def steps(bundle: str, leagues: list[int], df: pl.DataFrame, seasons: list[int],
+          holdout: harness.HoldoutKey | None = None) -> Iterator[Step]:  # fmt: skip
+    """Each weekly refit of a bundle with its draws and its warm top-flight targets. Dev
+    seasons only, unless a registered holdout read's key is given (D167)."""
+    if holdout is None and set(seasons) - set(DEV):
         raise SystemExit(f"dev seasons only: {sorted(set(seasons) - set(DEV))}")
     cfg = c2_live.scoring_config()
     for season in seasons:
-        for as_of, tgt, _ in harness.refit_plan(df, cfg, [season], 7):
+        for as_of, tgt, _ in harness.refit_plan(df, cfg, [season], 7, holdout):
             lap = laplace.laplace(df, leagues, cfg, as_of, bundle)
             t = df[tgt]
             warm = [min(lap.fit.n_prior(int(h)), lap.fit.n_prior(int(a))) >= cfg.min_warmup_matches
@@ -328,6 +330,103 @@ def read(run_id: str, out: Path, now: datetime | None = None) -> dict[str, Any]:
     return res
 
 
+# ---------------------------------------------------------------- D167: the holdout read
+
+HOLDOUT_GATE_FILE = "config/c2_laplace_holdout_gate.yml"
+HOLDOUT_VERDICT = "c2_laplace/holdout/verdict.json"  # metrics only
+
+
+def holdout_gate(path: str = HOLDOUT_GATE_FILE) -> dict[str, Any]:
+    import yaml
+
+    gate: dict[str, Any] = yaml.safe_load(Path(path).read_text())["c2_laplace_holdout_gate"]
+    if gate["model"] != laplace_model() or gate["reference_model"] != c2_live.MODEL:
+        raise SystemExit(f"{path} names other models than this judge scores")
+    return gate
+
+
+def laplace_model() -> str:
+    from adatta.model import c2_laplace_live as cl
+
+    return cl.MODEL
+
+
+def claim_holdout(store: RawStore, run_id: str, commit: str, gate: dict[str, Any]
+                  ) -> dict[str, Any]:  # fmt: skip
+    """D165: register the read before any holdout refit; refused if its tally rank would need
+    another interval than the gate states."""
+    import math
+
+    from adatta.eval import holdout as ho
+
+    reads = ho.tally(store, gate["opening"])
+    if not any(r["run_id"] == run_id for r in reads):
+        want = round(math.erf(ho.reread_z(len(reads) + 1) / math.sqrt(2.0)), 4)
+        if want != gate["interval"]:
+            raise SystemExit(f"rank {len(reads) + 1} on {gate['opening']} reads at {want}, the "
+                             f"gate at {gate['interval']}: the gate is wrong")  # fmt: skip
+    return ho.claim_reread(store, gate["opening"], gate["challenger"], run_id, gate["model"],
+                           commit, models=[gate["model"], gate["reference_model"]])  # fmt: skip
+
+
+def holdout(run_id: str, out: Path, now: datetime | None = None, store: RawStore | None = None,
+            bundles: list[str] | None = None) -> dict[str, Any]:  # fmt: skip
+    """D167: O28's checks on the eight's holdout, once. The read is registered in the opening's
+    tally first (D165), then every weekly refit of the holdout seasons is scored with its
+    draws, as on dev; the verdict is stored and never recomputed."""
+    from adatta.eval import holdout as ho
+    from adatta.eval.baseline import _git_sha
+    from adatta.model import backtest as bt
+
+    if (now or datetime.now(UTC)).weekday() == 0:
+        raise SystemExit("no backtest on a Monday (the live refits run): try again tomorrow")
+    gate = holdout_gate()
+    if store is None:
+        from adatta.adapters.storage import make_store
+        from adatta.config import get_settings
+
+        store = make_store(get_settings())
+    if try_get(store, HOLDOUT_VERDICT) is not None:
+        raise SystemExit("O28's holdout read is stored; a verdict is never re-read")
+    cfg = c2_live.scoring_config()
+    if sorted(gate["seasons"]) != sorted(cfg.holdout_seasons):
+        raise SystemExit(f"the gate reads {gate['seasons']}, the holdout is {cfg.holdout_seasons}")
+    entry = claim_holdout(store, run_id, _git_sha(), gate)
+    print(f"D165 read {entry['rank']} of {gate['opening']}: interval {entry['interval']}",
+          flush=True)  # fmt: skip
+    key = ho.unlock_reread(store, run_id, gate["model"], gate["opening"])
+    conf = c2.load_config()
+    rows: list[dict[str, Any]] = []
+    refits: list[Step] = []
+    for bundle in bundles or list(conf.bundles):
+        leagues = c2.leagues_of(bundle, harness.load_config().bundles, conf)
+        print(f"{bundle} {gate['seasons']}", flush=True)
+        for step in steps(bundle, leagues, bt._load(leagues), gate["seasons"], key):
+            rows += score(step[1], step[0], cfg.max_goals)
+            refits.append(step)
+    pred = pl.DataFrame(rows)
+    v = judge_live(pred, gate)
+    jitters = [s[0].jitter for s in refits]
+    v["checks"].append({"check": "4 Hessian", "refits": len(jitters),
+                        "jittered": sum(j > 0 for j in jitters),
+                        "max_jitter": max(jitters, default=0.0), "pass": True})  # fmt: skip
+    rng = np.random.default_rng(laplace.SEED)
+    pick = rng.choice(len(refits), min(LEAKAGE_REFITS, len(refits)), replace=False)
+    bad = sum(leaks(refits[i][0], refits[i][2], refits[i][3], refits[i][4]) for i in pick)
+    v["checks"].append({"check": "5 leakage", "refits": len(pick), "leaks": int(bad),
+                        "pass": bad == 0})  # fmt: skip
+    res = {"decision": gate["decision"], "register": gate["register"], "run_id": run_id,
+           "read": entry, **v, "pass": bool(v["pass"]) and bad == 0,
+           "settings": {"scale": laplace.SCALE, "draws": laplace.DRAWS, "seed": laplace.SEED,
+                        "seasons": gate["seasons"]}}  # fmt: skip
+    out.mkdir(parents=True, exist_ok=True)
+    pred.write_parquet(out / "predictions.parquet")  # match level: local only, not in git
+    text = json.dumps(res, indent=1)
+    (out / "verdict.json").write_text(text)
+    store.put(HOLDOUT_VERDICT, text.encode())
+    return res
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(prog="python -m adatta.eval.c2_laplace")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -337,8 +436,13 @@ def main() -> None:
     r = sub.add_parser("read", help="O28's live read, once, on or after read_on")
     r.add_argument("--run-id", required=True)
     r.add_argument("--out", default="reports/c2_laplace/live")
+    h = sub.add_parser("holdout", help="D167: O28's checks on the eight's holdout, once")
+    h.add_argument("--run-id", required=True)
+    h.add_argument("--out", default="reports/c2_laplace/holdout")
     args = ap.parse_args()
-    if args.cmd == "read":
+    if args.cmd == "holdout":
+        res = holdout(args.run_id, Path(args.out))
+    elif args.cmd == "read":
         res = read(args.run_id, Path(args.out) / args.run_id)
     else:
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")

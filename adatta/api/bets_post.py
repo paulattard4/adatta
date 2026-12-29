@@ -189,11 +189,11 @@ def settled(bets: Sequence[sc.Bet], store: RawStore, now: datetime, tz: str, sen
     return {"bets": len(new), "matches": len({b.match_id for b in new}), "posts": len(msgs)}
 
 
-def _table(rows: Sequence[tuple[str, dict[str, Any]]], roi: bool) -> str:
-    head = f"{'':<8}{'Bets':>7}{'Won':>7}{'P/L':>9}" + (f"{'ROI':>8}" if roi else "")
+def _table(rows: Sequence[tuple[str, dict[str, Any]]], roi: bool, width: int = 8) -> str:
+    head = f"{'':<{width}}{'Bets':>7}{'Won':>7}{'P/L':>9}" + (f"{'ROI':>8}" if roi else "")
     lines = [head]
     for name, t in rows:
-        line = f"{name:<8}{t['n']:>7,}{t['won']:>7,}{_u(t['pl'], minus='-'):>9}"
+        line = f"{name:<{width}}{t['n']:>7,}{t['won']:>7,}{_u(t['pl'], minus='-'):>9}"
         if roi:
             line += f"{_u(100 * t['roi'], 1, minus='-') + '%':>8}"
         lines.append(line)
@@ -204,6 +204,26 @@ def _by_market(bets: Sequence[sc.Bet]) -> list[tuple[str, dict[str, Any]]]:
     rows = [("All", totals(bets))]
     rows += [(name, totals([b for b in bets if b.market == mk])) for mk, name in MARKETS]
     return [(n, t) for n, t in rows if t["n"] or n == "All"]
+
+
+DRAW_GAPS = ((0.0, 0.02, "Gap < 2"), (0.02, 0.05, "Gap 2-5"), (0.05, 2.0, "Gap 5+"))
+
+
+def draws(yesterday: Sequence[sc.Bet], every: Sequence[sc.Bet]) -> Payload:
+    """The draws on their own (owner, 2026-12-29): yesterday, to date with the page's 95%
+    interval, and to date by how far we were above the market (percentage points)."""
+    y = [b for b in yesterday if (b.market, b.selection) == ("1X2", "draw")]
+    a = [b for b in every if (b.market, b.selection) == ("1X2", "draw")]
+    rows = [("Yesterday", totals(y)), ("To date", totals(a))]
+    rows += [(name, totals([b for b in a if lo <= b.gap < hi])) for lo, hi, name in DRAW_GAPS]
+    t = totals(a)
+    ci = (f"To date ROI **{_pct(t['roi'])}**, 95% interval {_pct(t['lo'])} to {_pct(t['hi'])}"
+          if t["lo"] is not None else f"To date ROI **{_pct(t['roi'])}**")  # fmt: skip
+    rate = (f" · won {100 * t['won'] / t['n']:.1f}% against our "
+            f"{100 * sum(b.ours for b in a) / t['n']:.1f}% and the market's "
+            f"{100 * sum(b.market_p for b in a) / t['n']:.1f}%" if t["n"] else "")  # fmt: skip
+    return {"name": "🎯 Draws", "value": _table(rows, True, 10) + "\n" + ci + rate,
+            "inline": False}  # fmt: skip
 
 
 def daily(yesterday: Sequence[sc.Bet], every: Sequence[sc.Bet], day: date,
@@ -228,6 +248,7 @@ def daily(yesterday: Sequence[sc.Bet], every: Sequence[sc.Bet], day: date,
             fields.append({"name": "Best and worst", "value": best, "inline": False})
     else:
         fields.append({"name": "Yesterday", "value": "No settled bets.", "inline": False})
+    fields.append(draws(yesterday, every))
     start = f" (since {since.strftime('%-d %b %Y')})" if since else ""
     ci = (f"ROI **{_pct(a['roi'])}**, 95% interval {_pct(a['lo'])} to {_pct(a['hi'])}"
           if a["lo"] is not None else f"ROI **{_pct(a['roi'])}**")  # fmt: skip

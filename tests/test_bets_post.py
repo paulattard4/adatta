@@ -100,9 +100,9 @@ def test_daily_has_yesterday_best_worst_and_to_date() -> None:
         e["description"].startswith("2 bets · 1 won · **+1.00** units") and "⚠️" in e["description"]
     )
     names = [f["name"] for f in e["fields"]]
-    assert names == ["Yesterday", "Best and worst", "To date (since 11 Nov 2026)"]
+    assert names == ["Yesterday", "Best and worst", "🎯 Draws", "To date (since 11 Nov 2026)"]
     assert "▲ 🇪🇸 La Liga +2.00" in e["fields"][1]["value"]
-    assert "95% interval" in e["fields"][2]["value"]
+    assert "95% interval" in e["fields"][3]["value"]
     quiet = bp.daily([], [], date(2026, 12, 28), None, False)["embeds"][0]
     assert quiet["fields"][0]["value"] == "No settled bets." and quiet["color"] == bp.GREY
 
@@ -110,3 +110,18 @@ def test_daily_has_yesterday_best_worst_and_to_date() -> None:
 def test_the_day_is_the_readers() -> None:
     lo, hi = bp.day_range(date(2026, 7, 1), "Europe/Malta")
     assert lo == datetime(2026, 6, 30, 22, tzinfo=UTC) and hi - lo == timedelta(days=1)
+
+
+def test_draws_have_their_own_block_by_gap() -> None:
+    wide = bet(1, "1X2", "draw", True, 3.0).model_copy(update={"gap": 0.06})
+    narrow = bet(2, "1X2", "draw", False).model_copy(update={"gap": 0.01})
+    other = bet(3, "1X2", "home", True)
+    f = bp.draws([wide], [wide, narrow, other])
+    rows = f["value"].split("```")[1].strip().split("\n")
+    assert f["name"] == "🎯 Draws" and rows[1].split()[:3] == ["Yesterday", "1", "1"]
+    assert rows[2].split()[2:4] == ["2", "1"]  # to date: the two draws, not the home win
+    assert rows[3].split()[3] == "1" and rows[5].split()[2] == "1"  # under 2 points; 5 and over
+    assert "95% interval" in f["value"] and "won 50.0%" in f["value"]
+    names = [x["name"] for x in bp.daily([wide], [wide, narrow], date(2026, 12, 28), None,
+                                         False)["embeds"][0]["fields"]]  # fmt: skip
+    assert names == ["Yesterday", "🎯 Draws", "To date"]

@@ -3238,7 +3238,10 @@ plus a morning summary; the bets page's defaults; units only, no bankroll.
 - **Each morning** (`python -m adatta.api.bets_post daily`, in `discord.yml`'s 06:00 UTC
   matchday run): one embed, "📊 Bets · Mon 28 Dec 2026", coloured by yesterday's profit:
   yesterday's bets in the reader's day (DASHBOARD_TZ) as a table (all, 1X2, O/U 2.5, BTTS: bets,
-  won, profit, ROI), the best and worst league by flag, then every bet to date in the same table
+  won, profit, ROI), the best and worst league by flag, a draws block (owner, 2026-12-29: "add a
+  focus specifically on draws": yesterday, to date with its 95% interval, and to date by our gap
+  over the market, under 2, 2 to 5 and 5 points or more, with the draws' win rate against ours
+  and the market's), then every bet to date in the same table
   with the page's ROI and 95% interval (mean ± 1.96 sd/√n), and the goals-caution line while O17
   is unread.
 - **Webhook:** `BETS_WEBHOOK_URL` (a GitHub secret; off when unset). The repo is public: logs

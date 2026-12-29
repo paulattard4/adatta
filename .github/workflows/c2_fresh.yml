@@ -1,0 +1,136 @@
+# D170 (config/c2_fresh_gate.yml, register O61): O3 judged now. The full model, unchanged
+# from the c2 holdout, against Phase 1a on each of the eight C2 top flights alone, on their
+# 2026/27 matches (the fresh window), at the due look (look 1 kickoffs to 2026-12-28; look 2
+# to 2027-06-30, after 2027-07-07). Manual dispatch, once per look:
+#   claim  records the look as claimed by this run id before any refit (a second claim of
+#          the look is refused); never on a Monday.
+#   fit    each open bundle's weekly refits up to the look's end, in parts (backtest.run,
+#          unchanged), stored in R2 under fresh/d170/<look>/parts/<run id>/.
+#   plan   the refits failing R-hat, ESS or divergences; redo: each once at 4,000 draws and
+#          target_accept 0.99 (D128, as D166).
+#   judge  Phase 1a on the same plan and the per-league verdict at the look's interval,
+#          stored once in R2 (fresh/d170/<look>/verdict.json); never on a Monday.
+# Failed or timed-out jobs of THIS run may be rerun (same run id); never re-dispatched after
+# the claim succeeded without the owner.
+# The repo is public: logs carry metrics only; per-match rows stay in R2.
+# One backtest-type run at a time, never on a Monday: two runs together fill the account's
+# 20 job slots and starve the capture.
+name: c2_fresh
+on:
+  workflow_dispatch:
+    inputs:
+      parts:
+        description: "JSON list of pieces per bundle, K/N"
+        default: '["0/2","1/2"]'
+permissions:
+  contents: read
+concurrency:
+  group: c2_fresh
+  cancel-in-progress: false
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+  R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  R2_BUCKET: ${{ secrets.R2_BUCKET }}
+  STORAGE_BACKEND: r2
+jobs:
+  claim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: not on a Monday (the live refits run)
+        run: '[ "$(date -u +%u)" != 1 ] || { echo "no backtest on a Monday"; exit 1; }'
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: claim the due look (D170)
+        run: >-
+          uv run --frozen python -m adatta.eval.c2_fresh claim
+          --run-id ${{ github.run_id }} --commit ${{ github.sha }}
+          | tee -a "$GITHUB_STEP_SUMMARY"
+  fit:
+    needs: claim
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        bundle: ["portugal", "netherlands", "belgium", "austria", "scotland", "turkey", "czechia", "denmark"]
+        part: ${{ fromJSON(inputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: weekly refits up to the look's end (counts only)
+        run: >-
+          uv run --frozen --group model python -m adatta.eval.c2_fresh refit
+          --run-id ${{ github.run_id }} --bundle ${{ matrix.bundle }} --part ${{ matrix.part }}
+  plan:
+    needs: fit
+    if: ${{ !cancelled() && needs.fit.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      refits: ${{ steps.failing.outputs.refits }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: failing refits
+        id: failing
+        run: |
+          uv run --frozen python -m adatta.eval.c2_fresh failing \
+            --run-id ${{ github.run_id }} --parts '${{ inputs.parts }}' > plan.txt
+          head -n -1 plan.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "refits=$(tail -1 plan.txt)" >> "$GITHUB_OUTPUT"
+  redo:
+    needs: plan
+    if: ${{ needs.plan.outputs.refits != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.refits) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --group model
+      - name: redo once (D128, as D166)
+        env:
+          ONLY: ${{ matrix.only }}
+        run: >-
+          uv run --frozen --group model python -m adatta.eval.c2_fresh redo
+          --run-id ${{ github.run_id }} --bundle ${{ matrix.bundle }} --tag ${{ matrix.tag }}
+          --only "$ONLY"
+  judge:
+    needs: [plan, redo]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success'
+      && (needs.redo.result == 'success' || needs.redo.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: the judge does not land on a Monday
+        run: '[ "$(date -u +%u)" != 1 ] || { echo "no judge on a Monday"; exit 1; }'
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: O3's checks per league at the look's interval, once (metrics only)
+        run: >-
+          uv run --frozen python -m adatta.eval.c2_fresh judge
+          --run-id ${{ github.run_id }} --parts '${{ inputs.parts }}'
+          | tee -a "$GITHUB_STEP_SUMMARY"

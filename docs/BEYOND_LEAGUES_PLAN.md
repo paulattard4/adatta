@@ -10730,6 +10730,100 @@ they are one tier, so 35 units. Phase 1a against base rates, 1X2 log loss (negat
   them once, after
   2027-07-07, on matches to 30 June 2027 at 95.2% (Malta 97.6%).
 
+## O3 judged now: the full model on each of the eight C2 top flights (D170; drafted 2026-12-29 before any score, owner: "Draft O3's re-route"; approved 2026-12-29: "Approve D170", the recommended choice in each)
+
+### Why and what qualifies
+
+O3 (C2 step 5, D61) judges the full model (`phase1b_strength_open_xg`, the production spec)
+against the served Phase 1a on each of the eight C2 top flights alone, at two looks: June 2027
+on 2026/27 and June 2028 on both seasons, each at 97.5% (`config/c2_league_gate.yml`). No
+full-model score on 2026/27 exists (the C2 shadow, D54 (d), scored Phase 1a only).
+
+The challenger is the model the c2 holdout (2024/25, 2025/26) rejected for the eight
+together, unchanged. Under D165 rule 3 that verdict is never re-judged, and judging each
+league alone was chosen after the per-league holdout figures were seen, so the holdout cannot
+be read again for it. It goes to the **fresh window**: the eight leagues' 2026/27 matches,
+which no read has touched (D167 read the holdout; D169's leagues are others).
+
+### The read
+
+- **Forecasts:** both models' weekly refits replayed as of each Monday of 2026/27 by the
+  walk-forward backtest, the same weekly plan as the holdout, scored to 20 goals (D53).
+  Nothing live is read.
+- **Checks:** `config/c2_league_gate.yml` unchanged: each league alone; routes 1, 2 and 2T at
+  the look's interval; no league x market segment more than 1.0% worse (point); 1X2 ECE per
+  outcome within its noise floor; the inference gates on its refits; runtime.
+- **Size today** (finished 2026/27 matches; warm ones slightly fewer): Portugal 138,
+  Netherlands 151, Belgium 144, Austria 96, Scotland 117, Turkey 144, Czechia 142, Denmark
+  102; 1,034 in all. To 30 June 2027 (fixtures stored so far): 306, 306, 306, 132, 198, 306,
+  240, 132, plus Austria's, Scotland's and Denmark's later rounds.
+- **Detectable 1X2 log loss gain** (80% power, each league's dev spread, C2 step 5's table):
+
+  | League | Today, at 99.48% | Season, at 95.20% |
+  |---|---|---|
+  | Portugal | 1.8% | 1.0% |
+  | Belgium | 2.2% | 1.2% |
+  | Czechia | 2.3% | 1.4% |
+  | Scotland | 2.5% | 1.5% |
+  | Netherlands | 2.6% | 1.4% |
+  | Turkey | 3.1% | 1.6% |
+  | Denmark | 3.1% | 2.1% |
+  | Austria | 4.4% | 2.9% |
+
+- **Pass chance, honestly small.** On dev the full model was level on 1X2 (pooled -0.09%;
+  -0.60% in 2023/24, the xG season) and better on totals (about -0.5%). Route 2's and 2T's
+  upper bounds must be under +0.10%, which no single league can reach on one season. So a
+  league passes only through route 1 with a gain of the sizes above. If 2023/24's gains
+  hold: Turkey (-2.14% that season) about 2 in 5 today and near certain at the season's
+  end; the others under 1 in 10 today and about 1 in 5 to 2 in 5 at the season's end.
+- **Cost:** the c2 holdout's refits took 55 hours of compute for two seasons (32 jobs, 5
+  hours on GitHub in parallel). Look 1 is about a quarter of that, some 14 hours: 2-4 hours
+  on GitHub; look 2 about half. No API requests, no money. Not on a Monday, one backtest-type
+  run at a time.
+
+### After the read
+
+- A league that passes is served on the full model from the next Monday refit, after its own
+  serving check (the gate's rule); its label follows its checks.
+- A league that fails stays on Phase 1a; a different challenger may still be judged for it
+  under D165 (on the fresh window's later matches only if not already read for it).
+
+### Owner choices
+
+1. **Looks:** (a) two looks, D135's O'Brien-Fleming boundary as D169: today's matches
+   (kickoffs to 2026-12-28) at 99.48%, then every 2026/27 match to 2027-06-30 at 95.20%,
+   read after 2027-07-07; a league that passes look 1 is closed; the June 2028 look is
+   dropped and 2027/28 monitors only (D165 rule 6). (b) One read after 2027-07-07 on the
+   whole 2026/27 season at 95%: the most power, nothing today. (c) As registered: June 2027
+   and June 2028 at 97.5%.
+2. **Where it runs:** (a) on GitHub, as the c2 holdout did, in parallel parts. (b) On this
+   computer, 4 workers: most of a day.
+
+### Built 2026-12-29, not run
+
+- **Gate:** `config/c2_fresh_gate.yml`, written before any score: `config/c2_league_gate.yml`'s
+  routes and safeguards per league, unchanged, at D135's two looks (99.48%, then 95.20%).
+  Spelt out before any score: the ECE noise floor is the 95th percentile of 2,000 draws of
+  outcomes from the full model's own forecasts; the inference gates are R-hat <= 1.01, bulk
+  and tail ESS >= 400 and 0 divergences after one redo (D166's rule: the parts carry no
+  per-chain divergences); runtime is every refit's fit within 60 minutes (spec §12.3).
+  Register O61; O3's last cell notes the re-route.
+- **Code:** `adatta/eval/c2_fresh.py` (claim, refit, failing, redo, judge, counts) and
+  `.github/workflows/c2_fresh.yml`, as D166's stages. The refits are `backtest.run` and
+  Phase 1a is `backtest.phase1a_on_grid`, both called unchanged; targets kick off, and are
+  forecast, before the look's end; the two must score the same (match, as_of) pairs or there
+  is no verdict. The claim is stored before any refit and a look is claimed once; a league
+  that passes look 1 is closed; never on a Monday.
+- **Look 1's size (counts, no score):** 1,034 targets, 140 weekly refits (16-19 per bundle);
+  about 12 hours of compute, 1-2 hours on GitHub in 16 parts.
+- **Tests:** `tests/test_c2_fresh.py` (the looks, one claim per look, look 2 judging only the
+  failed leagues, each route and safeguard, the trim and the redo, a metrics-only summary).
+- **Rehearsal (dev, unsealed):** the judge's steps on a stored full-model dev part (Scotland
+  2019, 12 targets, 2 refits): Phase 1a on the same plan scored exactly the same pairs, and
+  the verdict built. The full model cannot be fitted on this computer (the model group's
+  jaxlib has no wheel for it, so no PyMC here), so choice 2 (b) was never open; the refits
+  run on GitHub only, through the same `backtest.run` call the holdout and D166 used.
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16; done):** Phase 3 came next. Stage A finished the A1 run and A2,

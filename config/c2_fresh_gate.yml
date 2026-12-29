@@ -1,0 +1,64 @@
+# D170: O3 judged now, on the fresh window (docs/BEYOND_LEAGUES_PLAN.md "O3 judged now";
+# register O61). Approved 2026-12-29 (owner: "Approve D170"), the recommended choice in each:
+# (1) (a) two looks; (2) (a) on GitHub. Written before any full-model score on 2026/27, and
+# never edited after look 1's claim.
+#
+# Why it qualifies (D165 rule 3): the challenger is the full model the c2 holdout (2024/25,
+# 2025/26) rejected for the eight together, unchanged (the production spec,
+# phase1b_strength_open_xg); judging each league alone was chosen after that holdout's
+# per-league figures were seen. The holdout is not read again for it; it is judged on the
+# fresh window: the eight top flights' 2026/27 matches, which no read has touched.
+#
+# Forecasts: the production weekly walk-forward (`backtest.run`, unchanged) on season 2026,
+# targets the top-flight matches kicking off before the look's end, refits as of each Monday
+# up to then; every refit failing R-hat, ESS or divergences redone once at target_accept
+# 0.99 and 4,000 draws (D128, as D166). Phase 1a (`backtest.phase1a_on_grid`, unchanged) on
+# the same refit plan; the two must score the same (match, as_of) pairs or there is no
+# verdict. Warm matches only.
+#
+# Checks: config/c2_league_gate.yml's, unchanged, per league alone (nothing pooled decides
+# anything), with the look's interval in place of its 97.5%:
+#   route 1  1X2 log loss and RPS, each paired interval wholly below 0;
+#   route 2  both better on the point estimate, each upper bound under +margin (relative);
+#   route 2T total CRPS and OU2.5 log loss better on the point estimate with upper bounds
+#            under +margin, 1X2 log loss and RPS no worse (point), the ECE of each 1X2
+#            outcome and of OU2.5 within +ece_2t_tolerance of Phase 1a's;
+# and every safeguard:
+#   segments  no segment metric worse than max_segment_rel_worse on the point estimate;
+#   ece       each 1X2 outcome's ECE within its noise floor: the ece_quantile of the ECE when
+#             outcomes are drawn ece_sims times from the full model's own forecasts (10 bins,
+#             as phase2.ece);
+#   inference every refit of the league's bundle passing R-hat <= 1.01, bulk and tail ESS
+#             >= 400 and 0 divergences after the redo (the parts carry no per-chain
+#             divergences, so D166's rule, not D135's allowance);
+#   runtime   every refit's fit within runtime_max_s (spec §12.3: 30 to 60 minutes a league).
+# A league passes on any route with every safeguard. A league with no warm match fails.
+#
+# Looks (D165 rule 5, D135's O'Brien-Fleming boundary for two looks, two-sided 5%): look 1 on
+# kickoffs to 2026-12-28 at z 2.797 (99.48%); look 2 on kickoffs to 2027-06-30 at z 1.977
+# (95.20%), read after 2027-07-07. A league that passes look 1 is closed; look 2 judges only
+# those that failed it, on every match to its end. O3's June 2028 look is dropped; 2027/28
+# monitors only (D165 rule 6).
+#
+# Detectable 1X2 log loss gain (80% power, each league's dev spread, C2 step 5's table): look 1
+# 1.8% (Portugal) to 4.4% (Austria); look 2 1.0% to 2.9%. On dev the full model was level on
+# 1X2 (pooled -0.09%; -0.60% in 2023/24, the xG season) and better on totals (about -0.5%).
+# Route 2's and 2T's +0.10% upper bounds are out of one league's reach on one season, so in
+# practice a league passes on route 1. If 2023/24's gains hold, Turkey (-2.14% that season)
+# about 2 in 5 at look 1; the others under 1 in 10, about 1 in 5 to 2 in 5 at look 2.
+#
+# On a pass: the league is served on the full model from the next Monday refit, after its own
+# serving check (C2 step 5 (d)); a fail stays on Phase 1a.
+c2_fresh:
+  decision: D170
+  register: O61
+  gate: config/c2_league_gate.yml
+  season: 2026
+  looks:
+    - {name: look1, opens_after: "2026-12-29", final_by: "2026-12-28"}
+    - {name: look2, opens_after: "2027-07-07", final_by: "2027-06-30"}
+  redo_draws: 4000
+  redo_target_accept: 0.99
+  ece_sims: 2000
+  ece_quantile: 0.95
+  runtime_max_s: 3600

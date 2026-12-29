@@ -10824,6 +10824,74 @@ which no read has touched (D167 read the holdout; D169's leagues are others).
   jaxlib has no wheel for it, so no PyMC here), so choice 2 (b) was never open; the refits
   run on GitHub only, through the same `backtest.run` call the holdout and D166 used.
 
+### Look 1 read 2026-12-29: Turkey passes, the other seven fail
+
+Run 52561685663 (commit 35ab20d): claim, 16 refit parts, no refit failing the gates (redo
+skipped), judge at 17:47 UTC. 1,034 warm matches, kickoffs to 2026-12-28, 140 refits, at
+99.48%. Full model minus Phase 1a, relative:
+
+| League | n | 1X2 log loss | RPS | O/U 2.5 | total CRPS | Result |
+|---|---|---|---|---|---|---|
+| Turkey 203 | 144 | -5.30% [-10.12, -0.47] | -7.63% [-15.09, -0.18] | -1.11% | -1.04% | **pass** (routes 1, 2; every safeguard) |
+| Austria 218 | 96 | -3.82% [-10.74, +3.09] | -6.06% | -2.18% | -3.20% | no route |
+| Czechia 345 | 142 | -1.27% [-4.29, +1.74] | -1.81% | -0.70% | -0.38% | no route |
+| Portugal 94 | 138 | -0.62% [-3.87, +2.63] | -0.83% | -1.05% | -1.17% | no route; away ECE 0.140 over its floor 0.131 |
+| Belgium 144 | 144 | -0.13% [-3.90, +3.64] | -0.29% | -1.00% | -1.38% | no route; home ECE 0.149 over 0.141 |
+| Netherlands 88 | 151 | +0.48% [-3.65, +4.60] | +0.61% | -0.65% | -0.66% | no route |
+| Scotland 179 | 117 | +1.29% [-1.57, +4.16] | +1.90% | -0.83% | -1.10% | no route; 1X2 segments +1.29% and +1.90%; away ECE 0.162 over 0.142 |
+| Denmark 119 | 102 | +1.72% [-1.96, +5.39] | +4.08% | -1.85% | -1.47% | no route; 1X2 segments +1.72% and +4.08% |
+
+- Turkey: BTTS +0.09%; its 1X2 ECE per outcome 0.082 / 0.076 / 0.086 against floors of
+  0.138 / 0.128 / 0.129 (Phase 1a 0.087 / 0.101 / 0.085); all 17 refits pass the gates and
+  the runtime. The gain is larger than dev's (-0.58%; -2.14% in the xG season).
+- Totals: the full model is better on O/U 2.5 and total CRPS in all eight on the point
+  estimate (-0.4% to -3.2%), as on dev, but no league can show it at this size.
+- Verdict stored once (`fresh/d170/look1/verdict.json`; `reports/c2_fresh/look1/verdict.json`,
+  metrics only).
+
+**What follows:**
+- Turkey is closed at look 1 and moves to the full model once its serving is built and its
+  serving check passes (C2 step 5 (d)): the full model's weekly live refit for the turkey
+  bundle on GitHub, intervals, Model check "full model". Built the same day (below).
+- The other seven stay on Phase 1a; look 2 judges them once, after 2027-07-07, on every
+  2026/27 match to 30 June 2027 at 95.20%.
+
+### Turkey's serving built 2026-12-29 (owner: "Build Turkey's serving")
+
+- **Refits** (`adatta/model/c2_full_live.py`, serve.yml's c2 job): every Monday 00:00 UTC
+  the production spec is refitted for each bundle whose top flight passed a D170 look and
+  whose serving check passed, exactly as the read refitted it: `c2.observable` training
+  rows, the same NUTS fitter and the read's draw cache (a refit the read made is reused).
+  A `model_run` row (component `c2_full`, window live) records each; R-hat, ESS,
+  divergences and the gate's 60-minute runtime limit decide whether it is served. Mondays
+  only, as the read's weekly grid; the read's Turkey refits took 7-12 minutes, so the c2
+  job's limit went from 60 to 90 minutes.
+- **Serving check** (C2 step 5 (d), stored once at `fresh/d170/serving/turkey.json`, report
+  `reports/c2_fresh/serving/turkey.json`): serving's code path on the read's stored draws
+  reproduced all 144 of the read's Turkey forecasts over its 17 refits, with the same
+  training rows: largest difference 5.0e-16 on 1X2, over/under 2.5 and BTTS (limit 1e-9),
+  largest tail beyond 20 goals 5.5e-9 (limit 1e-4), coherence 2.2e-16. Passed. (Recorded
+  commit `35ab20d-dirty`: the build was not committed yet.)
+- **Forecasts** (`adatta/sim/c2_full_serve.py`, in the capture tick before C2's baseline):
+  every market of the posterior draws at 20 goals a side, each with its 90% credible
+  interval; half-time markets at the league's share (D158). A fixture whose last forecast
+  came from the baseline gets a fresh one from the full model's refit at once (a "refit"
+  milestone); new fixtures follow the milestones. The baseline path skips a league the full
+  model serves; until its first passing refit, Turkey stays on Phase 1a.
+- **Labels** (`market_status.full_model`): the 1X2 checked (passed the read); over/under and
+  BTTS checked (the read's segment safeguard held over/under 2.5, BTTS and total goals
+  within 1% of the checked Phase 1a); every other market not checked.
+- **Pages:** the match page and fixture list show Model "full model · results and xG",
+  intervals, and stability "passed its fresh-window read"; coverage shows the full model
+  (or "moves to the full model at its first checked weekly refit" until then).
+- **Live reads kept whole:** D110's (O17) and D154's (O49) live reads rebuild each served C2
+  forecast from its Phase 1a refit; a match served by the full model is now counted apart
+  ("full_model") and left out, as both adjust Phase 1a. Turkey's Phase 1a refits continue
+  (C2's Laplace shadow and the D157 ranges keep their scope), and D157's served drift
+  ranges stop for Turkey from the switch.
+- **When:** Turkey's next match is 15 January 2027; the first full-model refit is due with
+  Monday 4 January's serve run, once this is pushed.
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16; done):** Phase 3 came next. Stage A finished the A1 run and A2,

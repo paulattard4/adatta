@@ -8,13 +8,18 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
+import numpy as np
 from sqlalchemy.orm import Session
 
 from adatta.api import schemas as sc
 from adatta.api import views as v
 from adatta.db import models
 from adatta.eval import c2, harness
+from adatta.model import backtest as bt
+from adatta.model import c2_full_live as c2fl
 from adatta.model import c2_live
+from adatta.model import horizon as hz
+from adatta.sim import c2_full_serve as c2fs
 from adatta.sim import c2_serve as cs
 from adatta.sim import complete, derived, market_status, serve
 from adatta.sim import playoff_trial as pt
@@ -222,6 +227,78 @@ def _retested(ctx: v.Context) -> dict[int, dict[str, Any]]:
     return got[1]
 
 
+FULL_UNAVAILABLE = [x for x in UNAVAILABLE if x.panel not in ("Intervals", "Half-time markets",
+                                                                 "Squad")]  # fmt: skip
+
+
+def full_confidence(m: v.MatchRow, run: models.ModelRun | None, refit: serve.Refit | None,
+                    fresh: sc.Freshness, warmup: int,
+                    caps: list[models.CompetitionSourceCapability],
+                    ) -> list[sc.Component]:  # fmt: skip
+    """D170: a C2 top flight served on the full model after passing its fresh-window read."""
+    out = [sc.Component(key="model", label="Model", status="ok",
+                        value="full model · results and xG",
+                        detail=c2fs.LABEL.rstrip(".") + ": every probability with its 90% "
+                               "credible interval.")]  # fmt: skip
+    if refit is None or run is None:
+        out.append(
+            sc.Component(
+                key="history",
+                label="Historical data strength",
+                status="missing",
+                value="no refit",
+                detail=cs.NO_REFIT,
+            )
+        )
+    else:
+        counts = np.bincount(np.concatenate([refit.fd.home, refit.fd.away]),
+                             minlength=len(refit.fd.team_ids))  # fmt: skip
+        n_of = {int(t): int(counts[j]) for j, t in enumerate(refit.fd.team_ids)}
+        cold = [n for n, t in ((m.home, m.home_id), (m.away, m.away_id))
+                if n_of.get(int(t), 0) < warmup]  # fmt: skip
+        out.append(sc.Component(
+            key="history", label="Historical data strength",
+            status="limited" if cold else "ok",
+            value=f"{run.manifest.get('n_train', '?')} matches, top flight and second tier",
+            detail=(f"Cold start: {', '.join(cold)} with fewer than {warmup} matches in the "
+                    "training window." if cold else
+                    "Both sides have a full history in the training window."),
+        ))  # fmt: skip
+    out.append(v.capability_component(caps))
+    out.append(sc.Component(key="lineup", label="Lineup certainty", status="not_modelled",
+                            value="team level",
+                            detail="The full model uses results and xG, not lineups."))  # fmt: skip
+    ok = run is not None and run.status == "ok"
+    out.append(sc.Component(
+        key="stability", label="Model stability", status="ok" if ok else "limited",
+        value="passed its fresh-window read · full model",
+        detail="The full model passed its read against Phase 1a on this season's matches "
+               "(D170): 1X2 log loss and RPS better, calibration, segment and inference "
+               "checks held; the 1X2, over/under and BTTS checked, the other markets not.",
+    ))  # fmt: skip
+    if fresh.refit_as_of is None:
+        out.append(sc.Component(key="freshness", label="Data freshness", status="missing",
+                                value="no refit", detail=cs.NO_REFIT))  # fmt: skip
+    else:
+        out.append(sc.Component(
+            key="freshness", label="Data freshness", status="stale" if fresh.stale else "ok",
+            value=f"refit {fresh.age_days:.1f} d old",
+            detail=f"Forecast from the full model's refit as of {fresh.refit_as_of:%Y-%m-%d}.",
+        ))  # fmt: skip
+    return v.checklist(out)
+
+
+_REFITS: dict[int, serve.Refit] = {}  # stored refits never change once written
+
+
+def _refit(ctx: v.Context, run: models.ModelRun | None) -> serve.Refit | None:
+    if run is None:
+        return None
+    if run.model_run_id not in _REFITS:
+        _REFITS[run.model_run_id] = serve.load_refit(ctx.store, run)
+    return _REFITS[run.model_run_id]
+
+
 def _fit(ctx: v.Context, run: models.ModelRun | None, cache: dict[int, c2_live.Fit]
          ) -> c2_live.Fit | None:  # fmt: skip
     if run is None:
@@ -270,13 +347,14 @@ def _groups(session: Session, ctx: v.Context, now: datetime, start: datetime, en
     proj = v._projections(session, [r.match_id for r in rows], v.HEADLINE_MARKETS)
     caps = v._capabilities(session, {r.season_id for r in rows})
     runs, _ = cs.latest(session, now, fam)
+    full = c2fs.active(session, ctx.store, now) if fam.name == "c2" else {}  # D170
     warmup = harness.load_config().min_warmup_matches
     out: dict[int, sc.CompetitionGroup] = {}
     for r in rows:
         if r.league_id not in tops:
             continue
         bundle = tops[r.league_id]
-        run = runs.get(bundle)
+        run = full[r.league_id][1] if r.league_id in full else runs.get(bundle)
         fresh = v._freshness(bundle, run, now)
         g = out.get(r.competition_id)
         if g is None:
@@ -294,9 +372,12 @@ def _groups(session: Session, ctx: v.Context, now: datetime, start: datetime, en
             team_level=r.team_level,
             headline=_headline(ms := v._latest_milestone(by_ms), by_ms[ms]) if by_ms else None,
             no_projection_reason=None if by_ms else why,
-            confidence=confidence(r, run, _fit(ctx, run, _FITS), fresh,
-                                  champs.get(r.league_id), warmup, now, caps[r.season_id],
-                                  fam.label, fam.name, _retested(ctx).get(r.league_id)),
+            confidence=(full_confidence(r, run, _refit(ctx, run), fresh, warmup,
+                                        caps[r.season_id])
+                        if r.league_id in full else
+                        confidence(r, run, _fit(ctx, run, _FITS), fresh,
+                                   champs.get(r.league_id), warmup, now, caps[r.season_id],
+                                   fam.label, fam.name, _retested(ctx).get(r.league_id))),
         ))  # fmt: skip
     trial = [r for r in rows if r.league_id in tops and fam.name in pt.TRIAL_FAMILIES
              and scoped[r.match_id].reason in pt.PLAYOFF_REASONS]  # fmt: skip
@@ -330,6 +411,8 @@ def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Heade
     run = None
     if milestones and milestones[-1].model_run_id is not None:
         run = session.get(models.ModelRun, milestones[-1].model_run_id)
+    if run is not None and run.component == c2fl.COMPONENT:  # D170: served on the full model
+        return _full_view(session, ctx, m, header, now, bundle, milestones, run)
     runs, _ = cs.latest(session, now, fam)
     serving = runs.get(bundle)
     fresh = v._freshness(bundle, run or serving, now)
@@ -394,5 +477,56 @@ def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Heade
                      if milestones and any(x.prob.drift for x in milestones[-1].selections)
                      else UNAVAILABLE),
         half_coherence=half_coh,
+        half_reason=None if half_coh is not None else HALF_REASON,
+    )  # fmt: skip
+
+
+def _full_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Header,
+               now: datetime, bundle: str, milestones: list[sc.Milestone],
+               run: models.ModelRun) -> sc.MatchView:  # fmt: skip
+    """D170: a match whose latest forecast came from the full model's refit: the posterior-mean
+    matrix of its draws, checked against the served rows."""
+    refit = _refit(ctx, run)
+    assert refit is not None
+    cfg, spec = c2fl.setup()
+    goals = bt.scoring_config(cfg, bundle).max_goals
+    season = session.get(models.Season, m.season_id)
+    fx = serve.Fixture(m.match_id, v._utc(m.kickoff), m.league_id, m.home_id, m.away_id,
+                       season.year if season is not None else None)  # fmt: skip
+    walk = hz.Walk(spec.seed, spec.structure) if spec.widen else None
+    draws, lam, mu_ = serve.fixture_scored(refit.draws, refit.fd, [fx], goals, walk)[0]
+    mat = draws.mean(axis=0)
+    last = milestones[-1]
+    served = {(s_.market, s_.line, s_.selection): s_.prob.p for s_ in last.selections}
+    again = {k: float(x.mean()) for k, x in serve.market_draws(draws).items()}
+    again.update({k: float(p) for k, p in derived.probs(mat).items()})
+    pr = session.get(models.ProjectionRun, last.projection_run_id)
+    share = ((pr.component_versions or {}).get(bundle, {}).get(complete.SHARES_KEY, {})
+             .get(str(m.league_id)) if pr is not None else None)  # fmt: skip
+    halves = {k: p for k, p in served.items() if k[0] in market_status.HALF}
+    half_coh: sc.Coherence | None = None
+    if share is not None and halves:
+        half = complete.half(draws, (float(share[0]), float(share[1])))
+        hdiff = max(abs(float(half[k].mean()) - p) for k, p in halves.items())
+        half_coh = sc.Coherence(milestone=last.milestone, coherent=hdiff <= v.COHERENCE_TOL,
+                                max_abs_diff=hdiff)  # fmt: skip
+    diff = max((abs(again[k] - p) for k, p in served.items() if k not in halves and k in again),
+               default=0.0)  # fmt: skip
+    coh = sc.Coherence(milestone=last.milestone, coherent=diff <= v.COHERENCE_TOL,
+                       max_abs_diff=diff)  # fmt: skip
+    k = v.SHOWN_GOALS + 1
+    cells = [[sc.Prob(p=float(mat[i, j]), point=True) for j in range(k)] for i in range(k)]
+    matrix = sc.ScoreMatrix(max_shown=v.SHOWN_GOALS, cells=cells,
+                            rest=sc.Prob(p=float(1.0 - mat[:k, :k].sum()), point=True),
+                            tail_mass=c2fl.tails(lam, mu_, goals), max_goals=goals)  # fmt: skip
+    fresh = v._freshness(bundle, run, now)
+    warmup = harness.load_config().min_warmup_matches
+    return sc.MatchView(
+        generated_at=now, header=header, freshness=fresh,
+        confidence=full_confidence(m, run, refit, fresh, warmup,
+                                   v._capabilities(session, {m.season_id})[m.season_id]),
+        milestones=milestones, matrix=matrix if coh.coherent else None,
+        decomposition=[], coherence=coh, no_projection_reason=None, squad=None,
+        unavailable=FULL_UNAVAILABLE, half_coherence=half_coh,
         half_reason=None if half_coh is not None else HALF_REASON,
     )  # fmt: skip

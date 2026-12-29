@@ -141,6 +141,10 @@ NOT_SERVED = {
 BLENDED = ("Failed its holdout: Phase 1a blended with the league's base rates (model weight "
            "{w:.2f}, fitted on dev seasons), every market labelled failed (D158); being "
            "improved.")  # fmt: skip
+FULL = ("The full model (Phase 1b's production spec, results and xG), with intervals: passed "
+        "its fresh-window read against Phase 1a (D170).")  # fmt: skip
+FULL_WAITING = ("Passed its fresh-window read (D170): moves to the full model at its first "
+                "checked weekly refit; Phase 1a point fits until then.")  # fmt: skip
 RETESTED = ("Failed its holdout, then passed its retest on the matches after it (D169): "
             "Phase 1a alone, no base-rate blend; the 1X2 checked, each goals market as its "
             "retest judged it.")  # fmt: skip
@@ -342,6 +346,7 @@ def _gather(session: Session, cov: Coverage, now: datetime) -> dict[str, Any]:
         "waves": waves,
         "blended": blended,
         "retested": _retested(cov.ctx.store),
+        "full": _full(session, cov.ctx.store),
         "members": members,
         "c2": c2.load_config().bundles,
         "tier2": tier2_leagues(),
@@ -423,6 +428,20 @@ def _retested(store: Any) -> dict[int, dict[str, Any]]:
         return {}
 
 
+def _full(session: Session, store: Any) -> dict[int, bool]:
+    """D170's passed C2 top flights -> whether the full model serves them yet."""
+    from datetime import UTC, datetime
+
+    from adatta.model import c2_full_live
+    from adatta.sim import c2_full_serve
+
+    try:
+        on = c2_full_serve.active(session, store, datetime.now(UTC))
+        return {lg: lg in on for lg in c2_full_live.passed(store)}
+    except Exception:  # a store without the ledger: the page still shows
+        return {}
+
+
 def _serving(c: Comp, group: str, d: dict[str, Any], bundles: dict[str, list[int]],
              ) -> tuple[str | None, sc.OpsChampion | None, str]:  # fmt: skip
     """(bundle, the champion row, what serves it)."""
@@ -455,6 +474,9 @@ def _serving(c: Comp, group: str, d: dict[str, Any], bundles: dict[str, list[int
     for b, ids in d["c2"].items():
         if ref in [int(x) for x in ids[1:]]:
             return b, None, NOT_SERVED["C2 second tiers"]
+        if ref == int(ids[0]) and ref in d.get("full", {}):  # D170
+            ch = d["champs"].get(("C2", b))
+            return b, ch, (FULL if d["full"][ref] else FULL_WAITING)
         if ref == int(ids[0]):
             ch = d["champs"].get(("C2", b))
             return b, ch, (f"Phase 1a point fits ({ch.model}): the full model was not proven "

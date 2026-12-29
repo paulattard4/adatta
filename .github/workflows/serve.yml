@@ -186,7 +186,7 @@ jobs:
     needs: refit
     if: ${{ always() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90  # D170: the full-model refits add about 7-12 minutes a bundle
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -199,6 +199,12 @@ jobs:
         run: >-
           uv run --frozen --group model python -m adatta.model.c2_refits refit
           ${AS_OF:+--as-of "$AS_OF"}
+      - name: C2 full-model refits (D170)
+        # the C2 top flights that passed O3's fresh-window read, once their serving check is
+        # stored: this Monday's production-spec NUTS refit (a refit the read made is reused);
+        # about 5 minutes each. Nothing is due for a bundle until its check has passed.
+        if: ${{ success() || failure() }}
+        run: uv run --frozen --group model python -m adatta.model.c2_full_live refit
       - name: C2 Laplace draws beside the refits (D125, shadow only)
         # config/c2_laplace_gate.yml: from the week before its window opens; seconds each
         run: uv run --frozen --group model python -m adatta.model.c2_laplace_live draws

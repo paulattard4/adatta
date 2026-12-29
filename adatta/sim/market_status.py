@@ -108,3 +108,13 @@ def women(market: str, line: float | None, verdict: dict[str, object] | None) ->
         "BTTS" if market == "BTTS" else None  # fmt: skip
     got = labels.get(name) if name else None
     return {"checked": CHECKED, "failed": FAILED}.get(str(got), NOT_CHECKED)
+
+
+def full_model(market: str, line: float | None) -> str:
+    """D170: a C2 top flight served on the full model after passing its fresh-window read. The
+    1X2 passed the read; over/under and BTTS are checked (the read's segment safeguard held
+    over/under 2.5, BTTS and total goals within 1% of the checked Phase 1a); the rest not
+    checked."""
+    if market == "1X2" or _key(market, line) in _goals():
+        return CHECKED
+    return NOT_CHECKED

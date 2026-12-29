@@ -205,7 +205,7 @@ def live_rows(session: Any, store: Any, item: Bundle, pair: gle.Pair, gate: dict
     if "target" in t.columns:
         t = t.filter(pl.col("target"))
     served = gle.served_rows(session, t["match_id"].to_list(), gate["milestone"])
-    count = {"finished": 0, "no_forecast": 0, "blended": 0, "cold": 0}
+    count = {"finished": 0, "no_forecast": 0, "blended": 0, "full_model": 0, "cold": 0}
     refits: dict[int, gle.Refit] = {}
     for r in t.iter_rows(named=True):
         count["finished"] += 1
@@ -215,6 +215,9 @@ def live_rows(session: Any, store: Any, item: Bundle, pair: gle.Pair, gate: dict
             continue
         if str(r["league_id"]) in (cv[item.bundle].get(c2_serve.BLEND_KEY) or {}):
             count["blended"] += 1
+            continue
+        if "full_model" in cv[item.bundle]:  # D170: served on the full model, not Phase 1a
+            count["full_model"] += 1
             continue
         rid = int(cv[item.bundle]["model_run_id"])
         if rid not in refits:
@@ -267,7 +270,10 @@ def read(look: int, run_id: str, out: Path, now: datetime | None = None) -> dict
     with get_session() as session:
         items = [i for i in bundles(session, gate) if i.group in groups]
         for group, p in sorted(groups.items()):
-            s, counts = gle.Scored(), {"finished": 0, "no_forecast": 0, "blended": 0, "cold": 0}
+            s, counts = (
+                gle.Scored(),
+                {"finished": 0, "no_forecast": 0, "blended": 0, "full_model": 0, "cold": 0},
+            )
             for item in (i for i in items if i.group == group):
                 c = live_rows(session, store, item, (int(p["days"]), int(p["k"])), gate,
                               gle._date(g["to"]), s)  # fmt: skip

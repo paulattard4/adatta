@@ -267,7 +267,7 @@ def _c2_projector(session: Session, settings: Any) -> Any:
     family's latest passing live refit, for the leagues recorded as champion. Numpy only."""
     from adatta.eval.baseline import _file_hash, _git_sha
     from adatta.model import c2_live
-    from adatta.sim import c2_serve, cup5_serve, cup_serve
+    from adatta.sim import c2_full_serve, c2_serve, cup5_serve, cup_serve
 
     store = make_store(settings)
     manifest = {"git_commit": _git_sha(), "lockfile_hash": _file_hash("uv.lock"),
@@ -276,6 +276,13 @@ def _c2_projector(session: Session, settings: Any) -> Any:
     def run(now: datetime) -> c2_serve.Report:
         """Every baseline family (C2, then Phase 6 wave A, D103), one report."""
         out = c2_serve.Report()
+        # D170: the C2 top flights that passed O3's fresh-window read, on the full model's
+        # refits once checked (nothing until then); c2_serve then skips them
+        r = c2_full_serve.run_projection(session, store, manifest, now=now)
+        for k, n in r.written.items():
+            out.written[f"full_{k}"] = out.written.get(f"full_{k}", 0) + n
+        out.problems += r.problems
+        out.projection_run_id = r.projection_run_id or out.projection_run_id
         for fam in c2_serve.families():
             r = c2_serve.run_projection(session, store, manifest, now=now, family=fam)
             for k, n in r.written.items():

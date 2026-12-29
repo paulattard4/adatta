@@ -220,6 +220,11 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
     report = Report()
     fconf, bundle_of, _ = fam.projected(session)
     conf = conf or fconf
+    if fam.name == C2.name:  # D170: a top flight on the full model leaves the baseline path
+        from adatta.sim import c2_full_serve
+
+        for lg in c2_full_serve.active(session, store, now):
+            bundle_of.pop(lg, None)
     if not bundle_of:
         return report
     fixtures, report.problems = upcoming(session, sorted(bundle_of), now, conf)

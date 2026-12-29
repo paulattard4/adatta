@@ -494,7 +494,7 @@ def live_rows(session: Session, store: RawStore, group: str, pair: Pair, gate: d
 
     cfg = harness.load_config() if group == "five" else c2_live.scoring_config()
     lag = cfg.result_available_after_hours
-    out, count = Scored(), {"finished": 0, "no_forecast": 0, "cold": 0}
+    out, count = Scored(), {"finished": 0, "no_forecast": 0, "cold": 0, "full_model": 0}
     for bundle, leagues in bundles_of(group).items():
         df = bt._load(leagues)
         t = df.filter((pl.col("season") == gate["season"]) & (pl.col("kickoff") < end)
@@ -508,6 +508,9 @@ def live_rows(session: Session, store: RawStore, group: str, pair: Pair, gate: d
             cv, probs = served.get(int(r["match_id"]), ({}, {}))
             if bundle not in cv:
                 count["no_forecast"] += 1
+                continue
+            if "full_model" in cv[bundle]:  # D170: served on the full model, not Phase 1a
+                count["full_model"] += 1
                 continue
             rid = int(cv[bundle]["model_run_id"])
             if rid not in refits:

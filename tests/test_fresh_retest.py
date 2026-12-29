@@ -145,3 +145,29 @@ def test_d169_check_1_follows_the_look_and_the_rest_stays_the_gates() -> None:
     assert any(k.startswith("2 calibration") for k in c1) and set(v1["markets"]) == {
         "OU2.5:log_loss", "BTTS:log_loss"}  # fmt: skip
     assert fr.verdict("p6b", g.head(0), rg, l1)["pass"] is False
+
+
+def test_d169_checked_maps_each_passed_unit_to_its_leagues(monkeypatch: pytest.MonkeyPatch,
+                                                           tmp_path: Path) -> None:  # fmt: skip
+    """Serving reads the stored verdicts: a passed unit's leagues (a tier's groups too) with the
+    goals markets its retest served; failed units and Malta's no-home model are left out."""
+    store = LocalStore(tmp_path / "s")
+    gate = {"looks": [{"name": "look1"}, {"name": "look2"}],
+            "groups": {"p6d": {"gate": "a", "key": "k"}, "p6b": {"gate": "b", "key": "k"},
+                       "p6m": {"gate": "c", "key": "k"}}}  # fmt: skip
+    monkeypatch.setattr(fr, "load_gate", lambda path=fr.GATE_FILE: gate)
+    monkeypatch.setattr(
+        fr,
+        "group_looks",
+        lambda g, name: [type("L", (), {"name": n})() for n in ("look1", "look2")],
+    )
+    monkeypatch.setattr(fr, "retest_gate", lambda spec: {"tiers": {7: [7, 8], 9: [9]}})
+    mk = {"OU2.5:log_loss": {"served": True}, "BTTS:log_loss": {"served": False}}
+    store.put(f"{fr.LEDGER}/look1/verdict.json", json.dumps({"groups": {
+        "p6d": {"passed": [7], "failed": [9], "verdicts": {"7": {"markets": mk}, "9": {}}},
+        "p6b": {"passed": [], "failed": [5], "verdicts": {"5": {}}},
+        "p6m": {"passed": [3], "failed": [], "verdicts": {"3": {"markets": mk}}},
+    }}).encode())  # fmt: skip
+    got = fr.checked(store)
+    assert set(got) == {7, 8}
+    assert got[8] == {"group": "p6d", "look": "look1", "unit": 7, "OU": True, "BTTS": False}

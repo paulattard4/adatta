@@ -76,6 +76,18 @@ def family(name: str, league: int, market: str, line: float | None) -> str:
     return NOT_CHECKED
 
 
+def retested(market: str, line: float | None, served: dict[str, bool]) -> str:
+    """D169: a league whose retest passed on the fresh window, served on Phase 1a alone. Its
+    1X2 is checked; over/under and BTTS are checked where the retest served them (`served`:
+    "OU", "BTTS"), failed where it did not; the rest not checked."""
+    k = _key(market, line)
+    if market == "1X2":
+        return CHECKED
+    if k in _goals():
+        return CHECKED if served.get("OU" if market == "OU" else "BTTS") else FAILED
+    return NOT_CHECKED
+
+
 def national(market: str, line: float | None) -> str:
     """Senior men's internationals (Stage D v1): the 1X2 was tested, nothing else."""
     return CHECKED if market == "1X2" else NOT_CHECKED

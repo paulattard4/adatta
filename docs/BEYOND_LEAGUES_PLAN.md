@@ -10671,6 +10671,65 @@ its holdout"; the retest decides only the label and whether the model is served 
 - Runs after D167's read, not on a Monday. Serving the units that pass (choice 2 (a)) is built
   after the read, for those units only.
 
+**Look 1 read 2026-12-29 (once; `reports/fresh_retest/look1/verdict.json`): 6 of 35 pass.**
+5,022 fresh-window matches to 28 December (Malta's 174 again for O15). Check 1 at 99.48%
+(Malta's family 99.85%). The draft's 36 counted Primera RFEF's two groups (435, 436) apart;
+they are one tier, so 35 units. Phase 1a against base rates, 1X2 log loss (negative is better):
+- **Pass, every check:**
+  - Gibraltar (758, O30): -23.8% [-44.6, -3.0], 74 matches.
+  - Sweden women (549, O40): -18.0% [-27.3, -8.8], 172.
+  - Russia women (649, O40): -29.1% [-40.4, -17.8], 156.
+  - Brazil Serie A (71, O43): -3.9% [-7.4, -0.3], 379.
+  - Japan J1 (98, O44): -4.8% [-8.9, -0.7], 328.
+  - Lebanon (390, O44): -20.5% [-34.0, -7.0], 56.
+- **Fail on calibration (D85) only, check 1 passing:**
+  - U19 Bundesliga (488, O42): -13.9% [-20.4, -7.4], 405; D85 fails on the draw.
+  - Honduras (234, O43): -15.5% [-28.0, -3.0], 76; D85 fails on home and away.
+- **Fail on check 1 (27), the point estimate better in 26:**
+  - The interval's upper end under +1.5% in 9: Poland -4.0% [-8.1, +0.1]; Lithuania -5.6%
+    [-11.3, +0.1] (RPS passes); Vietnam -5.3% [-10.7, +0.1]; the 3. Liga -5.1% [-10.8, +0.7];
+    Ligue 3 (National) -4.9% [-11.2, +1.3] (also fails D85 on home); Serbia's Superliga (664)
+    -4.9% [-11.0, +1.2]; Panama -3.7% [-8.6, +1.3]; the Stars League -9.3% [-20.0, +1.4];
+    Switzerland's Super League (207) -4.7% [-10.8, +1.5].
+  - Wider, mostly small samples: Ireland -3.2%, Primera RFEF group 1 -2.0%, the Challenge
+    League -6.2% (also fails BTTS's segment), Malta PL -2.2%, League Two -0.4% (also fails D85
+    on away), Denmark's 310 -0.2%, the U21 Divisie 1 -4.5%, the U18 PL North -7.0% (also D85
+    draw) and South -7.7%, Brazil U20 -2.8%, K League 1 -1.8%, Thailand -4.5%, India -2.9%,
+    North Macedonia's 355 -3.1%, Czech women -36.5% on 34 matches [-84.3, +11.3] (RPS passes),
+    Australia women -0.2% on 41.
+  - Worse on the point estimate: the A-League +2.4% (50 matches), Ghana's 570 -0.15% on log
+    loss and +0.2% on RPS.
+- **Malta, no home advantage (O15):** Challenge League -6.3% [-16.4, +3.8], Premier League
+  -2.7% [-11.7, +6.4]. Both fail.
+- The run's commit reads `f5a0fff-dirty`: the tree held D166's and D167's uncommitted records
+  (docs only).
+
+**What follows (D169):**
+- The six that passed are closed and get served on Phase 1a alone, labelled checked (choice
+  2 (a)). **Built 2026-12-29, not committed:**
+  - `fresh_retest.checked(store)` reads the stored look verdicts: each passed unit's leagues
+    (a tier's groups follow it), with the goals markets its retest served. Malta's no-home
+    model is left out: a pass there would need its own serving.
+  - Serving (`c2_serve.run_projection`): a provisional league in that list is served on its
+    family's weekly refit alone, with no base-rate blend. Its weekly refit and B are still
+    stored by `blend refit`, so look 2's units and the blend stay as they were.
+  - Labels (`market_status.retested`): the 1X2 checked; over/under and BTTS checked where the
+    retest served them, failed where it did not; the rest not checked.
+    - Brazil: O/U checked, BTTS failed (+1.5%).
+    - Japan: O/U failed (+1.0%), BTTS checked.
+    - Gibraltar, Sweden women, Russia women and Lebanon: both checked.
+  - The run records `retest` (D169, look, markets) in its component versions in place of
+    `blend`.
+  - The match page shows "passed its retest · Phase 1a alone", and the coverage page names
+    the six that way.
+  - Forecasts switch at each fixture's next milestone or refit after the push. Rows already
+    written stay as they were.
+  - Tests: `tests/test_c2_projection.py` (served alone, labels, the run's record) and
+    `tests/test_fresh_retest.py` (the passed units read from the store).
+- The other 29, and Malta's two for O15, stay blended with base rates, as now. Look 2 judges
+  them once, after
+  2027-07-07, on matches to 30 June 2027 at 95.2% (Malta 97.6%).
+
 ## Cross-cutting
 
 - **Order (D37, 2026-11-16; done):** Phase 3 came next. Stage A finished the A1 run and A2,

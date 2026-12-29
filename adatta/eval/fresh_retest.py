@@ -287,6 +287,37 @@ def read(out: Path, now: datetime | None = None, store: Any = None,
     return res
 
 
+# --------------------------------------------------------------------- serving a passed unit
+
+
+def checked(store: Any) -> dict[int, dict[str, Any]]:
+    """D169 choice 2 (a): league -> how it is served once its unit passed a look: on Phase 1a
+    alone (no base-rate blend), the 1X2 labelled checked and over/under and both teams to score
+    checked where the verdict served that market, failed where it did not. A tier's groups
+    follow their tier. Malta's no-home model (O15, `p6m`) is not served by this route: a pass
+    there needs its own serving, raised to the owner."""
+    from adatta.adapters.storage import try_get
+
+    gate = load_gate()
+    out: dict[int, dict[str, Any]] = {}
+    for name in [lk.name for lk in group_looks(gate, next(iter(gate["groups"])))]:
+        raw = try_get(store, f"{LEDGER}/{name}/verdict.json")
+        if raw is None:
+            break
+        for g, res in json.loads(raw)["groups"].items():
+            if g == "p6m":
+                continue
+            rg = retest_gate(gate["groups"][g])
+            for u in res.get("passed", []):
+                v = res["verdicts"][str(u)]
+                served = {m: bool(v.get("markets", {}).get(f"{c}:log_loss", {}).get("served"))
+                          for m, c in (("OU", "OU2.5"), ("BTTS", "BTTS"))}  # fmt: skip
+                lgs = rg["tiers"][int(u)] if g in TIERED else [int(u)]
+                for lg in lgs:
+                    out[int(lg)] = {"group": g, "look": name, "unit": int(u), **served}
+    return out
+
+
 def counts(store: Any = None) -> dict[str, Any]:
     """Units and played fresh-window matches of the next due look, per group (no fit, no
     score)."""

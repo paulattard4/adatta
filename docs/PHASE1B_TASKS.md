@@ -1978,6 +1978,23 @@ judge (D164's league rule), then checks 4 and 5 as on dev. The verdict goes to
 runs after D166's judge, one backtest at a time. Serving B and O17's amended read are built only
 if B passes.
 
+**Read 2026-12-29 (local run local-c2-laplace-20261229, once; `reports/c2_laplace/holdout/verdict.json`):
+FAIL on check 1.** 4,259 warm matches of the eight, 557 weekly refits. B relative to the
+point fit (negative is better):
+- **Check 1 fails on total CRPS:** +0.044% [-0.006, +0.095] (the point estimate must be below
+  0; dev had -0.001%). O/U 2.5 log loss -0.007% [-0.048, +0.035] passes; 1X2 identical (max
+  difference 3e-16).
+- **Check 2:** no league credibly worse than 1.0%, none dropped. Denmark's Superliga (218)
+  BTTS +0.151% [+0.043, +0.260] is the only interval above 0.
+- **Check 3 passes:** D85 on over 2.5 (slope 0.729, comparator 0.726) and BTTS (0.702 vs
+  0.705; bias -0.0151 vs -0.0143).
+- **Checks 4 and 5 pass:** no Hessian jittered in 557 refits; no leakage in 50.
+- **Reported:** BTTS +0.022% [-0.010, +0.053]. Rates: over 2.5 B 53.0%, point 52.8%, happened
+  54.1%; BTTS 52.7%, 52.7%, 54.2%.
+- The run's commit reads `f5a0fff-dirty`: the tree held D166's uncommitted record (docs only).
+- **What follows (D167):** B is not served; O17's read is not amended. O28's live window only
+  monitors. A changed version would go to the fresh window. The c2 opening's D165 tally is now 1.
+
 **A's dev run, 2026-12-15 (run 49493447012, against P's 43421580602): FAIL, on check 6
 only.** 18,682 warm matches, 928 weekly refits. Relative to P (negative is better):
 - 1: total-goals CRPS −0.192% [−0.297, −0.087]; O/U 2.5 log loss −0.184% [−0.296, −0.072].
@@ -2522,6 +2539,25 @@ day, not run:**
 - Tests: `tests/test_goal_walk.py` (a league credibly worse dropped and the rest judged, a small
   league not checked, the read claimed first and read once, a gate at the wrong interval
   refused) and `tests/test_holdout.py` (a registered read scores its models only).
+
+**Read 2026-12-29 (GitHub run 52413838792, once; `reports/goal_walk/holdout/verdict.json`):
+FAIL on check 1.** 7,261 warm matches, 373 weekly refits; W2's failing refits redone once
+(67, P's 0).
+- **Check 1 (route 2T), fails:** total CRPS +0.030% [-0.131, +0.191], O/U 2.5 log loss
+  +0.018% [-0.154, +0.190]. W2 is no better than P on goals in 2024/25 and 2025/26 (dev
+  had O/U 2.5 -0.176%).
+- **Check 2 passes:** 1X2 log loss -0.057% [-0.102, -0.011], RPS -0.083% [-0.139, -0.027].
+- **Check 3 passes:** BTTS -0.056% [-0.184, +0.073].
+- **Check 4:** no league credibly worse than 1.0%, none dropped, none under 100 matches.
+  Two leagues are worse on total CRPS with intervals above 0 but well under 1.0%: Ligue 1
+  (61) +0.706% [+0.128, +1.284] and Serie B (136) +0.275% [+0.072, +0.477].
+- **Check 5 passes:** D85 on over 2.5 (slope 0.808, comparator 0.790; bias -0.0145 vs
+  -0.0167) and BTTS (slope 0.646 vs 0.622; bias -0.0281 vs -0.0298).
+- **Check 6 passes:** every refit of both sides passes the gates after the redo;
+  identifiability max 0.230.
+- **What follows (D166):** W2 is not served. A is closed for the five on this form; a changed
+  version would be a new challenger judged on the fresh window (2026/27 on). O33's live window
+  only monitors. The phase1b opening's D165 tally is now 1.
 
 ### 12. The goal level for the other Phase 1a leagues (D154, drafted 2026-12-22; approved 2026-12-22: "others are fine", the recommended choice in each)
 

@@ -141,6 +141,9 @@ NOT_SERVED = {
 BLENDED = ("Failed its holdout: Phase 1a blended with the league's base rates (model weight "
            "{w:.2f}, fitted on dev seasons), every market labelled failed (D158); being "
            "improved.")  # fmt: skip
+RETESTED = ("Failed its holdout, then passed its retest on the matches after it (D169): "
+            "Phase 1a alone, no base-rate blend; the 1X2 checked, each goals market as its "
+            "retest judged it.")  # fmt: skip
 WAITING = ("{model} passed its holdout against base rates. Forecasts start when its live capture "
            "is switched on (docs/BEYOND_LEAGUES_PLAN.md).")  # fmt: skip
 LIVE_WAITING = ("{model} passed its holdout against base rates. Captured live; forecasts start "
@@ -338,6 +341,7 @@ def _gather(session: Session, cov: Coverage, now: datetime) -> dict[str, Any]:
         "champs": champs,
         "waves": waves,
         "blended": blended,
+        "retested": _retested(cov.ctx.store),
         "members": members,
         "c2": c2.load_config().bundles,
         "tier2": tier2_leagues(),
@@ -409,12 +413,25 @@ def tier2_leagues() -> dict[int, bool]:
     return {lg: lg in passed for lg in every}
 
 
+def _retested(store: Any) -> dict[int, dict[str, Any]]:
+    """D169's passed leagues; none when the store has no ledger."""
+    from adatta.eval import fresh_retest
+
+    try:
+        return fresh_retest.checked(store)
+    except Exception:  # a store without the ledger: the page still shows
+        return {}
+
+
 def _serving(c: Comp, group: str, d: dict[str, Any], bundles: dict[str, list[int]],
              ) -> tuple[str | None, sc.OpsChampion | None, str]:  # fmt: skip
     """(bundle, the champion row, what serves it)."""
     from adatta.model import national
 
     ref = int(c.source_ref) if c.source_ref.isdigit() else -1
+    if ref in d.get("blended", {}) and ref in d.get("retested", {}):  # D169
+        b, _ = d["blended"][ref]
+        return b, None, RETESTED
     if ref in d.get("blended", {}):  # D158 part 2
         b, w = d["blended"][ref]
         live = c.source_ref in (d.get("captured") or captured_leagues())

@@ -114,7 +114,8 @@ def tiers(bundle: str, family: str = "") -> str:
 def confidence(m: v.MatchRow, run: models.ModelRun | None, fit: c2_live.Fit | None,
                fresh: sc.Freshness, champion: models.ModelRun | None, warmup: int,
                now: datetime, caps: list[models.CompetitionSourceCapability],
-               label: str = cs.LABEL, family: str = "") -> list[sc.Component]:  # fmt: skip
+               label: str = cs.LABEL, family: str = "",
+               retest: dict[str, Any] | None = None) -> list[sc.Component]:  # fmt: skip
     out = [sc.Component(key="model", label="Model", status="limited",
                         value="baseline · results only",
                         detail=label.rstrip(".") + ". It uses results alone, not the "
@@ -146,7 +147,19 @@ def confidence(m: v.MatchRow, run: models.ModelRun | None, fit: c2_live.Fit | No
                             detail="The baseline model uses results only."))  # fmt: skip
     # cross_league left out: the baseline serves league matches only, both sides in the
     # match's own league (owner, 2026-12-16)
-    if champion is not None and champion.status == "provisional":  # D158 part 2
+    if champion is not None and champion.status == "provisional" and retest:  # D169
+        goals = [m for m, k in (("over/under", "OU"), ("both teams to score", "BTTS"))
+                 if retest.get(k)]  # fmt: skip
+        out.append(sc.Component(
+            key="stability", label="Model stability", status="ok",
+            value="passed its retest · Phase 1a alone",
+            detail="Failed its own holdout, then passed its retest on the matches after it "
+                   f"(D169, {retest.get('look', 'look1')}): served on Phase 1a alone, no "
+                   "base-rate blend; the 1X2 checked"
+                   + (f", {' and '.join(goals)} checked" if goals else "")
+                   + ", any goals market the retest did not pass labelled failed.",
+        ))  # fmt: skip
+    elif champion is not None and champion.status == "provisional":  # D158 part 2
         out.append(sc.Component(
             key="stability", label="Model stability", status="limited",
             value=f"failed its holdout · blended, w {float(champion.manifest['w']):.2f}",
@@ -188,6 +201,25 @@ def confidence(m: v.MatchRow, run: models.ModelRun | None, fit: c2_live.Fit | No
             detail=f"Forecast from the baseline refit as of {fresh.refit_as_of:%Y-%m-%d}.",
         ))  # fmt: skip
     return v.checklist(out)
+
+
+_RETESTED: dict[int, tuple[float, dict[int, dict[str, Any]]]] = {}
+
+
+def _retested(ctx: v.Context) -> dict[int, dict[str, Any]]:
+    """D169's passed leagues, read from the store at most every ten minutes."""
+    import time
+
+    from adatta.eval import fresh_retest
+
+    got = _RETESTED.get(id(ctx.store))
+    if got is None or time.monotonic() - got[0] > 600:
+        try:
+            val = fresh_retest.checked(ctx.store)
+        except Exception:  # a store without the ledger: none passed, the page still shows
+            val = {}
+        got = _RETESTED[id(ctx.store)] = (time.monotonic(), val)
+    return got[1]
 
 
 def _fit(ctx: v.Context, run: models.ModelRun | None, cache: dict[int, c2_live.Fit]
@@ -264,7 +296,7 @@ def _groups(session: Session, ctx: v.Context, now: datetime, start: datetime, en
             no_projection_reason=None if by_ms else why,
             confidence=confidence(r, run, _fit(ctx, run, _FITS), fresh,
                                   champs.get(r.league_id), warmup, now, caps[r.season_id],
-                                  fam.label, fam.name),
+                                  fam.label, fam.name, _retested(ctx).get(r.league_id)),
         ))  # fmt: skip
     trial = [r for r in rows if r.league_id in tops and fam.name in pt.TRIAL_FAMILIES
              and scoped[r.match_id].reason in pt.PLAYOFF_REASONS]  # fmt: skip
@@ -355,7 +387,7 @@ def match_view(session: Session, ctx: v.Context, m: v.MatchRow, header: sc.Heade
         generated_at=now, header=header, freshness=fresh,
         confidence=confidence(m, run or serving, fit, fresh, champ, warmup, now,
                               v._capabilities(session, {m.season_id})[m.season_id],
-                              fam.label, fam.name),
+                              fam.label, fam.name, _retested(ctx).get(m.league_id)),
         milestones=milestones, matrix=matrix if coh is None or coh.coherent else None,
         decomposition=[], coherence=coh, no_projection_reason=reason, squad=None,
         unavailable=([RANGES, *UNAVAILABLE[1:]]

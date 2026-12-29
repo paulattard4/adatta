@@ -350,3 +350,51 @@ def test_a_failed_league_is_served_blended_with_its_base_matrix(tmp_path: Path) 
     assert {r.status for r in rows} == {ms.FAILED}
     pr = w.s.get(models.ProjectionRun, rows[0].projection_run_id)
     assert pr is not None and pr.component_versions["portugal"][cs.BLEND_KEY]["94"]["w"] == 0.6
+
+
+def test_a_league_passing_its_retest_is_served_on_phase_1a_alone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """D169 choice 2 (a): a failed league whose fresh-window retest passed is served on the
+    model alone (no blend, with or without a base matrix beside the refit), the 1X2 checked,
+    over/under and BTTS as the retest served them, the rest not checked."""
+    import dataclasses
+
+    from adatta.model import blend, p6b_live
+
+    w = World(tmp_path)
+    fam = dataclasses.replace(cs.C2, name="p6b")
+    run_id = w.refit(a_fit())
+    m = w.fixture(K, 3, 6)
+    w.s.add(models.ModelRun(
+        model_name=f"{p6b_live.MODEL}_94", component=p6b_live.COMPONENT,
+        status=blend.PROVISIONAL, created_at=AS_OF, as_of=None, window="dev", git_commit="x",
+        config_hash="g", lockfile_hash="x", data_snapshot_hash="r", seed=0,
+        manifest={"league_id": 94, "bundle": "portugal", "w": 0.6}))  # fmt: skip
+    w.s.flush()
+    passed = {94: {"group": "p6b", "look": "look1", "unit": 94, "OU": True, "BTTS": False}}
+    monkeypatch.setattr(cs, "_retested", lambda store: passed)
+    rep = cs.run_projection(w.s, w.store, MANIFEST, now=K - timedelta(days=3), conf=CONF,
+                            family=fam)  # fmt: skip
+    assert rep.written == {"initial": 1} and rep.no_refit == 0  # no base matrix needed
+    mat, _ = a_fit().matrix(3, 6, 94, 20)
+    rows = w.rows(m)
+    got = {(r.market_type, r.line, r.selection): r.probability for r in rows}
+    assert got == pytest.approx(complete.point(mat, complete.DEFAULT), abs=1e-12)
+    status = {(r.market_type, r.line): r.status for r in rows}
+    assert status[("1X2", None)] == status[("OU", 2.5)] == status[("OU", 1.5)] == ms.CHECKED
+    assert status[("BTTS", None)] == ms.FAILED
+    assert status[("HT1X2", None)] == status[("MARGIN", None)] == ms.NOT_CHECKED
+    pr = w.s.get(models.ProjectionRun, rows[0].projection_run_id)
+    assert pr is not None
+    cv = pr.component_versions["portugal"]
+    assert cs.BLEND_KEY not in cv and cv["model_run_id"] == run_id
+    assert cv[cs.RETEST_KEY]["94"]["decision"] == "D169" and cv[cs.RETEST_KEY]["94"]["OU"]
+
+
+def test_market_labels_after_a_passed_retest() -> None:
+    served = {"OU": False, "BTTS": True}
+    assert ms.retested("1X2", None, served) == ms.CHECKED
+    assert ms.retested("OU", 2.5, served) == ms.FAILED
+    assert ms.retested("BTTS", None, served) == ms.CHECKED
+    assert ms.retested("MARGIN", None, served) == ms.NOT_CHECKED

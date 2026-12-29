@@ -32,6 +32,7 @@ LABEL = ("Baseline model (Phase 1a, results-only Dixon-Coles). The full model wa
          "proven better in this league (C2 holdout, 2026-11-26), so the simpler one is "
          "served. A point forecast: no interval.")  # fmt: skip
 BLEND_KEY = "blend"  # D158 part 2: a bundle's blended leagues in component_versions
+RETEST_KEY = "retest"  # D169: a bundle's leagues served alone after passing the fresh window
 NO_REFIT = "No passing baseline refit for this league yet."
 NOT_SERVED = "This league is not served yet."
 
@@ -242,9 +243,11 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
     results: dict[int, dict[tuple[str, float | None, str], float]] = {}
     shares, pooled = complete.shares(session, sorted(bundle_of), now)  # D158: half-time shares
     prov = fam.blended(session)  # D158 part 2: failed leagues, blended with base rates
+    passed = _retested(store) if prov else {}  # D169: a passed one is served on Phase 1a alone
     blends = blend.latest(session, now) if prov else {}
     bases: dict[int, dict[int, Any]] = {}
     used_blend: dict[str, dict[str, Any]] = {}
+    used_retest: dict[str, dict[str, Any]] = {}
     shown = ranges_live.verdict(store) is not None  # D157 served: drift ranges on 1X2
     drifts: dict[int, tuple[ranges_live.Stored, Any] | None] = {}
     spans: dict[int, tuple[Any, Any]] = {}
@@ -259,7 +262,11 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
             if fit.as_of > now:
                 raise ValueError(f"refit {runs[b].model_run_id} is from the future")
             fits[b] = (runs[b], fit)
-        if f.league_id in prov:  # every market from P = w x M + (1 - w) x B
+        if f.league_id in prov and f.league_id in passed:
+            used_retest.setdefault(b, {})[str(f.league_id)] = {
+                "decision": "D169", **passed[f.league_id],
+                "provisional_id": prov[f.league_id].model_run_id}  # fmt: skip
+        elif f.league_id in prov:  # every market from P = w x M + (1 - w) x B
             brow = blends.get(runs[b].model_run_id)
             if brow is None:
                 report.no_refit += 1
@@ -320,6 +327,7 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
                                 complete.SHARES_KEY: {str(lg): list(shares.get(lg, pooled))
                                                       for lg, bb in bundle_of.items() if bb == b},
                                 **({BLEND_KEY: used_blend[b]} if b in used_blend else {}),
+                                **({RETEST_KEY: used_retest[b]} if b in used_retest else {}),
                                 **({ranges_live.KEY: {
                                     "decision": "D157", "label": ranges_live.LABEL,
                                     "draws": ranges_live.key(r.model_run_id)}}
@@ -348,13 +356,22 @@ def run_projection(session: Session, store: RawStore, manifest: dict[str, Any],
                     projection_run_id=pr.projection_run_id, match_id=f.match_id, milestone=ms,
                     market_type=market, line=line, selection=sel, probability=p,
                     interval_lo=lo, interval_hi=hi, interval_kind=kind,
-                    status=(market_status.FAILED if f.league_id in prov else
+                    status=(market_status.retested(market, line, passed[f.league_id])
+                            if f.league_id in prov and f.league_id in passed else
+                            market_status.FAILED if f.league_id in prov else
                             market_status.family(fam.name, f.league_id, market, line)),
                 ))  # fmt: skip
     session.add_all(rows)
     session.flush()
     report.projection_run_id = pr.projection_run_id
     return report
+
+
+def _retested(store: RawStore) -> dict[int, dict[str, Any]]:
+    """D169's passed leagues (`adatta.eval.fresh_retest.checked`), read from the store."""
+    from adatta.eval import fresh_retest
+
+    return fresh_retest.checked(store)
 
 
 def sums_to_one(probs: dict[tuple[str, float | None, str], float]) -> float:
